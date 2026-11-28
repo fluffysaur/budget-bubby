@@ -21,6 +21,7 @@ const ROUTINE_TYPES = new Set<ReminderType>([
     "monthly_budget_review",
     "goal_pacing",
     "partner_shared_spend",
+    "allocation_funding",
 ]);
 
 const DIGEST_BODY_MAX = 180;
