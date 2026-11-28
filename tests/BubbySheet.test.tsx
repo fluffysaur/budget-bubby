@@ -88,7 +88,7 @@ describe("BubbySheet GrowTips header placement", () => {
         expect(closeButton.parentElement).toContainElement(trigger);
 
         expect(
-            screen.queryByText(/clearing inbox, updating balances/i),
+            screen.queryByText(/sort auto-logged, update balances/i),
         ).not.toBeInTheDocument();
 
         fireEvent.click(trigger);

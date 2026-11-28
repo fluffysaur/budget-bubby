@@ -4,7 +4,7 @@
  * 1. Home (Dashboard)
  * 2. Spend (Expenses & Budget)
  * +  Quick Add Expense (FAB)
- * 3. Balances (Accounts & Net Worth)
+ * 3. Accounts (Accounts & Net Worth)
  * 4. Plan (Goals, Recurring & Loans)
  */
 
@@ -141,7 +141,7 @@ export function MobileBottomNav({
                     </span>
                 </div>
 
-                {/* Tab 3: Balances & Net Worth */}
+                {/* Tab 3: Accounts & Net Worth */}
                 <button
                     type="button"
                     onClick={() =>
@@ -164,7 +164,7 @@ export function MobileBottomNav({
                         <Landmark className="h-5 w-5" strokeWidth={2.5} />
                     </div>
                     <span className="text-2xs font-bold leading-tight">
-                        Balances
+                        Accounts
                     </span>
                 </button>
 

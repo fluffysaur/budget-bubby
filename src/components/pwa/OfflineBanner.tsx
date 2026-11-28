@@ -67,9 +67,9 @@ function formatMutationLabel(mutation: QueuedMutation): string {
         case "recordDailyCheckin":
             return "Daily check-in";
         case "confirmInboxItem":
-            return payload?.expense?.item || "Confirm inbox item";
+            return payload?.expense?.item || "Confirm auto-logged item";
         case "resolveInboxItem":
-            return "Resolve inbox item";
+            return "Resolve auto-logged item";
         default:
             return "Offline change";
     }

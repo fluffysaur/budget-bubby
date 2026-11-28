@@ -19,7 +19,7 @@ test.describe("Onboarding guide & Bubby egg hatching", () => {
 
         await dialog.getByRole("button", { name: /Next/i }).click();
         await expect(
-            dialog.getByRole("heading", { name: "Spend & Inbox" }),
+            dialog.getByRole("heading", { name: "Spend & Sorting" }),
         ).toBeVisible();
 
         await dialog.getByRole("button", { name: /Next/i }).click();

@@ -179,7 +179,7 @@ export function buildWeeklyRecap(inputs: RecapInputs): WeeklyRecap {
         if (inboxZeros >= 3)
             return {
                 kind: "inbox-zero",
-                text: `${inboxZeros} inbox zero days`,
+                text: `${inboxZeros} all-sorted days`,
             };
         if (noSpendDates.size >= 2)
             return {

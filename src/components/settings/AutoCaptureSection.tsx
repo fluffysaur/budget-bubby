@@ -173,7 +173,7 @@ function IosSetupSteps({ defaultOpen }: { defaultOpen: boolean }) {
                     JSON body: amount, merchant, card from Shortcut Input;
                     source = wallet.
                 </li>
-                <li>Pay S$1 with Apple Pay to test. It lands in Inbox.</li>
+                <li>Pay S$1 with Apple Pay to test. It lands in Auto-logged.</li>
             </ol>
         </CollapsibleSection>
     );
@@ -202,7 +202,7 @@ function AndroidSetupSteps({ defaultOpen }: { defaultOpen: boolean }) {
                         testId="google-wallet-json"
                     />
                 </li>
-                <li>Pay S$1 with Google Wallet to test. It lands in Inbox.</li>
+                <li>Pay S$1 with Google Wallet to test. It lands in Auto-logged.</li>
             </ol>
         </CollapsibleSection>
     );
@@ -366,7 +366,7 @@ export function AutoCaptureSection({
                             Phone Tokens
                         </span>
                         <p className="mt-0.5 text-[11px] font-medium text-(--text-muted)">
-                            Card taps land in Inbox to sort
+                            Card taps show up as auto-logged to sort
                         </p>
                     </div>
                     <Button

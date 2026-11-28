@@ -235,7 +235,7 @@ export function checkBubbyReminder(
                 ? `${inboxPending} to sort — Bubby's waiting 🐧`
                 : BUBBY_REMINDER_LINES[mood],
         severity: "info",
-        actionLabel: inboxPending > 0 ? "Sort Inbox" : "Add Expense",
+        actionLabel: inboxPending > 0 ? "Sort Now" : "Add Expense",
         actionType: "check_in",
         createdAt: new Date().toISOString(),
     };

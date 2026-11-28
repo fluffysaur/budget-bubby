@@ -441,7 +441,7 @@ export function InboxPage() {
     return (
         <div className="space-y-5 pb-20 md:pb-12">
             <PageHeader
-                title="Inbox"
+                title="Auto-logged"
                 icon={<Inbox className="h-5 w-5" strokeWidth={2.5} />}
                 badge={
                     items.length > 0 ? (
