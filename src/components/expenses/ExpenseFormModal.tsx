@@ -19,6 +19,7 @@ import {
     useEffect,
     useMemo,
     useCallback,
+    useRef,
     type FormEvent,
 } from "react";
 import { Plus, Save, ChevronDown, ChevronUp } from "lucide-react";
@@ -305,8 +306,21 @@ export function ExpenseFormModal({
         [applyPrefillToDraft],
     );
 
-    // Reset form on open
+    // Reset form once per open session. Members and categories can load or
+    // refetch after opening (new identities), which must not wipe the draft.
+    const sessionKey = isOpen
+        ? `${expense?.id ?? "new"}|${inboxItemId ?? ""}|${initialGoalId ?? ""}`
+        : null;
+    const lastSessionRef = useRef<{
+        key: string | null;
+        initialValues?: ExpenseFormInitialValues;
+    }>({ key: null });
     useEffect(() => {
+        const last = lastSessionRef.current;
+        if (last.key === sessionKey && last.initialValues === initialValues) {
+            return;
+        }
+        lastSessionRef.current = { key: sessionKey, initialValues };
         if (isOpen && expense) {
             const origCurrency = expense.original_currency || "SGD";
             const savedRate = Number(expense.exchange_rate);
@@ -381,6 +395,7 @@ export function ExpenseFormModal({
             setShowInboxChips(false);
         }
     }, [
+        sessionKey,
         isOpen,
         expense,
         initialGoalId,
@@ -396,6 +411,50 @@ export function ExpenseFormModal({
         spendableCategories,
         loggableCategories,
         members,
+    ]);
+
+    // Fill defaults that weren't loaded at open time, leaving user edits alone.
+    useEffect(() => {
+        if (!isOpen) return;
+        if (expense) {
+            const existingCategory = categories.find(
+                (c) => c.id === expense.category_id,
+            );
+            if (existingCategory && !isSpendableCategory(existingCategory)) {
+                setInitialShowMoreCategories(true);
+            }
+            return;
+        }
+        const fallbackCategoryId =
+            spendableCategories[0]?.id || loggableCategories[0]?.id || "";
+        const fallbackPayerId =
+            defaultPayerId || activeMember?.id || me?.id || "";
+        setDraft((prev) => {
+            const patch: Partial<ExpenseFormDraft> = {};
+            if (
+                !prev.categoryId &&
+                !prev.categoryManuallySelected &&
+                fallbackCategoryId
+            ) {
+                patch.categoryId =
+                    (prev.item &&
+                        guessCategoryId(prev.item, loggableCategories)) ||
+                    fallbackCategoryId;
+            }
+            if (!prev.payerId && fallbackPayerId) {
+                patch.payerId = fallbackPayerId;
+            }
+            return Object.keys(patch).length ? { ...prev, ...patch } : prev;
+        });
+    }, [
+        isOpen,
+        expense,
+        categories,
+        spendableCategories,
+        loggableCategories,
+        defaultPayerId,
+        activeMember,
+        me,
     ]);
 
     const handleSubmit = async (e: FormEvent) => {

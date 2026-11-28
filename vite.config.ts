@@ -174,5 +174,14 @@ export default defineConfig({
     },
     server: {
         port: 5173,
+        // Pre-transform the lazy routes so the first page loads (and parallel
+        // e2e workers) don't all wait on a cold compile.
+        warmup: {
+            clientFiles: [
+                "./src/main.tsx",
+                "./src/pages/*Page.tsx",
+                "./src/components/bubby/BubbySheet.tsx",
+            ],
+        },
     },
 });

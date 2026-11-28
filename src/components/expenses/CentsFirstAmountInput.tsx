@@ -218,8 +218,16 @@ export function CentsFirstAmountInput({
         }
 
         // Delay focus until drawer slide-up animation completes smoothly
+        // Skip if the user already moved to another field, or their typing
+        // would land in the amount box.
         const timer = setTimeout(() => {
-            internalInputRef.current?.focus();
+            const active = document.activeElement as HTMLElement | null;
+            const userIsEditing =
+                active !== null &&
+                active !== internalInputRef.current &&
+                (active.isContentEditable ||
+                    ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName));
+            if (!userIsEditing) internalInputRef.current?.focus();
         }, 240);
 
         return () => clearTimeout(timer);
