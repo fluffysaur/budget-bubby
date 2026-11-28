@@ -79,7 +79,6 @@ test.describe("Settings page", () => {
         const toggle = page.getByTestId("toggle-allocation-funding");
         await expect(toggle).toBeVisible();
 
-        await page.getByText("Timing", { exact: true }).click();
         await expect(page.getByTestId("input-payday-day")).toContainText("15");
         await expect(page.getByTestId("input-funding-offset")).toContainText(
             "3d after",
@@ -87,7 +86,6 @@ test.describe("Settings page", () => {
         await pickOption(page, "Payday", "25");
 
         await page.reload();
-        await page.getByText("Timing", { exact: true }).click();
         await expect(page.getByTestId("input-payday-day")).toContainText("25");
     });
 });

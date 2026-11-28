@@ -1,6 +1,7 @@
 /**
- * Settings > Notifications: push master row, the ten category toggles, then
- * thresholds and timing (collapsed) and Reset to Defaults.
+ * Settings > Notifications: push master row (with quiet hours), the ten
+ * category toggles, then Reset to Defaults. A card's own settings (due days,
+ * times, thresholds, payday) open inside it while its switch is on.
  */
 
 import {
@@ -15,14 +16,21 @@ import {
     PiggyBank,
     RotateCcw,
 } from "lucide-react";
-import { DEFAULT_CHECKIN_TIME } from "../../lib/notificationScheduler";
-import { formatTime12h } from "../../lib/dateUtils";
+import { m, AnimatePresence } from "motion/react";
+import { collapse } from "../../lib/motion";
 import type { NotificationPrefsState } from "../../hooks/useNotificationPrefs";
 import type { NotificationPreferences } from "../../types/finance";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { PushNotificationRow } from "./PushNotificationRow";
-import { NotificationAdvancedSections } from "./NotificationAdvancedSections";
+import {
+    BudgetWarningSetting,
+    CcDueDaysSetting,
+    CheckinTimeSetting,
+    FundingTimingSetting,
+    QuietHoursSetting,
+    SettlementCapSetting,
+} from "./NotificationCardSettings";
 import { SettingsSwitch } from "./SettingsSwitch";
 
 interface CategoryToggleRowProps {
@@ -32,6 +40,8 @@ interface CategoryToggleRowProps {
     isChecked: boolean;
     testId: string;
     onChange: (val: boolean) => void;
+    /** Card-specific settings, shown inside the card while it is on. */
+    settings?: React.ReactNode;
 }
 
 function CategoryToggleRow({
@@ -41,28 +51,48 @@ function CategoryToggleRow({
     isChecked,
     testId,
     onChange,
+    settings,
 }: CategoryToggleRowProps) {
     return (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3 shadow-cute-sm transition-colors hover:bg-(--bg-cream)">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) shadow-cute-sm">
-                    {icon}
-                </div>
-                <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-(--text-ink)">
-                        {title}
+        <div
+            className="rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute-sm"
+            data-testid={`${testId}-card`}
+        >
+            <div className="flex items-center justify-between gap-3 p-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) shadow-cute-sm">
+                        {icon}
                     </div>
-                    <div className="truncate text-[11px] font-medium text-(--text-muted)">
-                        {description}
+                    <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-(--text-ink)">
+                            {title}
+                        </div>
+                        <div className="truncate text-[11px] font-medium text-(--text-muted)">
+                            {description}
+                        </div>
                     </div>
                 </div>
+                <SettingsSwitch
+                    checked={isChecked}
+                    onChange={onChange}
+                    label={`Toggle ${title}`}
+                    testId={testId}
+                />
             </div>
-            <SettingsSwitch
-                checked={isChecked}
-                onChange={onChange}
-                label={`Toggle ${title}`}
-                testId={testId}
-            />
+            {settings && (
+                <AnimatePresence initial={false}>
+                    {isChecked && (
+                        <m.div key="card-settings" {...collapse}>
+                            <div
+                                className="border-t-2 border-(--border-subtle) px-3 pt-3 pb-3.5"
+                                data-testid={`${testId}-settings`}
+                            >
+                                {settings}
+                            </div>
+                        </m.div>
+                    )}
+                </AnimatePresence>
+            )}
         </div>
     );
 }
@@ -73,9 +103,12 @@ interface CategoryDef {
     title: string;
     description: string;
     icon: React.ReactNode;
+    /** Treated as on when the stored value is missing (column not migrated yet). */
+    defaultOn?: boolean;
+    settings?: React.ReactNode;
 }
 
-function buildCategories(checkinTime: string): CategoryDef[] {
+function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
     return [
         {
             key: "cc_payment_due",
@@ -83,6 +116,7 @@ function buildCategories(checkinTime: string): CategoryDef[] {
             title: "Card Due",
             description: "Alert before statement due date",
             icon: <CreditCard className="h-4 w-4 shrink-0 text-rose-500" />,
+            settings: <CcDueDaysSetting notif={notif} />,
         },
         {
             key: "cc_missing_statement",
@@ -96,8 +130,9 @@ function buildCategories(checkinTime: string): CategoryDef[] {
             key: "streak_and_logging",
             testId: "toggle-streak-logging",
             title: "Bubby Nudges",
-            description: `${formatTime12h(checkinTime)} nudge when Bubby needs a snack`,
+            description: "Nudge when Bubby needs a snack",
             icon: <Flame className="h-4 w-4 shrink-0 text-amber-500" />,
+            settings: <CheckinTimeSetting notif={notif} />,
         },
         {
             key: "monthly_balance_updates",
@@ -112,6 +147,7 @@ function buildCategories(checkinTime: string): CategoryDef[] {
             title: "Partner Spend",
             description: "Partner spend and split updates",
             icon: <Users className="h-4 w-4 shrink-0 text-purple-500" />,
+            settings: <SettlementCapSetting notif={notif} />,
         },
         {
             key: "budget_limit_alerts",
@@ -119,6 +155,7 @@ function buildCategories(checkinTime: string): CategoryDef[] {
             title: "Budget Limits",
             description: "Warn when categories near budget limit",
             icon: <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />,
+            settings: <BudgetWarningSetting notif={notif} />,
         },
         {
             key: "recurring_bills_due",
@@ -149,6 +186,8 @@ function buildCategories(checkinTime: string): CategoryDef[] {
             title: "Fund Allocations",
             description: "Nudge after payday to set money aside",
             icon: <PiggyBank className="h-4 w-4 shrink-0 text-emerald-500" />,
+            defaultOn: true,
+            settings: <FundingTimingSetting notif={notif} />,
         },
     ];
 }
@@ -161,8 +200,7 @@ export function NotificationSettingsSection({
     notif,
 }: NotificationSettingsSectionProps) {
     const { prefs, update, errorMessage, clearError, resetToDefaults } = notif;
-    const checkinTime = prefs.checkin_time || DEFAULT_CHECKIN_TIME;
-    const categories = buildCategories(checkinTime);
+    const categories = buildCategories(notif);
 
     return (
         <div className="space-y-4" data-testid="settings-notifications">
@@ -175,31 +213,26 @@ export function NotificationSettingsSection({
             <PushNotificationRow
                 pushEnabled={prefs.push_enabled}
                 onToggle={(next) => void update({ push_enabled: next })}
+                settings={<QuietHoursSetting notif={notif} />}
             />
 
             {prefs.push_enabled ? (
-                <>
-                    <div className="space-y-2.5">
-                        {categories.map((c) => (
-                            <CategoryToggleRow
-                                key={c.key}
-                                icon={c.icon}
-                                title={c.title}
-                                description={c.description}
-                                isChecked={Boolean(
-                                    prefs[c.key] ??
-                                    c.key === "allocation_funding_alerts",
-                                )}
-                                testId={c.testId}
-                                onChange={(val) =>
-                                    void update({ [c.key]: val })
-                                }
-                            />
-                        ))}
-                    </div>
-
-                    <NotificationAdvancedSections notif={notif} />
-                </>
+                <div className="space-y-2.5">
+                    {categories.map((c) => (
+                        <CategoryToggleRow
+                            key={c.key}
+                            icon={c.icon}
+                            title={c.title}
+                            description={c.description}
+                            isChecked={Boolean(
+                                prefs[c.key] ?? c.defaultOn ?? false,
+                            )}
+                            testId={c.testId}
+                            settings={c.settings}
+                            onChange={(val) => void update({ [c.key]: val })}
+                        />
+                    ))}
+                </div>
             ) : (
                 <div className="rounded-2xl border-2 border-dashed border-(--border-subtle) bg-(--bg-card)/50 p-4 text-center">
                     <p className="text-xs font-bold text-(--text-muted)">

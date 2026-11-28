@@ -1606,19 +1606,19 @@ describe("Notifications Engine", () => {
                 screen.queryByRole("heading", { name: "Sound Effects" }),
             ).not.toBeInTheDocument();
 
-            // Thresholds and timing start collapsed
+            // Each card's settings sit inside it; no collapsed sections
             expect(
-                screen.queryByTestId("chip-cc-due-7"),
+                screen.queryByRole("button", { name: /Custom Thresholds/ }),
             ).not.toBeInTheDocument();
             expect(
-                screen.queryByTestId("input-checkin-time"),
-            ).not.toBeInTheDocument();
-            await act(async () => {
-                fireEvent.click(
-                    screen.getByRole("button", { name: /Custom Thresholds/ }),
-                );
-                fireEvent.click(screen.getByRole("button", { name: /Timing/ }));
-            });
+                screen.getByTestId("toggle-cc-payment-due-settings"),
+            ).toContainElement(screen.getByTestId("chip-cc-due-7"));
+            expect(
+                screen.getByTestId("toggle-streak-logging-settings"),
+            ).toContainElement(screen.getByTestId("input-checkin-time"));
+            expect(screen.getByTestId("push-settings")).toContainElement(
+                screen.getByTestId("input-quiet-start"),
+            );
 
             // CC due chips: all on by default
             for (const day of [7, 3, 1, 0]) {
@@ -1659,7 +1659,7 @@ describe("Notifications Engine", () => {
                 "18:00",
             );
             expect(
-                screen.getByText("6:00 PM nudge when Bubby needs a snack"),
+                screen.getByText("Nudge when Bubby needs a snack"),
             ).toBeInTheDocument();
             await act(async () => {
                 fireEvent.change(screen.getByTestId("input-checkin-time"), {
@@ -1670,9 +1670,6 @@ describe("Notifications Engine", () => {
                 MEMBER_ID,
                 expect.objectContaining({ checkin_time: "20:30" }),
             );
-            expect(
-                screen.getByText("8:30 PM nudge when Bubby needs a snack"),
-            ).toBeInTheDocument();
 
             await act(async () => {
                 fireEvent.change(screen.getByTestId("input-quiet-start"), {
@@ -1708,7 +1705,7 @@ describe("Notifications Engine", () => {
             expect(
                 await screen.findByTestId("toggle-cc-payment-due"),
             ).toBeInTheDocument();
-            expect(screen.getByText("Custom Thresholds")).toBeInTheDocument();
+            expect(screen.getByTestId("input-quiet-start")).toBeInTheDocument();
 
             const pushToggle = screen.getByTestId("toggle-push-enabled");
             await act(async () => {
@@ -1718,13 +1715,49 @@ describe("Notifications Engine", () => {
             expect(
                 screen.queryByTestId("toggle-cc-payment-due"),
             ).not.toBeInTheDocument();
-            expect(
-                screen.queryByText("Custom Thresholds"),
-            ).not.toBeInTheDocument();
+            await waitFor(() =>
+                expect(
+                    screen.queryByTestId("input-quiet-start"),
+                ).not.toBeInTheDocument(),
+            );
             expect(screen.getByText(/Push is off/i)).toBeInTheDocument();
             // Reset stays available
             expect(
                 screen.getByTestId("reset-notification-defaults-btn"),
+            ).toBeInTheDocument();
+        });
+
+        it("shows a card's settings only while its switch is on", async () => {
+            renderSettings("/settings/notifications");
+
+            const settings = await screen.findByTestId(
+                "toggle-allocation-funding-settings",
+            );
+            expect(settings).toContainElement(
+                screen.getByTestId("input-payday-day"),
+            );
+            expect(settings).toContainElement(
+                screen.getByTestId("input-funding-offset"),
+            );
+
+            await act(async () => {
+                fireEvent.click(
+                    screen.getByTestId("toggle-allocation-funding"),
+                );
+            });
+            await waitFor(() =>
+                expect(
+                    screen.queryByTestId("input-payday-day"),
+                ).not.toBeInTheDocument(),
+            );
+
+            await act(async () => {
+                fireEvent.click(
+                    screen.getByTestId("toggle-allocation-funding"),
+                );
+            });
+            expect(
+                await screen.findByTestId("input-payday-day"),
             ).toBeInTheDocument();
         });
 
@@ -1761,13 +1794,6 @@ describe("Notifications Engine", () => {
             );
             renderSettings("/settings/notifications");
 
-            await act(async () => {
-                fireEvent.click(
-                    await screen.findByRole("button", {
-                        name: /Custom Thresholds/,
-                    }),
-                );
-            });
             const input = await screen.findByTestId("input-budget-warning-pct");
             expect(input).toHaveValue(80);
             updateSpy.mockClear();

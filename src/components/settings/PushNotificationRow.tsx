@@ -1,10 +1,13 @@
 /**
  * Push master row: toggle, permission badge, this-device status and the
- * Enable / Test actions, stacked so nothing squeezes on narrow phones.
+ * Enable / Test actions, stacked so nothing squeezes on narrow phones. While
+ * push is on, `settings` (quiet hours) opens inside the card.
  */
 
 import { useState, useEffect } from "react";
 import { Bell, Send } from "lucide-react";
+import { m, AnimatePresence } from "motion/react";
+import { collapse } from "../../lib/motion";
 import { useNotificationPermission } from "../../hooks/useNotificationPermission";
 import {
     getDevicePushStatus,
@@ -32,11 +35,14 @@ const PERMISSION_VARIANTS: Record<string, BadgeVariant> = {
 export interface PushNotificationRowProps {
     pushEnabled: boolean;
     onToggle: (next: boolean) => void;
+    /** Shown inside the card while push is on. */
+    settings?: React.ReactNode;
 }
 
 export function PushNotificationRow({
     pushEnabled,
     onToggle,
+    settings,
 }: PushNotificationRowProps) {
     const {
         permission,
@@ -155,6 +161,21 @@ export function PushNotificationRow({
                     >
                         {testPushSent ? "Sent!" : "Test"}
                     </Button>
+                )}
+
+                {settings && (
+                    <AnimatePresence initial={false}>
+                        {pushEnabled && (
+                            <m.div key="push-settings" {...collapse}>
+                                <div
+                                    className="mt-1 border-t-2 border-(--border-subtle) pt-3"
+                                    data-testid="push-settings"
+                                >
+                                    {settings}
+                                </div>
+                            </m.div>
+                        )}
+                    </AnimatePresence>
                 )}
             </div>
 
