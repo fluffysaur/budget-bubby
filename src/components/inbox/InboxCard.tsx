@@ -187,7 +187,7 @@ export function InboxCardSkeleton() {
             elevation="tactile"
             padding="md"
             className="motion-safe:animate-pulse"
-            aria-label="Loading inbox"
+            aria-label="Loading auto-logged items"
         >
             <div className="space-y-4">
                 <div className="h-4 w-24 bg-(--border-subtle)/70 rounded-md" />

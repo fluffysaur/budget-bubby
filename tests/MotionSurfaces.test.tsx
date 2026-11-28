@@ -123,6 +123,6 @@ describe("PR #7 Motion Surfaces & UI Polish", () => {
 
     it("InboxCardSkeleton renders structured skeleton shapes", () => {
         renderWithMotion(<InboxCardSkeleton />);
-        expect(screen.getByLabelText("Loading inbox")).toBeInTheDocument();
+        expect(screen.getByLabelText("Loading auto-logged items")).toBeInTheDocument();
     });
 });

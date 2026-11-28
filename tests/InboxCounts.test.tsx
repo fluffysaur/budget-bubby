@@ -32,11 +32,11 @@ describe("Inbox counts", () => {
         render(<App initialEntries={["/"]} />);
         const card = await screen.findByRole(
             "region",
-            { name: "Inbox" },
+            { name: "Auto-logged" },
             { timeout: 15000 },
         );
         expect(within(card).getByText("3 to sort")).toBeInTheDocument();
-        expect(within(card).getByText(/unsorted/)).toBeInTheDocument();
+        expect(within(card).getByText(/auto-logged/)).toBeInTheDocument();
         expect(
             screen.getByRole("button", { name: "Spend, 3 to sort" }),
         ).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("Inbox counts", () => {
             { timeout: 15000 },
         );
         expect(
-            screen.queryByRole("region", { name: "Inbox" }),
+            screen.queryByRole("region", { name: "Auto-logged" }),
         ).not.toBeInTheDocument();
         expect(
             screen.queryByTestId("spend-inbox-badge"),
@@ -86,7 +86,7 @@ describe("From Inbox chips in Add Expense", () => {
             />,
         );
         fireEvent.click(
-            await screen.findByRole("button", { name: "From Inbox (3)" }),
+            await screen.findByRole("button", { name: "Auto-logged (3)" }),
         );
         fireEvent.click(screen.getByRole("button", { name: /Starbucks/ }));
         expect(screen.getByLabelText("Description")).toHaveValue("Starbucks");

@@ -301,7 +301,7 @@ describe("DelightHost", () => {
             });
         });
 
-        expect(screen.getByText("Inbox zero! 🎉")).toBeInTheDocument();
+        expect(screen.getByText("All sorted! 🎉")).toBeInTheDocument();
         expect(screen.getByText("2 sorted")).toBeInTheDocument();
         expect(screen.getAllByTestId("confetti-burst")).toHaveLength(1);
         expect(readBubbyStore().exercise?.["inbox-clear"]).toEqual([TODAY]);
@@ -321,7 +321,7 @@ describe("DelightHost", () => {
                 date: TODAY,
             });
         });
-        expect(screen.queryByText("Inbox zero! 🎉")).not.toBeInTheDocument();
+        expect(screen.queryByText("All sorted! 🎉")).not.toBeInTheDocument();
         expect(screen.queryByTestId("confetti-burst")).not.toBeInTheDocument();
     });
 

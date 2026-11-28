@@ -23,7 +23,7 @@ function InboxHomeCardInner() {
                 <m.div key="inbox-home-card" {...collapse}>
                     <Card
                         role="region"
-                        aria-label="Inbox"
+                        aria-label="Auto-logged"
                         variant="butter"
                         elevation="sm"
                         padding="md"
@@ -43,7 +43,7 @@ function InboxHomeCardInner() {
                                     <CurrencyText
                                         amount={data.pendingTotalSgd}
                                     />{" "}
-                                    unsorted
+                                    auto-logged
                                 </div>
                             </div>
                             <Button

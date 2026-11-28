@@ -53,7 +53,7 @@ test.describe("Inbox triage", () => {
     test("Home card and Spend badge follow the count", async ({ page }) => {
         await freshInbox(page);
         await page.goto("/");
-        const homeCard = page.getByRole("region", { name: "Inbox" });
+        const homeCard = page.getByRole("region", { name: "Auto-logged" });
         await expect(homeCard.getByText("3 to sort")).toBeVisible();
         await expect(page.getByTestId("spend-inbox-badge")).toHaveText("3");
 

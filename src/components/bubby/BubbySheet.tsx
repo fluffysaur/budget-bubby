@@ -114,7 +114,7 @@ function GrowTips() {
                         💪
                     </span>
                     <span>
-                        Sort inbox, update balances, add to goals, sweep, pay
+                        Sort auto-logged, update balances, add to goals, sweep, pay
                         card bills, read recap
                     </span>
                 </div>

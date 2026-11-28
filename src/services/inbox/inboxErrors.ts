@@ -1,7 +1,7 @@
 /** Thrown by inbox writes before the capture inbox migration is applied. */
 export class InboxUnavailableError extends Error {
     constructor() {
-        super("The Inbox needs a database update.");
+        super("Auto-logged needs a database update.");
         this.name = "InboxUnavailableError";
     }
 }

@@ -82,7 +82,7 @@ export function dailyQuests({
     if (inboxPending > 0 || clearedToday) {
         quests.push({
             id: "inbox",
-            label: "Clear inbox",
+            label: "Sort auto-logged",
             description: "Confirm or dismiss pending items",
             reward: "exercise",
             done: inboxPending === 0 || clearedToday,

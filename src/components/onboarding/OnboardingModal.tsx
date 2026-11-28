@@ -53,8 +53,8 @@ const STEPS: readonly TourStep[] = [
     {
         id: "spend",
         label: "Spend",
-        title: "Spend & Inbox",
-        body: "Log expenses fast with Quick Add (C) or triage synced items in Inbox.",
+        title: "Spend & Sorting",
+        body: "Log expenses fast with Quick Add (C) or sort auto-logged items.",
         accent: "bg-(--pastel-butter-light)",
     },
     {
@@ -68,7 +68,7 @@ const STEPS: readonly TourStep[] = [
         id: "bubby",
         label: "Bubby",
         title: "Meet Bubby",
-        body: "Log daily, sort your inbox, and pet Bubby to keep your penguins happy.",
+        body: "Log daily, sort auto-logged spends, and pet Bubby to keep your penguins happy.",
         accent: "bg-(--pastel-pink-light)",
     },
 ];
