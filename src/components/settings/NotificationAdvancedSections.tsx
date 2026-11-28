@@ -1,20 +1,87 @@
 /**
  * Notification thresholds (card due days, budget warning %, settlement cap)
- * and timing (check-in time, quiet hours), each in a collapsed section.
+ * and timing (check-in time, quiet hours, payday and funding nudge), each in
+ * a collapsed section.
  */
 
-import { Clock, Moon, SlidersHorizontal } from "lucide-react";
+import {
+    CalendarDays,
+    Clock,
+    Hourglass,
+    Moon,
+    SlidersHorizontal,
+} from "lucide-react";
 import {
     getCcDueReminderDays,
     DEFAULT_CHECKIN_TIME,
     DEFAULT_QUIET_HOURS_START,
     DEFAULT_QUIET_HOURS_END,
 } from "../../lib/notificationScheduler";
+import {
+    DEFAULT_FUNDING_NUDGE_OFFSET_DAYS,
+    DEFAULT_PAYDAY_DAY,
+} from "../../lib/reminders/rules";
 import type { NotificationPrefsState } from "../../hooks/useNotificationPrefs";
 import { CollapsibleSection } from "../ui/CollapsibleSection";
 import { Input } from "../ui/Input";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { FilterChip } from "../ui/FilterChip";
+import { Select, type SelectOption } from "../ui/dropdown";
+
+/** Payday picker: day of month, clamped to month end when the nudge runs. */
+const PAYDAY_OPTIONS: SelectOption[] = Array.from({ length: 31 }, (_, i) => ({
+    value: String(i + 1),
+    label: String(i + 1),
+}));
+
+/** Days after payday before the funding nudge. */
+const FUNDING_OFFSET_OPTIONS: SelectOption[] = Array.from(
+    { length: 15 },
+    (_, i) => ({
+        value: String(i),
+        label: i === 0 ? "On payday" : `${i}d after`,
+    }),
+);
+
+interface DayFieldProps {
+    id: string;
+    label: string;
+    icon: React.ReactNode;
+    value: number;
+    options: SelectOption[];
+    testId: string;
+    onChange: (val: number) => void;
+}
+
+function DayField({
+    id,
+    label,
+    icon,
+    value,
+    options,
+    testId,
+    onChange,
+}: DayFieldProps) {
+    return (
+        <div className="rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3 shadow-cute-sm">
+            <label
+                htmlFor={id}
+                className="mb-1 flex items-center gap-1 text-[11px] font-black text-(--text-ink)"
+            >
+                {icon}
+                {label}
+            </label>
+            <Select
+                id={id}
+                sizeVariant="sm"
+                options={options}
+                value={String(value)}
+                data-testid={testId}
+                onValueChange={(val) => onChange(Number(val))}
+            />
+        </div>
+    );
+}
 
 /** CC due reminder chips: days before due (0 = due day). */
 const CC_DUE_DAY_OPTIONS: { day: number; label: string }[] = [
@@ -263,6 +330,41 @@ export function NotificationAdvancedSections({
                         testId="input-quiet-end"
                         onChange={(val) =>
                             handleTimeUpdate("quiet_hours_end", val)
+                        }
+                    />
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <DayField
+                        id="payday-day-input"
+                        label="Payday"
+                        icon={
+                            <CalendarDays
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2.5}
+                            />
+                        }
+                        value={prefs.payday_day ?? DEFAULT_PAYDAY_DAY}
+                        options={PAYDAY_OPTIONS}
+                        testId="input-payday-day"
+                        onChange={(val) => void update({ payday_day: val })}
+                    />
+                    <DayField
+                        id="funding-offset-input"
+                        label="Funding Nudge"
+                        icon={
+                            <Hourglass
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2.5}
+                            />
+                        }
+                        value={
+                            prefs.funding_nudge_offset_days ??
+                            DEFAULT_FUNDING_NUDGE_OFFSET_DAYS
+                        }
+                        options={FUNDING_OFFSET_OPTIONS}
+                        testId="input-funding-offset"
+                        onChange={(val) =>
+                            void update({ funding_nudge_offset_days: val })
                         }
                     />
                 </div>

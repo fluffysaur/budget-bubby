@@ -12,11 +12,52 @@ export const columnSupport: {
     categoryGroup: boolean | undefined;
     categoryMemberId: boolean | undefined;
     expensePartnerCategory: boolean | undefined;
+    notificationFundingPrefs: boolean | undefined;
 } = {
     categoryGroup: undefined,
     categoryMemberId: undefined,
     expensePartnerCategory: undefined,
+    notificationFundingPrefs: undefined,
 };
+
+/** notification_preferences columns added by the allocation funding migration. */
+export const FUNDING_PREF_COLUMNS = [
+    "allocation_funding_alerts",
+    "payday_day",
+    "funding_nudge_offset_days",
+] as const;
+
+/** A preferences row without the funding columns, for a DB that lacks them. */
+export function withoutFundingPrefColumns<T extends object>(row: T): T {
+    const copy = { ...row } as Record<string, unknown>;
+    for (const key of FUNDING_PREF_COLUMNS) delete copy[key];
+    return copy as T;
+}
+
+/**
+ * Runs a notification_preferences write, dropping the funding columns when
+ * the live DB doesn't have them yet (remembered for the session).
+ */
+export async function writeNotificationPrefsRow<R>(
+    row: object,
+    write: (
+        payload: object,
+    ) => PromiseLike<{
+        data: R;
+        error: { code?: string; message?: string } | null;
+    }>,
+): Promise<{ data: R; error: { code?: string; message?: string } | null }> {
+    if (columnSupport.notificationFundingPrefs === false) {
+        return write(withoutFundingPrefColumns(row));
+    }
+    const result = await write(row);
+    if (isMissingColumnError(result.error)) {
+        columnSupport.notificationFundingPrefs = false;
+        return write(withoutFundingPrefColumns(row));
+    }
+    if (!result.error) columnSupport.notificationFundingPrefs = true;
+    return result;
+}
 
 export const PRESET_DEFAULT_CATEGORIES = [
     {
@@ -97,6 +138,7 @@ export function resetCategoryGroupColumnSupport(): void {
     columnSupport.categoryGroup = undefined;
     columnSupport.categoryMemberId = undefined;
     columnSupport.expensePartnerCategory = undefined;
+    columnSupport.notificationFundingPrefs = undefined;
 }
 
 /** Postgres 42703 (undefined column) or PostgREST PGRST204 (column not in schema cache). */

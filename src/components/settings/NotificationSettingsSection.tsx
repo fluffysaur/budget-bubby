@@ -1,5 +1,5 @@
 /**
- * Settings > Notifications: push master row, the nine category toggles, then
+ * Settings > Notifications: push master row, the ten category toggles, then
  * thresholds and timing (collapsed) and Reset to Defaults.
  */
 
@@ -12,6 +12,7 @@ import {
     AlertTriangle,
     Target,
     BookOpen,
+    PiggyBank,
     RotateCcw,
 } from "lucide-react";
 import { DEFAULT_CHECKIN_TIME } from "../../lib/notificationScheduler";
@@ -142,6 +143,13 @@ function buildCategories(checkinTime: string): CategoryDef[] {
             description: "Early month budget review prompt",
             icon: <BookOpen className="h-4 w-4 shrink-0 text-indigo-500" />,
         },
+        {
+            key: "allocation_funding_alerts",
+            testId: "toggle-allocation-funding",
+            title: "Fund Allocations",
+            description: "Nudge after payday to set money aside",
+            icon: <PiggyBank className="h-4 w-4 shrink-0 text-emerald-500" />,
+        },
     ];
 }
 
@@ -178,7 +186,10 @@ export function NotificationSettingsSection({
                                 icon={c.icon}
                                 title={c.title}
                                 description={c.description}
-                                isChecked={Boolean(prefs[c.key])}
+                                isChecked={Boolean(
+                                    prefs[c.key] ??
+                                    c.key === "allocation_funding_alerts",
+                                )}
                                 testId={c.testId}
                                 onChange={(val) =>
                                     void update({ [c.key]: val })

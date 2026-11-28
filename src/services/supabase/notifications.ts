@@ -18,6 +18,7 @@ import {
 } from "../localNotificationLog";
 import {
     normalizeNotificationPreferences,
+    writeNotificationPrefsRow,
     fetchAllPages,
     type PaginatableQuery,
 } from "./shared";
@@ -102,11 +103,14 @@ export class NotificationsStore {
                 memberId,
                 householdId,
             );
-            const { data: inserted, error: insertError } = await client
-                .from("notification_preferences")
-                .upsert(defaults, { onConflict: "member_id" })
-                .select()
-                .single();
+            const { data: inserted, error: insertError } =
+                await writeNotificationPrefsRow(defaults, (payload) =>
+                    client
+                        .from("notification_preferences")
+                        .upsert(payload, { onConflict: "member_id" })
+                        .select()
+                        .single(),
+                );
 
             if (!insertError && inserted) {
                 const prefs = normalizeNotificationPreferences(
@@ -166,16 +170,17 @@ export class NotificationsStore {
 
         try {
             const client = this.ctx.getClient();
-            const { error } = await client
-                .from("notification_preferences")
-                .upsert(
-                    {
-                        ...updated,
-                        household_id: householdId,
-                        member_id: memberId,
-                    },
-                    { onConflict: "member_id" },
-                );
+            const { error } = await writeNotificationPrefsRow(
+                {
+                    ...updated,
+                    household_id: householdId,
+                    member_id: memberId,
+                },
+                (payload) =>
+                    client
+                        .from("notification_preferences")
+                        .upsert(payload, { onConflict: "member_id" }),
+            );
             if (error) throw error;
         } catch (err) {
             console.debug(

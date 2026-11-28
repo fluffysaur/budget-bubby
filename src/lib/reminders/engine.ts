@@ -31,6 +31,7 @@ import {
     checkRecurringBillsReminders,
     checkGoalPacingReminders,
     checkMonthlyBudgetReviewReminder,
+    checkAllocationFundingReminder,
     DEFAULT_CC_DUE_REMINDER_DAYS,
     type AppReminder,
 } from "./rules";
@@ -366,6 +367,18 @@ export async function computeRemindersFrom(
                 monthlyBudget,
                 referenceDate,
                 memberId,
+            ),
+        );
+    }
+
+    if (prefs.allocation_funding_alerts ?? true) {
+        candidates.push(
+            checkAllocationFundingReminder(
+                monthlyBudget,
+                referenceDate,
+                memberId,
+                prefs.payday_day,
+                prefs.funding_nudge_offset_days,
             ),
         );
     }

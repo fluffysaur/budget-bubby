@@ -27,6 +27,7 @@ import {
     CalendarClock,
     Target,
     BookOpen,
+    PiggyBank,
 } from "lucide-react";
 import {
     computeActiveReminders,
@@ -444,6 +445,10 @@ export function NotificationCenterPopover({
             case "monthly_budget_review":
                 return (
                     <BookOpen className="h-4 w-4 text-indigo-500 shrink-0" />
+                );
+            case "allocation_funding":
+                return (
+                    <PiggyBank className="h-4 w-4 text-emerald-500 shrink-0" />
                 );
             default:
                 return <Bell className="h-4 w-4 text-emerald-500 shrink-0" />;
