@@ -43,6 +43,8 @@ interface MockInboxState {
 const HOUSEHOLD_ID = "hh-00000000-0001";
 const MEMBER_A = "mem-00000000-0011";
 const MEMBER_B = "mem-00000000-0012";
+/** The demo's signed-in member; the partner's captures stay hidden. */
+export const MOCK_CURRENT_MEMBER_ID = MEMBER_A;
 
 function seedItem(
     id: string,
@@ -87,7 +89,7 @@ function seedState(): MockInboxState {
             ),
             seedItem(
                 "inbox-demo-2",
-                MEMBER_B,
+                MEMBER_A,
                 "Ntuc Fairprice",
                 42.15,
                 "SGD",
@@ -102,6 +104,16 @@ function seedState(): MockInboxState {
                 "SGD",
                 26 * 60,
                 "DBS Altitude",
+            ),
+            // The partner's capture: never shown to the demo's current member
+            seedItem(
+                "inbox-demo-4",
+                MEMBER_B,
+                "Cold Storage",
+                23.6,
+                "SGD",
+                90,
+                "UOB One",
             ),
         ],
         rules: [],
@@ -167,7 +179,11 @@ export class MockInboxStore implements InboxService {
         status: InboxItemStatus = "pending",
     ): Promise<InboxItemsResult> {
         const items = this.data.items
-            .filter((i) => i.status === status)
+            .filter(
+                (i) =>
+                    i.status === status &&
+                    i.member_id === MOCK_CURRENT_MEMBER_ID,
+            )
             .sort((a, b) => b.captured_at.localeCompare(a.captured_at))
             .map((i) => ({ ...i }));
         return { available: true, items };
@@ -178,7 +194,7 @@ export class MockInboxStore implements InboxService {
             this.data.items.filter(
                 (i) =>
                     i.status === "pending" &&
-                    (!memberId || i.member_id === memberId),
+                    i.member_id === (memberId ?? MOCK_CURRENT_MEMBER_ID),
             ),
         );
     }

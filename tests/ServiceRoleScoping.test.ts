@@ -45,7 +45,7 @@ describe("service-role queries are scoped (captureExpense)", () => {
         "inbox_items:select:amount+currency+member_id",
         "inbox_items:upsert:", // row carries household_id/member_id from the token row
         "inbox_items:select:idempotency_key+member_id",
-        "inbox_items:select:household_id+status",
+        "inbox_items:select:member_id+status",
         "capture_tokens:update:id", // id comes from the verified token row
     ];
 

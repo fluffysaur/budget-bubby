@@ -107,7 +107,7 @@ export interface CaptureDeps {
         memberId: string,
         key: string,
     ): Promise<{ id: string } | null>;
-    countPending(householdId: string): Promise<number>;
+    countPending(memberId: string): Promise<number>;
     touchToken(tokenId: string, nowIso: string): Promise<void>;
     now(): Date;
 }
@@ -162,7 +162,7 @@ function escapeRawControlCharsInJsonStrings(raw: string): string {
     for (let i = 0; i < raw.length; i++) {
         const ch = raw[i];
         if (!inString) {
-            if (ch === "\"") inString = true;
+            if (ch === '"') inString = true;
             out += ch;
             continue;
         }
@@ -176,7 +176,7 @@ function escapeRawControlCharsInJsonStrings(raw: string): string {
             escaped = true;
             continue;
         }
-        if (ch === "\"") {
+        if (ch === '"') {
             inString = false;
             out += ch;
             continue;
@@ -411,7 +411,7 @@ export async function handleCapture(
             });
         }
 
-        const inboxCount = await deps.countPending(tokenRow.household_id);
+        const inboxCount = await deps.countPending(tokenRow.member_id);
         return reply(201, { status: "captured", id: inserted.id, inboxCount });
     } catch (err) {
         if (isMissingRelationError(err))
@@ -531,11 +531,11 @@ export function createSupabaseCaptureDeps(client: SupabaseClient): CaptureDeps {
             raise(error);
             return (data as { id: string } | null) ?? null;
         },
-        async countPending(householdId) {
+        async countPending(memberId) {
             const { count, error } = await client
                 .from("inbox_items")
                 .select("id", { count: "exact", head: true })
-                .eq("household_id", householdId)
+                .eq("member_id", memberId)
                 .eq("status", "pending");
             raise(error);
             return count ?? 0;

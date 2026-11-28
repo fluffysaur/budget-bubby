@@ -37,7 +37,7 @@ function useRefetchInboxOnVisible() {
     }, [queryClient]);
 }
 
-/** Household-wide pending items (both partners). */
+/** The signed-in member's own pending items (scoped in the service). */
 export function useInboxQuery(options: { enabled?: boolean } = {}) {
     useRefetchInboxOnVisible();
     const queryClient = useSafeQueryClient();
@@ -54,7 +54,7 @@ export function useInboxQuery(options: { enabled?: boolean } = {}) {
     );
 }
 
-/** Pending count and total. No member id: the whole household. */
+/** The signed-in member's pending count and total (scoped in the service). */
 export function useInboxSummary(memberId?: string) {
     useRefetchInboxOnVisible();
     return useQuery<InboxSummary>({
