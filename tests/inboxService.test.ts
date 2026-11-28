@@ -10,33 +10,53 @@ const MISSING = {
     message: "Could not find the table 'public.inbox_items'",
 };
 
-/** A query builder whose every call resolves to `result`. */
-function fakeClient(result: { data: unknown; error: unknown }): SupabaseClient {
-    const builder: Record<string, unknown> = {};
-    const chain = () => builder;
-    for (const m of [
-        "select",
-        "eq",
-        "neq",
-        "is",
-        "order",
-        "limit",
-        "update",
-        "insert",
-        "upsert",
-        "delete",
-        "single",
-        "maybeSingle",
-    ]) {
-        builder[m] = vi.fn(chain);
-    }
-    builder.then = (resolve: (v: unknown) => unknown) =>
-        Promise.resolve(result).then(resolve);
+/**
+ * A signed-in client: household_members resolves to `memberId`, every other
+ * table resolves to `result`. Records the eq() filters of inbox_items queries.
+ */
+function memberClient(
+    memberId: string | null,
+    result: { data: unknown; error: unknown },
+    eqCalls: [string, unknown][] = [],
+): SupabaseClient {
+    const make = (table: string) => {
+        const res =
+            table === "household_members"
+                ? {
+                      data: memberId ? { id: memberId } : null,
+                      error: null,
+                  }
+                : result;
+        const b: Record<string, unknown> = {};
+        for (const m of [
+            "select",
+            "neq",
+            "is",
+            "order",
+            "limit",
+            "update",
+            "insert",
+            "single",
+            "maybeSingle",
+        ]) {
+            b[m] = vi.fn(() => b);
+        }
+        b.eq = vi.fn((col: string, val: unknown) => {
+            if (table === "inbox_items") eqCalls.push([col, val]);
+            return b;
+        });
+        b.maybeSingle = vi.fn(() => Promise.resolve(res));
+        b.then = (resolve: (v: unknown) => unknown) =>
+            Promise.resolve(res).then(resolve);
+        return b;
+    };
     return {
-        from: vi.fn(() => builder),
+        from: vi.fn((t: string) => make(t)),
         rpc: vi.fn(() => Promise.resolve(result)),
         auth: {
-            getUser: vi.fn(() => Promise.resolve({ data: { user: null } })),
+            getUser: vi.fn(() =>
+                Promise.resolve({ data: { user: { id: "u1" } } }),
+            ),
         },
     } as unknown as SupabaseClient;
 }
@@ -53,7 +73,7 @@ describe("isMissingRelationError", () => {
 
 describe("SupabaseInboxStore before the migration", () => {
     const store = new SupabaseInboxStore(
-        () => fakeClient({ data: null, error: MISSING }),
+        () => memberClient("m1", { data: null, error: MISSING }),
         async () => "hh",
     );
 
@@ -91,7 +111,7 @@ describe("SupabaseInboxStore before the migration", () => {
     it("rethrows other errors", async () => {
         const broken = new SupabaseInboxStore(
             () =>
-                fakeClient({
+                memberClient("m1", {
                     data: null,
                     error: { code: "500", message: "boom" },
                 }),
@@ -103,20 +123,57 @@ describe("SupabaseInboxStore before the migration", () => {
     });
 });
 
+describe("SupabaseInboxStore member scoping", () => {
+    const rows = [
+        { amount: 5, currency: "SGD", captured_at: "2026-01-01T00:00:00Z" },
+    ];
+
+    it("filters list and summary by the signed-in member", async () => {
+        const eqs: [string, unknown][] = [];
+        const store = new SupabaseInboxStore(
+            () => memberClient("m-me", { data: rows, error: null }, eqs),
+            async () => "hh",
+        );
+        await store.getInboxItems();
+        await store.getInboxSummary("m-partner");
+        const memberFilters = eqs.filter(([c]) => c === "member_id");
+        expect(memberFilters).toEqual([
+            ["member_id", "m-me"],
+            ["member_id", "m-me"],
+        ]);
+    });
+
+    it("shows nothing when there is no member", async () => {
+        const store = new SupabaseInboxStore(
+            () => memberClient(null, { data: rows, error: null }),
+            async () => "hh",
+        );
+        expect((await store.getInboxItems()).items).toEqual([]);
+        expect((await store.getInboxSummary()).pendingCount).toBe(0);
+    });
+});
+
 describe("mock inbox (demo mode)", () => {
     beforeEach(() => {
         localStorage.clear();
         mockFinanceService.resetData();
     });
 
-    it("seeds three pending items across both members", async () => {
+    it("hides the partner's items from list and summary", async () => {
         const { available, items } = await mockFinanceService.getInboxItems();
         expect(available).toBe(true);
-        expect(items).toHaveLength(3);
-        expect(new Set(items.map((i) => i.member_id)).size).toBe(2);
+        expect(items.map((i) => i.id).sort()).toEqual([
+            "inbox-demo-1",
+            "inbox-demo-2",
+            "inbox-demo-3",
+        ]);
+        expect(items.every((i) => i.member_id === "mem-00000000-0011")).toBe(
+            true,
+        );
         const summary = await mockFinanceService.getInboxSummary();
         expect(summary.pendingCount).toBe(3);
         expect(summary.pendingTotalSgd).toBeCloseTo(68.45);
+        expect(items.some((i) => i.id === "inbox-demo-4")).toBe(false);
     });
 
     it("confirms idempotently and records an expense and check-in", async () => {
