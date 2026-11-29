@@ -11,17 +11,23 @@ import {
     Accessibility,
     Bell,
     Bot,
+    CalendarClock,
     ChevronsUpDown,
+    Cookie,
     CreditCard,
     Hash,
+    Home,
     LayoutGrid,
     ListFilter,
+    Moon,
     PartyPopper,
+    Receipt,
     RefreshCw,
     Settings,
     ShieldCheck,
     Smartphone,
     Sparkles,
+    Target,
     TrendingUp,
     Wallet,
     Zap,
@@ -29,6 +35,64 @@ import {
 import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+    {
+        version: "0.8.0",
+        date: "2026-11-29",
+        headline: "Home alerts & Bubby snacks",
+        items: [
+            {
+                icon: Home,
+                tag: "new",
+                text: "Home now greets you with an alerts carousel, your latest five expenses and a quick Budget link.",
+                to: "/dashboard",
+            },
+            {
+                icon: Cookie,
+                tag: "new",
+                text: "Tap Bubby in the header to check tasks, or feed Bubby snacks that sync across your household.",
+            },
+            {
+                icon: Wallet,
+                tag: "better",
+                text: "Accounts now show bank logos, balance changes and drag-to-reorder rows.",
+                to: "/accounts",
+            },
+            {
+                icon: Receipt,
+                tag: "better",
+                text: "Expenses has new summary cards, a trend chart up top, tag chips and tidier pagination on phones.",
+                to: "/expenses",
+            },
+            {
+                icon: Target,
+                tag: "better",
+                text: "Match a goal target to your actual spend, and see goal-linked costs on Projection and Recurring.",
+                to: "/goals",
+            },
+            {
+                icon: Bell,
+                tag: "better",
+                text: "Payday reminders nudge your household to fund allocations, and Auto-logged shows only your own captures.",
+                to: "/inbox",
+            },
+            {
+                icon: CalendarClock,
+                tag: "fixed",
+                text: "Goal-linked recurring items save reliably and use their start dates in the renewal calendar.",
+                to: "/recurring",
+            },
+            {
+                icon: Smartphone,
+                tag: "fixed",
+                text: "Add Expense keeps typed text safe, and the iOS header no longer sits under the status bar.",
+            },
+            {
+                icon: Moon,
+                tag: "fixed",
+                text: "Better dark mode contrast, cleaner Card Payments buttons and cents shown on actual amounts.",
+            },
+        ],
+    },
     {
         version: "0.7.0",
         date: "2026-11-26",
