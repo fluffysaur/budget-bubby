@@ -92,8 +92,10 @@ describe("SnackShelf", () => {
         ).toBeInTheDocument();
     });
 
-    it("hops the snack to the marked penguin when motion is allowed", () => {
+    it("scrolls to the penguin and hops the snack when motion is allowed", () => {
         reduceMotion = false;
+        const scroll = vi.fn();
+        Element.prototype.scrollIntoView = scroll;
         render(
             <>
                 <button type="button" data-snack-target="">
@@ -108,6 +110,10 @@ describe("SnackShelf", () => {
         fireEvent.click(screen.getByRole("button", { name: "Feed Bubby" }));
 
         expect(screen.getByTestId("snack-hop")).toBeInTheDocument();
+        expect(scroll).toHaveBeenCalledWith({
+            behavior: "smooth",
+            block: "center",
+        });
     });
 
     it("disables feeding while your Bubby is still an egg", () => {

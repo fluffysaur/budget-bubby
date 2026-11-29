@@ -1,8 +1,8 @@
 /**
  * The snack collection in the Bubby sheet. Tap a snack to see when and
  * what it was earned for, and "Feed Bubby" to watch your own penguin eat
- * it: the snack hops into the penguin marked `data-snack-target`, then a
- * munch, chomp and light haptic. It's just for fun: snacks stay in the
+ * it: the sheet scrolls to the penguin marked `data-snack-target`, the
+ * snack hops into it, then a munch, chomp and light haptic. It's just for fun: snacks stay in the
  * collection and never touch the belly meter.
  */
 
@@ -20,6 +20,10 @@ import { SnackArt } from "./SnackArt";
 const HOP_SIZE = 32;
 const HOP_SECONDS = 0.55;
 const CRUMB_SECONDS = 0.45;
+/** Longest wait for the sheet to finish scrolling to the penguin. */
+const SCROLL_SETTLE_MS = 800;
+/** Frames the penguin must hold still to count as scrolled into place. */
+const STILL_FRAMES = 4;
 /** Crumb burst offsets (px) around the penguin's beak. */
 const CRUMBS = [
     { x: -18, y: -10 },
@@ -38,7 +42,8 @@ interface Hop {
     key: number;
     snackId: string;
     from: Point;
-    to: Point;
+    /** Null while the sheet is still scrolling to the penguin. */
+    to: Point | null;
 }
 
 function centerOf(el: Element): Point {
@@ -52,9 +57,29 @@ function beakOf(el: Element): Point {
     return { x: r.left + r.width / 2, y: r.top + r.height * 0.42 };
 }
 
+/** Calls `done` once `el` stops moving (or the wait runs out). */
+function whenStill(el: Element, done: () => void): () => void {
+    const started = Date.now();
+    let last = el.getBoundingClientRect().top;
+    let still = 0;
+    let frame = 0;
+    const check = () => {
+        const top = el.getBoundingClientRect().top;
+        still = Math.abs(top - last) < 0.5 ? still + 1 : 0;
+        last = top;
+        if (still >= STILL_FRAMES || Date.now() - started >= SCROLL_SETTLE_MS) {
+            done();
+            return;
+        }
+        frame = window.requestAnimationFrame(check);
+    };
+    frame = window.requestAnimationFrame(check);
+    return () => window.cancelAnimationFrame(frame);
+}
+
 function HopOverlay({ hop, onLanded }: { hop: Hop; onLanded: () => void }) {
     const [landed, setLanded] = useState(false);
-    const peakY = Math.min(hop.from.y, hop.to.y) - 60;
+    const { from, to } = hop;
     const half = HOP_SIZE / 2;
     return createPortal(
         <div
@@ -66,23 +91,32 @@ function HopOverlay({ hop, onLanded }: { hop: Hop; onLanded: () => void }) {
                 <m.div
                     className="absolute left-0 top-0"
                     initial={{
-                        x: hop.from.x - half,
-                        y: hop.from.y - half,
+                        x: from.x - half,
+                        y: from.y - half,
                         scale: 1,
                         opacity: 1,
                     }}
-                    animate={{
-                        x: [
-                            hop.from.x - half,
-                            (hop.from.x + hop.to.x) / 2 - half,
-                            hop.to.x - half,
-                        ],
-                        y: [hop.from.y - half, peakY - half, hop.to.y - half],
-                        scale: [1, 1.15, 0.5],
-                        opacity: [1, 1, 0.9],
-                    }}
+                    animate={
+                        to
+                            ? {
+                                  x: [
+                                      from.x - half,
+                                      (from.x + to.x) / 2 - half,
+                                      to.x - half,
+                                  ],
+                                  y: [
+                                      from.y - half,
+                                      Math.min(from.y, to.y) - 60 - half,
+                                      to.y - half,
+                                  ],
+                                  scale: [1, 1.15, 0.5],
+                                  opacity: [1, 1, 0.9],
+                              }
+                            : undefined
+                    }
                     transition={{ duration: HOP_SECONDS, ease: "easeInOut" }}
                     onAnimationComplete={() => {
+                        if (!to) return;
                         setLanded(true);
                         onLanded();
                     }}
@@ -91,17 +125,21 @@ function HopOverlay({ hop, onLanded }: { hop: Hop; onLanded: () => void }) {
                 </m.div>
             )}
             {landed &&
+                to &&
                 CRUMBS.map((c, i) => (
                     <m.span
                         key={i}
                         className="absolute left-0 top-0 h-1.5 w-1.5 rounded-full bg-(--accent-butter)"
-                        initial={{ x: hop.to.x, y: hop.to.y, opacity: 1 }}
+                        initial={{ x: to.x, y: to.y, opacity: 1 }}
                         animate={{
-                            x: hop.to.x + c.x,
-                            y: hop.to.y + c.y,
+                            x: to.x + c.x,
+                            y: to.y + c.y,
                             opacity: 0,
                         }}
-                        transition={{ duration: CRUMB_SECONDS, ease: "easeOut" }}
+                        transition={{
+                            duration: CRUMB_SECONDS,
+                            ease: "easeOut",
+                        }}
                     />
                 ))}
         </div>,
@@ -206,10 +244,12 @@ export function SnackShelf({
     const [hop, setHop] = useState<Hop | null>(null);
     const hopKeyRef = useRef(0);
     const clearTimerRef = useRef<number | undefined>(undefined);
+    const stopWaitingRef = useRef<(() => void) | undefined>(undefined);
 
     useEffect(
         () => () => {
             window.clearTimeout(clearTimerRef.current);
+            stopWaitingRef.current?.();
         },
         [],
     );
@@ -221,17 +261,26 @@ export function SnackShelf({
     const handleFeed = useCallback(
         (snack: SnackEntry, from: Element | null) => {
             const target = document.querySelector("[data-snack-target]");
-            if (reduceMotion || !from || !target) {
+            // Measured before scrolling: the hop starts where you tapped
+            const start = from ? centerOf(from) : null;
+            // The shelf sits below the fold, so bring the penguin into view
+            target?.scrollIntoView?.({
+                behavior: reduceMotion ? "auto" : "smooth",
+                block: "center",
+            });
+            if (reduceMotion || !start || !target) {
                 munch();
                 return;
             }
             hopKeyRef.current += 1;
+            const key = hopKeyRef.current;
             window.clearTimeout(clearTimerRef.current);
-            setHop({
-                key: hopKeyRef.current,
-                snackId: snack.id,
-                from: centerOf(from),
-                to: beakOf(target),
+            stopWaitingRef.current?.();
+            setHop({ key, snackId: snack.id, from: start, to: null });
+            stopWaitingRef.current = whenStill(target, () => {
+                setHop((prev) =>
+                    prev?.key === key ? { ...prev, to: beakOf(target) } : prev,
+                );
             });
         },
         [munch, reduceMotion],
