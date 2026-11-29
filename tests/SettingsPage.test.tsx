@@ -10,6 +10,9 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { App } from "../src/App";
+// Load the lazy route's module up front: transforming it on the first render
+// can outlast the default 1s `findBy*` wait when the machine is busy.
+import "../src/pages/SettingsPage";
 import { useSettings } from "../src/hooks/useSettings";
 import {
     getAiStatus,

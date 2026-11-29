@@ -1,7 +1,23 @@
+import { execFileSync } from "node:child_process";
 import { defineConfig, devices } from "@playwright/test";
 
-// Dedicated port so e2e never reuses an unrelated dev server on 5173.
-const E2E_PORT = 5199;
+/** Asks the OS for an unused port (synchronously, as the config must be). */
+function findFreePort(): string {
+    const script = `const server = require("node:net").createServer();
+        server.listen(0, () => {
+            process.stdout.write(String(server.address().port));
+            server.close();
+        });`;
+    return execFileSync(process.execPath, ["-e", script], {
+        encoding: "utf8",
+    });
+}
+
+// Local runs each take a free port, so checkouts can run e2e side by side.
+// Workers reload this file and inherit the env var, so they agree on it.
+if (!process.env.CI) process.env.E2E_PORT ||= findFreePort();
+// Never 5173, so e2e can't reuse an unrelated dev server.
+const E2E_PORT = Number(process.env.E2E_PORT || 5199);
 const E2E_URL = `http://localhost:${E2E_PORT}`;
 
 export default defineConfig({
@@ -51,6 +67,8 @@ export default defineConfig({
         env: {
             VITE_SUPABASE_URL: "",
             VITE_SUPABASE_ANON_KEY: "",
+            // Worktrees may share node_modules; keep their Vite caches apart.
+            E2E_ISOLATED_CACHE: process.env.CI ? "" : "1",
         },
     },
 });
