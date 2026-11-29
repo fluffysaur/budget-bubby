@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Card, MeterBar, TooltipPopover } from "../ui";
 import { CurrencyText } from "../ui/CurrencyText";
 import { CategoryMeterCard } from "./CategoryMeterCard";
@@ -87,15 +88,6 @@ export const LeftToSpendHero = React.memo(function LeftToSpendHero({
                         <CurrencyText amount={summary.totalAllocated} /> spent
                     </span>
                 </div>
-                {onNavigateBudget && (
-                    <button
-                        type="button"
-                        onClick={onNavigateBudget}
-                        className="shrink-0 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) px-3 py-1.5 text-xs font-bold text-(--text-ink) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press cursor-pointer"
-                    >
-                        Budget
-                    </button>
-                )}
             </div>
 
             {/* Overall progress meter */}
@@ -140,6 +132,20 @@ export const LeftToSpendHero = React.memo(function LeftToSpendHero({
                         </div>
                     )}
                 </div>
+            )}
+
+            {onNavigateBudget && (
+                <button
+                    type="button"
+                    onClick={onNavigateBudget}
+                    className="mt-3 flex min-h-11 w-full items-center justify-between gap-2 border-t-2 border-(--border-subtle) pt-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink) transition-colors cursor-pointer"
+                >
+                    <span>View Budget</span>
+                    <ChevronRight
+                        className="h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                    />
+                </button>
             )}
         </Card>
     );

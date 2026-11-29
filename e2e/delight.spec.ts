@@ -27,9 +27,7 @@ test.describe("Bubby", () => {
         await page.goto("/");
         const avatar = page.getByTestId("bubby-avatar");
         await expect(avatar).toBeVisible();
-        await expect(
-            page.getByRole("region", { name: "Quests" }),
-        ).toBeVisible();
+        await expect(page.getByTestId("home-greeting-card")).toBeVisible();
 
         await addExpense(page, isMobile);
 
@@ -45,7 +43,10 @@ test.describe("Bubby", () => {
         page,
     }) => {
         await page.goto("/");
-        await page.getByTestId("bubby-avatar").click();
+        const avatar = page.getByTestId("bubby-avatar");
+        // Taps are ignored while the member is still loading
+        await expect(avatar).not.toHaveAttribute("data-hatched", "loading");
+        await avatar.click();
 
         const sheet = page.getByRole("dialog");
         await expect(

@@ -9,6 +9,8 @@ export interface EmptyStateCardProps {
     description?: React.ReactNode;
     action?: React.ReactNode;
     variant?: CardVariant;
+    /** Tighter, flat style for nesting inside another card. */
+    compact?: boolean;
     className?: string;
 }
 
@@ -19,12 +21,15 @@ export function EmptyStateCard({
     description,
     action,
     variant = "cream",
+    compact = false,
     className = "",
 }: EmptyStateCardProps) {
     return (
         <Card
             variant={variant}
-            className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center ${className}`}
+            elevation={compact ? "subtle" : "tactile"}
+            padding={compact ? "md" : "none"}
+            className={`flex flex-col items-center justify-center text-center ${compact ? "" : "p-8 sm:p-12"} ${className}`}
         >
             {illustration && (
                 <div className="mb-4 shrink-0">{illustration}</div>

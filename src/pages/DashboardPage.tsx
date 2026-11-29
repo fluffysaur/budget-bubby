@@ -1,11 +1,10 @@
 /**
  * DashboardPage Component
  * Home screen focused on the daily question "how much can I still spend?":
+ * - Greeting card: your Bubby, a greeting and the quest bars
  * - At most one category limit alert
  * - Left to Spend hero with per-category meters
- * - Upcoming bills
- *
- * - Bubby's daily quests
+ * - Recent expenses and upcoming bills
  *
  * Net worth lives on Accounts, goals on Plan, settlement on Spend > Expenses,
  * and the live Bubby in the header.
@@ -14,11 +13,7 @@
 import { RoadmapChip } from "../components/roadmap/RoadmapChip";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useHousehold } from "../context/HouseholdContext";
-import {
-    PageHeader,
-    DashboardSkeleton,
-    QueryErrorAlert,
-} from "../components/ui";
+import { DashboardSkeleton, QueryErrorAlert } from "../components/ui";
 import {
     useRecurringItemsQuery,
     useBudgetDetailQuery,
@@ -39,8 +34,8 @@ import { UpcomingBillsWidget } from "../components/dashboard/UpcomingBillsWidget
 import { CreditCardPaymentsWidget } from "../components/dashboard/CreditCardPaymentsWidget";
 import { CategoryLimitWarningBanner } from "../components/budget/CategoryLimitWarningBanner";
 import { InboxHomeCard } from "../components/inbox/InboxHomeCard";
-import { BubbyGreeting } from "../components/bubby/BubbyGreeting";
-import { QuestCard } from "../components/dashboard/QuestCard";
+import { HomeGreetingCard } from "../components/dashboard/HomeGreetingCard";
+import { RecentTransactionsCard } from "../components/dashboard/RecentTransactionsCard";
 import { LeftToSpendHero } from "../components/dashboard/LeftToSpendHero";
 import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
@@ -232,9 +227,8 @@ export function DashboardPage({
 
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
-            <PageHeader
-                title="Home"
-                badge={<BubbyGreeting onOpenInbox={handleOpenInbox} />}
+            <HomeGreetingCard
+                onOpenInbox={onNavigateTab ? handleOpenInbox : undefined}
             />
 
             {budgetError && (
@@ -255,6 +249,14 @@ export function DashboardPage({
                                 : "space-y-5 transition-opacity"
                         }
                     >
+                        {/* Alerts carousel slot (separate PR) */}
+                        <CategoryLimitWarningBanner
+                            single
+                            categories={categoriesList}
+                            onNavigateCategory={handleNavigateBudget}
+                        />
+                        <InboxHomeCard />
+
                         {/* Left to Spend hero */}
                         <LeftToSpendHero
                             summary={spendableSummary}
@@ -263,18 +265,14 @@ export function DashboardPage({
                             }
                         />
 
-                        {/* Most urgent category limit alert (rendered below hero) */}
-                        <CategoryLimitWarningBanner
-                            single
-                            categories={categoriesList}
-                            onNavigateCategory={handleNavigateBudget}
+                        {/* Latest expenses this month */}
+                        <RecentTransactionsCard
+                            onSeeAll={
+                                onNavigateTab
+                                    ? handleNavigateExpenses
+                                    : undefined
+                            }
                         />
-
-                        {/* Unsorted captures (rendered below hero) */}
-                        <InboxHomeCard />
-
-                        {/* Bubby's quests for today */}
-                        <QuestCard />
 
                         {/* Household plan verdict */}
                         <RoadmapChip

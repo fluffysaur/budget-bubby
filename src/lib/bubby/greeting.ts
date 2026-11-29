@@ -5,7 +5,6 @@
 import type { BubbyMood } from "./body";
 
 export const GREETING_COOLDOWN_MS = 4 * 60 * 60 * 1000;
-export const GREETING_VISIBLE_MS = 2500;
 
 export interface GreetingInputs {
     inboxPending: number;
@@ -25,6 +24,15 @@ export interface GreetingLine {
 const LUNCH_START = 11 * 60 + 30;
 const LUNCH_END = 14 * 60;
 
+/** Time-of-day word for the Home headline (SGT minutes since midnight). */
+export function timeOfDayGreeting(
+    minutes: number,
+): "Morning" | "Afternoon" | "Evening" {
+    if (minutes < 12 * 60) return "Morning";
+    if (minutes < 18 * 60) return "Afternoon";
+    return "Evening";
+}
+
 export function pickGreeting(input: GreetingInputs): GreetingLine {
     if (input.inboxPending > 0)
         return { text: `${input.inboxPending} to sort`, action: "inbox" };
@@ -37,7 +45,7 @@ export function pickGreeting(input: GreetingInputs): GreetingLine {
         return { text: "Log today?", action: "sheet" };
     }
     if (input.minutes < LUNCH_START)
-        return { text: "Morning! ☕", action: "sheet" };
+        return { text: "Fresh start ☕", action: "sheet" };
     if (input.minutes < LUNCH_END)
         return { text: "Makan time?", action: "sheet" };
     if (input.bothFedToday) return { text: "Both fed ✓", action: "sheet" };

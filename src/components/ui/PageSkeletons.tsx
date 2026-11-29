@@ -47,6 +47,9 @@ export function DashboardSkeleton({ className = "" }: PageSkeletonProps) {
                 </div>
             </Card>
 
+            {/* Recent expenses */}
+            <SkeletonCard rows={3} />
+
             {/* Upcoming bills */}
             <SkeletonCard rows={2} />
         </SkeletonGroup>
