@@ -317,7 +317,7 @@ describe("Budget Guardrails & CategoryLimitWarningBanner", () => {
         // Remount (e.g. navigating between Home and Budget) -> Over Cap stays dismissed
         unmount();
         const { unmount: unmountHome } = render(
-            <CategoryLimitWarningBanner single categories={testCategories} />,
+            <CategoryLimitWarningBanner categories={testCategories} />,
         );
         expect(
             screen.queryByTestId("category-limit-exceeded-banner"),

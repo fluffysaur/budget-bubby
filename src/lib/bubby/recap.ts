@@ -80,7 +80,11 @@ function inRange(date: string, start: string, end: string): boolean {
     return date >= start && date <= end;
 }
 
-function spendBetween(expenses: Expense[], start: string, end: string): number {
+export function spendBetween(
+    expenses: Expense[],
+    start: string,
+    end: string,
+): number {
     let total = 0;
     for (const e of expenses) {
         // Goal-funded spend comes out of savings, not the budget

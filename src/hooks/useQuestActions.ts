@@ -10,8 +10,7 @@ import type { Quest } from "../lib/bubby/quests";
 import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
 import { toSgtDateString } from "../lib/bubby/dates";
-
-export const WEEKLY_RECAP_ID = "weekly-recap";
+import { requestHomeRecap } from "../lib/appEvents";
 
 /**
  * Whether a pending quest can be acted on right now. The recap quest needs the
@@ -50,15 +49,13 @@ export function useQuestActions(onDone?: () => void) {
                 case "sweep":
                     navigate?.("/expenses");
                     break;
-                case "recap": {
-                    const el = document.getElementById(WEEKLY_RECAP_ID);
-                    if (el) {
-                        el.scrollIntoView({ behavior: "smooth" });
-                    } else {
-                        navigate?.("/");
-                    }
+                case "recap":
+                    // The recap lives in a sheet on Home: go there, then ask
+                    // the alerts carousel to open it (even if the slide was
+                    // dismissed). A no-op navigation when already on Home.
+                    navigate?.("/");
+                    requestHomeRecap();
                     break;
-                }
             }
             onDone?.();
         },

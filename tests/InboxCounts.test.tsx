@@ -30,13 +30,16 @@ describe("Inbox counts", () => {
 
     it("shows the Home card and the Spend badges", async () => {
         render(<App initialEntries={["/"]} />);
-        const card = await screen.findByRole(
-            "region",
-            { name: "Auto-logged" },
+        const card = await screen.findByTestId(
+            "home-alert-inbox",
+            {},
             { timeout: 15000 },
         );
-        expect(within(card).getByText("3 to sort")).toBeInTheDocument();
-        expect(within(card).getByText(/auto-logged/)).toBeInTheDocument();
+        expect(card).toHaveTextContent("3");
+        expect(within(card).getByText("to sort")).toBeInTheDocument();
+        expect(
+            within(card).getByText("Captures waiting in Inbox"),
+        ).toBeInTheDocument();
         expect(
             screen.getByRole("button", { name: "Spend, 3 to sort" }),
         ).toBeInTheDocument();
@@ -59,7 +62,7 @@ describe("Inbox counts", () => {
             { timeout: 15000 },
         );
         expect(
-            screen.queryByRole("region", { name: "Auto-logged" }),
+            screen.queryByTestId("home-alert-inbox"),
         ).not.toBeInTheDocument();
         expect(
             screen.queryByTestId("spend-inbox-badge"),

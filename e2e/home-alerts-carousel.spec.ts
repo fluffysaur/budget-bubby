@@ -1,0 +1,92 @@
+import { test, expect, type Locator } from "@playwright/test";
+
+/** Slide count once it has stopped changing (data loads in after first paint). */
+async function settledSlideCount(region: Locator): Promise<number> {
+    let previous = -1;
+    await expect
+        .poll(
+            async () => {
+                const current = await region.getByRole("group").count();
+                const stable = current > 0 && current === previous;
+                previous = current;
+                return stable;
+            },
+            { timeout: 20_000, intervals: [300] },
+        )
+        .toBe(true);
+    return previous;
+}
+
+// Demo data seeds overdue card bills, so Home shows several alerts.
+test.describe("Home alerts carousel", () => {
+    for (const width of [375, 390]) {
+        test(`slides fit without horizontal page scroll at ${width}px`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto("/");
+
+            const region = page.getByRole("region", { name: "Alerts" });
+            await expect(region).toBeVisible({ timeout: 20_000 });
+            await expect(region).toHaveAttribute(
+                "aria-roledescription",
+                "carousel",
+            );
+
+            const slides = region.getByRole("group");
+            const count = await settledSlideCount(region);
+            expect(count).toBeGreaterThan(1);
+
+            // Same height, inside the viewport
+            const first = await slides.first().boundingBox();
+            const last = await slides.last().boundingBox();
+            expect(first).not.toBeNull();
+            expect(last).not.toBeNull();
+            expect(first!.x).toBeGreaterThanOrEqual(0);
+            expect(first!.x + first!.width).toBeLessThanOrEqual(width);
+            expect(Math.abs(first!.height - last!.height)).toBeLessThan(1);
+
+            const noHScroll = await page.evaluate(
+                () =>
+                    document.documentElement.scrollWidth <=
+                    document.documentElement.clientWidth,
+            );
+            expect(noHScroll).toBe(true);
+        });
+    }
+
+    test("chevrons move between slides and dismiss removes one", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.goto("/");
+
+        const region = page.getByRole("region", { name: "Alerts" });
+        await expect(region).toBeVisible({ timeout: 20_000 });
+        const count = await settledSlideCount(region);
+        await expect(page.getByTestId("home-alerts-count")).toHaveText(
+            `1/${count}`,
+        );
+
+        await region.getByRole("button", { name: "Next alert" }).click();
+        await expect(page.getByTestId("home-alerts-count")).toHaveText(
+            `2/${count}`,
+        );
+
+        await region
+            .getByRole("group")
+            .nth(1)
+            .getByRole("button", { name: "Dismiss" })
+            .click();
+        await expect(region.getByRole("group")).toHaveCount(count - 1);
+
+        // Stays dismissed after a reload
+        await page.reload();
+        await expect(page.getByRole("region", { name: "Alerts" })).toBeVisible({
+            timeout: 20_000,
+        });
+        await expect(
+            page.getByRole("region", { name: "Alerts" }).getByRole("group"),
+        ).toHaveCount(count - 1);
+    });
+});

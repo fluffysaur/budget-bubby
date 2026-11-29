@@ -6,7 +6,6 @@
 
 import { useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { WEEKLY_RECAP_ID } from "../../hooks/useQuestActions";
 import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -48,12 +47,18 @@ export interface WeeklyRecapCardProps {
     /** Pro-rata weekly spendable budget (household), if known. */
     weeklyBudget?: number | null;
     onSeeSpend?: () => void;
+    /** Called once the recap is acknowledged (either button). */
+    onAcknowledged?: () => void;
+    /** Render without its own card chrome, for use inside a sheet. */
+    bare?: boolean;
 }
 
 export function WeeklyRecapCard({
     week,
     weeklyBudget,
     onSeeSpend,
+    onAcknowledged,
+    bare = false,
 }: WeeklyRecapCardProps) {
     const [dismissed, setDismissed] = useState(false);
     const { body, sleepy, members, me } = useBubby();
@@ -104,20 +109,15 @@ export function WeeklyRecapCard({
         addLocalExercise("recap-read", toSgtDateString(), me?.id);
         emitAppEvent("bubby:store-changed", {});
         setDismissed(true);
+        onAcknowledged?.();
     };
 
     if (dismissed) return null;
 
     const change = recap.changePct;
 
-    return (
-        <Card
-            id={WEEKLY_RECAP_ID}
-            role="region"
-            aria-label="Last Week"
-            elevation="sm"
-            padding="md"
-        >
+    const content = (
+        <>
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
@@ -217,6 +217,20 @@ export function WeeklyRecapCard({
                     Nice!
                 </Button>
             </div>
+        </>
+    );
+
+    if (bare) {
+        return (
+            <div role="region" aria-label="Last Week">
+                {content}
+            </div>
+        );
+    }
+
+    return (
+        <Card role="region" aria-label="Last Week" elevation="sm" padding="md">
+            {content}
         </Card>
     );
 }

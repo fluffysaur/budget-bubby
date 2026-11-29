@@ -6,6 +6,11 @@ import {
     isQuestSelectable,
     useQuestActions,
 } from "../src/hooks/useQuestActions";
+import {
+    clearHomeRecapRequest,
+    hasPendingHomeRecap,
+    onAppEvent,
+} from "../src/lib/appEvents";
 import type { Quest } from "../src/lib/bubby/quests";
 
 const pet = vi.fn();
@@ -76,18 +81,20 @@ describe("useQuestActions", () => {
         expect(result.current.loc.pathname).toBe(path);
     });
 
-    it("scrolls to the recap card when it is on the page", () => {
-        const scroll = vi.fn();
-        const el = document.createElement("div");
-        el.id = "weekly-recap";
-        el.scrollIntoView = scroll;
-        document.body.appendChild(el);
+    it("goes Home and asks the carousel to open the recap sheet", () => {
+        const handler = vi.fn();
+        const off = onAppEvent("home:open-recap", handler);
+        const onDone = vi.fn();
+        const { result } = renderActions(onDone);
 
-        const { result } = renderActions();
-        result.current.select(quest("recap"));
-        expect(scroll).toHaveBeenCalledTimes(1);
+        act(() => result.current.select(quest("recap")));
 
-        el.remove();
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(result.current.loc.pathname).toBe("/");
+        expect(hasPendingHomeRecap()).toBe(true);
+        expect(onDone).toHaveBeenCalledTimes(1);
+        off();
+        clearHomeRecapRequest();
     });
 
     it("ignores quests that are already done", () => {

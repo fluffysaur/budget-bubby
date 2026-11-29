@@ -92,6 +92,10 @@ export const keys = {
     settleUps: {
         all: ["finance", "settle-ups"] as const,
     },
+    notificationPrefs: {
+        member: (memberId: string) =>
+            ["finance", "notification-prefs", memberId] as const,
+    },
     inbox: {
         all: ["finance", "inbox"] as const,
         items: ["finance", "inbox", "items", "pending"] as const,

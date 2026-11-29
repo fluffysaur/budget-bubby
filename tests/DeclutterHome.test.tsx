@@ -1,6 +1,6 @@
 /**
  * Home declutter:
- * - CategoryLimitWarningBanner `single` mode shows only the most urgent alert
+ * - CategoryLimitWarningBanner shows every alert
  * - Expenses "Unsettled" card offers Settle Up with a confirmation
  * - Header Bubby (where the streak chip was) opens the sheet on tap, no counts
  */
@@ -63,41 +63,14 @@ function spendable(
     };
 }
 
-describe("CategoryLimitWarningBanner single mode", () => {
+describe("CategoryLimitWarningBanner", () => {
     const categories = [
         spendable("cat-food", "Food", 800, 900), // over by 100
         spendable("cat-fun", "Lifestyle", 400, 700), // over by 300
         spendable("cat-transport", "Transport", 200, 180), // 90%
     ];
 
-    it("shows only the worst overspend plus a +N more link", async () => {
-        const onNavigate = vi.fn();
-        await act(async () => {
-            render(
-                <CategoryLimitWarningBanner
-                    single
-                    categories={categories}
-                    onNavigateCategory={onNavigate}
-                />,
-            );
-        });
-
-        expect(
-            screen.getByText(withText(/Lifestyle is S\$300\.00 over/)),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByText(withText(/Food is S\$100\.00 over/)),
-        ).not.toBeInTheDocument();
-        expect(
-            screen.queryByTestId("category-limit-nearing-banner"),
-        ).not.toBeInTheDocument();
-
-        fireEvent.click(screen.getByTestId("category-limit-more"));
-        expect(screen.getByText("+2 more")).toBeInTheDocument();
-        expect(onNavigate).toHaveBeenCalled();
-    });
-
-    it("shows every alert when single is off", async () => {
+    it("shows every alert", async () => {
         await act(async () => {
             render(<CategoryLimitWarningBanner categories={categories} />);
         });

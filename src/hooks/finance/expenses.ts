@@ -14,11 +14,15 @@ import type {
 } from "../../types/finance";
 import { useSafeQueryClient, useInvalidateFinance } from "./shared";
 
-export function useExpensesQuery(filter?: ExpenseFilter) {
+export function useExpensesQuery(
+    filter?: ExpenseFilter,
+    options?: { enabled?: boolean },
+) {
     return useQuery<Expense[]>({
         queryKey: keys.expenses.list(filter),
         queryFn: () => financeService.getExpenses(filter),
         placeholderData: keepPreviousData,
+        enabled: options?.enabled ?? true,
     });
 }
 
@@ -37,7 +41,10 @@ export function matchesExpenseFilter(
     if (!filter) return true;
     if (filter.month && !expense.date.startsWith(filter.month)) return false;
     const categoryIds = getFilterCategoryIds(filter);
-    if (categoryIds.length > 0 && !categoryIds.includes(expense.category_id ?? ""))
+    if (
+        categoryIds.length > 0 &&
+        !categoryIds.includes(expense.category_id ?? "")
+    )
         return false;
     if (filter.payerId && expense.payer_id !== filter.payerId) return false;
     if (filter.isShared !== undefined && expense.is_shared !== filter.isShared)

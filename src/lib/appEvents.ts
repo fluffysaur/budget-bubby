@@ -71,6 +71,8 @@ export interface AppEventMap {
     /** A reaction for one member's penguin, or every penguin if no memberId. */
     "bubby:react": { kind: BubbyReaction; memberId?: string };
     "bubby:open-sheet": Record<string, never>;
+    /** Open the Last Week recap sheet on Home (needs a recap week to exist). */
+    "home:open-recap": Record<string, never>;
     /** Open the onboarding guide modal on demand. */
     "onboarding:open": Record<string, never>;
     /** Local onboarding state (guide seen, starter tasks, egg hatch) changed. */
@@ -130,3 +132,23 @@ export function onAppEvent<K extends AppEventType>(
 /** Aliases with the names used in docs/plans/capture-inbox.md. */
 export const emitLoggingEvent = emitAppEvent;
 export const onLoggingEvent = onAppEvent;
+
+// A recap request made while Home is not mounted (the quest navigates there
+// first). Home's alerts carousel consumes it on mount.
+let pendingHomeRecap = false;
+
+/** Ask Home to open the Last Week recap, now or as soon as it mounts. */
+export function requestHomeRecap(): void {
+    pendingHomeRecap = true;
+    emitAppEvent("home:open-recap", {});
+}
+
+/** Marks the request handled (the carousel opened or ignored it). */
+export function clearHomeRecapRequest(): void {
+    pendingHomeRecap = false;
+}
+
+/** Whether a recap request is waiting for Home to mount. */
+export function hasPendingHomeRecap(): boolean {
+    return pendingHomeRecap;
+}
