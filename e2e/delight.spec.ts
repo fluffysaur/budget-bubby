@@ -32,9 +32,13 @@ test.describe("Bubby", () => {
         isMobile,
     }) => {
         await page.goto("/");
+        await expect(page.getByTestId("home-greeting-card")).toBeVisible();
+        // Home hides the header Bubby while the greeting penguin is on screen
+        await expect(page.getByTestId("bubby-avatar")).toHaveCount(0);
+
+        await page.goto("/goals");
         const avatar = page.getByTestId("bubby-avatar");
         await expect(avatar).toBeVisible();
-        await expect(page.getByTestId("home-greeting-card")).toBeVisible();
 
         await addExpense(page, isMobile);
 
@@ -46,10 +50,44 @@ test.describe("Bubby", () => {
         ).toBeAttached();
     });
 
+    test("the Home tasks button opens the Bubby sheet", async ({ page }) => {
+        await page.goto("/");
+        await expect(page.getByTestId("home-greeting-card")).toHaveAttribute(
+            "data-hatched",
+            "true",
+        );
+        const tasks = page.getByTestId("home-greeting-tasks");
+        await expect(tasks).toBeVisible();
+        await tasks.click();
+        await expect(
+            page.getByRole("dialog").getByRole("heading", { name: "Bubby" }),
+        ).toBeVisible();
+    });
+
+    test("Bubby docks into the header once the greeting scrolls away", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 600 });
+        await page.goto("/");
+        await expect(page.getByTestId("home-greeting-pet")).toBeVisible();
+        await expect(page.getByTestId("bubby-avatar")).toHaveCount(0);
+
+        await page.evaluate(() =>
+            document.querySelector("main")?.scrollBy(0, 400),
+        );
+        await expect(page.getByTestId("bubby-avatar")).toBeVisible();
+
+        await page.evaluate(() =>
+            document.querySelector("main")?.scrollTo(0, 0),
+        );
+        await expect(page.getByTestId("bubby-avatar")).toHaveCount(0);
+        await expect(page.getByTestId("home-greeting-pet")).toBeVisible();
+    });
+
     test("tapping Bubby pets it and opens the sheet, with no numbers", async ({
         page,
     }) => {
-        await page.goto("/");
+        await page.goto("/goals");
         await (await readyAvatar(page)).click();
 
         const sheet = page.getByRole("dialog");
@@ -77,7 +115,7 @@ test.describe("Bubby with reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("runs no animations on Bubby", async ({ page }) => {
-        await page.goto("/");
+        await page.goto("/goals");
         const avatar = await readyAvatar(page);
         await avatar.click();
         await page.keyboard.press("Escape");

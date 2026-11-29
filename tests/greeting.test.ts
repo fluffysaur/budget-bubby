@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { pickGreeting, timeOfDayGreeting } from "../src/lib/bubby/greeting";
+import {
+    pickGreeting,
+    timeBandKey,
+    timeOfDayGreeting,
+} from "../src/lib/bubby/greeting";
 
 describe("pickGreeting", () => {
     const base = {
@@ -76,5 +80,15 @@ describe("timeOfDayGreeting", () => {
         [23 * 60 + 59, "Night"],
     ])("minute %i is %s", (minutes, band) => {
         expect(timeOfDayGreeting(minutes)).toBe(band);
+    });
+});
+
+describe("timeBandKey", () => {
+    it("lowercases the band at the boundaries", () => {
+        expect(timeBandKey(4 * 60 + 59)).toBe("night");
+        expect(timeBandKey(5 * 60)).toBe("morning");
+        expect(timeBandKey(12 * 60)).toBe("afternoon");
+        expect(timeBandKey(18 * 60)).toBe("evening");
+        expect(timeBandKey(22 * 60)).toBe("night");
     });
 });

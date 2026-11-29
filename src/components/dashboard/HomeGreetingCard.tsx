@@ -1,24 +1,30 @@
 /**
- * HomeGreetingCard: the slim top row of Home. Your own penguin (never the
- * partner's), a time-of-day headline with your name, Bubby's nudge and a
- * small "Today n/N" quest pip. Tapping the penguin pets it; tapping anywhere
- * else opens the Bubby sheet. Before hatching it shows the egg and a
- * "Starter n/N" pip.
+ * HomeGreetingCard: the tinted band at the top of Home (shares its wash with
+ * the app header; tint follows the SGT time of day). Two-line headline with
+ * your name, a tasks button that opens the Bubby sheet, and your own penguin
+ * (never the partner's) under a small speech bubble with Bubby's nudge.
+ * Tapping the penguin pets it. Before hatching it shows the egg and a
+ * "Starter n of N" button.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
-import { Card } from "../ui/Card";
+import { ChevronRight } from "lucide-react";
 import { TruncatedText } from "../ui/TruncatedText";
 import { Skeleton } from "../ui/Skeleton";
 import { Bubby } from "../bubby/Bubby";
 import { BubbyEgg } from "../bubby/BubbyEgg";
 import { useBubby } from "../../hooks/useBubby";
 import { useHomeBubbyLine } from "../../hooks/useHomeBubbyLine";
+import {
+    HOME_BUBBY_LAYOUT_ID,
+    useHomeBubbyDocked,
+    useObserveHomePenguin,
+} from "../../hooks/useHomeBubbyDock";
 import { emitAppEvent } from "../../lib/appEvents";
 import { feedback } from "../../lib/delight/feedback";
 import { readBubbyStore, updateBubbyStore } from "../../lib/bubby/storage";
-import { GREETING_COOLDOWN_MS } from "../../lib/bubby/greeting";
+import { GREETING_COOLDOWN_MS, timeBandKey } from "../../lib/bubby/greeting";
 
 const openSheet = () => emitAppEvent("bubby:open-sheet", {});
 
@@ -31,7 +37,7 @@ function NightZzz() {
         <m.span
             aria-hidden="true"
             data-testid="home-greeting-zzz"
-            className="pointer-events-none absolute -top-0.5 right-0 text-2xs font-black leading-none text-(--text-muted)"
+            className="pointer-events-none absolute right-0 top-3 text-2xs font-black leading-none text-(--text-muted)"
             animate={
                 reduce ? undefined : { y: [0, -3, 0], opacity: [0.5, 1, 0.5] }
             }
@@ -46,13 +52,51 @@ function NightZzz() {
     );
 }
 
-interface QuestPipProps {
-    label: string;
+const RING_R = 9;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** Small progress ring: muted track, accent arc. */
+function ProgressRing({ done, total }: { done: number; total: number }) {
+    const frac = total > 0 ? done / total : 0;
+    return (
+        <svg
+            aria-hidden="true"
+            data-testid="home-greeting-pip"
+            width="22"
+            height="22"
+            viewBox="0 0 22 22"
+            className="shrink-0 -rotate-90"
+        >
+            <circle
+                cx="11"
+                cy="11"
+                r={RING_R}
+                fill="none"
+                strokeWidth="3"
+                stroke="var(--border-subtle)"
+            />
+            <circle
+                cx="11"
+                cy="11"
+                r={RING_R}
+                fill="none"
+                strokeWidth="3"
+                strokeLinecap="round"
+                stroke="var(--pastel-lilac-dark)"
+                strokeDasharray={RING_C}
+                strokeDashoffset={RING_C * (1 - frac)}
+            />
+        </svg>
+    );
+}
+
+interface TasksButtonProps {
+    hatched: boolean;
     quests: readonly { done: boolean }[];
 }
 
-/** "Today 2/4" with dots; "Today ✓" (one-off pop) when everything is done. */
-function QuestPip({ label, quests }: QuestPipProps) {
+/** "1 of 3 tasks" pill that opens the Bubby sheet; pops once on all-done. */
+function TasksButton({ hatched, quests }: TasksButtonProps) {
     const reduce = useReducedMotion();
     const total = quests.length;
     const done = quests.filter((q) => q.done).length;
@@ -69,39 +113,64 @@ function QuestPip({ label, quests }: QuestPipProps) {
     }, [allDone, total]);
 
     if (total === 0) return null;
-    const summary = allDone
-        ? `${label}: all ${total} done`
-        : `${label}: ${done} of ${total} done`;
+    const noun = hatched ? "Today's tasks" : "Starter tasks";
+    const aria = allDone
+        ? `${noun}, all ${total} done`
+        : `${noun}, ${done} of ${total} done`;
+    const label = allDone
+        ? "All done ✓"
+        : hatched
+          ? `${done} of ${total} tasks`
+          : `Starter ${done} of ${total}`;
     return (
-        <m.div
+        <m.button
             key={popKey}
-            data-testid="home-greeting-pip"
-            role="img"
-            aria-label={summary}
+            type="button"
+            data-testid="home-greeting-tasks"
+            aria-label={aria}
+            onClick={openSheet}
             initial={
                 popKey > 0 && !reduce ? { scale: 0.8, opacity: 0.4 } : false
             }
             animate={{ scale: 1, opacity: 1 }}
+            whileTap={reduce ? undefined : { y: 1 }}
             transition={{ type: "spring", stiffness: 420, damping: 16 }}
-            className="flex shrink-0 flex-col items-end gap-1"
+            className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 self-start rounded-full border-2 border-(--border-ink) bg-(--bg-card) py-1 pl-2.5 pr-2 text-sm font-bold text-(--text-ink) shadow-cute-sm"
         >
-            <span
-                aria-hidden="true"
-                className="text-xs font-bold text-(--text-ink)"
-            >
-                {allDone ? `${label} ✓` : `${label} ${done}/${total}`}
+            <ProgressRing done={done} total={total} />
+            <span aria-hidden="true" className="whitespace-nowrap">
+                {label}
             </span>
-            {!allDone && (
+            <ChevronRight
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-(--text-muted)"
+                strokeWidth={2.5}
+            />
+        </m.button>
+    );
+}
+
+const STARS = [
+    { cls: "right-24 top-3 text-xs" },
+    { cls: "right-8 top-6 text-2xs" },
+    { cls: "left-[55%] top-9 text-2xs" },
+];
+
+/** A few tiny static stars on the night band. Decorative. */
+function NightStars() {
+    return (
+        <>
+            {STARS.map((st, i) => (
                 <span
+                    key={i}
                     aria-hidden="true"
-                    className="flex gap-0.5 text-2xs leading-none text-(--text-muted)"
+                    data-testid="home-greeting-star"
+                    className={`pointer-events-none absolute leading-none text-(--band-star) ${st.cls}`}
                 >
-                    {quests.map((q, i) => (
-                        <span key={i}>{q.done ? "●" : "○"}</span>
-                    ))}
+                    ✦
                 </span>
-            )}
-        </m.div>
+            ))}
+        </>
     );
 }
 
@@ -134,6 +203,9 @@ export function HomeGreetingCard() {
         minutes,
         checkinMinutes,
     });
+    const penguinSlotRef = useRef<HTMLDivElement>(null);
+    useObserveHomePenguin(penguinSlotRef);
+    const docked = useHomeBubbyDocked();
     const myPenguin = penguins.find((p) => p.isMe);
     const name = me?.display_name ?? "";
     const night = timeOfDay === "Night";
@@ -149,129 +221,141 @@ export function HomeGreetingCard() {
     }, [isReady, hatched, me?.id]);
 
     const doneCount = onboardingQuests.filter((q) => q.done).length;
-    const pipLabel = hatched ? "Today" : "Starter";
-    const pipQuests = hatched
-        ? (dailyQuests ?? EMPTY_QUESTS)
-        : onboardingQuests;
+    const quests = hatched ? (dailyQuests ?? EMPTY_QUESTS) : onboardingQuests;
     const punct = night ? " 🥱" : "!";
+    const band = timeBandKey(minutes);
+    const reduce = useReducedMotion();
 
     return (
-        <Card
-            role="region"
+        <section
             aria-label="Greeting"
-            elevation="sm"
-            padding="sm"
-            className="cursor-pointer"
             data-testid="home-greeting-card"
             data-hatched={hatched ? "true" : "false"}
-            onClick={openSheet}
+            data-band={band}
+            className="relative -mx-4 -mt-6 overflow-hidden rounded-b-[28px] bg-(--band-bg) px-4 pb-4 pt-3 text-(--text-ink) transition-colors duration-200 sm:-mx-6 sm:px-6"
         >
             <h1 className="sr-only">Home</h1>
-            <div className="flex items-center gap-3">
-                {isMemberLoading ? (
+            {night && <NightStars />}
+            <div className="relative flex items-end gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                     <div
-                        data-testid="home-greeting-avatar-skeleton"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--accent-lilac)"
-                    >
-                        <Skeleton className="h-8 w-8 rounded-lg" />
-                    </div>
-                ) : hatched ? (
-                    <button
-                        type="button"
-                        aria-label="Pet your Bubby"
-                        data-testid="home-greeting-pet"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (me) pet([me.id]);
-                        }}
-                        className="relative flex h-11 w-11 shrink-0 items-end justify-center rounded-xl border-2 border-(--border-ink) bg-(--accent-lilac) cursor-pointer"
-                    >
-                        <span className="absolute inset-0 overflow-hidden rounded-[10px]">
-                            <m.span
-                                whileTap={{ y: -3 }}
-                                className="flex h-full w-full items-end justify-center"
-                            >
-                                <Bubby
-                                    body={myPenguin?.body ?? body}
-                                    mood={myPenguin?.mood ?? mood}
-                                    reaction={myPenguin?.reaction ?? reaction}
-                                    scarf={myPenguin?.scarf}
-                                    size="sm"
-                                    className="h-9 w-9"
-                                    idle
-                                    sleepy={sleepy}
-                                    decorative
-                                />
-                            </m.span>
-                        </span>
-                        {night && <NightZzz />}
-                    </button>
-                ) : (
-                    <div
-                        data-testid="home-greeting-egg"
-                        className="flex h-11 w-11 shrink-0 items-end justify-center overflow-hidden rounded-xl border-2 border-(--border-ink) bg-(--accent-lilac)"
-                    >
-                        <BubbyEgg
-                            cracks={doneCount}
-                            accent={myPenguin?.scarf}
-                            size="sm"
-                            className="h-9 w-9"
-                            decorative
-                        />
-                    </div>
-                )}
-                {/* The one extra tab stop: opens the sheet from the keyboard */}
-                <button
-                    type="button"
-                    data-testid="home-greeting-open"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        openSheet();
-                    }}
-                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left cursor-pointer"
-                >
-                    <span
                         data-testid="home-greeting-text"
-                        className="flex min-w-0 text-base font-black font-display tracking-tight text-(--text-ink)"
+                        className="min-w-0 font-display text-[28px] font-extrabold leading-[1.05] tracking-tight"
                     >
                         {isMemberLoading ? (
                             <Skeleton
                                 data-testid="home-greeting-text-skeleton"
-                                className="h-5 w-36 max-w-full"
+                                className="h-8 w-40 max-w-full"
                             />
-                        ) : (
+                        ) : name ? (
                             <>
-                                <span className="shrink-0 whitespace-pre">
-                                    {name ? `${timeOfDay}, ` : timeOfDay}
+                                <span className="block whitespace-pre">
+                                    {`${timeOfDay}, `}
                                 </span>
-                                {name && <TruncatedText text={name} />}
-                                <span className="shrink-0 whitespace-pre">
-                                    {punct}
+                                <span className="flex min-w-0">
+                                    <TruncatedText text={name} />
+                                    <span className="shrink-0 whitespace-pre">
+                                        {punct}
+                                    </span>
                                 </span>
                             </>
+                        ) : (
+                            <span className="block whitespace-pre">
+                                {`${timeOfDay}${punct}`}
+                            </span>
                         )}
-                    </span>
-                    {!line ? (
-                        <span className="flex min-h-4 items-center">
-                            <Skeleton
-                                data-testid="home-greeting-line-skeleton"
-                                className="h-3.5 w-24 max-w-full"
-                            />
-                        </span>
+                    </div>
+                    {isMemberLoading ? (
+                        <Skeleton
+                            data-testid="home-greeting-tasks-skeleton"
+                            className="h-11 w-32 rounded-full"
+                        />
                     ) : (
-                        <span
+                        <TasksButton hatched={hatched} quests={quests} />
+                    )}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    {!isMemberLoading && line && (
+                        <p
                             data-testid="home-greeting-line"
-                            className="truncate text-sm font-semibold text-(--text-muted)"
+                            className="relative min-w-20 max-w-36 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-1.5 text-sm font-semibold leading-snug text-(--text-ink)"
                         >
                             {line.text}
-                        </span>
+                            <span
+                                aria-hidden="true"
+                                data-testid="home-greeting-tail"
+                                className="absolute -bottom-1.5 right-7 h-3 w-3 rotate-45 border-b-2 border-r-2 border-(--border-ink) bg-(--bg-card)"
+                            />
+                        </p>
                     )}
-                </button>
-                {!isMemberLoading && (
-                    <QuestPip label={pipLabel} quests={pipQuests} />
-                )}
+                    <div
+                        ref={penguinSlotRef}
+                        data-testid="home-greeting-slot"
+                        className="relative h-18 w-18"
+                    >
+                        {isMemberLoading ? (
+                            <div
+                                data-testid="home-greeting-avatar-skeleton"
+                                className="flex h-full w-full items-center justify-center"
+                            >
+                                <Skeleton className="h-16 w-16 rounded-full" />
+                            </div>
+                        ) : docked ? null : hatched ? (
+                            <button
+                                type="button"
+                                aria-label="Pet your Bubby"
+                                data-testid="home-greeting-pet"
+                                onClick={() => {
+                                    if (me) pet([me.id]);
+                                }}
+                                className="relative flex h-full w-full cursor-pointer items-end justify-center"
+                            >
+                                <m.span
+                                    layoutId={
+                                        reduce
+                                            ? undefined
+                                            : HOME_BUBBY_LAYOUT_ID
+                                    }
+                                    whileTap={{ y: -3 }}
+                                    className="flex h-full w-full items-end justify-center"
+                                >
+                                    <Bubby
+                                        body={myPenguin?.body ?? body}
+                                        mood={myPenguin?.mood ?? mood}
+                                        reaction={
+                                            myPenguin?.reaction ?? reaction
+                                        }
+                                        scarf={myPenguin?.scarf}
+                                        size="sm"
+                                        className="h-18 w-18"
+                                        idle
+                                        sleepy={sleepy}
+                                        decorative
+                                    />
+                                </m.span>
+                                {night && <NightZzz />}
+                            </button>
+                        ) : (
+                            <m.div
+                                layoutId={
+                                    reduce ? undefined : HOME_BUBBY_LAYOUT_ID
+                                }
+                                data-testid="home-greeting-egg"
+                                className="flex h-full w-full items-end justify-center"
+                            >
+                                <BubbyEgg
+                                    cracks={doneCount}
+                                    accent={myPenguin?.scarf}
+                                    size="sm"
+                                    className="h-18 w-18"
+                                    decorative
+                                />
+                            </m.div>
+                        )}
+                    </div>
+                </div>
             </div>
-        </Card>
+        </section>
     );
 }
 

@@ -35,6 +35,13 @@ export function timeOfDayGreeting(minutes: number): TimeBand {
     return "Evening";
 }
 
+export type BandKey = "morning" | "afternoon" | "evening" | "night";
+
+/** Lowercase key for the Home band tint (matches `timeOfDayGreeting`). */
+export function timeBandKey(minutes: number): BandKey {
+    return timeOfDayGreeting(minutes).toLowerCase() as BandKey;
+}
+
 /** Bubby's nudge for the Home subline. Never the inbox line. */
 export function pickGreeting(input: GreetingInputs): GreetingLine {
     if (timeOfDayGreeting(input.minutes) === "Night") {

@@ -92,13 +92,81 @@ describe("HomeGreetingCard", () => {
         );
     });
 
-    it("keeps the punctuation outside the truncating name", () => {
+    it("keeps the punctuation outside the truncating name, on two lines", () => {
         renderCard();
         const text = screen.getByTestId("home-greeting-text");
-        expect(text.lastElementChild).toHaveTextContent("!");
-        expect(text.lastElementChild).not.toContainElement(
+        expect(text.children).toHaveLength(2);
+        expect(text.children[0]).toHaveTextContent("Morning,");
+        const second = text.children[1];
+        expect(second.lastElementChild).toHaveTextContent("!");
+        expect(second.lastElementChild).not.toContainElement(
             screen.getByText("Sam"),
         );
+    });
+
+    it("truncates a very long name on its own line, punctuation beside it", () => {
+        const long = "Bartholomew-Maximilian Featherstone-Wellington";
+        setBubby({ me: { id: "m1", display_name: long } as never });
+        renderCard();
+        const text = screen.getByTestId("home-greeting-text");
+        const nameLine = text.children[1];
+        expect(text.children[0]).toHaveTextContent("Morning,");
+        expect(nameLine).toHaveClass("flex", "min-w-0");
+        // Name sits inside the truncating child; "!" is a separate shrink-0 span
+        const name = screen.getByText(long);
+        expect(nameLine.firstElementChild).toContainElement(name);
+        expect(nameLine.lastElementChild).toHaveTextContent("!");
+        expect(nameLine.lastElementChild).toHaveClass("shrink-0");
+        expect(nameLine.lastElementChild).not.toContainElement(name);
+    });
+
+    it("renders one line when the name is empty", () => {
+        setBubby({ me: { id: "m1", display_name: "" } as never });
+        const { unmount } = renderCard();
+        const text = screen.getByTestId("home-greeting-text");
+        expect(text.children).toHaveLength(1);
+        expect(text).toHaveTextContent("Morning!");
+        unmount();
+        setBubby({
+            me: { id: "m1", display_name: "" } as never,
+            minutes: 23 * 60,
+        });
+        renderCard();
+        expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
+            "Night 🥱",
+        );
+    });
+
+    it.each([
+        [4 * 60 + 59, "night"],
+        [5 * 60, "morning"],
+        [11 * 60 + 59, "morning"],
+        [12 * 60, "afternoon"],
+        [17 * 60 + 59, "afternoon"],
+        [18 * 60, "evening"],
+        [21 * 60 + 59, "evening"],
+        [22 * 60, "night"],
+    ])("sets the band at %i min", (minutes, band) => {
+        setBubby({ minutes });
+        renderCard();
+        expect(screen.getByTestId("home-greeting-card")).toHaveAttribute(
+            "data-band",
+            band,
+        );
+    });
+
+    it("shows decorative stars only at night", () => {
+        setBubby({ minutes: 23 * 60 });
+        const { unmount } = renderCard();
+        const stars = screen.getAllByTestId("home-greeting-star");
+        expect(stars.length).toBeGreaterThan(0);
+        stars.forEach((st) =>
+            expect(st).toHaveAttribute("aria-hidden", "true"),
+        );
+        unmount();
+        setBubby({ minutes: 9 * 60 });
+        renderCard();
+        expect(screen.queryByTestId("home-greeting-star")).toBeNull();
     });
 
     it("shows zzz only at night", () => {
@@ -141,35 +209,46 @@ describe("HomeGreetingCard", () => {
         ).toBeInTheDocument();
     });
 
-    it("shows only my penguin and a Today pip, no tier bars", () => {
+    it("shows only my penguin and a tasks button, no tier bars", () => {
         renderCard();
         expect(screen.getAllByTestId("home-greeting-pet")).toHaveLength(1);
-        expect(screen.getByTestId("home-greeting-pip")).toHaveTextContent(
-            "Today 1/2",
+        expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
+            "1 of 2 tasks",
         );
-        expect(screen.getByLabelText("Today: 1 of 2 done")).toBeInTheDocument();
+        expect(
+            screen.getByLabelText("Today's tasks, 1 of 2 done"),
+        ).toBeInTheDocument();
         expect(screen.queryByLabelText(/Week:|Month:/)).toBeNull();
     });
 
-    it("shows Today ✓ when every daily quest is done", () => {
+    it("shows All done when every daily quest is done", () => {
         setBubby({ dailyQuests: [quest(true), quest(true)] });
         renderCard();
-        expect(screen.getByTestId("home-greeting-pip")).toHaveTextContent(
-            "Today ✓",
+        expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
+            "All done ✓",
         );
+        expect(
+            screen.getByLabelText("Today's tasks, all 2 done"),
+        ).toBeInTheDocument();
+    });
+
+    it("hides the tasks button when there are no quests", () => {
+        setBubby({ dailyQuests: [] });
+        renderCard();
+        expect(screen.queryByTestId("home-greeting-tasks")).toBeNull();
     });
 
     it("pops only on the transition to done, not on mount", () => {
         setBubby({ dailyQuests: [quest(true), quest(true)] });
         const { rerender } = renderCard();
-        const pip = screen.getByTestId("home-greeting-pip");
-        expect(pip.style.transform).not.toMatch(/scale\(0\./);
+        const btn = screen.getByTestId("home-greeting-tasks");
+        expect(btn.style.transform).not.toMatch(/scale\(0\./);
         setBubby({ dailyQuests: [quest(true), quest(false)] });
         rerender(ui());
         setBubby({ dailyQuests: [quest(true), quest(true)] });
         rerender(ui());
-        expect(screen.getByTestId("home-greeting-pip")).toHaveTextContent(
-            "Today ✓",
+        expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
+            "All done ✓",
         );
     });
 
@@ -183,13 +262,16 @@ describe("HomeGreetingCard", () => {
         off();
     });
 
-    it("opens the sheet when the card is tapped", () => {
+    it("opens the sheet from the tasks button only", () => {
         const opened = vi.fn();
         const off = onAppEvent("bubby:open-sheet", opened);
         renderCard();
         fireEvent.click(screen.getByTestId("home-greeting-text"));
-        fireEvent.click(screen.getByTestId("home-greeting-open"));
-        expect(opened).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByTestId("home-greeting-card"));
+        fireEvent.click(screen.getByTestId("home-greeting-line"));
+        expect(opened).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId("home-greeting-tasks"));
+        expect(opened).toHaveBeenCalledTimes(1);
         expect(pet).not.toHaveBeenCalled();
         off();
     });
@@ -197,18 +279,12 @@ describe("HomeGreetingCard", () => {
     it("never shows the inbox line", () => {
         renderCard();
         expect(screen.queryByText(/to sort/)).toBeNull();
-        expect(screen.getByTestId("home-greeting-line").closest("button")).toBe(
-            screen.getByTestId("home-greeting-open"),
-        );
     });
 
-    it("opens the sheet when the subline is tapped", () => {
-        const opened = vi.fn();
-        const off = onAppEvent("bubby:open-sheet", opened);
+    it("hides the speech bubble when there is no line", () => {
+        setBubby({ isReady: false });
         renderCard();
-        fireEvent.click(screen.getByTestId("home-greeting-line"));
-        expect(opened).toHaveBeenCalledTimes(1);
-        off();
+        expect(screen.queryByTestId("home-greeting-line")).toBeNull();
     });
 
     it("renders a plain line when there is no action", () => {
@@ -217,27 +293,24 @@ describe("HomeGreetingCard", () => {
         expect(line).toHaveTextContent("Fresh start");
     });
 
-    it("shows a skeleton, not the egg, while the member loads", () => {
+    it("shows skeletons, not the egg, while the member loads", () => {
         setBubby({ isMemberLoading: true, hatched: false, me: undefined });
         renderCard();
         expect(
             screen.getByTestId("home-greeting-avatar-skeleton"),
         ).toBeInTheDocument();
+        expect(
+            screen.getByTestId("home-greeting-text-skeleton"),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByTestId("home-greeting-tasks-skeleton"),
+        ).toBeInTheDocument();
         expect(screen.queryByTestId("home-greeting-egg")).toBeNull();
         expect(screen.queryByTestId("home-greeting-pet")).toBeNull();
-        expect(screen.queryByTestId("home-greeting-pip")).toBeNull();
-    });
-
-    it("shows no subline until Bubby is ready", () => {
-        setBubby({ isReady: false });
-        renderCard();
-        expect(screen.getByTestId("home-greeting-line-skeleton")).toBeTruthy();
-        expect(screen.queryByTestId("home-greeting-line")).toBeNull();
+        expect(screen.queryByTestId("home-greeting-tasks")).toBeNull();
     });
 
     it("shows the egg and starter progress before hatching", () => {
-        const opened = vi.fn();
-        const off = onAppEvent("bubby:open-sheet", opened);
         setBubby({
             hatched: false,
             onboardingQuests: [
@@ -248,18 +321,15 @@ describe("HomeGreetingCard", () => {
         });
         renderCard();
         expect(screen.queryByTestId("home-greeting-pet")).toBeNull();
-        expect(screen.queryByLabelText("Today: 1 of 2 done")).toBeNull();
-        expect(screen.getByTestId("home-greeting-pip")).toHaveTextContent(
-            "Starter 1/3",
+        expect(screen.getByTestId("home-greeting-egg")).toBeInTheDocument();
+        expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
+            "Starter 1 of 3",
         );
         expect(
-            screen.getByLabelText("Starter: 1 of 3 done"),
+            screen.getByLabelText("Starter tasks, 1 of 3 done"),
         ).toBeInTheDocument();
         expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
             "Morning, Sam!",
         );
-        fireEvent.click(screen.getByTestId("home-greeting-egg"));
-        expect(opened).toHaveBeenCalledTimes(1);
-        off();
     });
 });

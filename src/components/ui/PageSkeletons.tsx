@@ -35,6 +35,15 @@ export function DashboardSkeleton({ className = "" }: PageSkeletonProps) {
             data-testid="dashboard-skeleton"
             className={`space-y-5 ${className}`}
         >
+            {/* Greeting band: headline, tasks button, penguin */}
+            <div className="-mx-4 -mt-6 flex items-end gap-3 rounded-b-[28px] bg-(--bg-cream) px-4 pb-4 pt-3 sm:-mx-6 sm:px-6">
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                    <Skeleton className="h-8 w-40 max-w-full" />
+                    <Skeleton className="h-11 w-32 rounded-full" />
+                </div>
+                <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
+            </div>
+
             {/* Left-to-spend hero */}
             <Card>
                 <Skeleton className="h-3 w-24" />
