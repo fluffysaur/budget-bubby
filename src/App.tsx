@@ -74,6 +74,7 @@ import {
     markOnboardingSeen,
 } from "./lib/onboarding";
 import { useLoggedInMember } from "./hooks/useLoggedInMember";
+import { useResetPageScroll } from "./hooks/useResetPageScroll";
 import { LEGAL_PATHS } from "./data/legalContent";
 import { isSettingsPath, settingsPath } from "./lib/settingsRoutes";
 import type { Expense } from "./types/finance";
@@ -396,7 +397,7 @@ function AppLayoutInner() {
     }, [location.pathname, location.search, meId]);
 
     return (
-        <div className="flex h-dvh bg-(--bg-canvas) text-(--text-ink) overflow-hidden font-sans">
+        <div className="flex h-full bg-(--bg-canvas) text-(--text-ink) overflow-hidden font-sans">
             {/* Desktop Navigation Sidebar */}
             <DesktopSidebar
                 activeTab={activeTab}
@@ -674,6 +675,7 @@ export interface AppProps {
  * otherwise defaults to BrowserRouter for production web apps.
  */
 export function App({ initialEntries, initialAuthenticated }: AppProps = {}) {
+    useResetPageScroll();
     const RouterComponent = initialEntries ? MemoryRouter : BrowserRouter;
     const routerProps = initialEntries ? { initialEntries } : {};
 

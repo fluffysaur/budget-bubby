@@ -33,7 +33,7 @@ export function LegalPage({ doc }: LegalPageProps) {
     return (
         <div
             data-testid={`legal-page-${doc}`}
-            className="min-h-dvh w-full bg-(--bg-canvas) text-(--text-ink) px-4 py-8"
+            className="h-full w-full overflow-y-auto bg-(--bg-canvas) text-(--text-ink) px-4 py-8"
         >
             <main className="mx-auto w-full max-w-2xl flex flex-col gap-4">
                 <a

@@ -275,15 +275,19 @@ body {
     color: var(--text-ink);
 }
 
-/* Prevent viewport horizontal overflow, unwanted overscroll bounce, & native browser pull-to-refresh */
+/* The document never scrolls: each screen fills it (h-full) and scrolls its own
+   container. A taller page lets iOS leave the header under the status bar.
+   Also blocks overscroll bounce and native browser pull-to-refresh. */
 html,
 body {
-    overflow-x: clip;
+    height: 100%;
+    overflow: hidden;
     max-width: 100%;
     overscroll-behavior-y: none;
 }
 
 #root {
+    height: 100%;
     overflow-x: clip;
     max-width: 100%;
 }

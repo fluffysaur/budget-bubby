@@ -222,9 +222,9 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
         <div
             ref={containerRef}
             tabIndex={0}
-            className="min-h-dvh w-full flex flex-col items-center justify-center bg-(--bg-canvas) text-(--text-ink) px-4 py-8 select-none outline-none"
+            className="h-full w-full overflow-y-auto flex flex-col items-center bg-(--bg-canvas) text-(--text-ink) px-4 py-8 select-none outline-none"
         >
-            <div className="w-full max-w-xs flex flex-col items-center">
+            <div className="my-auto w-full max-w-xs flex flex-col items-center">
                 {/* App Branding & Icon */}
                 <div className="flex h-16 w-16 items-end justify-center rounded-3xl bg-(--accent-lilac) border-2 border-(--border-ink) text-(--text-on-pastel) mb-4 shadow-cute overflow-hidden pt-1">
                     <BubbyIcon className="h-14 w-14" />
