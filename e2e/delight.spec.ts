@@ -44,9 +44,10 @@ test.describe("Bubby", () => {
 
         await expect(page.getByText("Cha-ching!")).toBeVisible();
         await expect(avatar).toHaveAttribute("data-mood", "normal");
-        // The logger's dot lights up
+        // The logger's fed dot lights up in the Bubby sheet
+        await avatar.click();
         await expect(
-            avatar.locator('[data-fed="true"]').first(),
+            page.getByRole("dialog").locator('[data-fed="true"]').first(),
         ).toBeAttached();
     });
 
@@ -84,7 +85,7 @@ test.describe("Bubby", () => {
         await expect(page.getByTestId("home-greeting-pet")).toBeVisible();
     });
 
-    test("tapping Bubby pets it and opens the sheet, with no numbers", async ({
+    test("tapping Bubby opens the sheet, and petting a penguin there ticks the quest", async ({
         page,
     }) => {
         await page.goto("/goals");
@@ -107,6 +108,9 @@ test.describe("Bubby", () => {
         const pet = sheet
             .getByRole("list", { name: "Today's quests" })
             .locator("li", { hasText: "Pet Bubby" });
+        // Tapping the avatar alone does not pet
+        await expect(pet).toHaveAttribute("data-done", "false");
+        await sheet.getByRole("button", { name: "Pet your Bubby" }).click();
         await expect(pet).toHaveAttribute("data-done", "true");
     });
 });

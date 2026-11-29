@@ -1,8 +1,9 @@
 /**
  * Live Bubby in the header, showing the logged-in user's own penguin (or
- * unhatched egg before starter quests are complete) plus the household's
- * "fed today" dots. Tapping opens the Bubby sheet (which shows both
- * partners' Bubbies in couple households) and pets your penguin once hatched.
+ * unhatched egg before starter quests are complete). A small badge dot shows
+ * while the logged-in user still has today's daily quests to do. Tapping only
+ * opens the Bubby sheet (which shows both partners' Bubbies in couple
+ * households); petting happens on the penguins inside the sheet.
  * The first log of the day floats a 🍤 pip off the avatar.
  */
 
@@ -11,7 +12,6 @@ import { useBubby } from "../../hooks/useBubby";
 import { emitAppEvent, onAppEvent } from "../../lib/appEvents";
 import { Bubby } from "./Bubby";
 import { BubbyEgg } from "./BubbyEgg";
-import { FedTodayDots } from "./FedTodayDots";
 import { Skeleton } from "../ui";
 
 export interface BubbyAvatarButtonProps {
@@ -24,12 +24,11 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
         mood,
         reaction,
         me,
-        members,
         penguins,
-        fedToday,
-        pet,
+        dailyQuests = [],
         hatched = true,
         isMemberLoading = false,
+        isReady = true,
         onboardingQuests = [],
     } = useBubby();
     const myPenguin = penguins.find((p) => p.isMe) ?? penguins[0];
@@ -38,6 +37,13 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
         !hatched &&
         onboardingQuests.length > 0 &&
         doneCount >= onboardingQuests.length;
+    // dailyQuests is already computed for the logged-in member only. Gate on
+    // isReady so the dot doesn't flash before checkins/expenses have loaded.
+    const hasTasksToDo =
+        hatched &&
+        isReady &&
+        !isMemberLoading &&
+        dailyQuests.some((q) => !q.done);
     const [pipKey, setPipKey] = useState(0);
     const meId = me?.id;
 
@@ -64,7 +70,9 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                 isMemberLoading
                     ? "Loading Bubby"
                     : hatched
-                      ? "Bubby"
+                      ? hasTasksToDo
+                          ? "Bubby, tasks to do"
+                          : "Bubby"
                       : "Bubby Egg"
             }
             aria-busy={isMemberLoading || undefined}
@@ -76,7 +84,6 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
             }
             onClick={() => {
                 if (isMemberLoading) return;
-                if (hatched) pet();
                 emitAppEvent("bubby:open-sheet", {});
             }}
             className={`relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 justify-center rounded-xl after:absolute after:-inset-1.5 sm:after:-inset-1 after:content-[''] items-end bg-(--accent-lilac) border-2 border-(--border-ink) shadow-cute-sm cursor-pointer active:translate-x-0.5 active:translate-y-0.5 transition-press ${className}`}
@@ -107,12 +114,11 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                     />
                 )}
             </span>
-            {!isMemberLoading && hatched && (
-                <FedTodayDots
-                    members={members}
-                    fedToday={fedToday}
-                    size="xs"
-                    className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2"
+            {!isMemberLoading && hasTasksToDo && (
+                <span
+                    aria-hidden="true"
+                    data-testid="bubby-tasks-dot"
+                    className="pointer-events-none absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-(--border-ink) bg-(--accent-coral)"
                 />
             )}
             {!isMemberLoading && readyToHatch && (

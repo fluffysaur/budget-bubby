@@ -2,7 +2,7 @@
  * Home declutter:
  * - CategoryLimitWarningBanner `single` mode shows only the most urgent alert
  * - Expenses "Unsettled" card offers Settle Up with a confirmation
- * - Header Bubby (where the streak chip was) shows who fed it today, no counts
+ * - Header Bubby (where the streak chip was) opens the sheet on tap, no counts
  */
 
 import {
@@ -317,7 +317,7 @@ describe("Header Bubby", () => {
         );
     });
 
-    it("lights the logged-in partner's dot, shows no counts, and pets + opens the sheet on tap", async () => {
+    it("shows no counts or fed dots, and opens the sheet on tap without petting", async () => {
         const sam = mockMembers.find((m) => m.display_name === "Sam")!;
         const today = toSgtDateString();
         vi.spyOn(financeService, "getDailyCheckins").mockResolvedValue([
@@ -343,12 +343,10 @@ describe("Header Bubby", () => {
             );
         });
 
-        const button = screen.getByRole("button", { name: "Bubby" });
-        await waitFor(() =>
-            expect(
-                screen.getByRole("img", { name: "Sam, fed Bubby today" }),
-            ).toHaveAttribute("data-fed", "true"),
-        );
+        const button = await screen.findByRole("button", { name: /^Bubby/ });
+        expect(
+            screen.queryByRole("img", { name: "Sam, fed Bubby today" }),
+        ).not.toBeInTheDocument();
         expect(button.textContent ?? "").not.toMatch(/\d/);
         expect(screen.queryByTestId("bubby-pair")).not.toBeInTheDocument();
 
@@ -357,6 +355,6 @@ describe("Header Bubby", () => {
         fireEvent.click(button);
         off();
         expect(opened).toHaveBeenCalledTimes(1);
-        expect(readBubbyStore().petDays?.[sam.id]).toEqual([today]);
+        expect(readBubbyStore().petDays?.[sam.id]).toBeUndefined();
     });
 });
