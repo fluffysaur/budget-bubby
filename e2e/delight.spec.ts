@@ -1,5 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 
+/** The avatar ignores taps while the member is loading, so wait for it. */
+async function readyAvatar(page: Page) {
+    const avatar = page.getByTestId("bubby-avatar");
+    await expect(avatar).toHaveAttribute("data-hatched", "true");
+    return avatar;
+}
+
 async function addExpense(page: Page, isMobile: boolean) {
     if (isMobile) {
         await page
@@ -43,10 +50,7 @@ test.describe("Bubby", () => {
         page,
     }) => {
         await page.goto("/");
-        const avatar = page.getByTestId("bubby-avatar");
-        // Taps are ignored while the member is still loading
-        await expect(avatar).not.toHaveAttribute("data-hatched", "loading");
-        await avatar.click();
+        await (await readyAvatar(page)).click();
 
         const sheet = page.getByRole("dialog");
         await expect(
@@ -74,8 +78,7 @@ test.describe("Bubby with reduced motion", () => {
 
     test("runs no animations on Bubby", async ({ page }) => {
         await page.goto("/");
-        const avatar = page.getByTestId("bubby-avatar");
-        await expect(avatar).toBeVisible();
+        const avatar = await readyAvatar(page);
         await avatar.click();
         await page.keyboard.press("Escape");
 

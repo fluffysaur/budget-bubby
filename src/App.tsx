@@ -188,6 +188,8 @@ function AppLayoutInner() {
             import("./pages/PlanPage");
             import("./pages/FastLogPage");
             import("./pages/InboxPage");
+            // So the first Bubby tap opens the sheet without a chunk fetch
+            import("./components/bubby/BubbySheet");
         };
         if ("requestIdleCallback" in window) {
             const handle = (

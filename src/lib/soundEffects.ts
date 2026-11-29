@@ -16,6 +16,8 @@ let isAudioUnlocked = false;
 
 function getAudioContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
+    // Stay silent under browser automation (Playwright e2e sets webdriver).
+    if (navigator.webdriver) return null;
     const AudioContextClass =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext })
