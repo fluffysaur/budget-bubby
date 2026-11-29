@@ -531,7 +531,7 @@ export function AppHeader({
                         </m.button>
                     )}
 
-                    {/* Live household Bubby (tap to pet and open the sheet) */}
+                    {/* Live household Bubby (tap to open the sheet) */}
                     {/* Home: the slot opens only while Bubby is docked, so the
                         other buttons glide left to make room */}
                     {(!band || docked) && (
