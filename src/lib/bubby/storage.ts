@@ -4,9 +4,12 @@
  *
  * Only things with no table behind them live here: petting (who petted,
  * and which penguins they tapped), local exercise (and who did it)
- * records (goal adds, month-end actions, recap reads, inbox clears), the
- * snack collection, and "already celebrated" flags. Food comes from data.
+ * records (goal adds, month-end actions, recap reads, inbox clears), a
+ * cache of the snack collection (the household's copy lives in
+ * bubby_snacks), and "already celebrated" flags. Food comes from data.
  */
+
+import type { BubbySnack } from "../../types/finance";
 
 export const BUBBY_STORAGE_KEY = "bb_bubby_v2";
 
@@ -18,11 +21,8 @@ export type LocalExerciseKind =
     | "month-end"
     | "recap-read";
 
-export interface SnackEntry {
-    id: string;
-    /** Monday (YYYY-MM-DD) of the week it was earned. */
-    week: string;
-}
+/** Local copy of a household snack (cache and offline fallback). */
+export type SnackEntry = BubbySnack;
 
 export interface BubbySnapshot {
     body: string;

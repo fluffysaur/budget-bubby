@@ -2,7 +2,7 @@
  * Bubby sheet (lazy): a penguin per partner side by side (tap one to pet
  * it), each with a name and two unlabelled meters; then
  * today's, this week's and this month's quests, and the shared snack
- * collection. A solo household sees one penguin. Penguins breathe and
+ * collection (tap a snack for its details, or to feed it to your penguin). A solo household sees one penguin. Penguins breathe and
  * tilt while the sheet is open, and sleepy ones yawn as it opens. No
  * numbers and no lifetime stats.
  */
@@ -28,7 +28,6 @@ import { TooltipPopover } from "../ui/TooltipPopover";
 import { TruncatedText } from "../ui/TruncatedText";
 import { useBubby, type BubbyPenguin } from "../../hooks/useBubby";
 import { useOptionalNavigate } from "../../hooks/useOptionalNavigate";
-import { snackLabel } from "../../lib/bubby/snacks";
 import { Bubby } from "./Bubby";
 import { BubbyEgg } from "./BubbyEgg";
 import { FedTodayDots } from "./FedTodayDots";
@@ -39,7 +38,7 @@ import {
     isQuestSelectable,
     useQuestActions,
 } from "../../hooks/useQuestActions";
-import { SnackArt } from "./SnackArt";
+import { SnackShelf } from "./SnackShelf";
 
 /** Let the sheet slide in before the yawn. */
 const SHEET_YAWN_DELAY_MS = 350;
@@ -154,6 +153,7 @@ function PenguinCard({
                 type="button"
                 aria-label={`Pet ${whose} Bubby`}
                 onClick={onPet}
+                data-snack-target={isMe ? "" : undefined}
                 className="min-h-11 rounded-3xl cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
             >
                 <Bubby
@@ -575,6 +575,7 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                             type="button"
                             aria-label="Pet Bubby"
                             onClick={() => pet()}
+                            data-snack-target=""
                             className="rounded-3xl cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
                         >
                             <Bubby
@@ -665,18 +666,11 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                             </p>
                         </div>
                     ) : (
-                        <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                            {snacks.map((s) => (
-                                <li
-                                    key={s.week}
-                                    title={snackLabel(s.id)}
-                                    aria-label={snackLabel(s.id)}
-                                    className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-butter-light)"
-                                >
-                                    <SnackArt id={s.id} />
-                                </li>
-                            ))}
-                        </ul>
+                        <SnackShelf
+                            snacks={snacks}
+                            meId={myPenguin?.member.id}
+                            canFeed={hatched && myPenguin?.hatched !== false}
+                        />
                     )}
                 </section>
                     </>

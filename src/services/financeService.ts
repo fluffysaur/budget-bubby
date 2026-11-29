@@ -33,6 +33,8 @@ import type {
     CreateCreditCardInput,
     CreditCardStatement,
     UpsertCreditCardStatementInput,
+    BubbySnack,
+    BubbySnacksResult,
     DailyCheckin,
     CheckinType,
     NotificationPreferences,
@@ -140,6 +142,10 @@ export interface FinanceService extends InboxService {
     upsertCreditCardStatement(
         input: UpsertCreditCardStatementInput,
     ): Promise<CreditCardStatement>;
+    // Bubby snacks (household collection)
+    getBubbySnacks(): Promise<BubbySnacksResult>;
+    /** Saves snacks, skipping weeks already saved. False if the table is missing. */
+    addBubbySnacks(snacks: BubbySnack[]): Promise<boolean>;
     // Daily Check-ins
     getDailyCheckins(memberId?: string): Promise<DailyCheckin[]>;
     recordDailyCheckin(
@@ -500,6 +506,10 @@ export const financeService: FinanceService = {
         invalidateFinanceCache();
         return res;
     },
+    // Bubby snacks: no offline queue, the local snack cache retries instead
+    getBubbySnacks: async () => (await getActiveService()).getBubbySnacks(),
+    addBubbySnacks: async (snacks) =>
+        (await getActiveService()).addBubbySnacks(snacks),
     // Daily Check-ins
     getDailyCheckins: async (memberId) =>
         (await getActiveService()).getDailyCheckins(memberId),

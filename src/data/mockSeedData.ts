@@ -19,6 +19,7 @@ import type {
     RecurringItem,
     CreditCard,
     CreditCardStatement,
+    BubbySnack,
     DailyCheckin,
     NotificationPreferences,
     BonusEvent,
@@ -1315,6 +1316,8 @@ export interface MockSeedDataset {
     creditCards: CreditCard[];
     creditCardStatements: CreditCardStatement[];
     dailyCheckins: DailyCheckin[];
+    /** Household Bubby snack collection. */
+    bubbySnacks?: BubbySnack[];
     notificationPreferences?: Record<string, NotificationPreferences>;
     /** Bonus log entries; goal contributions are embedded per event. */
     bonusEvents?: BonusEvent[];

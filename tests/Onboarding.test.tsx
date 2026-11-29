@@ -57,7 +57,12 @@ describe("onboarding store & egg hatch logic", () => {
         expect(isOnboardingRewarded()).toBe(true);
 
         const snacks = readBubbyStore().snacks ?? [];
-        expect(snacks).toContainEqual(ONBOARDING_SNACK);
+        expect(snacks).toContainEqual(
+            expect.objectContaining({
+                ...ONBOARDING_SNACK,
+                earnedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+            }),
+        );
 
         // Hatching the same member again is a no-op
         const repeat = hatchBubby("member-1");

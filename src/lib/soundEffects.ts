@@ -246,6 +246,35 @@ export function playSoftPop(): void {
 }
 
 /**
+ * Play a two-bite "nom nom" chomp for Bubby eating a snack (~220ms).
+ */
+export function playChomp(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        [0, 0.12].forEach((offset, i) => {
+            const start = now + offset;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(i === 0 ? 330 : 290, start);
+            osc.frequency.exponentialRampToValueAtTime(170, start + 0.08);
+            gain.gain.setValueAtTime(0.08, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.1);
+        });
+    } catch (err) {
+        console.debug("Chomp skipped:", err);
+    }
+}
+
+/**
  * Play the milestone success chime: a bright C6-E6-G6 arpeggio (~420ms).
  */
 export function playSuccessSound(): void {

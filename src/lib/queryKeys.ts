@@ -75,6 +75,9 @@ export const keys = {
         statements: (month?: string) =>
             ["finance", "credit-card-statements", month ?? "all"] as const,
     },
+    bubbySnacks: {
+        all: ["finance", "bubby-snacks"] as const,
+    },
     dailyCheckins: {
         all: ["finance", "daily-checkins"] as const,
         list: (memberId?: string) =>
