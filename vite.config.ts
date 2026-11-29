@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import { execSync } from "child_process";
+import { createHash } from "crypto";
 import pkg from "./package.json";
 
 function resolveGitSha(): string {
@@ -34,6 +35,16 @@ function getNodeModulePackage(id: string): string | null {
     return rest.split("/")[0] || null;
 }
 
+/**
+ * E2E servers get one dependency cache per checkout: two servers sharing a
+ * symlinked `node_modules/.vite` overwrite each other's pre-bundled deps.
+ */
+function resolveCacheDir(): string | undefined {
+    if (!process.env.E2E_ISOLATED_CACHE) return undefined;
+    const checkout = createHash("sha1").update(__dirname).digest("hex");
+    return `node_modules/.vite-e2e-${checkout.slice(0, 8)}`;
+}
+
 const REACT_VENDOR_PACKAGES = new Set([
     "react",
     "react-dom",
@@ -52,6 +63,7 @@ const UI_VENDOR_PACKAGES = new Set(["tailwind-merge", "clsx"]);
 
 // https://vite.dev/config/
 export default defineConfig({
+    cacheDir: resolveCacheDir(),
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version),
         __GIT_SHA__: JSON.stringify(resolveGitSha()),

@@ -45,8 +45,16 @@ test.describe("Onboarding guide & Bubby egg hatching", () => {
             bubbySheet.getByRole("list", { name: "Today's quests" }),
         ).not.toBeVisible();
 
-        // Reload does not re-open Welcome Guide automatically
         await page.reload();
+
+        // A new device then gets the latest release note; dismiss it before
+        // touching the header, which the popup would otherwise cover
+        const whatsNew = page.getByTestId("whats-new-modal");
+        await expect(whatsNew).toBeVisible();
+        await whatsNew.getByRole("button", { name: "Got it" }).click();
+        await expect(whatsNew).toBeHidden();
+
+        // Reload does not re-open Welcome Guide automatically
         await expect(
             page.getByRole("dialog", { name: /Welcome Guide/i }),
         ).not.toBeVisible();
