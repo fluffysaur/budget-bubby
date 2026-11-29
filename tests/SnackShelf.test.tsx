@@ -84,7 +84,7 @@ describe("SnackShelf", () => {
         fireEvent.click(
             screen.getByRole("button", { name: "Dumpling, details" }),
         );
-        fireEvent.click(screen.getByRole("button", { name: "Feed Bubby" }));
+        fireEvent.click(screen.getByRole("button", { name: "Treat Bubby" }));
 
         expect(reactions).toEqual([{ kind: "munch", memberId: "m1" }]);
         expect(
@@ -107,7 +107,7 @@ describe("SnackShelf", () => {
         fireEvent.click(
             screen.getByRole("button", { name: "Dumpling, details" }),
         );
-        fireEvent.click(screen.getByRole("button", { name: "Feed Bubby" }));
+        fireEvent.click(screen.getByRole("button", { name: "Treat Bubby" }));
 
         expect(screen.getByTestId("snack-hop")).toBeInTheDocument();
         expect(scroll).toHaveBeenCalledWith({
@@ -123,7 +123,7 @@ describe("SnackShelf", () => {
         );
 
         expect(
-            screen.getByRole("button", { name: "Feed Bubby" }),
+            screen.getByRole("button", { name: "Treat Bubby" }),
         ).toBeDisabled();
         expect(screen.getByText("Hatch your Bubby first.")).toBeInTheDocument();
     });

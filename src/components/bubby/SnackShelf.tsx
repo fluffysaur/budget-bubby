@@ -1,6 +1,6 @@
 /**
  * The snack collection in the Bubby sheet. Tap a snack to see when and
- * what it was earned for, and "Feed Bubby" to watch your own penguin eat
+ * what it was earned for, and "Treat Bubby" to watch your own penguin eat
  * it: the sheet scrolls to the penguin marked `data-snack-target`, the
  * snack hops into it, then a munch, chomp and light haptic. It's just for fun: snacks stay in the
  * collection and never touch the belly meter.
@@ -215,7 +215,7 @@ function SnackChip({
                                     close();
                                 }}
                             >
-                                Feed Bubby
+                                Treat Bubby
                             </Button>
                             <p className="text-center text-2xs font-medium text-(--text-faint)">
                                 {canFeed
