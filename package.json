@@ -12,7 +12,7 @@
     "build": "tsc -b && vite build",
     "build:functions": "vite build --config vite.functions.config.ts",
     "preview": "vite preview",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:changed": "vitest run --changed",
