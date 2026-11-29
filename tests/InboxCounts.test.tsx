@@ -38,7 +38,7 @@ describe("Inbox counts", () => {
         expect(card).toHaveTextContent("3");
         expect(within(card).getByText("to sort")).toBeInTheDocument();
         expect(
-            within(card).getByText("Auto-logged captures"),
+            within(card).getByText("Captures waiting in Inbox"),
         ).toBeInTheDocument();
         expect(
             screen.getByRole("button", { name: "Spend, 3 to sort" }),

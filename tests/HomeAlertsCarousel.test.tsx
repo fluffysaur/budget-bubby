@@ -209,15 +209,28 @@ describe("HomeAlertsCarousel", () => {
         ).toBeInTheDocument();
     });
 
-    it("dots navigate and update the count", () => {
+    it("chevrons step through slides and stop at each end", () => {
         renderCarousel({ categories: [cat("over", 100, 150)] });
-        const dots = screen.getAllByRole("button", { name: /Go to alert/ });
-        expect(dots).toHaveLength(2);
-        fireEvent.click(dots[1]);
+        const prev = screen.getByRole("button", { name: "Previous alert" });
+        const next = screen.getByRole("button", { name: "Next alert" });
+        expect(prev).toBeDisabled();
+        fireEvent.click(next);
         expect(screen.getByTestId("home-alerts-count")).toHaveTextContent(
             "2/2",
         );
-        expect(dots[1]).toHaveAttribute("aria-current", "true");
+        expect(next).toBeDisabled();
+        fireEvent.click(prev);
+        expect(screen.getByTestId("home-alerts-count")).toHaveTextContent(
+            "1/2",
+        );
+    });
+
+    it("hides the chevrons when there is only one slide", () => {
+        renderCarousel({});
+        expect(screen.queryByTestId("home-alerts-count")).toBeNull();
+        expect(
+            screen.queryByRole("button", { name: "Next alert" }),
+        ).toBeNull();
     });
 
     it("renders nothing when there are no alerts or all are dismissed", async () => {
@@ -407,9 +420,7 @@ describe("HomeAlertsCarousel", () => {
 
     it("shows the right count after dismissing the last slide in view", async () => {
         renderCarousel({ categories: [cat("over", 100, 150)] });
-        fireEvent.click(
-            screen.getAllByRole("button", { name: /Go to alert/ })[1],
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
         expect(screen.getByTestId("home-alerts-count")).toHaveTextContent(
             "2/2",
         );

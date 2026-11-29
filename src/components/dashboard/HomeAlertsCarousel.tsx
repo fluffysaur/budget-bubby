@@ -25,6 +25,8 @@ import {
 } from "react";
 import {
     AlertTriangle,
+    ChevronLeft,
+    ChevronRight,
     CreditCard,
     Inbox,
     Sparkles,
@@ -80,15 +82,41 @@ const WeeklyRecapCard = lazy(() => import("./WeeklyRecapCard"));
 
 const NO_EXPENSES: Expense[] = [];
 
+// The tile carries the kind, so its label is only for screen readers
 const KIND_STYLE: Record<
     HomeAlert["kind"],
-    { icon: LucideIcon; variant: CardVariant }
+    { icon: LucideIcon; variant: CardVariant; tile: string; label: string }
 > = {
-    "cap-over": { icon: AlertTriangle, variant: "coral" },
-    "cap-near": { icon: AlertTriangle, variant: "butter" },
-    bill: { icon: CreditCard, variant: "lilac" },
-    inbox: { icon: Inbox, variant: "butter" },
-    recap: { icon: Sparkles, variant: "mint" },
+    "cap-over": {
+        icon: AlertTriangle,
+        variant: "coral",
+        tile: "bg-(--accent-coral)",
+        label: "Over cap",
+    },
+    "cap-near": {
+        icon: AlertTriangle,
+        variant: "butter",
+        tile: "bg-(--accent-butter)",
+        label: "Near cap",
+    },
+    bill: {
+        icon: CreditCard,
+        variant: "lilac",
+        tile: "bg-(--accent-lilac)",
+        label: "Card bill",
+    },
+    inbox: {
+        icon: Inbox,
+        variant: "butter",
+        tile: "bg-(--accent-butter)",
+        label: "Auto-logged",
+    },
+    recap: {
+        icon: Sparkles,
+        variant: "mint",
+        tile: "bg-(--accent-mint)",
+        label: "Weekly recap",
+    },
 };
 
 export interface HomeAlertsCarouselProps {
@@ -169,7 +197,7 @@ function AlertSlide({
     onAction: (alert: HomeAlert) => void;
     onDismiss: (alert: HomeAlert) => void;
 }) {
-    const { icon: Icon, variant } = KIND_STYLE[alert.kind];
+    const { icon: Icon, variant, tile, label } = KIND_STYLE[alert.kind];
     return (
         <m.div
             role="group"
@@ -186,22 +214,46 @@ function AlertSlide({
                 variant={variant}
                 elevation="sm"
                 padding="none"
-                className="flex min-h-24 w-full items-center gap-2 py-2 pr-1 pl-4"
+                className="relative flex w-full flex-col gap-3 p-4"
             >
-                <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-(--text-muted)">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-md"
+                    aria-label="Dismiss"
+                    data-dismiss={alert.id}
+                    className="absolute top-1 right-1"
+                    onClick={() => onDismiss(alert)}
+                >
+                    <X className="h-4 w-4" strokeWidth={2.5} />
+                </Button>
+                <div className="flex min-w-0 items-center gap-3 pr-10">
+                    <div
+                        role="img"
+                        aria-label={label}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-(--text-on-pastel) ${tile}`}
+                    >
                         <Icon
-                            className="h-3.5 w-3.5 shrink-0 text-(--text-ink)"
+                            className="h-5 w-5"
                             strokeWidth={2.5}
                             aria-hidden="true"
                         />
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col items-start">
                         <TruncatedText
-                            as="span"
-                            text={alert.text}
-                            className="min-w-0 flex-1"
+                            as="p"
+                            text={alert.title}
+                            className="font-display text-base font-extrabold text-(--text-ink)"
+                        />
+                        <TruncatedText
+                            as="p"
+                            text={alert.meta}
+                            className="text-xs font-semibold text-(--text-muted)"
                         />
                     </div>
-                    <div className="mt-1 flex min-w-0 items-baseline gap-1.5 text-(--text-ink)">
+                </div>
+                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-1.5 text-(--text-ink)">
                         {alert.figure.kind === "money" &&
                         alert.figure.amount !== null ? (
                             <CurrencyText
@@ -221,27 +273,16 @@ function AlertSlide({
                             {alert.caption}
                         </span>
                     </div>
+                    <Button
+                        type="button"
+                        variant="primary"
+                        size="md"
+                        className="min-h-11 w-full shrink-0 sm:w-auto sm:min-w-36"
+                        onClick={() => onAction(alert)}
+                    >
+                        {alert.cta}
+                    </Button>
                 </div>
-                <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    className="min-h-11 shrink-0"
-                    onClick={() => onAction(alert)}
-                >
-                    {alert.cta}
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-md"
-                    aria-label="Dismiss"
-                    data-dismiss={alert.id}
-                    className="shrink-0"
-                    onClick={() => onDismiss(alert)}
-                >
-                    <X className="h-4 w-4" strokeWidth={2.5} />
-                </Button>
             </Card>
         </m.div>
     );
@@ -468,6 +509,49 @@ export function HomeAlertsCarousel({
                         className={`outline-none ${className}`}
                         {...collapse}
                     >
+                        <div className="mb-1 flex min-h-11 items-center justify-between pl-1">
+                            <h2 className="font-display text-base font-extrabold text-(--text-ink)">
+                                Alerts
+                                {visible.length > 1 && (
+                                    <span
+                                        data-testid="home-alerts-count"
+                                        className="ml-1.5 font-mono-num text-xs font-bold text-(--text-muted)"
+                                    >
+                                        {index + 1}/{visible.length}
+                                    </span>
+                                )}
+                            </h2>
+                            {visible.length > 1 && (
+                                <div className="flex items-center">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-md"
+                                        aria-label="Previous alert"
+                                        disabled={index === 0}
+                                        onClick={() => goTo(index - 1)}
+                                    >
+                                        <ChevronLeft
+                                            className="h-5 w-5"
+                                            strokeWidth={2.5}
+                                        />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-md"
+                                        aria-label="Next alert"
+                                        disabled={index === visible.length - 1}
+                                        onClick={() => goTo(index + 1)}
+                                    >
+                                        <ChevronRight
+                                            className="h-5 w-5"
+                                            strokeWidth={2.5}
+                                        />
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
                         <div
                             ref={scrollerRef}
                             onScroll={handleScroll}
@@ -486,38 +570,6 @@ export function HomeAlertsCarousel({
                                 ))}
                             </AnimatePresence>
                         </div>
-                        {visible.length > 1 && (
-                            <div className="flex items-center justify-center gap-1">
-                                <div className="flex items-center">
-                                    {visible.map((alert, i) => (
-                                        <button
-                                            key={alert.id}
-                                            type="button"
-                                            aria-label={`Go to alert ${i + 1}`}
-                                            aria-current={
-                                                i === index ? "true" : undefined
-                                            }
-                                            onClick={() => goTo(i)}
-                                            className="flex min-h-11 min-w-6 cursor-pointer items-center justify-center"
-                                        >
-                                            <span
-                                                className={`block h-2 w-2 rounded-full border border-(--border-ink) ${
-                                                    i === index
-                                                        ? "bg-(--text-ink)"
-                                                        : "bg-(--bg-card)"
-                                                }`}
-                                            />
-                                        </button>
-                                    ))}
-                                </div>
-                                <span
-                                    data-testid="home-alerts-count"
-                                    className="text-xs font-bold text-(--text-muted) font-mono-num"
-                                >
-                                    {index + 1}/{visible.length}
-                                </span>
-                            </div>
-                        )}
                     </m.section>
                 )}
             </AnimatePresence>

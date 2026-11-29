@@ -55,7 +55,7 @@ test.describe("Home alerts carousel", () => {
         });
     }
 
-    test("dots move between slides and dismiss removes one", async ({
+    test("chevrons move between slides and dismiss removes one", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 800 });
@@ -68,7 +68,7 @@ test.describe("Home alerts carousel", () => {
             `1/${count}`,
         );
 
-        await region.getByRole("button", { name: "Go to alert 2" }).click();
+        await region.getByRole("button", { name: "Next alert" }).click();
         await expect(page.getByTestId("home-alerts-count")).toHaveText(
             `2/${count}`,
         );

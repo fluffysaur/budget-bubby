@@ -28,7 +28,10 @@ export interface HomeAlert {
     kind: HomeAlertKind;
     /** Changes whenever the content is worth showing again. */
     signature: string;
-    text: string;
+    /** What the alert is about: a category, card or source name. */
+    title: string;
+    /** One short line of context under the title (a date or a %). */
+    meta: string;
     figure: HomeAlertFigure;
     /** Short word under or beside the figure ("over", "left", "due"). */
     caption: string;
@@ -94,7 +97,8 @@ export function buildCategoryAlerts(
         id: `cap:${scope}:${a.id}`,
         kind: "cap-over" as const,
         signature: `${status}|${month}`,
-        text: `${a.name} over cap`,
+        title: a.name,
+        meta: "Over its monthly cap",
         figure: { kind: "money" as const, amount: Math.max(0, a.over) },
         caption: "over",
         cta: "Review",
@@ -107,7 +111,8 @@ export function buildCategoryAlerts(
             id: `cap:${scope}:${a.id}`,
             kind: "cap-near" as const,
             signature: `near|${month}`,
-            text: `${a.name} at ${a.percentage}%`,
+            title: a.name,
+            meta: `${a.percentage}% of cap used`,
             figure: { kind: "money" as const, amount: Math.max(0, a.left) },
             caption: "left",
             cta: "Review",
@@ -128,8 +133,9 @@ export function buildBillAlerts(
         signature: `${cycle.key}|${cycle.amount ?? "pending"}|${
             cycle.daysUntilDue < 0 ? "overdue" : "due"
         }`,
-        text: `${cycle.card.name} · ${
-            cycle.daysUntilDue < 0 ? "was due" : "due"
+        title: cycle.card.name,
+        meta: `${
+            cycle.daysUntilDue < 0 ? "Was due" : "Due"
         } ${formatDisplayDate(cycle.dueDate)}`,
         figure: { kind: "money" as const, amount: cycle.amount },
         caption: cycle.daysUntilDue < 0 ? "overdue" : "due",
@@ -145,7 +151,8 @@ export function buildInboxAlert(pending: number): HomeAlert[] {
             id: "inbox",
             kind: "inbox",
             signature: String(pending),
-            text: "Auto-logged captures",
+            title: "Auto-logged",
+            meta: "Captures waiting in Inbox",
             figure: { kind: "count", value: pending },
             caption: "to sort",
             cta: "Sort Now",
@@ -156,16 +163,17 @@ export function buildInboxAlert(pending: number): HomeAlert[] {
 export function buildRecapAlert(recap: HomeAlertsInput["recap"]): HomeAlert[] {
     if (!recap) return [];
     const { week, spent, weeklyBudget } = recap;
-    const text =
+    const meta =
         weeklyBudget && weeklyBudget > 0
-            ? `Last week, ${Math.round((spent / weeklyBudget) * 100)}% of budget`
-            : "Last week's recap";
+            ? `${Math.round((spent / weeklyBudget) * 100)}% of weekly budget`
+            : "Your weekly recap";
     return [
         {
             id: "recap",
             kind: "recap",
             signature: week.start,
-            text,
+            title: "Last week",
+            meta,
             figure: { kind: "money", amount: spent },
             caption: "spent",
             cta: "See Recap",

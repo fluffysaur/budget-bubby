@@ -134,6 +134,31 @@ describe("buildHomeAlerts", () => {
         expect(alerts[4].id).toBe("cap:household:n3");
     });
 
+    it("gives each slide a name as its title and one line of context", () => {
+        const alerts = buildHomeAlerts({
+            ...base,
+            categories: [cat("near", 100, 90), cat("over", 100, 150)],
+            cycles: [
+                cycle("c1:2026-11", "2026-11-20", 50),
+                cycle("c2:2026-11", "2026-11-05", 80, -3),
+            ],
+            inboxPending: 2,
+            recap: {
+                week: { start: "2026-11-16", end: "2026-11-22" },
+                spent: 120,
+                weeklyBudget: 200,
+            },
+        });
+        expect(alerts.map((a) => [a.title, a.meta])).toEqual([
+            ["Cat over", "Over its monthly cap"],
+            ["Card c1:2026-11", expect.stringMatching(/^Due \S/)],
+            ["Card c2:2026-11", expect.stringMatching(/^Was due \S/)],
+            ["Cat near", "90% of cap used"],
+            ["Auto-logged", "Captures waiting in Inbox"],
+            ["Last week", "60% of weekly budget"],
+        ]);
+    });
+
     it("skips inbox with nothing pending and recap when none is due", () => {
         expect(buildHomeAlerts(base)).toEqual([]);
     });
@@ -208,7 +233,8 @@ describe("sortHomeAlerts", () => {
             id,
             kind,
             signature: id,
-            text: id,
+            title: id,
+            meta: "",
             figure: { kind: "count", value: 1 },
             caption: "",
             cta: "",
