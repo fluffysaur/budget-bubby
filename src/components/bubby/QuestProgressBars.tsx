@@ -5,11 +5,10 @@
  */
 
 import { MeterBar } from "../ui/MeterBar";
-import type { Quest } from "../../lib/bubby/quests";
 
 export interface QuestTier {
     label: string;
-    quests: readonly Quest[];
+    quests: readonly { done: boolean }[];
 }
 
 export interface QuestProgressBarsProps {

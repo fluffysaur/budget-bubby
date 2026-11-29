@@ -38,11 +38,20 @@ import { usePrivacy } from "../../context/PrivacyContext";
 import { Button } from "../ui/Button";
 import { BubbyAvatarButton } from "../bubby/BubbyAvatarButton";
 import { SignOutConfirm } from "../auth/SignOutConfirm";
-import { m, AnimatePresence } from "motion/react";
+import { m, AnimatePresence, useReducedMotion } from "motion/react";
+import {
+    HOME_BUBBY_LAYOUT_ID,
+    useHomeBandPast,
+    useHomeBubbyDocked,
+} from "../../hooks/useHomeBubbyDock";
 import { pop } from "../../lib/motion";
+import type { BandKey } from "../../lib/bubby/greeting";
 
 export interface AppHeaderProps {
     className?: string;
+    /** Home only: tint the header with the time-of-day band; the ink border
+        appears once the band has scrolled under it. */
+    band?: BandKey;
     onOpenQuickAdd?: () => void;
     onNavigateTab?: (tab: string) => void;
     onOpenBubbyChat?: () => void;
@@ -50,6 +59,11 @@ export interface AppHeaderProps {
     sidebarCollapsed?: boolean;
     onToggleSidebar?: () => void;
 }
+
+/** Shrink to slot size early so Bubby never covers the bell in flight. */
+const DOCK_TRANSITION = {
+    layout: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
+};
 
 const MEMBER_COLOR_PALETTE = [
     {
@@ -72,6 +86,7 @@ const MEMBER_COLOR_PALETTE = [
 
 export function AppHeader({
     className = "",
+    band,
     onOpenQuickAdd,
     onNavigateTab,
     onOpenBubbyChat,
@@ -110,6 +125,11 @@ export function AppHeader({
         [ctxMembers, isMockMode, mockMembers],
     );
 
+    const docked = useHomeBubbyDocked();
+    const bandPast = useHomeBandPast();
+    const reduceMotion = useReducedMotion();
+    // Siblings glide when the Bubby slot opens or closes; instant if reduced
+    const glide = reduceMotion ? false : "position";
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
     const { openSettings } = useSettings();
@@ -206,7 +226,12 @@ export function AppHeader({
 
     return (
         <header
-            className={`sticky top-0 z-40 h-14 sm:h-16 w-full border-b-2 border-(--border-ink) bg-(--bg-card)/95 backdrop-blur-md transition-colors duration-200 ${className}`}
+            data-band={band}
+            className={`sticky top-0 z-40 h-14 sm:h-16 w-full border-b-2 transition-colors duration-200 motion-reduce:transition-none ${
+                band
+                    ? `bg-(--band-bg) ${bandPast ? "border-(--border-ink)" : "border-transparent"}`
+                    : "border-(--border-ink) bg-(--bg-card)/95 backdrop-blur-md"
+            } ${className}`}
         >
             <div className="flex h-full w-full items-center justify-between px-4 sm:px-6">
                 {/* Left: Perspective Switcher (dropdown at every viewport) */}
@@ -456,7 +481,7 @@ export function AppHeader({
                 <div className="flex items-center gap-2 sm:gap-3">
                     {/* Quick Add Button (Desktop trigger) */}
                     {onOpenQuickAdd && (
-                        <div className="hidden md:block">
+                        <m.div layout={glide} className="hidden md:block">
                             <Button
                                 variant="primary"
                                 size="sm"
@@ -472,24 +497,26 @@ export function AppHeader({
                             >
                                 Add Expense
                             </Button>
-                        </div>
+                        </m.div>
                     )}
 
                     {/* Connection Status Badge (Only shown in Demo Mode) */}
                     {isMockMode && (
-                        <div
+                        <m.div
+                            layout={glide}
                             title="Demo Mode"
                             className="flex items-center gap-1.5 rounded-xl border-2 border-(--border-ink) bg-(--pastel-butter) px-2.5 py-1 text-xs font-bold text-(--text-on-pastel) shadow-cute-sm"
                         >
                             <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse border border-(--border-ink)" />
                             <span className="hidden xs:inline">Demo Mode</span>
                             <span className="xs:hidden">Demo</span>
-                        </div>
+                        </m.div>
                     )}
 
                     {/* Bubby AI Assistant trigger */}
                     {onOpenBubbyChat && (
-                        <button
+                        <m.button
+                            layout={glide}
                             type="button"
                             onClick={onOpenBubbyChat}
                             aria-label="Open Bubby AI"
@@ -501,14 +528,31 @@ export function AppHeader({
                                 className="h-4.5 w-4.5"
                                 strokeWidth={2.5}
                             />
-                        </button>
+                        </m.button>
                     )}
 
                     {/* Live household Bubby (tap to pet and open the sheet) */}
-                    <BubbyAvatarButton />
+                    {/* Home: the slot opens only while Bubby is docked, so the
+                        other buttons glide left to make room */}
+                    {(!band || docked) && (
+                        <m.div
+                            data-testid="header-bubby-slot"
+                            layoutId={
+                                reduceMotion ? undefined : HOME_BUBBY_LAYOUT_ID
+                            }
+                            transition={DOCK_TRANSITION}
+                            className="relative z-0 h-9 w-9 shrink-0 sm:h-10 sm:w-10"
+                        >
+                            <BubbyAvatarButton />
+                        </m.div>
+                    )}
 
                     {/* Notification Center Popover */}
-                    <NotificationCenterPopover onNavigateTab={onNavigateTab} />
+                    <div className="relative z-10">
+                        <NotificationCenterPopover
+                            onNavigateTab={onNavigateTab}
+                        />
+                    </div>
                 </div>
             </div>
 
