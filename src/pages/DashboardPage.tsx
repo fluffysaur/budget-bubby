@@ -2,7 +2,7 @@
  * DashboardPage Component
  * Home screen focused on the daily question "how much can I still spend?":
  * - Greeting card: your Bubby, a greeting and the quest bars
- * - At most one category limit alert
+ * - Alerts carousel (category caps, card bills, Inbox, weekly recap)
  * - Left to Spend hero with per-category meters
  * - Recent expenses and upcoming bills
  *
@@ -11,7 +11,7 @@
  */
 
 import { RoadmapChip } from "../components/roadmap/RoadmapChip";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useHousehold } from "../context/HouseholdContext";
 import { DashboardSkeleton, QueryErrorAlert } from "../components/ui";
 import {
@@ -23,6 +23,9 @@ import {
     useCreditCardsQuery,
 } from "../hooks/finance/cards";
 import { useInvalidateFinance } from "../hooks/finance/shared";
+import { useInboxSummary } from "../hooks/finance/inbox";
+import { useLoggedInMember } from "../hooks/useLoggedInMember";
+import { useNotificationPrefsRead } from "../hooks/useNotificationPrefsRead";
 import { useCurrentMonth } from "../hooks/useCurrentMonth";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
 import {
@@ -31,20 +34,18 @@ import {
     isSpendableCategory,
 } from "../lib/financialFormulas";
 import { UpcomingBillsWidget } from "../components/dashboard/UpcomingBillsWidget";
-import { CreditCardPaymentsWidget } from "../components/dashboard/CreditCardPaymentsWidget";
-import { CategoryLimitWarningBanner } from "../components/budget/CategoryLimitWarningBanner";
-import { InboxHomeCard } from "../components/inbox/InboxHomeCard";
+import { CategoryLimitToastHost } from "../components/budget/CategoryLimitToast";
+import { HomeAlertsCarousel } from "../components/dashboard/HomeAlertsCarousel";
 import { HomeGreetingCard } from "../components/dashboard/HomeGreetingCard";
 import { RecentTransactionsCard } from "../components/dashboard/RecentTransactionsCard";
 import { LeftToSpendHero } from "../components/dashboard/LeftToSpendHero";
 import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
+import type { CreditCard, CreditCardStatement } from "../types/finance";
 import { daysInMonthOf, toSgtDateString } from "../lib/bubby/dates";
 
-// Only loaded Monday to Wednesday, when a recap is due
-const WeeklyRecapCard = lazy(
-    () => import("../components/dashboard/WeeklyRecapCard"),
-);
+const NO_CARDS: CreditCard[] = [];
+const NO_STATEMENTS: CreditCardStatement[] = [];
 
 export interface DashboardPageProps {
     className?: string;
@@ -80,8 +81,14 @@ export function DashboardPage({
 
     // TanStack Query Cached Data Hooks
     const { data: recurringItemsData } = useRecurringItemsQuery();
-    const { data: statementsData } = useCreditCardStatementsQuery();
-    const { data: cardsData } = useCreditCardsQuery();
+    const statementsQuery = useCreditCardStatementsQuery();
+    const cardsQuery = useCreditCardsQuery();
+    const statementsData = statementsQuery.data;
+    const cardsData = cardsQuery.data;
+    const { me } = useLoggedInMember();
+    const { prefs: notificationPrefs, isReady: prefsReady } =
+        useNotificationPrefsRead(me?.id ?? "");
+    const { data: inboxSummary, isPending: inboxPending } = useInboxSummary();
     const { invalidateCreditCards } = useInvalidateFinance();
     // Combined view shows the household total, same as Budget
     const {
@@ -115,6 +122,23 @@ export function DashboardPage({
     const cardMemberId =
         perspective === "household" ? undefined : activeMember?.id;
     const monthlyBudget = budgetData || null;
+
+    // Bills need both card queries; a failed one drops bills rather than
+    // blocking the other alerts
+    const billsReady = cardsQuery.isSuccess && statementsQuery.isSuccess;
+    const cardsSettled =
+        (cardsQuery.isSuccess || cardsQuery.isError) &&
+        (statementsQuery.isSuccess || statementsQuery.isError);
+    const alertsReady =
+        Boolean(budgetData) &&
+        !budgetPlaceholder &&
+        cardsSettled &&
+        !inboxPending &&
+        prefsReady;
+    const inboxCount =
+        inboxSummary?.available && inboxSummary.pendingCount > 0
+            ? inboxSummary.pendingCount
+            : 0;
 
     const isMembersPending = !isMockMode && members.length === 0;
     const isLoading = isMembersPending || (budgetPending && !budgetData);
@@ -195,16 +219,16 @@ export function DashboardPage({
               daysInMonthOf(toSgtDateString())
             : null;
 
+    const handleOpenInbox = useCallback(
+        () => onNavigateTab?.("inbox"),
+        [onNavigateTab],
+    );
     const handleNavigateBudget = useCallback(
         () => onNavigateTab?.("budget"),
         [onNavigateTab],
     );
     const handleNavigateExpenses = useCallback(
         () => onNavigateTab?.("expenses"),
-        [onNavigateTab],
-    );
-    const handleNavigateAccounts = useCallback(
-        () => onNavigateTab?.("accounts"),
         [onNavigateTab],
     );
     const handleNavigateGoals = useCallback(
@@ -225,6 +249,9 @@ export function DashboardPage({
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
             <HomeGreetingCard />
 
+            {/* Single mount per page: toast + sound on expenseAdded, even when no alert slide exists */}
+            <CategoryLimitToastHost categories={categoriesList} />
+
             {budgetError && (
                 <QueryErrorAlert
                     error={budgetErrorObj}
@@ -243,13 +270,28 @@ export function DashboardPage({
                                 : "space-y-5 transition-opacity"
                         }
                     >
-                        {/* Alerts carousel slot (separate PR) */}
-                        <CategoryLimitWarningBanner
-                            single
+                        {/* Alerts: caps, card bills, Inbox, recap */}
+                        <HomeAlertsCarousel
                             categories={categoriesList}
+                            cards={billsReady ? creditCards : NO_CARDS}
+                            statements={
+                                billsReady
+                                    ? creditCardStatements
+                                    : NO_STATEMENTS
+                            }
+                            memberId={cardMemberId}
+                            month={currentMonth}
+                            perspectiveKey={perspective}
+                            ready={alertsReady}
+                            warningPct={notificationPrefs.budget_warning_pct}
+                            inboxPending={inboxCount}
+                            recapWeek={recapWeek}
+                            weeklyBudget={weeklyBudget}
                             onNavigateCategory={handleNavigateBudget}
+                            onOpenInbox={handleOpenInbox}
+                            onSeeSpend={handleNavigateExpenses}
+                            onPaid={invalidateCreditCards}
                         />
-                        <InboxHomeCard />
 
                         {/* Left to Spend hero */}
                         <LeftToSpendHero
@@ -273,30 +315,6 @@ export function DashboardPage({
                             onOpen={
                                 onNavigateTab ? handleNavigateGoals : undefined
                             }
-                        />
-
-                        {/* Last week's recap (temporary, Mon-Wed) */}
-                        {recapWeek && (
-                            <Suspense fallback={null}>
-                                <WeeklyRecapCard
-                                    week={recapWeek}
-                                    weeklyBudget={weeklyBudget}
-                                    onSeeSpend={handleNavigateExpenses}
-                                />
-                            </Suspense>
-                        )}
-
-                        {/* Credit card bills (hidden when nothing is unpaid) */}
-                        <CreditCardPaymentsWidget
-                            cards={creditCards}
-                            statements={creditCardStatements}
-                            memberId={cardMemberId}
-                            onViewAll={
-                                onNavigateTab
-                                    ? handleNavigateAccounts
-                                    : undefined
-                            }
-                            onPaid={invalidateCreditCards}
                         />
 
                         {/* Upcoming bills */}

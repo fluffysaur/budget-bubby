@@ -1,8 +1,8 @@
 /**
  * UpcomingBillsWidget Component
  * Shows the next recurring items due (insurance, tax, subscriptions,
- * bills and other), sorted by due date. Credit cards live in
- * CreditCardPaymentsWidget.
+ * bills and other), sorted by due date. Credit card bills show in the Home
+ * alerts carousel.
  */
 
 import React, { useMemo } from "react";
