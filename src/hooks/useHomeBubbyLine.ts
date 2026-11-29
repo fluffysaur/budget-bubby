@@ -1,17 +1,17 @@
 /**
  * The persistent Bubby line on Home: the best current line from
  * `pickGreeting`, always shown (no cooldown or fade, unlike the old
- * app-open bubble). Also returns the time-of-day word for the headline.
- * `line` is null until Bubby's inputs and the inbox summary have settled,
+ * app-open bubble). Also returns the time-band word for the headline.
+ * `line` is null until Bubby's inputs have settled,
  * so the line never flips from a placeholder to the real one.
  */
 
 import { useMemo } from "react";
-import { useInboxSummary } from "./finance/inbox";
 import {
     pickGreeting,
     timeOfDayGreeting,
     type GreetingLine,
+    type TimeBand,
 } from "../lib/bubby/greeting";
 import type { BubbyMood } from "../lib/bubby/body";
 
@@ -27,7 +27,7 @@ export interface HomeBubbyLineInput {
 
 export interface HomeBubbyLine {
     line: GreetingLine | null;
-    timeOfDay: "Morning" | "Afternoon" | "Evening";
+    timeOfDay: TimeBand;
 }
 
 export function useHomeBubbyLine({
@@ -39,18 +39,15 @@ export function useHomeBubbyLine({
     minutes,
     checkinMinutes,
 }: HomeBubbyLineInput): HomeBubbyLine {
-    const { data: inbox, isPending: inboxPending_ } = useInboxSummary();
-    const inboxPending = inbox?.available ? (inbox.pendingCount ?? 0) : 0;
     const loggedToday = Boolean(meId && fedToday.has(meId));
     const bothFedToday =
         memberIds.length >= 2 && memberIds.every((id) => fedToday.has(id));
-    const settled = isReady && !inboxPending_;
+    const settled = isReady;
 
     return useMemo(
         () => ({
             line: settled
                 ? pickGreeting({
-                      inboxPending,
                       mood,
                       loggedToday,
                       bothFedToday,
@@ -60,14 +57,6 @@ export function useHomeBubbyLine({
                 : null,
             timeOfDay: timeOfDayGreeting(minutes),
         }),
-        [
-            settled,
-            inboxPending,
-            mood,
-            loggedToday,
-            bothFedToday,
-            minutes,
-            checkinMinutes,
-        ],
+        [settled, mood, loggedToday, bothFedToday, minutes, checkinMinutes],
     );
 }

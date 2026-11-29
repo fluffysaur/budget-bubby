@@ -195,10 +195,6 @@ export function DashboardPage({
               daysInMonthOf(toSgtDateString())
             : null;
 
-    const handleOpenInbox = useCallback(
-        () => onNavigateTab?.("inbox"),
-        [onNavigateTab],
-    );
     const handleNavigateBudget = useCallback(
         () => onNavigateTab?.("budget"),
         [onNavigateTab],
@@ -227,9 +223,7 @@ export function DashboardPage({
 
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
-            <HomeGreetingCard
-                onOpenInbox={onNavigateTab ? handleOpenInbox : undefined}
-            />
+            <HomeGreetingCard />
 
             {budgetError && (
                 <QueryErrorAlert
