@@ -41,6 +41,7 @@ import { SignOutConfirm } from "../auth/SignOutConfirm";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
 import {
     HOME_BUBBY_LAYOUT_ID,
+    useHomeBandPast,
     useHomeBubbyDocked,
 } from "../../hooks/useHomeBubbyDock";
 import { pop } from "../../lib/motion";
@@ -48,7 +49,8 @@ import type { BandKey } from "../../lib/bubby/greeting";
 
 export interface AppHeaderProps {
     className?: string;
-    /** Home only: tint the header with the time-of-day band, borderless. */
+    /** Home only: tint the header with the time-of-day band; the ink border
+        appears once the band has scrolled under it. */
     band?: BandKey;
     onOpenQuickAdd?: () => void;
     onNavigateTab?: (tab: string) => void;
@@ -124,6 +126,7 @@ export function AppHeader({
     );
 
     const docked = useHomeBubbyDocked();
+    const bandPast = useHomeBandPast();
     const reduceMotion = useReducedMotion();
     // Siblings glide when the Bubby slot opens or closes; instant if reduced
     const glide = reduceMotion ? false : "position";
@@ -224,10 +227,10 @@ export function AppHeader({
     return (
         <header
             data-band={band}
-            className={`sticky top-0 z-40 h-14 sm:h-16 w-full transition-colors duration-200 ${
+            className={`sticky top-0 z-40 h-14 sm:h-16 w-full border-b-2 transition-colors duration-200 motion-reduce:transition-none ${
                 band
-                    ? "bg-(--band-bg)"
-                    : "border-b-2 border-(--border-ink) bg-(--bg-card)/95 backdrop-blur-md"
+                    ? `bg-(--band-bg) ${bandPast ? "border-(--border-ink)" : "border-transparent"}`
+                    : "border-(--border-ink) bg-(--bg-card)/95 backdrop-blur-md"
             } ${className}`}
         >
             <div className="flex h-full w-full items-center justify-between px-4 sm:px-6">

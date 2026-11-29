@@ -7,6 +7,7 @@ import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { AuthProvider } from "../src/context/AuthContext";
 import { AppHeader } from "../src/components/layout/AppHeader";
 import {
+    setHomeBandVisible,
     setHomePenguinVisible,
     useHomeBubbyDocked,
     useObserveHomePenguin,
@@ -99,6 +100,16 @@ describe("header avatar on Home", () => {
 
     beforeEach(() => {
         setHomePenguinVisible(true);
+        setHomeBandVisible(true);
+    });
+
+    it("shows the ink border only once the band has scrolled under it", () => {
+        const { container } = renderHeader("afternoon");
+        const header = container.querySelector("header")!;
+        expect(header.className).toContain("border-transparent");
+        act(() => setHomeBandVisible(false));
+        expect(header.className).toContain("border-(--border-ink)");
+        expect(header.className).not.toContain("border-transparent");
     });
 
     it("collapses its slot while the greeting penguin is visible", () => {

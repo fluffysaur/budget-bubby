@@ -10,12 +10,20 @@ import { useEffect, useSyncExternalStore, type RefObject } from "react";
 export const HOME_BUBBY_LAYOUT_ID = "home-bubby";
 
 let penguinVisible = true;
+let bandVisible = true;
 const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((fn) => fn());
 
 export function setHomePenguinVisible(visible: boolean): void {
     if (penguinVisible === visible) return;
     penguinVisible = visible;
-    listeners.forEach((fn) => fn());
+    emit();
+}
+
+export function setHomeBandVisible(visible: boolean): void {
+    if (bandVisible === visible) return;
+    bandVisible = visible;
+    emit();
 }
 
 const subscribe = (fn: () => void) => {
@@ -34,12 +42,20 @@ export function useHomeBubbyDocked(): boolean {
     );
 }
 
-/**
- * Observe the greeting penguin slot. The top root margin is the sticky
- * header height, so the handoff happens as it passes under the header.
- * Resets to "visible" on unmount so the next Home mount starts undocked.
- */
-export function useObserveHomePenguin(ref: RefObject<Element | null>): void {
+/** True once the whole greeting band has scrolled under the header. */
+export function useHomeBandPast(): boolean {
+    return !useSyncExternalStore(
+        subscribe,
+        () => bandVisible,
+        () => true,
+    );
+}
+
+/** Watch an element against the area below the sticky header. */
+function useBelowHeader(
+    ref: RefObject<Element | null>,
+    report: (visible: boolean) => void,
+): void {
     useEffect(() => {
         const el = ref.current;
         if (!el || typeof IntersectionObserver === "undefined") return;
@@ -51,14 +67,31 @@ export function useObserveHomePenguin(ref: RefObject<Element | null>): void {
         const io = new IntersectionObserver(
             (entries) => {
                 const last = entries[entries.length - 1];
-                if (last) setHomePenguinVisible(last.isIntersecting);
+                if (last) report(last.isIntersecting);
             },
             { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 },
         );
         io.observe(el);
         return () => {
             io.disconnect();
-            setHomePenguinVisible(true);
+            report(true);
         };
-    }, [ref]);
+    }, [ref, report]);
+}
+
+/**
+ * Observe the greeting penguin slot. The top root margin is the sticky
+ * header height, so the handoff happens as it passes under the header.
+ * Resets to "visible" on unmount so the next Home mount starts undocked.
+ */
+export function useObserveHomePenguin(ref: RefObject<Element | null>): void {
+    useBelowHeader(ref, setHomePenguinVisible);
+}
+
+/**
+ * Observe the greeting band. Once its bottom edge slides under the header,
+ * the header takes over the ink border. Resets on unmount.
+ */
+export function useObserveHomeBand(ref: RefObject<Element | null>): void {
+    useBelowHeader(ref, setHomeBandVisible);
 }

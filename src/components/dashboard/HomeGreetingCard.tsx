@@ -19,6 +19,7 @@ import { useHomeBubbyLine } from "../../hooks/useHomeBubbyLine";
 import {
     HOME_BUBBY_LAYOUT_ID,
     useHomeBubbyDocked,
+    useObserveHomeBand,
     useObserveHomePenguin,
 } from "../../hooks/useHomeBubbyDock";
 import { emitAppEvent } from "../../lib/appEvents";
@@ -205,6 +206,8 @@ export function HomeGreetingCard() {
     });
     const penguinSlotRef = useRef<HTMLDivElement>(null);
     useObserveHomePenguin(penguinSlotRef);
+    const bandRef = useRef<HTMLElement>(null);
+    useObserveHomeBand(bandRef);
     const docked = useHomeBubbyDocked();
     const myPenguin = penguins.find((p) => p.isMe);
     const name = me?.display_name ?? "";
@@ -232,7 +235,8 @@ export function HomeGreetingCard() {
             data-testid="home-greeting-card"
             data-hatched={hatched ? "true" : "false"}
             data-band={band}
-            className="relative -mx-4 -mt-6 overflow-hidden rounded-b-[28px] bg-(--band-bg) px-4 pb-4 pt-3 text-(--text-ink) transition-colors duration-200 sm:-mx-6 sm:px-6"
+            ref={bandRef}
+            className="relative -mx-4 -mt-6 overflow-hidden rounded-b-[28px] border-b-2 border-(--border-ink) bg-(--band-bg) shadow-cute px-4 pb-4 pt-3 text-(--text-ink) transition-colors duration-200 sm:-mx-6 sm:px-6"
         >
             <h1 className="sr-only">Home</h1>
             {night && <NightStars />}
