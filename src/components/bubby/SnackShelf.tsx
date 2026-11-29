@@ -219,7 +219,7 @@ function SnackChip({
                             </Button>
                             <p className="text-center text-2xs font-medium text-(--text-faint)">
                                 {canFeed
-                                    ? "Just a treat, won't fill the belly."
+                                    ? "Won't fill the belly."
                                     : "Hatch your Bubby first."}
                             </p>
                         </div>

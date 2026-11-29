@@ -75,7 +75,7 @@ describe("SnackShelf", () => {
         expect(screen.getByText("Earned 11 Nov 2026")).toBeInTheDocument();
         expect(screen.getByText("Updated balances")).toBeInTheDocument();
         expect(
-            screen.getByText("Just a treat, won't fill the belly."),
+            screen.getByText("Won't fill the belly."),
         ).toBeInTheDocument();
     });
 
