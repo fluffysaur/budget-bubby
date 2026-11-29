@@ -10,6 +10,7 @@
 
 import { emitAppEvent } from "./appEvents";
 import { addSnack } from "./bubby/storage";
+import { toSgtDateString } from "./bubby/dates";
 import { feedback } from "./delight/feedback";
 
 export const ONBOARDING_STORAGE_KEY = "bb_onboarding_v1";
@@ -269,7 +270,11 @@ export function hatchBubby(memberId?: string): {
     }
 
     if (rewardedNow) {
-        addSnack({ ...ONBOARDING_SNACK });
+        addSnack({
+            ...ONBOARDING_SNACK,
+            earnedAt: toSgtDateString(),
+            ...(memberId ? { earnedBy: memberId } : {}),
+        });
         emitAppEvent("bubby:store-changed", {});
     }
     emitAppEvent("onboarding:changed", {});

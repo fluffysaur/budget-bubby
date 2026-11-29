@@ -643,6 +643,26 @@ export interface SaveBonusEventInput {
     split: BonusSplitShare[];
 }
 
+/** A snack in the household's Bubby collection (one per week). */
+export interface BubbySnack {
+    /** Snack art id, e.g. "fish". */
+    id: string;
+    /** Monday (YYYY-MM-DD) of the week it was earned, or "onboarding". */
+    week: string;
+    /** SGT date (YYYY-MM-DD) it was earned. Missing on older snacks. */
+    earnedAt?: string;
+    /** Ids of the quests that earned it. Missing on older snacks. */
+    quests?: string[];
+    /** Member whose device awarded it. Missing on older snacks. */
+    earnedBy?: string;
+}
+
+/** `available: false` while the live DB has no bubby_snacks table yet. */
+export interface BubbySnacksResult {
+    available: boolean;
+    snacks: BubbySnack[];
+}
+
 export interface BonusEventsResult {
     available: boolean;
     events: BonusEvent[];

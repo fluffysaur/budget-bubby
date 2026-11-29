@@ -17,6 +17,7 @@ export const HOUSEHOLD_ID_TABLES: ReadonlySet<string> = new Set([
     "base_budget_profiles",
     "bonus_events",
     "bonus_split_defaults",
+    "bubby_snacks",
     "capture_tokens",
     "categories",
     "credit_card_statements",

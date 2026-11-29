@@ -15,6 +15,7 @@
 import { haptics } from "../haptics";
 import {
     playChaChingSound,
+    playChomp,
     playSoftPop,
     playSuccessSound,
 } from "../soundEffects";
@@ -31,6 +32,7 @@ export type RoutineKind =
     | "edit"
     | "delete"
     | "no-spend"
+    | "snack"
     | "triage"
     | "pet"
     | "goal-deposit"
@@ -47,7 +49,7 @@ type HapticName =
     | "sweep"
     | "goalMilestone"
     | "destructive";
-type SoundName = "chaChing" | "softPop" | "success";
+type SoundName = "chaChing" | "softPop" | "chomp" | "success";
 
 interface Cue {
     haptic?: HapticName;
@@ -60,6 +62,8 @@ const ROUTINE_CUES: Record<RoutineKind, Cue> = {
     edit: { haptic: "lightTap", sound: "softPop", react: "nod" },
     delete: { haptic: "destructive", react: "poof" },
     "no-spend": { haptic: "celebrate", sound: "chaChing", react: "munch" },
+    // A pretend treat from the collection: no food, just a munch
+    snack: { haptic: "lightTap", sound: "chomp", react: "munch" },
     triage: { haptic: "lightTap", sound: "softPop", react: "nod" },
     pet: { haptic: "lightTap", sound: "softPop", react: "reunion" },
     "goal-deposit": {
@@ -175,6 +179,7 @@ function playSound(name: SoundName | undefined): void {
     try {
         if (name === "chaChing") playChaChingSound();
         else if (name === "softPop") playSoftPop();
+        else if (name === "chomp") playChomp();
         else playSuccessSound();
     } catch (err) {
         console.debug("Feedback sound skipped:", err);

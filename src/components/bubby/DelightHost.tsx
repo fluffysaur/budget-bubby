@@ -294,10 +294,16 @@ export function DelightHost() {
             primary: { label: "See Bubby", event: "bubby:open-sheet" },
         });
         if (result !== "duplicate") {
-            addSnack({ id: snack, week });
+            addSnack({
+                id: snack,
+                week,
+                earnedAt: today,
+                quests: weeklyQuests.map((q) => q.id),
+                ...(meId ? { earnedBy: meId } : {}),
+            });
             emitAppEvent("bubby:store-changed", {});
         }
-    }, [isReady, weeklyQuestsReady, weeklyDone, today]);
+    }, [isReady, weeklyQuestsReady, weeklyDone, today, weeklyQuests, meId]);
 
     // Monthly quests (household): a one-off celebration, no collectible
     const monthlyDone = allDone(monthlyQuests);

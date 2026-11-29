@@ -21,6 +21,7 @@ import { GoalsStore } from "./mock/goals";
 import { RecurringStore } from "./mock/recurring";
 import { CardsStore } from "./mock/cards";
 import { NotificationsStore } from "./mock/notifications";
+import { BubbyStore } from "./mock/bubby";
 import { BonusStore } from "./mock/bonus";
 
 class MockFinanceServiceImpl implements FinanceService {
@@ -41,6 +42,7 @@ class MockFinanceServiceImpl implements FinanceService {
     private readonly recurring = new RecurringStore(this.ctx);
     private readonly cards = new CardsStore(this.ctx);
     private readonly notifications = new NotificationsStore(this.ctx);
+    private readonly bubby = new BubbyStore(this.ctx);
     private readonly bonus = new BonusStore(this.ctx);
 
     // Capture Inbox (demo data in ./inbox/mockInboxStore)
@@ -186,6 +188,11 @@ class MockFinanceServiceImpl implements FinanceService {
     upsertCreditCardStatement: FinanceService["upsertCreditCardStatement"] = (
         ...args
     ) => this.cards.upsertCreditCardStatement(...args);
+    // bubby
+    getBubbySnacks: FinanceService["getBubbySnacks"] = (...args) =>
+        this.bubby.getBubbySnacks(...args);
+    addBubbySnacks: FinanceService["addBubbySnacks"] = (...args) =>
+        this.bubby.addBubbySnacks(...args);
     // notifications
     getDailyCheckins: FinanceService["getDailyCheckins"] = (...args) =>
         this.notifications.getDailyCheckins(...args);

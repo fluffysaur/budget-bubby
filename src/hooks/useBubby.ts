@@ -5,8 +5,8 @@
  *
  * Reads the shared check-ins query (refetched on focus at most once a
  * minute, so the partner's logs show up on resume), this and last month's
- * expenses, and account snapshots. Petting, local exercise records and
- * snacks come from bb_bubby_v2.
+ * expenses, and account snapshots. Petting and local exercise records come
+ * from bb_bubby_v2; snacks come from bubby_snacks merged with its local copy.
  */
 
 import { keys } from "../lib/queryKeys";
@@ -18,6 +18,7 @@ import { useCreditCardStatementsQuery } from "./finance/cards";
 import { useExpensesQuery } from "./finance/expenses";
 import { useMonthEndSurplus } from "./useMonthEndSurplus";
 import { useLoggedInMember } from "./useLoggedInMember";
+import { useBubbySnacks } from "./useBubbySnacks";
 import { useOptionalHousehold } from "../context/HouseholdContext";
 import { onAppEvent, emitAppEvent, type BubbyReaction } from "../lib/appEvents";
 import { collectFeedEvents, type BonusEventLike } from "../lib/bubby/sources";
@@ -227,6 +228,8 @@ export interface UseBubbyResult {
     hatch: () => void;
 }
 
+const EMPTY_SNACKS: SnackEntry[] = [];
+
 export function useBubby(): UseBubbyResult {
     const householdContext = useOptionalHousehold();
     const { me, members } = useLoggedInMember();
@@ -239,6 +242,12 @@ export function useBubby(): UseBubbyResult {
         me?.bubby_hatched_at,
         onboardingStore,
     );
+
+    const localSnacks = useMemo(
+        () => store.snacks ?? EMPTY_SNACKS,
+        [store.snacks],
+    );
+    const snacks = useBubbySnacks(localSnacks);
 
     const { data: checkinsData, isSuccess } = useHouseholdCheckinsQuery();
     const { data: thisMonth, isSuccess: thisMonthReady } = useExpensesQuery({
@@ -468,7 +477,7 @@ export function useBubby(): UseBubbyResult {
         dailyQuests: daily,
         weeklyQuests: weekly,
         monthlyQuests: monthly,
-        snacks: store.snacks ?? [],
+        snacks,
         me,
         partner,
         members,

@@ -21,6 +21,7 @@ import { GoalsStore } from "./supabase/goals";
 import { RecurringStore } from "./supabase/recurring";
 import { CardsStore } from "./supabase/cards";
 import { NotificationsStore } from "./supabase/notifications";
+import { BubbyStore } from "./supabase/bubby";
 import { BonusStore } from "./supabase/bonus";
 
 export {
@@ -44,6 +45,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     private readonly recurring: RecurringStore;
     private readonly cards: CardsStore;
     private readonly notifications: NotificationsStore;
+    private readonly bubby: BubbyStore;
     private readonly bonus: BonusStore;
 
     /**
@@ -78,6 +80,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.recurring = new RecurringStore(this.ctx, peers);
         this.cards = new CardsStore(this.ctx);
         this.notifications = new NotificationsStore(this.ctx);
+        this.bubby = new BubbyStore(this.ctx);
         this.bonus = new BonusStore(this.ctx);
     }
 
@@ -215,6 +218,11 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     upsertCreditCardStatement: FinanceService["upsertCreditCardStatement"] = (
         ...args
     ) => this.cards.upsertCreditCardStatement(...args);
+    // bubby
+    getBubbySnacks: FinanceService["getBubbySnacks"] = (...args) =>
+        this.bubby.getBubbySnacks(...args);
+    addBubbySnacks: FinanceService["addBubbySnacks"] = (...args) =>
+        this.bubby.addBubbySnacks(...args);
     // notifications
     getDailyCheckins: FinanceService["getDailyCheckins"] = (...args) =>
         this.notifications.getDailyCheckins(...args);
