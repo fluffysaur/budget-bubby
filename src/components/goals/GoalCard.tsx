@@ -52,6 +52,10 @@ export interface GoalCardProps {
     onSpendFromGoal?: (goal: SavingsGoal) => void;
     onMarkDone?: (goal: SavingsGoal) => void;
     onReopen?: (goal: SavingsGoal) => void;
+    onMatchTargetToSpend?: (
+        goal: SavingsGoal,
+        actualSpend: number,
+    ) => void | Promise<void>;
     isHighlighted?: boolean;
     className?: string;
 }
@@ -79,21 +83,35 @@ export function GoalCard({
     onSpendFromGoal,
     onMarkDone,
     onReopen,
+    onMatchTargetToSpend,
     isHighlighted = false,
     className = "",
 }: GoalCardProps) {
     const mask = useMoneyMask();
     const [showBreakdown, setShowBreakdown] = useState<boolean>(false);
     const [showExpenses, setShowExpenses] = useState<boolean>(true);
+    const [isMatchingSpend, setIsMatchingSpend] = useState<boolean>(false);
 
     const isDone = goal.status === "achieved" || !plan;
     const status: CardStatus = isDone ? "done" : plan.status;
     const statusConfig = STATUS_CONFIG[status];
 
-    const targetAmount = Math.max(0, goal.target_amount);
+    const targetAmount = round2(Math.max(0, goal.target_amount));
     const goalSpend = round2(
         linkedExpenses.reduce((sum, e) => sum + e.amount, 0),
     );
+    const canMatchTargetToSpend =
+        isDone && goalSpend > 0 && goalSpend < targetAmount;
+
+    const handleMatchTargetToSpend = async () => {
+        if (!onMatchTargetToSpend || isMatchingSpend) return;
+        setIsMatchingSpend(true);
+        try {
+            await onMatchTargetToSpend(goal, goalSpend);
+        } finally {
+            setIsMatchingSpend(false);
+        }
+    };
     const coveredToday = plan?.fundedToday ?? 0;
     const leftToFill = plan
         ? round2(Math.max(0, plan.stillNeeded - coveredToday))
@@ -277,6 +295,29 @@ export function GoalCard({
                         }
                     >
                         Paid for? Mark it done.
+                    </Alert>
+                )}
+
+                {canMatchTargetToSpend && onMatchTargetToSpend && (
+                    <Alert
+                        variant="info"
+                        className="mt-3"
+                        action={
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                isLoading={isMatchingSpend}
+                                onClick={handleMatchTargetToSpend}
+                            >
+                                Match Spend
+                            </Button>
+                        }
+                    >
+                        Spent <CurrencyText amount={goalSpend} /> of{" "}
+                        <CurrencyText
+                            formatted={formatSGDTarget(targetAmount)}
+                        />
+                        .
                     </Alert>
                 )}
 

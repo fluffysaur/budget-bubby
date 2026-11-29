@@ -20,6 +20,7 @@ import {
     EmptyStateCard,
     SegmentedTabs,
     QueryErrorAlert,
+    CurrencyText,
 } from "../components/ui";
 import { useRecurringItemsQuery } from "../hooks/finance/budget";
 import { useCategoriesQuery } from "../hooks/finance/categories";
@@ -98,6 +99,7 @@ export function GoalsPage({
     const [isAddEditOpen, setIsAddEditOpen] = useState<boolean>(false);
     const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
     const [doneGoal, setDoneGoal] = useState<SavingsGoal | null>(null);
+    const [matchSpendOnDone, setMatchSpendOnDone] = useState<boolean>(false);
     const [isSpendOpen, setIsSpendOpen] = useState<boolean>(false);
     const [spendGoal, setSpendGoal] = useState<SavingsGoal | null>(null);
 
@@ -112,6 +114,20 @@ export function GoalsPage({
         }
         return map;
     }, [expenses]);
+
+    const doneGoalSpend = useMemo(() => {
+        if (!doneGoal) return 0;
+        const linked = goalExpensesMap.get(doneGoal.id) || [];
+        const sum = linked.reduce((acc, exp) => acc + exp.amount, 0);
+        return Math.round(sum * 100) / 100;
+    }, [doneGoal, goalExpensesMap]);
+
+    const canMatchDoneGoalSpend = Boolean(
+        doneGoal &&
+            doneGoalSpend > 0 &&
+            doneGoalSpend <
+                Math.round(Math.max(0, doneGoal.target_amount) * 100) / 100,
+    );
 
     // Perspective-filtered goals if applicable, sorted by target_date (earliest first)
     const perspectiveGoals = useMemo(() => {
@@ -254,11 +270,20 @@ export function GoalsPage({
         setIsAddEditOpen(true);
     };
 
+    const handleOpenMarkDone = (goal: SavingsGoal) => {
+        setMatchSpendOnDone(false);
+        setDoneGoal(goal);
+    };
+
     const handleConfirmDone = async () => {
         if (!doneGoal) return;
+        const updates: Partial<SavingsGoal> = { status: "achieved" };
+        if (canMatchDoneGoalSpend && matchSpendOnDone) {
+            updates.target_amount = doneGoalSpend;
+        }
         await updateGoalMutation.mutateAsync({
             id: doneGoal.id,
-            updates: { status: "achieved" },
+            updates,
         });
         feedback.milestone("goal-complete", {
             dedupeKey: `goal-complete:${doneGoal.id}`,
@@ -266,6 +291,18 @@ export function GoalsPage({
             subtitle: doneGoal.title,
         });
         setDoneGoal(null);
+        setMatchSpendOnDone(false);
+    };
+
+    const handleMatchTargetToSpend = async (
+        goal: SavingsGoal,
+        actualSpend: number,
+    ) => {
+        await updateGoalMutation.mutateAsync({
+            id: goal.id,
+            updates: { target_amount: actualSpend },
+        });
+        feedback.routine("edit");
     };
 
     const handleReopen = (goal: SavingsGoal) => {
@@ -472,8 +509,11 @@ export function GoalsPage({
                                             }
                                             plan={roadmap.byGoalId.get(goal.id)}
                                             onEdit={handleOpenEditModal}
-                                            onMarkDone={setDoneGoal}
+                                            onMarkDone={handleOpenMarkDone}
                                             onReopen={handleReopen}
+                                            onMatchTargetToSpend={
+                                                handleMatchTargetToSpend
+                                            }
                                             onSpendFromGoal={
                                                 handleOpenSpendModal
                                             }
@@ -508,16 +548,37 @@ export function GoalsPage({
             {/* Mark Done confirmation */}
             <ConfirmModal
                 isOpen={Boolean(doneGoal)}
-                onClose={() => setDoneGoal(null)}
+                onClose={() => {
+                    setDoneGoal(null);
+                    setMatchSpendOnDone(false);
+                }}
                 onConfirm={handleConfirmDone}
                 title="Mark Done?"
                 variant="primary"
                 confirmLabel="Mark Done"
             >
                 {doneGoal && (
-                    <p className="text-sm text-(--text-ink)">
-                        {doneGoal.emoji} {doneGoal.title} leaves the plan.
-                    </p>
+                    <div className="space-y-3">
+                        <p className="text-sm text-(--text-ink)">
+                            {doneGoal.emoji} {doneGoal.title} leaves the plan.
+                        </p>
+                        {canMatchDoneGoalSpend && (
+                            <label className="flex items-start gap-2.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 min-h-11 cursor-pointer select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={matchSpendOnDone}
+                                    onChange={(e) =>
+                                        setMatchSpendOnDone(e.target.checked)
+                                    }
+                                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-(--border-ink) accent-(--pastel-lilac) cursor-pointer"
+                                />
+                                <span className="min-w-0 flex-1 text-xs font-bold text-(--text-ink)">
+                                    Match target to actual spend (
+                                    <CurrencyText amount={doneGoalSpend} />)
+                                </span>
+                            </label>
+                        )}
+                    </div>
                 )}
             </ConfirmModal>
 
