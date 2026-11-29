@@ -143,6 +143,13 @@
     --border-subtle: #d8d0c7;
     --meter-track: #b8ada1;
 
+    /* Home band tints (time of day). Ink on every band is >= 4.5:1 */
+    --band-morning: #ffe6d2;
+    --band-afternoon: var(--accent-lilac-subtle);
+    --band-evening: #ffdfe3;
+    --band-night: #dde2ff;
+    --band-star: #4b4fa8;
+
     --accent-lilac: #dfc2ff;
     --accent-lilac-subtle: #f3e8ff;
     --accent-butter: #ffe999;
@@ -221,6 +228,13 @@
     --border-ink: #4a433f;
     --border-subtle: #38322e;
     --meter-track: var(--bg-canvas);
+
+    /* Home band tints (time of day): muted dark washes, light ink text */
+    --band-morning: #3a2a1f;
+    --band-afternoon: var(--accent-lilac-subtle);
+    --band-evening: #3d2026;
+    --band-night: #1d2150;
+    --band-star: #c7ccff;
 
     --accent-lilac: #c49bff;
     --accent-lilac-subtle: #3d2657;
@@ -1207,4 +1221,18 @@ html.theme-transition *::after {
     .animate-side-sheet-out {
         animation-duration: 1ms !important;
     }
+}
+
+/* Home band: header and greeting share one wash, picked by data-band */
+[data-band="morning"] {
+    --band-bg: var(--band-morning);
+}
+[data-band="afternoon"] {
+    --band-bg: var(--band-afternoon);
+}
+[data-band="evening"] {
+    --band-bg: var(--band-evening);
+}
+[data-band="night"] {
+    --band-bg: var(--band-night);
 }

@@ -502,7 +502,7 @@ describe("DashboardPage", () => {
         });
 
         await waitFor(() => {
-            fireEvent.click(screen.getByRole("button", { name: "Budget" }));
+            fireEvent.click(screen.getByRole("button", { name: "View Budget" }));
             expect(onNavigateTab).toHaveBeenCalledWith("budget");
         });
     });
@@ -590,7 +590,7 @@ describe("DashboardPage", () => {
             fireEvent.click(screen.getByRole("button", { name: "Show Less" }));
             expect(screen.queryByText("Shopping")).not.toBeInTheDocument();
 
-            fireEvent.click(screen.getByRole("button", { name: "Budget" }));
+            fireEvent.click(screen.getByRole("button", { name: "View Budget" }));
             expect(onBudget).toHaveBeenCalledTimes(1);
         });
 

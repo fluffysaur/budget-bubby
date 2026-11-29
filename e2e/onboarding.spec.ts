@@ -60,11 +60,11 @@ test.describe("Onboarding guide & Bubby egg hatching", () => {
         ).not.toBeVisible();
 
         // 2. Header shows unhatched Bubby egg
-        const avatar = page.getByTestId("bubby-avatar");
+        const avatar = page.getByTestId("home-greeting-card");
         await expect(avatar).toHaveAttribute("data-hatched", "false");
 
         // 3. Reopen Welcome Guide on demand via BubbySheet -> Guide
-        await avatar.click();
+        await page.getByTestId("home-greeting-tasks").click();
         const reopenedSheet = page.getByRole("dialog");
         await reopenedSheet.getByRole("button", { name: "Guide" }).click();
         const guide = page.getByRole("dialog");

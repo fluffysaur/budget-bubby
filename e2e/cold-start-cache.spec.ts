@@ -12,7 +12,8 @@ test.describe("Cold start cache & Demo Mode isolation", () => {
         });
 
         await page.goto("/");
-        const avatar = page.getByTestId("bubby-avatar");
+        // On Home the greeting card carries the hatched state
+        const avatar = page.getByTestId("home-greeting-card");
         await expect(avatar).toBeVisible();
         await expect(avatar).toHaveAttribute("data-hatched", "true");
         await expect(page.getByTestId("bubby-egg")).toHaveCount(0);
@@ -24,7 +25,7 @@ test.describe("Cold start cache & Demo Mode isolation", () => {
 
         // Reload Dashboard and verify no egg flash and no S$0 flash
         await page.reload();
-        await expect(page.getByTestId("bubby-avatar")).toHaveAttribute(
+        await expect(page.getByTestId("home-greeting-card")).toHaveAttribute(
             "data-hatched",
             "true",
         );

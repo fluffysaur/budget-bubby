@@ -27,7 +27,7 @@ import {
     useNavigate,
     useNavigationType,
 } from "react-router-dom";
-import { LazyMotion, domAnimation, MotionConfig, m } from "motion/react";
+import { LazyMotion, domMax, MotionConfig, m } from "motion/react";
 import { getFadeRise } from "./lib/motion";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
@@ -65,6 +65,8 @@ import { WhatsNewHost } from "./components/whatsNew/WhatsNewHost";
 import { PullToRefresh } from "./components/ui/PullToRefresh";
 import { DelightHost } from "./components/bubby/DelightHost";
 import { BubbyLoadingScreen } from "./components/bubby/BubbyLoadingScreen";
+import { useSgtClock } from "./hooks/useBubby";
+import { timeBandKey } from "./lib/bubby/greeting";
 import { emitAppEvent, onAppEvent } from "./lib/appEvents";
 import {
     applyOnboardingDebugReset,
@@ -222,6 +224,11 @@ function AppLayoutInner() {
 
     // Settings screens carry their own slim header on mobile
     const isSettingsRoute = isSettingsPath(location.pathname);
+    // Home tints the header with the greeting's time-of-day band
+    const isHomeRoute =
+        location.pathname === "/" || location.pathname === "/dashboard";
+    const { minutes: sgtMinutes } = useSgtClock();
+    const homeBand = timeBandKey(sgtMinutes);
 
     // Extract active tab id from route path
     const activeTab = useMemo(() => {
@@ -414,6 +421,7 @@ function AppLayoutInner() {
                 {/* Responsive Header */}
                 <AppHeader
                     className={isSettingsRoute ? "max-md:hidden" : ""}
+                    band={isHomeRoute ? homeBand : undefined}
                     onOpenQuickAdd={handleOpenQuickAdd}
                     onNavigateTab={handleSelectTab}
                     onOpenBubbyChat={() => setIsBubbyChatOpen(true)}
@@ -680,7 +688,7 @@ export function App({ initialEntries, initialAuthenticated }: AppProps = {}) {
     const routerProps = initialEntries ? { initialEntries } : {};
 
     return (
-        <LazyMotion features={domAnimation} strict>
+        <LazyMotion features={domMax} strict>
             <MotionConfig reducedMotion="user">
                 <QueryClientProvider client={queryClient}>
                     <AuthProvider initialAuthenticated={initialAuthenticated}>

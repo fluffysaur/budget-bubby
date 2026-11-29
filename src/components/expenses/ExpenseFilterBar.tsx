@@ -166,13 +166,16 @@ export function ExpenseFilterBar({
         onFilterChange({ ...filter, search: "" });
     }, [filter, onFilterChange]);
 
-    const handleCategoryChange = (values: string[]) => {
-        onFilterChange({
-            ...filter,
-            categoryIds: values.length > 0 ? values : undefined,
-            categoryId: undefined,
-        });
-    };
+    const handleCategoryChange = useCallback(
+        (values: string[]) => {
+            onFilterChange({
+                ...filter,
+                categoryIds: values.length > 0 ? values : undefined,
+                categoryId: undefined,
+            });
+        },
+        [filter, onFilterChange],
+    );
 
     const handlePayerChange = (value: string) => {
         onFilterChange({
@@ -236,7 +239,7 @@ export function ExpenseFilterBar({
         if (filter.month && filter.month !== currentMonth) count++;
         if (filter.tag) count++;
         return count;
-    }, [filter, currentMonth]);
+    }, [filter, selectedCategoryIds.length, currentMonth]);
 
     const hasActiveFilters = Boolean(
         filter.search ||
@@ -331,6 +334,8 @@ export function ExpenseFilterBar({
         return chips;
     }, [
         filter,
+        selectedCategoryIds,
+        handleCategoryChange,
         categories,
         members,
         onFilterChange,

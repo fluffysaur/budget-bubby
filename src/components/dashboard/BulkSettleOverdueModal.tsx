@@ -153,7 +153,9 @@ function BulkSettleOverdueForm({
                 {error && <Alert variant="danger">{error}</Alert>}
 
                 <div className="flex items-center justify-between text-xs text-(--text-muted)">
-                    <span>Amounts default to $0 (already paid or no spend).</span>
+                    <span>
+                        Amounts default to $0 (already paid or no spend).
+                    </span>
                     <button
                         type="button"
                         onClick={handleSetAllZero}
@@ -191,7 +193,8 @@ function BulkSettleOverdueForm({
                                         className="text-xs font-bold text-(--text-ink) font-display"
                                     />
                                     <span className="block text-[11px] font-bold text-(--accent-coral-ink) dark:text-rose-400">
-                                        Overdue by {Math.abs(cycle.daysUntilDue)} days
+                                        Overdue by{" "}
+                                        {Math.abs(cycle.daysUntilDue)} days
                                     </span>
                                 </div>
                                 <div className="w-28 shrink-0">
@@ -222,9 +225,7 @@ function BulkSettleOverdueForm({
                     Cancel
                 </Button>
                 <Button variant="primary" type="submit" disabled={saving}>
-                    {saving
-                        ? "Settling..."
-                        : `Settle ${cycles.length} Cards`}
+                    {saving ? "Settling..." : `Settle ${cycles.length} Cards`}
                 </Button>
             </ModalFooter>
         </form>
