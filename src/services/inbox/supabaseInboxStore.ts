@@ -81,9 +81,13 @@ export class SupabaseInboxStore implements InboxService {
     public async getInboxItems(
         status: InboxItemStatus = "pending",
     ): Promise<InboxItemsResult> {
+        // Each person sees only their own captures, never the partner's
+        const ownMemberId = await this.getOwnMemberId();
+        if (!ownMemberId) return { available: true, items: [] };
         const { data, error } = await this.getClient()
             .from("inbox_items")
             .select("*")
+            .eq("member_id", ownMemberId)
             .eq("status", status)
             .order("captured_at", { ascending: false })
             .limit(INBOX_LIMIT);
@@ -99,13 +103,16 @@ export class SupabaseInboxStore implements InboxService {
         return { available: true, items };
     }
 
-    public async getInboxSummary(memberId?: string): Promise<InboxSummary> {
-        let query = this.getClient()
+    /** Always the signed-in member's own pending captures. */
+    public async getInboxSummary(_memberId?: string): Promise<InboxSummary> {
+        const ownMemberId = await this.getOwnMemberId();
+        if (!ownMemberId) return summarizeInbox([]);
+        const { data, error } = await this.getClient()
             .from("inbox_items")
             .select("amount, currency, captured_at")
-            .eq("status", "pending");
-        if (memberId) query = query.eq("member_id", memberId);
-        const { data, error } = await query.limit(INBOX_LIMIT);
+            .eq("member_id", ownMemberId)
+            .eq("status", "pending")
+            .limit(INBOX_LIMIT);
         if (error) {
             if (isMissingRelationError(error)) return UNAVAILABLE_INBOX_SUMMARY;
             throw error;

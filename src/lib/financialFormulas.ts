@@ -329,6 +329,16 @@ export function isSavingsCategory(
     return categoryNameOf(categoryOrName).includes("saving");
 }
 
+/**
+ * Allocation categories the funding nudge checks. Uses `track_funding` when
+ * stored; before that column exists every allocation except Savings (covered
+ * by the surplus sweep) is tracked.
+ */
+export function isFundingTrackedCategory(category?: Category | null): boolean {
+    if (!category || isSpendableCategory(category)) return false;
+    return category.track_funding ?? !isSavingsCategory(category);
+}
+
 /** Categories an expense may be logged against: everything except Savings. */
 export function isLoggableCategory(
     categoryOrName?: Category | string | null,

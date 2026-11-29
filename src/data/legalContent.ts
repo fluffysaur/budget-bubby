@@ -44,7 +44,7 @@ export const PRIVACY_POLICY: LegalDocument = {
             bullets: [
                 "Account and household details: names, member roles and your sign-in identity.",
                 "Money data you enter: expenses, budgets, categories, accounts and balances, credit cards, loans, goals, recurring items and bonus splits.",
-                "Inbox items captured from bank notifications you choose to forward.",
+                "Auto-logged items captured from bank notifications you choose to forward.",
                 "Reminder settings, and push subscription details (endpoint and device or browser type) if you turn on notifications.",
             ],
         },

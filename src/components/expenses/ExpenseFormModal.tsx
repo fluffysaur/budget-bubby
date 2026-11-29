@@ -247,8 +247,8 @@ export function ExpenseFormModal({
     useEffect(() => {
         if (!inboxError) return;
         emitAppEvent("app:error", {
-            title: "Couldn't load inbox",
-            subtitle: inboxError.message || "Inbox suggestions unavailable.",
+            title: "Couldn't load items",
+            subtitle: inboxError.message || "Auto-logged suggestions unavailable.",
         });
     }, [inboxError]);
 
@@ -560,7 +560,7 @@ export function ExpenseFormModal({
                                 }
                                 className="flex items-center gap-1 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
                             >
-                                {`From Inbox (${inboxItems.length})`}
+                                {`Auto-logged (${inboxItems.length})`}
                                 {showInboxChips || linkedInboxId ? (
                                     <ChevronUp
                                         className="h-3.5 w-3.5"
@@ -576,7 +576,7 @@ export function ExpenseFormModal({
                             {(showInboxChips || linkedInboxId) && (
                                 <div
                                     className="flex flex-wrap gap-1.5"
-                                    aria-label="From Inbox"
+                                    aria-label="From auto-logged items"
                                 >
                                     {inboxChips.map((chip) => {
                                         const isLinked =

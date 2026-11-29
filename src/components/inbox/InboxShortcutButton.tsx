@@ -1,4 +1,4 @@
-/** Expenses header: "Inbox (3)" when there is something to sort. */
+/** Expenses header: "To sort (3)" when there is something to sort. */
 
 import { Inbox } from "lucide-react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
@@ -18,7 +18,7 @@ function InboxShortcutButtonInner() {
             leftIcon={<Inbox className="h-3.5 w-3.5" strokeWidth={2.5} />}
             onClick={() => navigate("/inbox")}
         >
-            {`Inbox (${count})`}
+            {`To sort (${count})`}
         </Button>
     );
 }

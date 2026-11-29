@@ -166,6 +166,8 @@ describe("handleCapture", () => {
             status: 201,
             body: { status: "captured", id: "item-1", inboxCount: 3 },
         });
+        // Counts the token owner's pending items, not the household's
+        expect(deps.countPending).toHaveBeenCalledWith("m1");
         const row = vi.mocked(deps.insertItem).mock.calls[0][0];
         expect(row).toMatchObject({
             household_id: "hh",
@@ -448,7 +450,7 @@ describe("createSupabaseCaptureDeps", () => {
         });
         await deps.insertItem({} as never);
         await deps.findByIdempotencyKey("m", "k");
-        await deps.countPending("h");
+        await deps.countPending("m");
         await deps.touchToken("t", "n");
         expect(new Set(tables)).toEqual(
             new Set([

@@ -19,6 +19,7 @@ export function getDefaultNotificationPreferences(
         recurring_bills_due: true,
         goal_pacing_alerts: true,
         monthly_budget_review: true,
+        allocation_funding_alerts: true,
         cc_due_days_before: 5,
         cc_due_reminder_days: [7, 3, 1, 0],
         budget_warning_pct: 80,
@@ -26,6 +27,8 @@ export function getDefaultNotificationPreferences(
         checkin_time: "18:00",
         quiet_hours_start: "22:00",
         quiet_hours_end: "08:00",
+        payday_day: 15,
+        funding_nudge_offset_days: 3,
         updated_at: new Date().toISOString(),
     };
 }

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickOption } from "./helpers/select";
 
 test.describe("Settings page", () => {
     test.beforeEach(async ({ page }) => {
@@ -68,5 +69,23 @@ test.describe("Settings page", () => {
             page.getByTestId("toggle-push-enabled"),
         ).not.toBeInViewport();
         expect((await groupRow.boundingBox())?.y).toBeCloseTo(before!.y, 0);
+    });
+
+    test("notifications: funding nudge toggle and payday persist", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/settings/notifications");
+        const toggle = page.getByTestId("toggle-allocation-funding");
+        await expect(toggle).toBeVisible();
+
+        await expect(page.getByTestId("input-payday-day")).toContainText("15");
+        await expect(page.getByTestId("input-funding-offset")).toContainText(
+            "3d after",
+        );
+        await pickOption(page, "Payday", "25");
+
+        await page.reload();
+        await expect(page.getByTestId("input-payday-day")).toContainText("25");
     });
 });

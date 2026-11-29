@@ -108,7 +108,7 @@ describe("OnboardingModal", () => {
 
         fireEvent.click(screen.getByRole("button", { name: /Next/i }));
         expect(
-            screen.getByRole("heading", { name: "Spend & Inbox" }),
+            screen.getByRole("heading", { name: "Spend & Sorting" }),
         ).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: /Back/i }));

@@ -385,7 +385,7 @@ export function DelightHost() {
             if (clearedCount <= 0) return;
             const result = feedback.milestone("inbox-zero", {
                 dedupeKey: `inbox-zero:${date}:${meIdRef.current}`,
-                title: "Inbox zero! 🎉",
+                title: "All sorted! 🎉",
                 subtitle: `${clearedCount} sorted`,
             });
             if (result !== "duplicate") {

@@ -21,6 +21,7 @@ import {
     formatMonth,
     formatShortMonth,
     clampDueDay,
+    getDaysInMonth,
 } from "../dateUtils";
 import {
     ceilToDollar,
@@ -28,7 +29,10 @@ import {
     formatSGDEstimate,
     formatSGDTarget,
 } from "../currency";
-import { isSpendableCategory } from "../financialFormulas";
+import {
+    isFundingTrackedCategory,
+    isSpendableCategory,
+} from "../financialFormulas";
 import type { GoalStatusChange } from "../roadmap/alerts";
 import { getUnpaidCardCycles } from "../creditCardCycles";
 import { collectFeedEvents } from "../bubby/sources";
@@ -58,7 +62,8 @@ export type ReminderType =
     | "recurring_bill_due"
     | "goal_pacing"
     | "monthly_budget_review"
-    | "inbox_pending";
+    | "inbox_pending"
+    | "allocation_funding";
 
 export type ReminderActionType =
     | "check_in"
@@ -96,6 +101,11 @@ export const DEFAULT_QUIET_HOURS_START = "22:00";
 export const DEFAULT_QUIET_HOURS_END = "08:00";
 /** Default CC due reminder offsets in days before due (0 = due day). */
 export const DEFAULT_CC_DUE_REMINDER_DAYS = [7, 3, 1, 0];
+/** Default payday (day of month) and days after it before the funding nudge. */
+export const DEFAULT_PAYDAY_DAY = 15;
+export const DEFAULT_FUNDING_NUDGE_OFFSET_DAYS = 3;
+/** The final funding nudge fires this many days before month end. */
+export const FUNDING_FINAL_NUDGE_DAYS_BEFORE_END = 3;
 
 /** "HH:MM" (or "HH:MM:SS") to minutes after midnight. Invalid input returns null. */
 export function timeToMinutes(time: string | undefined | null): number | null {
@@ -225,7 +235,7 @@ export function checkBubbyReminder(
                 ? `${inboxPending} to sort — Bubby's waiting 🐧`
                 : BUBBY_REMINDER_LINES[mood],
         severity: "info",
-        actionLabel: inboxPending > 0 ? "Sort Inbox" : "Add Expense",
+        actionLabel: inboxPending > 0 ? "Sort Now" : "Add Expense",
         actionType: "check_in",
         createdAt: new Date().toISOString(),
     };
@@ -752,6 +762,113 @@ export function checkMonthlyBudgetReviewReminder(
         severity: "info",
         actionLabel: "Review",
         actionType: "view_budget",
+        createdAt: new Date().toISOString(),
+    };
+}
+
+export type AllocationFundingStage = "payday" | "final";
+
+/**
+ * Which funding nudge is due on the reference date, if any. The first fires
+ * on payday + offset (payday clamped to month end, nudge day capped at month
+ * end); the final one fires 3 days before month end, only when that is later
+ * than the first.
+ */
+export function getAllocationFundingStage(
+    referenceDate?: Date | string,
+    paydayDay: number = DEFAULT_PAYDAY_DAY,
+    offsetDays: number = DEFAULT_FUNDING_NUDGE_OFFSET_DAYS,
+): AllocationFundingStage | null {
+    const now = sgNow(referenceDate);
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const lastDay = getDaysInMonth(year, month);
+    const payday = clampDueDay(paydayDay || DEFAULT_PAYDAY_DAY, year, month);
+    const offset = Math.max(0, Math.floor(offsetDays) || 0);
+    const nudgeDay = Math.min(payday + offset, lastDay);
+    const finalDay = lastDay - FUNDING_FINAL_NUDGE_DAYS_BEFORE_END;
+    const today = now.getDate();
+
+    if (today < nudgeDay) return null;
+    return finalDay > nudgeDay && today >= finalDay ? "final" : "payday";
+}
+
+export interface UnfundedAllocation {
+    categoryId: string;
+    name: string;
+    allocated: number;
+    logged: number;
+    remaining: number;
+}
+
+/**
+ * Tracked allocations whose logged spend this month (the member's share, as
+ * in `actualSpent`) is below the allocated amount. $0 allocations are skipped.
+ */
+export function getUnfundedAllocations(
+    monthlyBudgetDetail: MonthlyBudgetDetail,
+): UnfundedAllocation[] {
+    const unfunded: UnfundedAllocation[] = [];
+    for (const c of monthlyBudgetDetail.categories) {
+        if (!isFundingTrackedCategory(c.category)) continue;
+        const allocated = c.allocated_amount || 0;
+        if (allocated <= 0) continue;
+        const logged = c.actualSpent || 0;
+        const remaining = Math.round((allocated - logged) * 100) / 100;
+        if (remaining <= 0) continue;
+        unfunded.push({
+            categoryId: c.category_id,
+            name: c.category?.name || "Allocation",
+            allocated,
+            logged,
+            remaining,
+        });
+    }
+    return unfunded;
+}
+
+/**
+ * 12. Tracked allocations not yet funded after payday: one roll-up per
+ * member, keyed per stage so it pushes at most twice a month.
+ */
+export function checkAllocationFundingReminder(
+    monthlyBudgetDetail: MonthlyBudgetDetail,
+    referenceDate?: Date,
+    memberId?: string,
+    paydayDay?: number,
+    offsetDays?: number,
+): AppReminder | null {
+    const stage = getAllocationFundingStage(
+        referenceDate,
+        paydayDay,
+        offsetDays,
+    );
+    if (!stage) return null;
+
+    const unfunded = getUnfundedAllocations(monthlyBudgetDetail);
+    if (unfunded.length === 0) return null;
+
+    const month = monthlyBudgetDetail.budget.month;
+    const [first, ...rest] = unfunded;
+    const lead = `${first.name} ${formatSGD(first.remaining)} left`;
+    const message = rest.length > 0 ? `${lead} + ${rest.length} more` : lead;
+
+    return {
+        id: `reminder-allocation-funding-${stage}-${memberPrefix(memberId)}${month}`,
+        type: "allocation_funding",
+        title: stage === "final" ? "Month Ends Soon" : "Fund Allocations",
+        message,
+        severity: stage === "final" ? "warning" : "info",
+        actionLabel: "View Budget",
+        actionType: "view_budget",
+        data: {
+            stage,
+            allocations: unfunded.map(({ categoryId, name, remaining }) => ({
+                categoryId,
+                name,
+                remaining,
+            })),
+        },
         createdAt: new Date().toISOString(),
     };
 }

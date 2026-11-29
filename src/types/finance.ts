@@ -118,6 +118,8 @@ export interface Category {
     icon: string;
     is_system: boolean;
     group?: CategoryGroup;
+    /** Allocation checked by the funding nudge. Missing column: on, except Savings. */
+    track_funding?: boolean;
 }
 
 export interface CreateCategoryInput {
@@ -692,6 +694,8 @@ export interface NotificationPreferences {
     recurring_bills_due: boolean;
     goal_pacing_alerts: boolean;
     monthly_budget_review: boolean;
+    /** Nudge after payday while tracked allocations are unfunded. Missing column: on. */
+    allocation_funding_alerts?: boolean;
     // Custom thresholds
     /** @deprecated Kept for the deployed frontend; use cc_due_reminder_days. */
     cc_due_days_before: number; // default: 5
@@ -703,6 +707,10 @@ export interface NotificationPreferences {
     checkin_time?: string; // default: "18:00"
     quiet_hours_start?: string; // default: "22:00"
     quiet_hours_end?: string; // default: "08:00"
+    /** Day of month pay lands, 1-31, clamped to month end. Default 15. */
+    payday_day?: number;
+    /** Days after payday before the funding nudge, 0-14. Default 3. */
+    funding_nudge_offset_days?: number;
     updated_at?: string;
 }
 
