@@ -23,7 +23,7 @@ function lastRoster(): (string | null)[] {
 export function BubbyLoadingScreen() {
     const roster = lastRoster();
     return (
-        <div className="flex h-dvh w-full items-center justify-center bg-(--bg-canvas) text-(--text-ink)">
+        <div className="flex h-full w-full items-center justify-center bg-(--bg-canvas) text-(--text-ink)">
             <div
                 role="status"
                 className="flex flex-col items-center gap-3"

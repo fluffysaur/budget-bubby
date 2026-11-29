@@ -116,7 +116,7 @@ Never re-declare shared constants or calculations locally across feature modules
     - Conditional banners and cards animate their height in and out through `collapse`. They never pop into the page flow.
     - Async content keeps its previous data visible (`placeholderData: keepPreviousData`) instead of falling back to a skeleton.
     - Numbers use `tabular-nums`.
-- **Viewport:** Use `dvh` (`h-dvh`, `min-h-dvh`), never `h-screen`. Fixed elements near the screen edges add `env(safe-area-inset-*)`.
+- **Viewport:** The document never scrolls. A full screen is `h-full` and scrolls its own container; a taller page leaves the header under the iOS status bar. Fixed overlays use `dvh`; never use `h-screen` or `min-h-screen`. Fixed elements near the screen edges add `env(safe-area-inset-*)`.
 - **Never slower:** Navigation never waits for an exit animation to finish. Keep enter animations at 220ms or less.
 
 ## 6. Microcopy, UX Writing & Brevity Guidelines (`conciseCopyRule`)
