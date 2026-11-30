@@ -149,7 +149,7 @@ export function ExpenseListTable({
             ? propActiveMemberId
             : (household?.activeMember?.id ?? null);
     const isPersonalView =
-        resolvedPerspective === "personal" && Boolean(resolvedActiveMemberId);
+        resolvedPerspective !== "household" && Boolean(resolvedActiveMemberId);
     const { categories: mockCategories, members: mockMembers } =
         useLazyMockDefaults(isMock && (!propCategories || !propMembers));
     const categories = useMemo(
@@ -197,6 +197,17 @@ export function ExpenseListTable({
     const activeSortOrder = propSortOrder ?? internalSortOrder;
     const activeCurrentPage = propCurrentPage ?? internalCurrentPage;
     const activePageSize = propPageSize ?? internalPageSize;
+
+    // Payer sort is hidden in individual view; reset to default if it was active
+    useEffect(() => {
+        if (!isPersonalView || activeSortBy !== "payer") return;
+        if (onSortChange) {
+            onSortChange("date", "desc");
+        } else {
+            setInternalSortBy(null);
+            setInternalSortOrder("desc");
+        }
+    }, [isPersonalView, activeSortBy, onSortChange]);
 
     // Back to page 1 whenever search, filters or sort change, so a narrowed
     // list never opens on a stale later page. (Controlled pages are the
@@ -391,6 +402,7 @@ export function ExpenseListTable({
                                 }
                             }}
                             embeddedInCard
+                            hidePayerFilter={isPersonalView}
                         />
                     </div>
                 ) : (
