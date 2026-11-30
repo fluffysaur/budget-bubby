@@ -77,6 +77,8 @@ export interface ExpenseFilterBarProps {
     sortOrder?: SortDirection;
     onSortChange?: (field: ExpenseSortField, order: SortDirection) => void;
     embeddedInCard?: boolean;
+    /** Hides the payer filter & sort option (used in individual view where payer is fixed). */
+    hidePayerFilter?: boolean;
 }
 
 export function ExpenseFilterBar({
@@ -91,6 +93,7 @@ export function ExpenseFilterBar({
     sortOrder = "desc",
     onSortChange,
     embeddedInCard = false,
+    hidePayerFilter = false,
 }: ExpenseFilterBarProps) {
     const isMock = isMockModeActive();
     const { categories: mockCategories, members: mockMembers } =
@@ -110,6 +113,14 @@ export function ExpenseFilterBar({
     const payerOptions = useMemo<SelectOption[]>(
         () => members.map(memberToSelectOption),
         [members],
+    );
+    const showPayerFilter = !hidePayerFilter && members.length > 0;
+    const sortOptions = useMemo(
+        () =>
+            hidePayerFilter
+                ? SORT_OPTIONS.filter((o) => !o.value.startsWith("payer-"))
+                : SORT_OPTIONS,
+        [hidePayerFilter],
     );
     const selectedCategoryIds = useMemo(
         () => getFilterCategoryIds(filter),
@@ -216,7 +227,7 @@ export function ExpenseFilterBar({
                 search: "",
                 categoryIds: undefined,
                 categoryId: undefined,
-                payerId: undefined,
+                payerId: hidePayerFilter ? filter.payerId : undefined,
                 isShared: undefined,
                 month: undefined,
                 tag: undefined,
@@ -234,17 +245,17 @@ export function ExpenseFilterBar({
         let count = 0;
         if (filter.search?.trim()) count++;
         if (selectedCategoryIds.length > 0) count++;
-        if (filter.payerId) count++;
+        if (!hidePayerFilter && filter.payerId) count++;
         if (filter.isShared !== undefined) count++;
         if (filter.month && filter.month !== currentMonth) count++;
         if (filter.tag) count++;
         return count;
-    }, [filter, selectedCategoryIds.length, currentMonth]);
+    }, [filter, selectedCategoryIds.length, currentMonth, hidePayerFilter]);
 
     const hasActiveFilters = Boolean(
         filter.search ||
         selectedCategoryIds.length > 0 ||
-        filter.payerId ||
+        (!hidePayerFilter && filter.payerId) ||
         filter.isShared !== undefined ||
         (filter.month && filter.month !== currentMonth) ||
         filter.tag,
@@ -281,7 +292,7 @@ export function ExpenseFilterBar({
             });
         }
 
-        if (filter.payerId) {
+        if (!hidePayerFilter && filter.payerId) {
             const mem = members.find((m) => m.id === filter.payerId);
             chips.push({
                 id: "payer",
@@ -346,6 +357,7 @@ export function ExpenseFilterBar({
         sortOrder,
         onSortReset,
         onSortChange,
+        hidePayerFilter,
     ]);
 
     const containerStyle = embeddedInCard
@@ -397,7 +409,7 @@ export function ExpenseFilterBar({
                             sizeVariant="sm"
                             className="min-h-11"
                             containerClassName="w-48"
-                            options={SORT_OPTIONS}
+                            options={sortOptions}
                         />
                     </div>
                 </div>
@@ -452,7 +464,7 @@ export function ExpenseFilterBar({
                             sizeVariant="sm"
                             className="min-h-11"
                             containerClassName="w-full"
-                            options={SORT_OPTIONS}
+                            options={sortOptions}
                         />
                     </div>
                 </div>
@@ -461,7 +473,9 @@ export function ExpenseFilterBar({
                 <div
                     className={`${isMobileFilterOpen ? "block" : "hidden sm:block"} pt-2.5 border-t border-(--border-subtle)`}
                 >
-                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                    <div
+                        className={`grid grid-cols-2 sm:grid-cols-2 ${showPayerFilter ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-2.5 sm:gap-3`}
+                    >
                         {/* Category Select */}
                         <div className="min-w-0">
                             <MultiSelect
@@ -476,7 +490,7 @@ export function ExpenseFilterBar({
                         </div>
 
                         {/* Payer Select */}
-                        {members.length > 0 && (
+                        {showPayerFilter && (
                             <div className="min-w-0">
                                 <Select
                                     id="filter-payer"

@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { ExpenseFilterBar } from "../ExpenseFilterBar";
-import type { Category, ExpenseFilter } from "../../../types/finance";
+import type {
+    Category,
+    ExpenseFilter,
+    HouseholdMember,
+} from "../../../types/finance";
 
 const CATEGORIES: Category[] = [
     {
@@ -132,5 +136,99 @@ describe("ExpenseFilterBar category filter count and chips", () => {
         expect(
             screen.queryByRole("button", { name: "Remove filter Transport" }),
         ).not.toBeInTheDocument();
+    });
+});
+
+const MEMBERS: HouseholdMember[] = [
+    {
+        id: "mem-1",
+        household_id: "hh-1",
+        user_id: "u-1",
+        display_name: "Alex",
+        role: "owner",
+        created_at: "2026-01-01T00:00:00Z",
+    },
+    {
+        id: "mem-2",
+        household_id: "hh-1",
+        user_id: "u-2",
+        display_name: "Sam",
+        role: "member",
+        created_at: "2026-01-01T00:00:00Z",
+    },
+];
+
+describe("ExpenseFilterBar hidePayerFilter (individual view)", () => {
+    it("shows payer dropdown, chip, and badge in combined view", () => {
+        render(
+            <ExpenseFilterBar
+                filter={{ payerId: "mem-1" }}
+                onFilterChange={vi.fn()}
+                categories={CATEGORIES}
+                members={MEMBERS}
+            />,
+        );
+
+        expect(screen.getByLabelText("Payer")).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Remove filter Alex" }),
+        ).toBeInTheDocument();
+        const toggleButton = screen.getByRole("button", {
+            name: "Toggle filters",
+        });
+        expect(within(toggleButton).getByText("1")).toBeInTheDocument();
+    });
+
+    it("hides payer dropdown, chip, badge, and payer sort option when hidePayerFilter is true", () => {
+        const onFilterChange = vi.fn();
+        const { rerender } = render(
+            <ExpenseFilterBar
+                filter={{ payerId: "mem-1" }}
+                onFilterChange={onFilterChange}
+                categories={CATEGORIES}
+                members={MEMBERS}
+                hidePayerFilter
+            />,
+        );
+
+        expect(screen.queryByLabelText("Payer")).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole("button", { name: "Remove filter Alex" }),
+        ).not.toBeInTheDocument();
+        const toggleButton = screen.getByRole("button", {
+            name: "Toggle filters",
+        });
+        expect(within(toggleButton).queryByText("1")).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole("button", {
+                name: "Clear all filters and sort",
+            }),
+        ).not.toBeInTheDocument();
+
+        // Payer sort option is omitted
+        const sortControls = screen.getAllByRole("combobox", {
+            name: "Sort ledger",
+        });
+        fireEvent.click(sortControls[0]);
+        expect(
+            screen.queryByRole("option", { name: "Payer" }),
+        ).not.toBeInTheDocument();
+
+        // Clear all preserves locked payerId when another filter is active
+        rerender(
+            <ExpenseFilterBar
+                filter={{ payerId: "mem-1", categoryIds: ["cat-1"] }}
+                onFilterChange={onFilterChange}
+                categories={CATEGORIES}
+                members={MEMBERS}
+                hidePayerFilter
+            />,
+        );
+        fireEvent.click(
+            screen.getByRole("button", { name: "Clear all filters and sort" }),
+        );
+        expect(onFilterChange).toHaveBeenCalledWith(
+            expect.objectContaining({ payerId: "mem-1" }),
+        );
     });
 });
