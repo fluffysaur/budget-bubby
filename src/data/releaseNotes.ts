@@ -36,6 +36,30 @@ import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
     {
+        version: "0.8.2",
+        date: "2026-11-30",
+        headline: "Tidier Home header",
+        items: [
+            {
+                icon: Home,
+                tag: "better",
+                text: "The Home greeting now fills wide screens and fades gently as you scroll, with a slimmer scrollbar on desktop.",
+                to: "/",
+            },
+            {
+                icon: RefreshCw,
+                tag: "fixed",
+                text: "Pulling to refresh on Home no longer leaves a gap in the header or covers your greeting.",
+                to: "/",
+            },
+            {
+                icon: Smartphone,
+                tag: "fixed",
+                text: "Your phone status bar now matches the colour of the header or side panel you are viewing.",
+            },
+        ],
+    },
+    {
         version: "0.8.1",
         date: "2026-11-30",
         headline: "Minor UI bug fixes",
