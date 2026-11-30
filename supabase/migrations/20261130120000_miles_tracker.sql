@@ -37,6 +37,10 @@ drop trigger if exists same_household on public.miles_pools;
 create trigger same_household before insert or update on public.miles_pools
 for each row execute function public.assert_same_household('owner_id', 'household_members');
 
+drop trigger if exists household_immutable on public.miles_pools;
+create trigger household_immutable before update on public.miles_pools
+for each row execute function public.forbid_household_change();
+
 create table if not exists public.miles_transfers (
     id uuid primary key default gen_random_uuid(),
     household_id uuid not null references public.households(id) on delete cascade,
