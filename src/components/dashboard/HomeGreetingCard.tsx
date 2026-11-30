@@ -7,7 +7,7 @@
  * "Starter n of N" button.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { m, useReducedMotion } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -51,6 +51,63 @@ function NightZzz() {
             zzz
         </m.span>
     );
+}
+
+/** Max distance (px) over which an item fades while nearing the top edge. */
+const FADE_ZONE = 44;
+
+/** Greeting items that fade independently (headline lines count separately). */
+function getFadeItems(content: HTMLElement): HTMLElement[] {
+    const items: HTMLElement[] = [];
+    content.querySelectorAll<HTMLElement>(":scope > div > *").forEach((el) => {
+        if (el.hasAttribute("data-fade-group")) {
+            items.push(
+                ...Array.from(el.children as HTMLCollectionOf<HTMLElement>),
+            );
+        } else {
+            items.push(el);
+        }
+    });
+    return items;
+}
+
+/**
+ * Fades each greeting item out progressively as it approaches the top of the
+ * scroller (under the header), instead of letting the header edge slice
+ * through it. Every item is fully visible at rest, then fades as its centre
+ * nears the edge, over at most FADE_ZONE px (less for items that start close
+ * to the edge). Items lower in the band stay solid until they get there. The
+ * band background stays solid so header and band remain seamless.
+ */
+function useFadeOnScroll(
+    bandRef: RefObject<HTMLElement | null>,
+    contentRef: RefObject<HTMLElement | null>,
+) {
+    useEffect(() => {
+        const scroller = bandRef.current?.closest("main");
+        const content = contentRef.current;
+        if (!scroller || !content) return;
+        const update = () => {
+            const edge = scroller.getBoundingClientRect().top;
+            getFadeItems(content).forEach((item) => {
+                const rect = item.getBoundingClientRect();
+                const distance = rect.top + rect.height / 2 - edge;
+                const restDistance = distance + scroller.scrollTop;
+                const zone = Math.max(1, Math.min(FADE_ZONE, restDistance));
+                const opacity = Math.min(Math.max(distance / zone, 0), 1);
+                item.style.opacity = opacity < 1 ? String(opacity) : "";
+            });
+        };
+        update();
+        scroller.addEventListener("scroll", update, { passive: true });
+        const resizeObserver = new ResizeObserver(update);
+        resizeObserver.observe(content);
+        return () => {
+            scroller.removeEventListener("scroll", update);
+            resizeObserver.disconnect();
+            getFadeItems(content).forEach((item) => (item.style.opacity = ""));
+        };
+    }, [bandRef, contentRef]);
 }
 
 const RING_R = 9;
@@ -208,6 +265,8 @@ export function HomeGreetingCard() {
     useObserveHomePenguin(penguinSlotRef);
     const bandRef = useRef<HTMLElement>(null);
     useObserveHomeBand(bandRef);
+    const contentRef = useRef<HTMLDivElement>(null);
+    useFadeOnScroll(bandRef, contentRef);
     const docked = useHomeBubbyDocked();
     const myPenguin = penguins.find((p) => p.isMe);
     const name = me?.display_name ?? "";
@@ -240,10 +299,14 @@ export function HomeGreetingCard() {
         >
             <h1 className="sr-only">Home</h1>
             {night && <NightStars />}
-            <div className="relative flex items-end gap-3">
+            <div
+                ref={contentRef}
+                className="relative mx-auto flex w-full max-w-5xl items-end gap-3"
+            >
                 <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                     <div
                         data-testid="home-greeting-text"
+                        data-fade-group=""
                         className="min-w-0 font-display text-[28px] font-extrabold leading-[1.05] tracking-tight"
                     >
                         {isMemberLoading ? (
