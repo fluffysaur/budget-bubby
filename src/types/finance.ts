@@ -827,3 +827,135 @@ export interface UpsertMerchantRuleInput {
 }
 
 export type InboxResolveStatus = "discarded" | "duplicate" | "pending";
+
+// ==========================================
+// Miles Tracker, Award Estimator & Goals
+// ==========================================
+
+export type MilesPoolKind = "bank_points" | "airline";
+
+export interface MilesConversionRule {
+    airline_code: string;
+    points_per_mile: number;
+    min_block_points: number;
+    step_points: number;
+    fee_sgd: number;
+    notes?: string;
+}
+
+export interface MilesPool {
+    id: string;
+    household_id: string;
+    owner_id: string;
+    name: string;
+    kind: MilesPoolKind;
+    preset_key?: string | null;
+    airline_code?: string | null;
+    unit_label: string;
+    balance: number;
+    conversion_rules: MilesConversionRule[];
+    never_expires: boolean;
+    next_expiry_date?: string | null;
+    expiring_points?: number | null;
+    notes?: string | null;
+    sort_order?: number | null;
+    updated_at?: string;
+    created_at?: string;
+}
+
+export interface CreateMilesPoolInput {
+    household_id?: string;
+    owner_id: string;
+    name: string;
+    kind: MilesPoolKind;
+    preset_key?: string | null;
+    airline_code?: string | null;
+    unit_label?: string;
+    balance: number;
+    conversion_rules?: MilesConversionRule[];
+    never_expires?: boolean;
+    next_expiry_date?: string | null;
+    expiring_points?: number | null;
+    notes?: string | null;
+    sort_order?: number | null;
+}
+
+export type UpdateMilesPoolInput = Partial<
+    Omit<CreateMilesPoolInput, "household_id">
+>;
+
+export interface BulkMilesBalanceUpdateItem {
+    id: string;
+    balance: number;
+    next_expiry_date?: string | null;
+    expiring_points?: number | null;
+}
+
+export interface MilesTransfer {
+    id: string;
+    household_id: string;
+    source_pool_id: string;
+    target_pool_id?: string | null;
+    target_airline: string;
+    points_spent: number;
+    miles_received: number;
+    fee_sgd: number;
+    transferred_at: string;
+    notes?: string | null;
+    created_at?: string;
+}
+
+export interface CreateMilesTransferInput {
+    household_id?: string;
+    source_pool_id: string;
+    target_pool_id?: string | null;
+    create_target_pool?: boolean;
+    target_airline: string;
+    points_spent: number;
+    miles_received: number;
+    fee_sgd: number;
+    transferred_at?: string;
+    notes?: string | null;
+}
+
+export interface MilesGoal {
+    id: string;
+    household_id: string;
+    owner_id?: string | null;
+    name: string;
+    target_airline: string;
+    target_miles: number;
+    target_date?: string | null;
+    notes?: string | null;
+    created_at?: string;
+    updated_at?: string;
+}
+
+export interface CreateMilesGoalInput {
+    household_id?: string;
+    owner_id?: string | null;
+    name: string;
+    target_airline: string;
+    target_miles: number;
+    target_date?: string | null;
+    notes?: string | null;
+}
+
+export type UpdateMilesGoalInput = Partial<
+    Omit<CreateMilesGoalInput, "household_id">
+>;
+
+export interface MilesPoolsResult {
+    available: boolean;
+    pools: MilesPool[];
+}
+
+export interface MilesTransfersResult {
+    available: boolean;
+    transfers: MilesTransfer[];
+}
+
+export interface MilesGoalsResult {
+    available: boolean;
+    goals: MilesGoal[];
+}

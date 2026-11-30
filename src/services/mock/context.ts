@@ -8,6 +8,9 @@ import {
     mockCreditCards,
     mockCreditCardStatements,
     mockDailyCheckins,
+    mockMilesPools,
+    mockMilesTransfers,
+    mockMilesGoals,
     type MockSeedDataset,
 } from "../../data/mockSeedData";
 import {
@@ -100,6 +103,15 @@ export function loadInitialData(): MockSeedDataset {
     }
     if (!dataset.bonusSplitDefaults) {
         dataset.bonusSplitDefaults = {};
+    }
+    if (!dataset.milesPools) {
+        dataset.milesPools = cloneDeep(mockMilesPools);
+    }
+    if (!dataset.milesTransfers) {
+        dataset.milesTransfers = cloneDeep(mockMilesTransfers);
+    }
+    if (!dataset.milesGoals) {
+        dataset.milesGoals = cloneDeep(mockMilesGoals);
     }
 
     return dataset;

@@ -48,6 +48,18 @@ import type {
     BonusEventsResult,
     BonusSplitShare,
     SaveBonusEventInput,
+    MilesPool,
+    CreateMilesPoolInput,
+    UpdateMilesPoolInput,
+    BulkMilesBalanceUpdateItem,
+    MilesPoolsResult,
+    MilesTransfer,
+    CreateMilesTransferInput,
+    MilesTransfersResult,
+    MilesGoal,
+    CreateMilesGoalInput,
+    UpdateMilesGoalInput,
+    MilesGoalsResult,
 } from "../types/finance";
 import { isSupabaseConfigured } from "./supabaseClient";
 import { supabaseFinanceService } from "./supabaseFinanceService";
@@ -193,6 +205,27 @@ export interface FinanceService extends InboxService {
         memberId: string,
         split: BonusSplitShare[],
     ): Promise<void>;
+    // Miles Tracker & Goals
+    getMilesPools(): Promise<MilesPoolsResult>;
+    addMilesPool(input: CreateMilesPoolInput): Promise<MilesPool>;
+    updateMilesPool(
+        id: string,
+        updates: UpdateMilesPoolInput,
+    ): Promise<MilesPool>;
+    bulkUpdateMilesBalances(
+        updates: BulkMilesBalanceUpdateItem[],
+    ): Promise<MilesPool[]>;
+    deleteMilesPool(id: string): Promise<void>;
+    getMilesTransfers(): Promise<MilesTransfersResult>;
+    logMilesTransfer(input: CreateMilesTransferInput): Promise<MilesTransfer>;
+    deleteMilesTransfer(id: string): Promise<void>;
+    getMilesGoals(): Promise<MilesGoalsResult>;
+    addMilesGoal(input: CreateMilesGoalInput): Promise<MilesGoal>;
+    updateMilesGoal(
+        id: string,
+        updates: UpdateMilesGoalInput,
+    ): Promise<MilesGoal>;
+    deleteMilesGoal(id: string): Promise<void>;
 }
 
 export function isDemoModeActive(): boolean {
@@ -620,6 +653,59 @@ export const financeService: FinanceService = {
         (await getActiveService()).getBonusSplitDefault(memberId),
     saveBonusSplitDefault: async (memberId, split) => {
         await (await getActiveService()).saveBonusSplitDefault(memberId, split);
+        invalidateFinanceCache();
+    },
+    // Miles Tracker & Goals
+    getMilesPools: async () => (await getActiveService()).getMilesPools(),
+    addMilesPool: async (input) => {
+        const res = await (await getActiveService()).addMilesPool(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    updateMilesPool: async (id, updates) => {
+        const res = await (
+            await getActiveService()
+        ).updateMilesPool(id, updates);
+        invalidateFinanceCache();
+        return res;
+    },
+    bulkUpdateMilesBalances: async (updates) => {
+        const res = await (
+            await getActiveService()
+        ).bulkUpdateMilesBalances(updates);
+        invalidateFinanceCache();
+        return res;
+    },
+    deleteMilesPool: async (id) => {
+        await (await getActiveService()).deleteMilesPool(id);
+        invalidateFinanceCache();
+    },
+    getMilesTransfers: async () =>
+        (await getActiveService()).getMilesTransfers(),
+    logMilesTransfer: async (input) => {
+        const res = await (await getActiveService()).logMilesTransfer(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    deleteMilesTransfer: async (id) => {
+        await (await getActiveService()).deleteMilesTransfer(id);
+        invalidateFinanceCache();
+    },
+    getMilesGoals: async () => (await getActiveService()).getMilesGoals(),
+    addMilesGoal: async (input) => {
+        const res = await (await getActiveService()).addMilesGoal(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    updateMilesGoal: async (id, updates) => {
+        const res = await (
+            await getActiveService()
+        ).updateMilesGoal(id, updates);
+        invalidateFinanceCache();
+        return res;
+    },
+    deleteMilesGoal: async (id) => {
+        await (await getActiveService()).deleteMilesGoal(id);
         invalidateFinanceCache();
     },
 };

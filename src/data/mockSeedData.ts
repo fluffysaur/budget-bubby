@@ -25,7 +25,11 @@ import type {
     BonusEvent,
     SettleUp,
     BonusSplitShare,
+    MilesPool,
+    MilesTransfer,
+    MilesGoal,
 } from "../types/finance";
+import { BANK_MILES_PRESETS } from "../lib/milesPresets";
 import { DEMO_MEMBER_EMAILS } from "./demoMembers";
 
 export const mockHousehold: Household = {
@@ -1300,6 +1304,170 @@ export const mockDailyCheckins: DailyCheckin[] = [
     },
 ];
 
+const presetRules = (key: string) =>
+    BANK_MILES_PRESETS.find((p) => p.key === key)?.conversionRules ?? [];
+
+export const mockMilesPools: MilesPool[] = [
+    {
+        id: "mp-00000000-0001",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0011",
+        name: "KrisFlyer",
+        kind: "airline",
+        preset_key: "airline_kf",
+        airline_code: "KF",
+        unit_label: "miles",
+        balance: 42500,
+        conversion_rules: [],
+        never_expires: false,
+        next_expiry_date: "2027-06-30",
+        expiring_points: 12000,
+        sort_order: 1,
+        updated_at: "2026-11-28T08:00:00.000Z",
+    },
+    {
+        id: "mp-00000000-0002",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0011",
+        name: "Citi Miles",
+        kind: "bank_points",
+        preset_key: "citi_miles",
+        airline_code: null,
+        unit_label: "Citi Miles",
+        balance: 24000,
+        conversion_rules: presetRules("citi_miles"),
+        never_expires: true,
+        next_expiry_date: null,
+        expiring_points: null,
+        sort_order: 2,
+        updated_at: "2026-11-28T08:00:00.000Z",
+    },
+    {
+        id: "mp-00000000-0003",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0011",
+        name: "UOB UNI$",
+        kind: "bank_points",
+        preset_key: "uob_uni",
+        airline_code: null,
+        unit_label: "UNI$",
+        balance: 7500,
+        conversion_rules: presetRules("uob_uni"),
+        never_expires: false,
+        next_expiry_date: "2027-01-15",
+        expiring_points: 2500,
+        sort_order: 3,
+        updated_at: "2026-11-28T08:00:00.000Z",
+    },
+    {
+        id: "mp-00000000-0004",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0011",
+        name: "HeyMax Max Miles",
+        kind: "bank_points",
+        preset_key: "heymax",
+        airline_code: null,
+        unit_label: "Max Miles",
+        balance: 12500,
+        conversion_rules: presetRules("heymax"),
+        never_expires: true,
+        next_expiry_date: null,
+        expiring_points: null,
+        notes: "Transfers to Asia Miles, Avios, EVA Air, Flying Blue, JAL",
+        sort_order: 4,
+        updated_at: "2026-11-28T08:00:00.000Z",
+    },
+    {
+        id: "mp-00000000-0005",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0012",
+        name: "KrisFlyer",
+        kind: "airline",
+        preset_key: "airline_kf",
+        airline_code: "KF",
+        unit_label: "miles",
+        balance: 18000,
+        conversion_rules: [],
+        never_expires: false,
+        next_expiry_date: "2027-09-30",
+        expiring_points: null,
+        sort_order: 5,
+        updated_at: "2026-11-28T08:00:00.000Z",
+    },
+    {
+        id: "mp-00000000-0006",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0012",
+        name: "OCBC 90°N",
+        kind: "bank_points",
+        preset_key: "ocbc_90n",
+        airline_code: null,
+        unit_label: "Travel$",
+        balance: 15500,
+        conversion_rules: presetRules("ocbc_90n"),
+        never_expires: true,
+        next_expiry_date: null,
+        expiring_points: null,
+        sort_order: 6,
+        updated_at: "2026-11-28T08:00:00.000Z",
+    },
+    {
+        id: "mp-00000000-0007",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0012",
+        name: "HSBC Reward Points",
+        kind: "bank_points",
+        preset_key: "hsbc_rewards",
+        airline_code: null,
+        unit_label: "pts",
+        balance: 36000,
+        conversion_rules: presetRules("hsbc_rewards"),
+        never_expires: false,
+        next_expiry_date: "2027-08-31",
+        expiring_points: null,
+        sort_order: 7,
+        updated_at: "2026-11-28T08:00:00.000Z",
+    },
+];
+
+export const mockMilesTransfers: MilesTransfer[] = [
+    {
+        id: "mt-00000000-0001",
+        household_id: "hh-00000000-0001",
+        source_pool_id: "mp-00000000-0002",
+        target_pool_id: "mp-00000000-0001",
+        target_airline: "KF",
+        points_spent: 10000,
+        miles_received: 10000,
+        fee_sgd: 27.25,
+        transferred_at: "2026-11-10",
+        notes: "Top-up for year-end redemption",
+        created_at: "2026-11-10T09:00:00.000Z",
+    },
+];
+
+export const mockMilesGoals: MilesGoal[] = [
+    {
+        id: "mg-00000000-0001",
+        household_id: "hh-00000000-0001",
+        owner_id: null,
+        name: "Tokyo Business for 2",
+        target_airline: "KF",
+        target_miles: 208000,
+        target_date: "2027-10-01",
+        notes: "Saver round-trip for 2",
+    },
+    {
+        id: "mg-00000000-0002",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0011",
+        name: "Bali Weekend",
+        target_airline: "KF",
+        target_miles: 27000,
+        target_date: "2027-04-15",
+    },
+];
+
 export interface MockSeedDataset {
     household: Household;
     members: HouseholdMember[];
@@ -1324,6 +1492,9 @@ export interface MockSeedDataset {
     settleUps?: SettleUp[];
     /** Per-member default bonus split, keyed by member id. */
     bonusSplitDefaults?: Record<string, BonusSplitShare[]>;
+    milesPools?: MilesPool[];
+    milesTransfers?: MilesTransfer[];
+    milesGoals?: MilesGoal[];
 }
 
 import { getDefaultNotificationPreferences } from "../lib/notificationDefaults";
@@ -1346,6 +1517,9 @@ export const mockSeedData: MockSeedDataset = {
     creditCards: mockCreditCards,
     creditCardStatements: mockCreditCardStatements,
     dailyCheckins: mockDailyCheckins,
+    milesPools: mockMilesPools,
+    milesTransfers: mockMilesTransfers,
+    milesGoals: mockMilesGoals,
 };
 
 export default mockSeedData;

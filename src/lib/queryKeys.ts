@@ -106,6 +106,12 @@ export const keys = {
         tokens: (memberId?: string) =>
             ["finance", "inbox", "tokens", memberId ?? "me"] as const,
     },
+    miles: {
+        all: ["finance", "miles"] as const,
+        pools: ["finance", "miles", "pools"] as const,
+        transfers: ["finance", "miles", "transfers"] as const,
+        goals: ["finance", "miles", "goals"] as const,
+    },
 } as const;
 
 /** Every finance query. */
@@ -119,7 +125,8 @@ export type InvalidationDomain =
     | "recurring"
     | "categories"
     | "cards"
-    | "bonus";
+    | "bonus"
+    | "miles";
 
 /**
  * Query keys to refresh when a domain changes: the domain's own keys plus the
@@ -168,6 +175,7 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
             keys.budget.detailAll,
             keys.overview.all,
         ],
+        miles: [keys.miles.all],
     };
 
 /** Invalidate a domain and everything that depends on it. */

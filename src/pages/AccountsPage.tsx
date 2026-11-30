@@ -15,6 +15,7 @@ import {
     CalendarCheck,
     Plus,
     ReceiptText,
+    Plane,
 } from "lucide-react";
 import { m } from "motion/react";
 import { getFadeRise } from "../lib/motion";
@@ -51,6 +52,7 @@ import { useEnsureCpfAccounts } from "../hooks/useEnsureCpfAccounts";
 import { unmatchedCpfAccounts } from "../lib/cpfAccounts";
 import { NetWorthChart } from "../components/accounts/NetWorthChart";
 import { CreditCardTrackerSection } from "../components/accounts/CreditCardTrackerSection";
+import { MilesTabSection } from "../components/accounts/miles/MilesTabSection";
 import { AccountTypeFilterBar } from "../components/accounts/AccountTypeFilterBar";
 import {
     calculateFilteredNetWorth,
@@ -63,7 +65,7 @@ import type { Account, AccountType } from "../types/finance";
 
 export interface AccountsPageProps {
     className?: string;
-    defaultTab?: "accounts" | "credit_cards";
+    defaultTab?: "accounts" | "credit_cards" | "miles";
 }
 
 export function AccountsPage({
@@ -74,9 +76,9 @@ export function AccountsPage({
     const { invalidateAccounts } = useInvalidateFinance();
     useEnsureCpfAccounts();
 
-    const [activeTab, setActiveTab] = useState<"accounts" | "credit_cards">(
-        defaultTab,
-    );
+    const [activeTab, setActiveTab] = useState<
+        "accounts" | "credit_cards" | "miles"
+    >(defaultTab);
     const currentMonth = useCurrentMonth();
 
     // TanStack Query Cached Data Hooks
@@ -189,10 +191,15 @@ export function AccountsPage({
                         label: "Credit Cards",
                         icon: <ReceiptText className="h-4 w-4" />,
                     },
+                    {
+                        id: "miles",
+                        label: "Miles",
+                        icon: <Plane className="h-4 w-4" />,
+                    },
                 ]}
                 activeTab={activeTab}
                 onChange={(id) =>
-                    setActiveTab(id as "accounts" | "credit_cards")
+                    setActiveTab(id as "accounts" | "credit_cards" | "miles")
                 }
             />
 
@@ -200,6 +207,12 @@ export function AccountsPage({
             <m.div key={activeTab} {...getFadeRise()} className="pt-1">
                 {activeTab === "credit_cards" ? (
                     <CreditCardTrackerSection
+                        members={members}
+                        perspective={perspective}
+                        activeMemberId={activeMember?.id}
+                    />
+                ) : activeTab === "miles" ? (
+                    <MilesTabSection
                         members={members}
                         perspective={perspective}
                         activeMemberId={activeMember?.id}
