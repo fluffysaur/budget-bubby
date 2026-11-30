@@ -23,6 +23,7 @@ import { CardsStore } from "./supabase/cards";
 import { NotificationsStore } from "./supabase/notifications";
 import { BubbyStore } from "./supabase/bubby";
 import { BonusStore } from "./supabase/bonus";
+import { MilesStore } from "./supabase/miles";
 
 export {
     PRESET_DEFAULT_CATEGORIES,
@@ -47,6 +48,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     private readonly notifications: NotificationsStore;
     private readonly bubby: BubbyStore;
     private readonly bonus: BonusStore;
+    private readonly miles: MilesStore;
 
     /**
      * @param client Supabase client to use. Defaults to the browser client,
@@ -82,6 +84,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.notifications = new NotificationsStore(this.ctx);
         this.bubby = new BubbyStore(this.ctx);
         this.bonus = new BonusStore(this.ctx);
+        this.miles = new MilesStore(this.ctx);
     }
 
     /** Test hook: forget what we learned about the bonus log tables. */
@@ -260,6 +263,32 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     saveBonusSplitDefault: FinanceService["saveBonusSplitDefault"] = (
         ...args
     ) => this.bonus.saveBonusSplitDefault(...args);
+    // miles
+    getMilesPools: FinanceService["getMilesPools"] = (...args) =>
+        this.miles.getMilesPools(...args);
+    addMilesPool: FinanceService["addMilesPool"] = (...args) =>
+        this.miles.addMilesPool(...args);
+    updateMilesPool: FinanceService["updateMilesPool"] = (...args) =>
+        this.miles.updateMilesPool(...args);
+    bulkUpdateMilesBalances: FinanceService["bulkUpdateMilesBalances"] = (
+        ...args
+    ) => this.miles.bulkUpdateMilesBalances(...args);
+    deleteMilesPool: FinanceService["deleteMilesPool"] = (...args) =>
+        this.miles.deleteMilesPool(...args);
+    getMilesTransfers: FinanceService["getMilesTransfers"] = (...args) =>
+        this.miles.getMilesTransfers(...args);
+    logMilesTransfer: FinanceService["logMilesTransfer"] = (...args) =>
+        this.miles.logMilesTransfer(...args);
+    deleteMilesTransfer: FinanceService["deleteMilesTransfer"] = (...args) =>
+        this.miles.deleteMilesTransfer(...args);
+    getMilesGoals: FinanceService["getMilesGoals"] = (...args) =>
+        this.miles.getMilesGoals(...args);
+    addMilesGoal: FinanceService["addMilesGoal"] = (...args) =>
+        this.miles.addMilesGoal(...args);
+    updateMilesGoal: FinanceService["updateMilesGoal"] = (...args) =>
+        this.miles.updateMilesGoal(...args);
+    deleteMilesGoal: FinanceService["deleteMilesGoal"] = (...args) =>
+        this.miles.deleteMilesGoal(...args);
 }
 
 export const supabaseFinanceService = new SupabaseFinanceServiceImpl();

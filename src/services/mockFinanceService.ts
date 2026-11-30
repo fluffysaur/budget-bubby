@@ -23,6 +23,7 @@ import { CardsStore } from "./mock/cards";
 import { NotificationsStore } from "./mock/notifications";
 import { BubbyStore } from "./mock/bubby";
 import { BonusStore } from "./mock/bonus";
+import { MilesStore } from "./mock/miles";
 
 class MockFinanceServiceImpl implements FinanceService {
     private readonly ctx = new MockContext();
@@ -44,6 +45,7 @@ class MockFinanceServiceImpl implements FinanceService {
     private readonly notifications = new NotificationsStore(this.ctx);
     private readonly bubby = new BubbyStore(this.ctx);
     private readonly bonus = new BonusStore(this.ctx);
+    private readonly miles = new MilesStore(this.ctx);
 
     // Capture Inbox (demo data in ./inbox/mockInboxStore)
     public readonly inbox = new MockInboxStore((input) =>
@@ -230,6 +232,32 @@ class MockFinanceServiceImpl implements FinanceService {
     saveBonusSplitDefault: FinanceService["saveBonusSplitDefault"] = (
         ...args
     ) => this.bonus.saveBonusSplitDefault(...args);
+    // miles
+    getMilesPools: FinanceService["getMilesPools"] = (...args) =>
+        this.miles.getMilesPools(...args);
+    addMilesPool: FinanceService["addMilesPool"] = (...args) =>
+        this.miles.addMilesPool(...args);
+    updateMilesPool: FinanceService["updateMilesPool"] = (...args) =>
+        this.miles.updateMilesPool(...args);
+    bulkUpdateMilesBalances: FinanceService["bulkUpdateMilesBalances"] = (
+        ...args
+    ) => this.miles.bulkUpdateMilesBalances(...args);
+    deleteMilesPool: FinanceService["deleteMilesPool"] = (...args) =>
+        this.miles.deleteMilesPool(...args);
+    getMilesTransfers: FinanceService["getMilesTransfers"] = (...args) =>
+        this.miles.getMilesTransfers(...args);
+    logMilesTransfer: FinanceService["logMilesTransfer"] = (...args) =>
+        this.miles.logMilesTransfer(...args);
+    deleteMilesTransfer: FinanceService["deleteMilesTransfer"] = (...args) =>
+        this.miles.deleteMilesTransfer(...args);
+    getMilesGoals: FinanceService["getMilesGoals"] = (...args) =>
+        this.miles.getMilesGoals(...args);
+    addMilesGoal: FinanceService["addMilesGoal"] = (...args) =>
+        this.miles.addMilesGoal(...args);
+    updateMilesGoal: FinanceService["updateMilesGoal"] = (...args) =>
+        this.miles.updateMilesGoal(...args);
+    deleteMilesGoal: FinanceService["deleteMilesGoal"] = (...args) =>
+        this.miles.deleteMilesGoal(...args);
 }
 
 export const mockFinanceService = new MockFinanceServiceImpl();

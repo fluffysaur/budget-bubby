@@ -23,6 +23,7 @@ export class SupabaseContext {
     bonusTableAvailable: boolean | null = null;
     settleUpsTableAvailable: boolean | null = null;
     bubbySnacksTableAvailable: boolean | null = null;
+    milesTablesAvailable: boolean | null = null;
 
     constructor(
         private readonly clientOverride?: SupabaseClient,
