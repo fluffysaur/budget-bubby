@@ -7,7 +7,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
     Sparkles,
-    X,
     Send,
     Square,
     Settings,
@@ -52,6 +51,7 @@ import { AnimatedModal } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { MarkdownText } from "../ui/MarkdownText";
+import { SideSheetHeader } from "../layout/SideSheetHeader";
 
 export interface ChatMessage {
     id: string;
@@ -577,70 +577,60 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
         <AnimatedModal
             isOpen={isOpen}
             onClose={onClose}
+            isDirty={false}
             variant="side-sheet"
             maxWidth=""
             ariaLabel="Bubby AI Assistant"
             data-testid="bubby-chat-drawer"
-            className="max-w-md sm:max-w-xl"
+            className="border-l-0 sm:border-l-2 sm:max-w-xl"
         >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 border-b-2 border-(--border-ink) bg-(--bg-card) px-4 py-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm">
-                        <Sparkles className="h-4.5 w-4.5" strokeWidth={2.5} />
-                    </div>
-                    <div className="min-w-0">
-                        <h2 className="text-sm font-black font-display text-(--text-ink) truncate">
-                            Bubby AI
-                        </h2>
-                        <p className="text-[11px] font-semibold text-(--text-muted) truncate">
-                            {hasApiKey
-                                ? AI_PROVIDER_META[activeProvider].label
-                                : "Budget assistant"}
-                        </p>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                    {messages.length > 0 && (
+            <SideSheetHeader
+                icon={<Sparkles className="h-4 w-4" strokeWidth={2.5} />}
+                title="Bubby AI"
+                subtitle={
+                    hasApiKey
+                        ? AI_PROVIDER_META[activeProvider].label
+                        : "Budget assistant"
+                }
+                actions={
+                    <>
+                        {messages.length > 0 && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                onClick={handleClearChat}
+                                aria-label="Clear chat"
+                                title="Clear chat"
+                                data-testid="bubby-clear-chat-btn"
+                            >
+                                <Trash2
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
+                            </Button>
+                        )}
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            onClick={handleClearChat}
-                            aria-label="Clear chat"
-                            title="Clear chat"
-                            data-testid="bubby-clear-chat-btn"
+                            onClick={() => {
+                                onClose();
+                                openSettings("ai");
+                            }}
+                            aria-label="AI Settings"
+                            title="AI Settings"
+                            data-testid="bubby-open-settings-btn"
                         >
-                            <Trash2 className="h-4 w-4" strokeWidth={2.5} />
+                            <Settings className="h-4 w-4" strokeWidth={2.5} />
                         </Button>
-                    )}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => {
-                            onClose();
-                            openSettings("ai");
-                        }}
-                        aria-label="AI Settings"
-                        title="AI Settings"
-                        data-testid="bubby-open-settings-btn"
-                    >
-                        <Settings className="h-4 w-4" strokeWidth={2.5} />
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={onClose}
-                        aria-label="Close Bubby AI"
-                        data-testid="bubby-close-drawer-btn"
-                    >
-                        <X className="h-4 w-4" strokeWidth={2.5} />
-                    </Button>
-                </div>
-            </div>
+                    </>
+                }
+                onClose={onClose}
+                closeAriaLabel="Close Bubby AI"
+                closeTestId="bubby-close-drawer-btn"
+            />
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
