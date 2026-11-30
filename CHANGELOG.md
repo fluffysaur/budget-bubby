@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/fluffysaur/budget-bubby/compare/v0.8.1...v0.8.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **home:** seamless header band, overlay scrollbar and status bar colour ([#349](https://github.com/fluffysaur/budget-bubby/issues/349)) ([4487233](https://github.com/fluffysaur/budget-bubby/commit/44872339ee9bd3c9e6b565960862ee49f6f808db))
+
 ## [0.8.1](https://github.com/fluffysaur/budget-bubby/compare/v0.8.0...v0.8.1) (2026-11-30)
 
 
