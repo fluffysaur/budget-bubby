@@ -248,83 +248,90 @@ export function DashboardPage({
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
             <HomeGreetingCard />
+            <div className="mx-auto w-full max-w-5xl space-y-5">
+                {/* Single mount per page: toast + sound on expenseAdded, even when no alert slide exists */}
+                <CategoryLimitToastHost categories={categoriesList} />
 
-            {/* Single mount per page: toast + sound on expenseAdded, even when no alert slide exists */}
-            <CategoryLimitToastHost categories={categoriesList} />
+                {budgetError && (
+                    <QueryErrorAlert
+                        error={budgetErrorObj}
+                        onRetry={() => void refetchBudget()}
+                    />
+                )}
 
-            {budgetError && (
-                <QueryErrorAlert
-                    error={budgetErrorObj}
-                    onRetry={() => void refetchBudget()}
-                />
-            )}
-
-            {isLoading ? (
-                <DashboardSkeleton />
-            ) : (
-                (!budgetError || Boolean(budgetData)) && (
-                    <div
-                        className={
-                            budgetPlaceholder
-                                ? "space-y-5 opacity-60 transition-opacity"
-                                : "space-y-5 transition-opacity"
-                        }
-                    >
-                        {/* Alerts: caps, card bills, Inbox, recap */}
-                        <HomeAlertsCarousel
-                            categories={categoriesList}
-                            cards={billsReady ? creditCards : NO_CARDS}
-                            statements={
-                                billsReady
-                                    ? creditCardStatements
-                                    : NO_STATEMENTS
+                {isLoading ? (
+                    <DashboardSkeleton />
+                ) : (
+                    (!budgetError || Boolean(budgetData)) && (
+                        <div
+                            className={
+                                budgetPlaceholder
+                                    ? "space-y-5 opacity-60 transition-opacity"
+                                    : "space-y-5 transition-opacity"
                             }
-                            memberId={cardMemberId}
-                            month={currentMonth}
-                            perspectiveKey={perspective}
-                            ready={alertsReady}
-                            warningPct={notificationPrefs.budget_warning_pct}
-                            inboxPending={inboxCount}
-                            recapWeek={recapWeek}
-                            weeklyBudget={weeklyBudget}
-                            onNavigateCategory={handleNavigateBudget}
-                            onOpenInbox={handleOpenInbox}
-                            onSeeSpend={handleNavigateExpenses}
-                            onPaid={invalidateCreditCards}
-                        />
+                        >
+                            {/* Alerts: caps, card bills, Inbox, recap */}
+                            <HomeAlertsCarousel
+                                categories={categoriesList}
+                                cards={billsReady ? creditCards : NO_CARDS}
+                                statements={
+                                    billsReady
+                                        ? creditCardStatements
+                                        : NO_STATEMENTS
+                                }
+                                memberId={cardMemberId}
+                                month={currentMonth}
+                                perspectiveKey={perspective}
+                                ready={alertsReady}
+                                warningPct={
+                                    notificationPrefs.budget_warning_pct
+                                }
+                                inboxPending={inboxCount}
+                                recapWeek={recapWeek}
+                                weeklyBudget={weeklyBudget}
+                                onNavigateCategory={handleNavigateBudget}
+                                onOpenInbox={handleOpenInbox}
+                                onSeeSpend={handleNavigateExpenses}
+                                onPaid={invalidateCreditCards}
+                            />
 
-                        {/* Left to Spend hero */}
-                        <LeftToSpendHero
-                            summary={spendableSummary}
-                            onNavigateBudget={
-                                onNavigateTab ? handleNavigateBudget : undefined
-                            }
-                        />
+                            {/* Left to Spend hero */}
+                            <LeftToSpendHero
+                                summary={spendableSummary}
+                                onNavigateBudget={
+                                    onNavigateTab
+                                        ? handleNavigateBudget
+                                        : undefined
+                                }
+                            />
 
-                        {/* Latest expenses this month */}
-                        <RecentTransactionsCard
-                            onSeeAll={
-                                onNavigateTab
-                                    ? handleNavigateExpenses
-                                    : undefined
-                            }
-                        />
+                            {/* Latest expenses this month */}
+                            <RecentTransactionsCard
+                                onSeeAll={
+                                    onNavigateTab
+                                        ? handleNavigateExpenses
+                                        : undefined
+                                }
+                            />
 
-                        {/* Household plan verdict */}
-                        <RoadmapChip
-                            onOpen={
-                                onNavigateTab ? handleNavigateGoals : undefined
-                            }
-                        />
+                            {/* Household plan verdict */}
+                            <RoadmapChip
+                                onOpen={
+                                    onNavigateTab
+                                        ? handleNavigateGoals
+                                        : undefined
+                                }
+                            />
 
-                        {/* Upcoming bills */}
-                        <UpcomingBillsWidget
-                            recurringItems={recurringItems}
-                            onViewAll={handleNavigateRecurring}
-                        />
-                    </div>
-                )
-            )}
+                            {/* Upcoming bills */}
+                            <UpcomingBillsWidget
+                                recurringItems={recurringItems}
+                                onViewAll={handleNavigateRecurring}
+                            />
+                        </div>
+                    )
+                )}
+            </div>
         </div>
     );
 }

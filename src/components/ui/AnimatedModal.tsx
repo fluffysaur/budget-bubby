@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { X, AlertCircle } from "lucide-react";
+import { pushThemeColorOverride } from "../../lib/theme";
 import { Button } from "./Button";
 import { ScrollArea } from "./ScrollArea";
 import {
@@ -545,6 +546,17 @@ export function AnimatedModal({
     );
 
     const isActive = shouldRender && !isClosing;
+
+    // Full-height sheets carry their own header: match the mobile status bar to it
+    useEffect(() => {
+        if (!isActive) return;
+        if (variant === "side-sheet") {
+            return pushThemeColorOverride("--bg-card");
+        }
+        if (variant === "fullscreen") {
+            return pushThemeColorOverride("--bg-canvas");
+        }
+    }, [isActive, variant]);
 
     // Capture trigger element before modal mounts or activates
     useIsomorphicLayoutEffect(() => {

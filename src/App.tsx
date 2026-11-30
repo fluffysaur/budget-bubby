@@ -67,6 +67,7 @@ import { DelightHost } from "./components/bubby/DelightHost";
 import { BubbyLoadingScreen } from "./components/bubby/BubbyLoadingScreen";
 import { useSgtClock } from "./hooks/useBubby";
 import { timeBandKey } from "./lib/bubby/greeting";
+import { setBaseThemeColor } from "./lib/theme";
 import { emitAppEvent, onAppEvent } from "./lib/appEvents";
 import {
     applyOnboardingDebugReset,
@@ -236,6 +237,16 @@ function AppLayoutInner() {
         location.pathname === "/" || location.pathname === "/dashboard";
     const { minutes: sgtMinutes } = useSgtClock();
     const homeBand = timeBandKey(sgtMinutes);
+
+    // Keep the mobile status bar colour matched to the active top surface
+    useEffect(() => {
+        const cssVar = isHomeRoute
+            ? `--band-${homeBand}`
+            : isSettingsRoute
+              ? "--bg-canvas"
+              : "--bg-card";
+        setBaseThemeColor(cssVar);
+    }, [isHomeRoute, isSettingsRoute, homeBand]);
 
     // Extract active tab id from route path
     const activeTab = useMemo(() => {
@@ -479,12 +490,17 @@ function AppLayoutInner() {
                 {/* Scrollable Viewport / Route Container with Mobile Swipe-Down-To-Refresh */}
                 <PullToRefresh
                     as="main"
+                    band={isHomeRoute ? homeBand : undefined}
                     onRefresh={refreshData}
-                    className={`px-4 sm:px-6 py-6 md:pb-10 [scrollbar-gutter:stable] ${
+                    className={`px-4 sm:px-6 py-6 md:pb-10 ${
                         isSettingsRoute ? "pb-10" : "pb-24"
                     }`}
                 >
-                    <div className="mx-auto w-full max-w-5xl">
+                    <div
+                        className={
+                            isHomeRoute ? "w-full" : "mx-auto w-full max-w-5xl"
+                        }
+                    >
                         <Suspense fallback={<RouteSkeletonLoader />}>
                             <m.div
                                 key={location.pathname}

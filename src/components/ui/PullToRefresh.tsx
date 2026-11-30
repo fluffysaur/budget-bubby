@@ -9,6 +9,7 @@ import { RotateCw, ArrowDown } from "lucide-react";
 import { m, AnimatePresence } from "motion/react";
 import { haptics } from "../../lib/haptics";
 import { prefersReducedMotion } from "../../lib/motion";
+import { OverlayScrollbar } from "./OverlayScrollbar";
 
 export interface PullToRefreshProps {
     onRefresh: () => Promise<void>;
@@ -17,6 +18,8 @@ export interface PullToRefreshProps {
     threshold?: number;
     disabled?: boolean;
     as?: "main" | "div";
+    /** Optional time-of-day band key so Home's pull-to-refresh gap matches the header wash. */
+    band?: string;
 }
 
 const DEFAULT_THRESHOLD = 64;
@@ -49,6 +52,7 @@ export function PullToRefresh({
     threshold = DEFAULT_THRESHOLD,
     disabled = false,
     as: Component = "main",
+    band,
 }: PullToRefreshProps) {
     const [pullDistance, setPullDistance] = useState<number>(0);
     const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -251,84 +255,107 @@ export function PullToRefresh({
     const isPastThreshold = pullDistance >= threshold;
     const progress = Math.min(pullDistance / threshold, 1);
     const reducedMotion = prefersReducedMotion();
+    const contentOffset =
+        !reducedMotion && (isPulling || isRefreshing) ? pullDistance * 0.85 : 0;
 
     return (
-        <Component
-            ref={containerRef as unknown as React.RefObject<HTMLDivElement>}
-            className={`relative flex-1 overflow-y-auto overscroll-y-contain ${className}`}
-        >
-            {/* Visual Pull Indicator Pill with smooth exit fade */}
-            <AnimatePresence>
-                {(isPulling || isRefreshing) && (
-                    <m.div
-                        key="pull-indicator"
-                        initial={{ opacity: 0 }}
-                        animate={{
-                            opacity: isRefreshing ? 1 : Math.max(0.2, progress),
-                            y: reducedMotion
-                                ? 0
-                                : Math.max(0, pullDistance - 28),
-                        }}
-                        exit={{ opacity: 0, transition: { duration: 0.15 } }}
-                        transition={
-                            isPulling || reducedMotion
-                                ? { duration: 0 }
-                                : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
-                        }
-                        aria-live="polite"
-                        className="pointer-events-none absolute left-0 right-0 top-2 z-30 flex justify-center"
-                    >
-                        <div className="flex items-center gap-2 rounded-full border-2 border-(--border-ink) bg-(--bg-card) px-3.5 py-1.5 shadow-cute-sm">
-                            {isRefreshing ? (
-                                <RotateCw
-                                    className="h-4 w-4 animate-spin text-purple-700 dark:text-(--pastel-lilac)"
-                                    strokeWidth={2.5}
-                                />
-                            ) : isPastThreshold ? (
-                                <RotateCw
-                                    className="h-4 w-4 text-(--accent-mint-ink) dark:text-(--pastel-mint-dark) rotate-180"
-                                    strokeWidth={2.5}
-                                />
-                            ) : (
-                                <ArrowDown
-                                    className="h-4 w-4 text-(--text-muted)"
-                                    strokeWidth={2.5}
-                                    style={{
-                                        transform: reducedMotion
-                                            ? "none"
-                                            : `rotate(${progress * 180}deg)`,
-                                    }}
-                                />
-                            )}
-
-                            <span className="text-xs font-bold text-(--text-ink)">
-                                {isRefreshing
-                                    ? "Refreshing..."
-                                    : isPastThreshold
-                                      ? "Release to refresh"
-                                      : "Pull down to refresh"}
-                            </span>
-                        </div>
-                    </m.div>
-                )}
-            </AnimatePresence>
-
-            {/* Main Content with smooth transform during active pull */}
-            <div
-                style={{
-                    transform:
-                        !reducedMotion && (isPulling || isRefreshing)
-                            ? `translateY(${pullDistance * 0.4}px)`
-                            : "none",
-                    transition:
-                        isPulling || reducedMotion
-                            ? "none"
-                            : "transform var(--duration-base) var(--ease-out-soft)",
-                }}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+            <Component
+                ref={containerRef as unknown as React.RefObject<HTMLDivElement>}
+                className={`overlay-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain ${className}`}
             >
-                {children}
-            </div>
-        </Component>
+                {/* Keep Home's header-to-greeting band seamless while pulling */}
+                {band && contentOffset > 0 && (
+                    <div
+                        aria-hidden="true"
+                        data-band={band}
+                        className="pointer-events-none absolute inset-x-0 top-0 bg-(--band-bg) transition-colors duration-200 motion-reduce:transition-none"
+                        style={{ height: `${Math.ceil(contentOffset) + 4}px` }}
+                    />
+                )}
+
+                {/* Visual Pull Indicator Pill with smooth exit fade */}
+                <AnimatePresence>
+                    {(isPulling || isRefreshing) && (
+                        <m.div
+                            key="pull-indicator"
+                            initial={{ opacity: 0 }}
+                            animate={{
+                                opacity: isRefreshing
+                                    ? 1
+                                    : Math.max(0.2, progress),
+                                y: reducedMotion
+                                    ? 0
+                                    : Math.max(
+                                          0,
+                                          Math.min(contentOffset - 38, 12),
+                                      ),
+                            }}
+                            exit={{
+                                opacity: 0,
+                                transition: { duration: 0.15 },
+                            }}
+                            transition={
+                                isPulling || reducedMotion
+                                    ? { duration: 0 }
+                                    : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+                            }
+                            aria-live="polite"
+                            className="pointer-events-none absolute left-0 right-0 top-1.5 z-30 flex justify-center"
+                        >
+                            <div className="flex items-center gap-2 rounded-full border-2 border-(--border-ink) bg-(--bg-card) px-3.5 py-1.5 shadow-cute-sm">
+                                {isRefreshing ? (
+                                    <RotateCw
+                                        className="h-4 w-4 animate-spin text-purple-700 dark:text-(--pastel-lilac)"
+                                        strokeWidth={2.5}
+                                    />
+                                ) : isPastThreshold ? (
+                                    <RotateCw
+                                        className="h-4 w-4 text-(--accent-mint-ink) dark:text-(--pastel-mint-dark) rotate-180"
+                                        strokeWidth={2.5}
+                                    />
+                                ) : (
+                                    <ArrowDown
+                                        className="h-4 w-4 text-(--text-muted)"
+                                        strokeWidth={2.5}
+                                        style={{
+                                            transform: reducedMotion
+                                                ? "none"
+                                                : `rotate(${progress * 180}deg)`,
+                                        }}
+                                    />
+                                )}
+
+                                <span className="text-xs font-bold text-(--text-ink)">
+                                    {isRefreshing
+                                        ? "Refreshing..."
+                                        : isPastThreshold
+                                          ? "Release to refresh"
+                                          : "Pull down to refresh"}
+                                </span>
+                            </div>
+                        </m.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Main Content with smooth transform during active pull */}
+                <div
+                    style={{
+                        transform:
+                            contentOffset > 0
+                                ? `translateY(${contentOffset}px)`
+                                : "none",
+                        transition:
+                            isPulling || reducedMotion
+                                ? "none"
+                                : "transform var(--duration-base) var(--ease-out-soft)",
+                    }}
+                >
+                    {children}
+                </div>
+            </Component>
+            <OverlayScrollbar targetRef={containerRef} />
+        </div>
     );
 }
 

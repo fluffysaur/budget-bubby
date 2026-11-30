@@ -33,7 +33,7 @@ describe("Haptic Feedback Touchpoints Integration", () => {
             </PullToRefresh>,
         );
 
-        const main = container.firstElementChild as HTMLElement;
+        const main = container.querySelector("main") as HTMLElement;
 
         // Simulate touch pull past threshold
         fireEvent.touchStart(main, { touches: [{ clientY: 100 }] });

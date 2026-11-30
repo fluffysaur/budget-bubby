@@ -1236,3 +1236,12 @@ html.theme-transition *::after {
 [data-band="night"] {
     --band-bg: var(--band-night);
 }
+
+/* Overlay scroll host: native scrollbar hidden, <OverlayScrollbar /> draws a
+   floating thumb that takes no layout width. */
+.overlay-scroll {
+    scrollbar-width: none;
+}
+.overlay-scroll::-webkit-scrollbar {
+    display: none;
+}
