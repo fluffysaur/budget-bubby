@@ -56,18 +56,18 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
         // Trigger scroll event handler
         await main.dispatchEvent("scroll");
 
-        // Navigate to /accounts via SPA navigation so React history is preserved
+        // Navigate to /settings via SPA navigation (Settings preserves step-back history)
         if (isMobile) {
-            await page.getByRole("button", { name: "Accounts" }).click();
-        } else {
             await page
-                .getByRole("navigation", { name: "Sidebar" })
-                .getByRole("button", { name: /^Accounts/i })
+                .getByRole("button", { name: "Select Financial Perspective" })
                 .click();
+            await page.getByTestId("mobile-settings-btn").click();
+        } else {
+            await page.getByRole("button", { name: /^Settings$/i }).click();
         }
-        await expect(page).toHaveURL(/\/accounts/);
+        await expect(page).toHaveURL(/\/settings/);
         await expect(
-            page.getByRole("heading", { level: 1, name: /^Accounts$/i }),
+            page.getByRole("heading", { level: 1, name: /^Settings$/i }),
         ).toBeVisible();
 
         // Go back using browser back

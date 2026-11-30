@@ -5,6 +5,7 @@ import React, {
     useCallback,
     useRef,
     useMemo,
+    useId,
     createContext,
     useContext,
 } from "react";
@@ -18,6 +19,13 @@ import {
     getFocusableElements,
 } from "../../lib/domUtils";
 import { prefersReducedMotion } from "../../lib/motion";
+import {
+    isModalHistoryState,
+    isProgrammaticBack,
+    markModalHandledPopstate,
+    popModalHistoryState,
+    pushModalHistoryState,
+} from "../../lib/nativeBack";
 import { usePrivacy } from "../../context/PrivacyContext";
 import { maskMoneyNode } from "../../lib/maskMoney";
 
@@ -145,6 +153,11 @@ export function AnimatedModal({
     const drawerRef = useRef<HTMLDivElement>(null);
     const discardDialogRef = useRef<HTMLDivElement>(null);
     const modalIdRef = useRef<symbol>(Symbol("AnimatedModal"));
+    const modalHistoryKey = useId();
+    const closedByPopstateRef = useRef(false);
+    const pendingPopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+        null,
+    );
     const previousFocusRef = useRef<HTMLElement | null>(null);
     const lastFocusBeforeDiscardRef = useRef<HTMLElement | null>(null);
     const [mountTriggerEl] = useState<HTMLElement | null>(() => {
@@ -781,6 +794,77 @@ export function AnimatedModal({
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isActive, showDiscardConfirm, closeOnEscape, handleRequestClose]);
+
+    // Push a history entry while open so native back closes the top-most modal.
+    // Deferring popModalHistoryState to a macrotask lets React StrictMode
+    // remounts cancel the cleanup before calling window.history.back().
+    useEffect(() => {
+        if (!isActive) return;
+        if (pendingPopTimerRef.current) {
+            clearTimeout(pendingPopTimerRef.current);
+            pendingPopTimerRef.current = null;
+        }
+        closedByPopstateRef.current = false;
+        pushModalHistoryState(modalHistoryKey);
+        return () => {
+            const wasClosedByPopstate = closedByPopstateRef.current;
+            closedByPopstateRef.current = false;
+            if (!wasClosedByPopstate) {
+                pendingPopTimerRef.current = setTimeout(() => {
+                    pendingPopTimerRef.current = null;
+                    popModalHistoryState(modalHistoryKey);
+                }, 0);
+            }
+        };
+    }, [isActive, modalHistoryKey]);
+
+    // Handle native back (popstate) for the top-most open modal
+    useEffect(() => {
+        if (!isActive || typeof window === "undefined") return;
+        const handlePopState = () => {
+            if (isProgrammaticBack()) return;
+            if (
+                openModalStack.length > 0 &&
+                openModalStack[openModalStack.length - 1].id !==
+                    modalIdRef.current
+            ) {
+                return;
+            }
+            // Ignore popstate events that did not pop this modal's history entry (e.g. a child modal closing)
+            if (isModalHistoryState(modalHistoryKey)) {
+                return;
+            }
+            markModalHandledPopstate();
+
+            if (showDiscardConfirm) {
+                setShowDiscardConfirm(false);
+                pushModalHistoryState(modalHistoryKey);
+                return;
+            }
+            if (!closeOnEscape) {
+                pushModalHistoryState(modalHistoryKey);
+                return;
+            }
+            if (isDirtyCheck()) {
+                setDragTranslateY(0);
+                setIsDragging(false);
+                setShowDiscardConfirm(true);
+                pushModalHistoryState(modalHistoryKey);
+                return;
+            }
+            closedByPopstateRef.current = true;
+            onClose();
+        };
+        window.addEventListener("popstate", handlePopState);
+        return () => window.removeEventListener("popstate", handlePopState);
+    }, [
+        isActive,
+        showDiscardConfirm,
+        closeOnEscape,
+        isDirtyCheck,
+        onClose,
+        modalHistoryKey,
+    ]);
 
     if (!shouldRender) return null;
 

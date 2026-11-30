@@ -48,6 +48,7 @@ import { playChaChingSound } from "../../lib/soundEffects";
 import { useHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { useNotificationPermission } from "../../hooks/useNotificationPermission";
+import { SideSheetHeader } from "./SideSheetHeader";
 
 function useIsMobile(breakpoint = 640): boolean {
     const [isMobile, setIsMobile] = useState<boolean>(() => {
@@ -610,7 +611,8 @@ export function NotificationCenterPopover({
             <AnimatedModal
                 isOpen={isOpen}
                 onClose={() => setIsOpen(false)}
-                variant={isMobile ? "fullscreen" : "popover"}
+                variant={isMobile ? "side-sheet" : "popover"}
+                maxWidth=""
                 anchorRef={bellButtonRef}
                 ariaLabel={
                     isMobile
@@ -622,41 +624,27 @@ export function NotificationCenterPopover({
                         ? "notification-center-mobile-overlay"
                         : "notification-center-popover"
                 }
-                className={isMobile ? "" : "p-4"}
+                className={isMobile ? "border-l-0 sm:border-l-2" : "p-4"}
             >
                 {isMobile ? (
                     <>
                         {/* Mobile Sticky Header */}
-                        <div className="flex h-14 items-center justify-between px-4 border-b-2 border-(--border-ink) bg-(--bg-card) shrink-0 shadow-cute-sm">
-                            <div className="flex items-center gap-2.5">
-                                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm">
-                                    <Bell
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <h2 className="text-sm font-black text-(--text-ink) font-display">
-                                        Notifications
-                                    </h2>
-                                    {count > 0 && (
-                                        <span className="rounded-full bg-(--bg-cream) border border-(--border-ink) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
-                                            {count}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-
-                            <button
-                                type="button"
-                                aria-label="Close notification center"
-                                data-testid="close-notification-overlay-btn"
-                                onClick={() => setIsOpen(false)}
-                                className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) text-(--text-ink) shadow-cute-sm hover:bg-(--bg-card) active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-                            >
-                                <X className="h-4 w-4" strokeWidth={2.5} />
-                            </button>
-                        </div>
+                        <SideSheetHeader
+                            icon={
+                                <Bell className="h-4 w-4" strokeWidth={2.5} />
+                            }
+                            title="Notifications"
+                            badge={
+                                count > 0 ? (
+                                    <span className="rounded-full bg-(--bg-cream) border border-(--border-ink) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
+                                        {count}
+                                    </span>
+                                ) : undefined
+                            }
+                            onClose={() => setIsOpen(false)}
+                            closeAriaLabel="Close notification center"
+                            closeTestId="close-notification-overlay-btn"
+                        />
 
                         {/* Mobile Body Content */}
                         <ScrollArea className="flex-1 px-4 py-4 space-y-3 pb-12">

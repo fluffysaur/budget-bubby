@@ -79,6 +79,13 @@ import { useLoggedInMember } from "./hooks/useLoggedInMember";
 import { useResetPageScroll } from "./hooks/useResetPageScroll";
 import { LEGAL_PATHS } from "./data/legalContent";
 import { isSettingsPath, settingsPath } from "./lib/settingsRoutes";
+import {
+    isModalHandledPopstate,
+    isModalHistoryState,
+    isProgrammaticBack,
+    pushHomeGuardState,
+    pushTabGuardState,
+} from "./lib/nativeBack";
 import type { Expense } from "./types/finance";
 
 // Route-level code-splitting for fast initial boot (<50ms first paint)
@@ -251,17 +258,57 @@ function AppLayoutInner() {
     const handleSelectTab = useCallback(
         (tabId: string) => {
             if (tabId === "dashboard") {
-                navigate("/");
+                navigate("/", { replace: true });
             } else if (tabId === "budget") {
-                navigate("/spend?tab=budget");
+                navigate("/spend?tab=budget", { replace: true });
             } else if (tabId === "expenses") {
-                navigate("/spend?tab=expenses");
+                navigate("/spend?tab=expenses", { replace: true });
             } else {
-                navigate(`/${tabId}`);
+                navigate(`/${tabId}`, { replace: true });
             }
         },
         [navigate],
     );
+
+    // Native back navigation:
+    // - On Home: keep a guard entry so back does nothing.
+    // - On any other navbar-visible page: back goes to Home.
+    // - On Settings: preserve normal step-back (section -> index -> previous).
+    const routeKindRef = useRef({
+        isHome: isHomeRoute,
+        isSettings: isSettingsRoute,
+    });
+    useEffect(() => {
+        routeKindRef.current = {
+            isHome: isHomeRoute,
+            isSettings: isSettingsRoute,
+        };
+        if (isHomeRoute) {
+            pushHomeGuardState();
+        } else if (!isSettingsRoute) {
+            pushTabGuardState();
+        }
+    }, [isHomeRoute, isSettingsRoute, location.pathname]);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const handlePopState = () => {
+            if (isProgrammaticBack()) return;
+            if (isModalHandledPopstate()) return;
+            if (isModalHistoryState()) return;
+
+            const { isHome, isSettings } = routeKindRef.current;
+            if (isHome) {
+                pushHomeGuardState();
+                return;
+            }
+            if (!isSettings) {
+                navigate("/", { replace: true });
+            }
+        };
+        window.addEventListener("popstate", handlePopState);
+        return () => window.removeEventListener("popstate", handlePopState);
+    }, [navigate]);
 
     const handleOpenQuickAdd = useCallback(() => {
         setQuickAddValues(undefined);
