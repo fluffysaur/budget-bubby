@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { supabaseFinanceService } from "../src/services/supabaseFinanceService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import { financeService } from "../src/services/financeService";
@@ -112,6 +112,14 @@ describe("supabaseFinanceService bonus log", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
         supabaseFinanceService.resetBonusLogAvailability();
+        // Budgets here are for 2026-11, which must be the current (unlocked)
+        // month: past months are locked and left as stored.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-15T04:00:00.000Z"));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it("reports unavailable on a missing table and caches the flag", async () => {

@@ -18,6 +18,8 @@ test.describe("Bulk Add Expenses", () => {
     test("adds two rows with the keyboard, using the Yesterday chip", async ({
         page,
     }) => {
+        // Mid-month, so yesterday stays inside the month the ledger shows
+        await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+08:00"));
         const modal = await openBulkAdd(page);
 
         // First amount is focused on open; Enter moves amount -> description -> next row

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { toSingaporeMonth } from "../src/lib/dateUtils";
 import {
     isStatementOwedAt,
@@ -367,6 +367,14 @@ describe("AccountsPage card debt integration", () => {
         window.sessionStorage.setItem("budget_bubby_demo_pin", "true");
         mockFinanceService.resetData();
         queryClient.clear();
+        // Demo statements live in 2026-10; the steps back to reach them assume
+        // the current month is 2026-11.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-15T04:00:00.000Z"));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     it("shows Combined net worth minus unpaid demo statements with card debt subtitle, and updates when DBS statement is marked paid", async () => {
