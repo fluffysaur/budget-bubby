@@ -5,7 +5,11 @@ import { financeService } from "../../services/financeService";
 import { isOnline } from "../../services/offlineSyncQueue";
 import { keys } from "../../lib/queryKeys";
 import { generateUuid } from "../../lib/uuid";
-import { getFilterCategoryIds } from "../../lib/expenseFilter";
+import {
+    getFilterCategoryIds,
+    getFilterMonthRange,
+    getFilterTags,
+} from "../../lib/expenseFilter";
 import { normalizeExpenseTag } from "../../lib/expenseFormDraft";
 import type {
     ExpenseFilter,
@@ -39,7 +43,12 @@ export function matchesExpenseFilter(
     filter?: ExpenseFilter,
 ): boolean {
     if (!filter) return true;
-    if (filter.month && !expense.date.startsWith(filter.month)) return false;
+    const { startMonth, endMonth } = getFilterMonthRange(filter);
+    if (startMonth || endMonth) {
+        const expenseMonth = expense.date.slice(0, 7);
+        if (startMonth && expenseMonth < startMonth) return false;
+        if (endMonth && expenseMonth > endMonth) return false;
+    }
     const categoryIds = getFilterCategoryIds(filter);
     if (
         categoryIds.length > 0 &&
@@ -52,12 +61,13 @@ export function matchesExpenseFilter(
     if (filter.settled !== undefined && expense.settled !== filter.settled)
         return false;
     if (filter.goalId && expense.goal_id !== filter.goalId) return false;
-    if (filter.tag) {
-        const target = normalizeExpenseTag(filter.tag).toLowerCase();
+    const filterTags = getFilterTags(filter);
+    if (filterTags.length > 0) {
+        const targetSet = new Set(filterTags.map((t) => t.toLowerCase()));
         if (
             !expense.tags ||
-            !expense.tags.some(
-                (t) => normalizeExpenseTag(t).toLowerCase() === target,
+            !expense.tags.some((t) =>
+                targetSet.has(normalizeExpenseTag(t).toLowerCase()),
             )
         ) {
             return false;

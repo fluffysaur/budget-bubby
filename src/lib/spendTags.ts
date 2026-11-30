@@ -4,6 +4,7 @@
 
 import type { Category, Expense } from "../types/finance";
 import { normalizeExpenseTag } from "./expenseFormDraft";
+import { getExpenseCategoryForMember } from "./financialFormulas";
 
 export interface TagCategoryShare {
     id: string;
@@ -24,6 +25,62 @@ export interface TagAggregate {
 const FALLBACK_CATEGORY_COLOR = "var(--text-faint)";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Splits spend into category slices, largest first, that add up to the total.
+ * Past `maxSlices`, the smallest fold into "Other", which also takes spend
+ * with no known category. In a personal view pass `memberId` so a shared
+ * expense counts under that member's category.
+ */
+export function splitSpendByCategory(
+    expenses: Expense[],
+    categories: Category[] = [],
+    memberId?: string | null,
+    maxSlices = 4,
+): TagCategoryShare[] {
+    const categoryMap = new Map(categories.map((c) => [c.id, c]));
+    const totals = new Map<string, number>();
+    let otherAmount = 0;
+
+    for (const exp of expenses) {
+        const id = getExpenseCategoryForMember(exp, memberId);
+        if (id && categoryMap.has(id)) {
+            totals.set(id, (totals.get(id) ?? 0) + exp.amount);
+        } else {
+            otherAmount += exp.amount;
+        }
+    }
+
+    const known = Array.from(totals, ([id, amount]) => {
+        const cat = categoryMap.get(id)!;
+        return {
+            id,
+            name: cat.name,
+            color: cat.color ?? FALLBACK_CATEGORY_COLOR,
+            amount: round2(amount),
+        };
+    })
+        .filter((slice) => slice.amount > 0)
+        .sort((a, b) => b.amount - a.amount);
+
+    const sliceCount = known.length + (otherAmount > 0 ? 1 : 0);
+    const shown =
+        sliceCount > maxSlices ? known.slice(0, maxSlices - 1) : known;
+    for (const slice of known.slice(shown.length)) {
+        otherAmount += slice.amount;
+    }
+    if (otherAmount <= 0) return shown;
+
+    return [
+        ...shown,
+        {
+            id: "other-spend",
+            name: "Other",
+            color: FALLBACK_CATEGORY_COLOR,
+            amount: round2(otherAmount),
+        },
+    ];
+}
 
 /** Case-insensitive tag equality after normalisation. */
 export function isSameTag(a: string | undefined, b: string | undefined) {

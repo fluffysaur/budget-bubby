@@ -353,7 +353,12 @@ describe("ExpenseFilterBar", () => {
         expect(screen.getByLabelText(/category/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/payer/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/type|shared/i)).toBeInTheDocument();
-        expect(screen.getByLabelText(/month/i)).toBeInTheDocument();
+        expect(
+            screen.getByRole("combobox", { name: "From" }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("combobox", { name: "To" }),
+        ).toBeInTheDocument();
     });
 
     it("fires onFilterChange when filters change", async () => {
@@ -451,9 +456,9 @@ describe("ExpenseListTable", () => {
         ).toBeInTheDocument();
 
         // Formatted S$ amounts
-        expect(screen.getByText("S$128.45")).toBeInTheDocument();
-        expect(screen.getByText("S$86.50")).toBeInTheDocument();
-        expect(screen.getByText("S$45.00")).toBeInTheDocument();
+        expect(screen.getAllByText("S$128.45")).not.toHaveLength(0);
+        expect(screen.getAllByText("S$86.50")).not.toHaveLength(0);
+        expect(screen.getAllByText("S$45.00")).not.toHaveLength(0);
 
         // Category badges
         expect(screen.getAllByText("Food").length).toBeGreaterThanOrEqual(1);
@@ -463,12 +468,18 @@ describe("ExpenseListTable", () => {
         expect(screen.getAllByText(/Alex/).length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText(/Sam/).length).toBeGreaterThanOrEqual(1);
 
-        // Shared 50/50 badges
-        expect(screen.getAllByText(/shared/i).length).toBeGreaterThanOrEqual(2);
+        // An even shared split goes unlabelled
+        expect(screen.queryByText(/50\/50/)).toBeNull();
         expect(screen.getByText("Personal")).toBeInTheDocument();
     });
 
-    it("requires inline confirmation before calling onDeleteExpense", async () => {
+    // Delete sits in the edit modal: tap the row, then Delete, then confirm
+    const openDeleteConfirm = (item: string) => {
+        fireEvent.click(screen.getByRole("button", { name: `Edit ${item}` }));
+        fireEvent.click(screen.getByRole("button", { name: `Delete ${item}` }));
+    };
+
+    it("requires confirmation before calling onDeleteExpense", async () => {
         const onDelete = vi.fn();
 
         render(
@@ -480,25 +491,18 @@ describe("ExpenseListTable", () => {
             />,
         );
 
-        // Initial state: 3 trash delete buttons
-        const deleteButtons = screen.getAllByRole("button", {
-            name: /delete/i,
-        });
-        expect(deleteButtons.length).toBe(sampleExpenses.length);
+        // Rows carry no delete buttons of their own
+        expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
 
-        // Click delete on first item -> triggers confirmation state
-        fireEvent.click(deleteButtons[0]);
+        openDeleteConfirm(sampleExpenses[0].item);
         expect(onDelete).not.toHaveBeenCalled();
 
-        // Confirm and Cancel buttons should now be visible for this row
         const confirmBtn = screen.getByRole("button", {
             name: /confirm delete/i,
         });
-        const cancelBtn = screen.getByRole("button", {
-            name: /cancel delete/i,
-        });
-        expect(confirmBtn).toBeInTheDocument();
-        expect(cancelBtn).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: /cancel delete/i }),
+        ).toBeInTheDocument();
 
         // Clicking Confirm executes onDeleteExpense after deletion succeeds
         fireEvent.click(confirmBtn);
@@ -506,9 +510,13 @@ describe("ExpenseListTable", () => {
             expect(onDelete).toHaveBeenCalledTimes(1);
         });
         expect(onDelete).toHaveBeenCalledWith("exp-test-1");
+        // Both the confirmation and the editor close
+        await waitFor(() => {
+            expect(screen.queryByText("Edit Expense")).toBeNull();
+        });
     });
 
-    it("allows canceling delete without calling onDeleteExpense", async () => {
+    it("returns to the editor when delete is cancelled", async () => {
         const onDelete = vi.fn();
 
         render(
@@ -520,22 +528,101 @@ describe("ExpenseListTable", () => {
             />,
         );
 
-        const deleteButtons = screen.getAllByRole("button", {
-            name: /delete/i,
-        });
-        fireEvent.click(deleteButtons[0]);
-
-        // Click Cancel
-        const cancelBtn = screen.getByRole("button", {
-            name: /cancel delete/i,
-        });
-        fireEvent.click(cancelBtn);
+        openDeleteConfirm(sampleExpenses[0].item);
+        fireEvent.click(screen.getByRole("button", { name: /cancel delete/i }));
 
         expect(onDelete).not.toHaveBeenCalled();
-        // Reverts back to initial delete button
-        expect(screen.getAllByRole("button", { name: /delete/i }).length).toBe(
-            sampleExpenses.length,
+        await waitFor(() => {
+            expect(screen.queryByText("Delete Expense?")).toBeNull();
+        });
+        expect(screen.getByText("Edit Expense")).toBeInTheDocument();
+    });
+
+    it("opens the editor from a tap anywhere on the row", () => {
+        const onEdit = vi.fn();
+        render(
+            <ExpenseListTable
+                expenses={sampleExpenses}
+                categories={mockCategories}
+                members={mockMembers}
+                onEditExpense={onEdit}
+            />,
         );
+
+        fireEvent.click(screen.getByText(sampleExpenses[1].item));
+
+        expect(onEdit).toHaveBeenCalledTimes(1);
+        expect(onEdit).toHaveBeenCalledWith(sampleExpenses[1]);
+        expect(screen.getByText("Edit Expense")).toBeInTheDocument();
+    });
+
+    it("heads each day with its total, until sorted by something else", () => {
+        const sameDay = sampleExpenses.map((e) => ({
+            ...e,
+            date: "2026-09-15",
+        }));
+        const { rerender } = render(
+            <ExpenseListTable
+                expenses={sameDay}
+                categories={mockCategories}
+                members={mockMembers}
+            />,
+        );
+
+        const headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(1);
+        expect(headings[0]).toHaveTextContent("Tue 15 Sep");
+        expect(headings[0]).toHaveTextContent("S$259.95");
+
+        rerender(
+            <ExpenseListTable
+                expenses={sameDay}
+                categories={mockCategories}
+                members={mockMembers}
+                sortBy="amount"
+            />,
+        );
+        expect(screen.queryByTestId("expense-day")).toBeNull();
+    });
+
+    it("shows the filtered tag first and counts the rest", () => {
+        render(
+            <ExpenseListTable
+                expenses={[
+                    { ...sampleExpenses[0], tags: ["Home", "Trip", "Gift"] },
+                ]}
+                categories={mockCategories}
+                members={mockMembers}
+                filter={{ tags: ["Trip"] }}
+                onFilterChange={vi.fn()}
+            />,
+        );
+
+        const row = screen.getByTestId("expense-row");
+        expect(row).toHaveTextContent("#Trip +2");
+        expect(row).not.toHaveTextContent("#Home +2");
+    });
+
+    it("labels only personal and uneven splits", () => {
+        render(
+            <ExpenseListTable
+                expenses={[
+                    { ...sampleExpenses[0], is_shared: true, split_ratio: 0.5 },
+                    {
+                        ...sampleExpenses[1],
+                        is_shared: true,
+                        split_ratio: 0.7,
+                    },
+                    { ...sampleExpenses[2], is_shared: false },
+                ]}
+                categories={mockCategories}
+                members={mockMembers}
+            />,
+        );
+
+        expect(screen.queryByText(/50\/50/)).toBeNull();
+        expect(screen.getByText("Split 70%")).toBeInTheDocument();
+        expect(screen.getByText("Personal")).toBeInTheDocument();
     });
 
     it("displays empty state when no expenses match", () => {

@@ -22,7 +22,7 @@ import {
     useRef,
     type FormEvent,
 } from "react";
-import { Plus, Save, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Save, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import {
@@ -96,6 +96,8 @@ export interface ExpenseFormModalProps {
     inboxItemId?: string;
     onExpenseAdded?: (expense: Expense) => void;
     onExpenseUpdated?: (expense: Expense) => void;
+    /** Edit mode: shows a Delete button that asks the caller to confirm. */
+    onDelete?: (expense: Expense) => void;
     defaultPayerId?: string;
     defaultShared?: boolean;
     categories?: Category[];
@@ -129,6 +131,7 @@ export function ExpenseFormModal({
     inboxItemId,
     onExpenseAdded,
     onExpenseUpdated,
+    onDelete,
     defaultPayerId,
     defaultShared,
     categories: propCategories,
@@ -249,7 +252,8 @@ export function ExpenseFormModal({
         if (!inboxError) return;
         emitAppEvent("app:error", {
             title: "Couldn't load items",
-            subtitle: inboxError.message || "Auto-logged suggestions unavailable.",
+            subtitle:
+                inboxError.message || "Auto-logged suggestions unavailable.",
         });
     }, [inboxError]);
 
@@ -703,6 +707,21 @@ export function ExpenseFormModal({
                 </ModalBody>
 
                 <ModalFooter>
+                    {expense && onDelete && (
+                        <Button
+                            variant="ghost"
+                            type="button"
+                            className="mr-auto text-(--accent-coral-ink)"
+                            aria-label={`Delete ${expense.item}`}
+                            disabled={isSubmitting}
+                            onClick={() => onDelete(expense)}
+                            leftIcon={
+                                <Trash2 className="h-4 w-4" strokeWidth={2.5} />
+                            }
+                        >
+                            Delete
+                        </Button>
+                    )}
                     <Button variant="secondary" type="button" onClick={onClose}>
                         Cancel
                     </Button>

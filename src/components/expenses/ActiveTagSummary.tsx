@@ -1,85 +1,134 @@
 /**
- * ActiveTagSummary: slim summary of the tag currently filtering the ledger
- * (total, count, top categories) with a clear affordance.
+ * ActiveTagSummary: headline for a tag-filtered ledger. Total, count and date
+ * scope, then one category bar with an Amounts toggle for each category's spend.
  */
 
-import { useMemo } from "react";
-import { X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { m } from "motion/react";
-import { CategoryBadge } from "../ui/CategoryBadge";
+import { ChevronDown } from "lucide-react";
 import { CurrencyText } from "../ui/CurrencyText";
-import { TruncatedText } from "../ui/TruncatedText";
+import { MetaList } from "../ui/MetaList";
+import { StackedBar } from "../ui/StackedBar";
 import { getFadeRise } from "../../lib/motion";
-import { normalizeExpenseTag } from "../../lib/expenseFormDraft";
-import { aggregateSpendTags, isSameTag } from "../../lib/spendTags";
+import { splitSpendByCategory } from "../../lib/spendTags";
 import type { Category, Expense } from "../../types/finance";
 
 export interface ActiveTagSummaryProps {
-    tag: string;
+    /** The ledger's filtered list (all pages), so the figures always match it. */
     expenses: Expense[];
     categories?: Category[];
-    onClear: () => void;
+    /** Personal view: count shared expenses under this member's category. */
+    memberId?: string | null;
+    scopeLabel?: string;
     className?: string;
 }
 
+const EMPTY_CATEGORIES: Category[] = [];
+
 export function ActiveTagSummary({
-    tag,
     expenses,
-    categories,
-    onClear,
+    categories = EMPTY_CATEGORIES,
+    memberId,
+    scopeLabel = "All time",
     className = "",
 }: ActiveTagSummaryProps) {
-    const aggregate = useMemo(
+    const [showAmounts, setShowAmounts] = useState(false);
+    const total = useMemo(
         () =>
-            aggregateSpendTags(expenses, categories).find((a) =>
-                isSameTag(a.tag, tag),
-            ),
-        [expenses, categories, tag],
+            Math.round(expenses.reduce((sum, e) => sum + e.amount, 0) * 100) /
+            100,
+        [expenses],
+    );
+    const slices = useMemo(
+        () => splitSpendByCategory(expenses, categories, memberId),
+        [expenses, categories, memberId],
     );
 
-    const label = normalizeExpenseTag(tag);
-    const count = aggregate?.transactionCount ?? 0;
+    // The ledger's own empty state covers a filter with no matches
+    if (expenses.length === 0) return null;
 
     return (
         <m.div
             {...getFadeRise()}
             data-testid="active-tag-summary"
-            className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 border-(--border-ink) bg-(--pastel-lilac-light) px-3 py-2 ${className}`}
+            className={`@container border-b border-(--border-subtle) bg-(--pastel-lilac-light)/60 px-3 py-3 sm:px-4 ${className}`}
         >
-            <div className="min-w-0 flex-1 basis-40">
-                <div className="flex items-center gap-2">
-                    <span className="min-w-0 text-sm font-black font-display text-(--text-ink)">
-                        <TruncatedText text={`#${label}`} />
-                    </span>
+            <div className="grid gap-1 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center @xl:gap-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 @xl:flex-col @xl:items-start">
+                    <CurrencyText
+                        amount={total}
+                        size="lg"
+                        tone="default"
+                        autoShrink={false}
+                    />
+                    <MetaList
+                        className="text-xs font-bold text-(--text-muted)"
+                        items={[
+                            `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}`,
+                            scopeLabel,
+                        ]}
+                    />
                 </div>
-                <p className="text-xs text-(--text-muted) font-mono-num">
-                    <span className="font-bold text-(--text-ink)">
-                        <CurrencyText amount={aggregate?.totalAmount ?? 0} />
-                    </span>
-                    {" · "}
-                    {count} {count === 1 ? "expense" : "expenses"}
-                    {" · "}All time
-                </p>
-            </div>
-            {aggregate && aggregate.categories.length > 0 && (
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    {aggregate.categories.slice(0, 3).map((cat) => (
-                        <CategoryBadge
-                            key={cat.id}
-                            name={cat.name}
-                            color={cat.color}
+                {slices.length > 0 && (
+                    <div className="relative flex min-h-11 min-w-0 flex-col justify-center gap-2">
+                        <StackedBar
+                            ariaLabel="Spend by category"
+                            segments={slices.map((slice) => ({
+                                id: slice.id,
+                                label: slice.name,
+                                value: slice.amount,
+                                fill: slice.color,
+                                // Names only: amounts stay behind privacy mode
+                                tooltip: slice.name,
+                            }))}
                         />
-                    ))}
-                </div>
-            )}
-            <button
-                type="button"
-                aria-label="Clear tag filter"
-                onClick={onClear}
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-(--text-muted) transition-colors hover:bg-(--bg-cream) hover:text-(--text-ink)"
-            >
-                <X className="h-4 w-4" strokeWidth={2.5} />
-            </button>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-(--text-ink)">
+                                {slices.map((slice) => (
+                                    <li
+                                        key={slice.id}
+                                        className="flex min-w-0 items-center gap-1.5"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className="h-2 w-2 shrink-0 rounded-full"
+                                            style={{
+                                                backgroundColor: slice.color,
+                                            }}
+                                        />
+                                        <span className="min-w-0 wrap-break-word">
+                                            {slice.name}
+                                        </span>
+                                        {showAmounts && (
+                                            <CurrencyText
+                                                amount={slice.amount}
+                                                className="shrink-0"
+                                            />
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                            {/* Its ::after stretches the tap target over the bar and legend */}
+                            <button
+                                type="button"
+                                aria-pressed={showAmounts}
+                                aria-label="Show category amounts"
+                                onClick={() =>
+                                    setShowAmounts((shown) => !shown)
+                                }
+                                className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border-2 border-(--border-ink) bg-(--bg-card) px-2 py-0.5 text-xs font-bold text-(--text-ink) shadow-cute-sm transition-press after:absolute after:inset-0 after:content-[''] hover:bg-(--pastel-butter-light) active:shadow-none"
+                            >
+                                Amounts
+                                <ChevronDown
+                                    aria-hidden="true"
+                                    className={`h-3.5 w-3.5 transition-transform duration-(--duration-fast) ${showAmounts ? "rotate-180" : ""}`}
+                                    strokeWidth={2.5}
+                                />
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
         </m.div>
     );
 }

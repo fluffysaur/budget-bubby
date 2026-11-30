@@ -68,17 +68,18 @@ test.describe("Offline Queue Sync Flow", () => {
 
         // 5. Delete the other ("Online Toast Set") expense while offline
         await page
-            .getByRole("button", { name: "Delete Online Toast Set" })
+            .getByRole("button", { name: "Edit Online Toast Set" })
             .first()
             .click();
-        const deleteModal = page.getByRole("dialog");
-        await expect(deleteModal).toBeVisible();
-        await deleteModal
+        await page
+            .getByRole("button", { name: "Delete Online Toast Set" })
+            .click();
+        await page
             .getByRole("button", {
                 name: "Confirm delete Online Toast Set",
             })
             .click();
-        await expect(deleteModal).not.toBeVisible();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
         await expect(page.getByText("Online Toast Set")).toHaveCount(0);
 
         // 6. Reconnect (go online) and wait for outbox to flush

@@ -4,7 +4,7 @@
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { SpendTagChips } from "../src/components/expenses/SpendTagChips";
+import { aggregateSpendTags } from "../src/lib/spendTags";
 import { GoalCard } from "../src/components/goals/GoalCard";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import { financeService } from "../src/services/financeService";
@@ -227,19 +227,11 @@ describe("Big-Ticket Goals Sinking Fund & Drawdown", () => {
             },
         ];
 
-        render(
-            <SpendTagChips
-                expenses={mixedExpenses}
-                activeTag="#BaliTrip"
-                onSelectTag={vi.fn()}
-            />,
-        );
-
-        expect(screen.getAllByRole("button")).toHaveLength(1);
-        expect(screen.getByTestId("tag-chip-BaliTrip")).toHaveAttribute(
-            "aria-pressed",
-            "true",
-        );
-        expect(screen.queryByText(/##/)).not.toBeInTheDocument();
+        expect(
+            aggregateSpendTags(mixedExpenses).map((a) => [
+                a.tag,
+                a.transactionCount,
+            ]),
+        ).toEqual([["BaliTrip", 2]]);
     });
 });

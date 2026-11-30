@@ -10,7 +10,11 @@ import {
     getCurrentSingaporeTime,
     extractTimeFromISO,
 } from "../../lib/dateUtils";
-import { getFilterCategoryIds } from "../../lib/expenseFilter";
+import {
+    getFilterCategoryIds,
+    getFilterMonthRange,
+    getFilterTags,
+} from "../../lib/expenseFilter";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
 import type { FinanceService } from "../financeService";
@@ -28,12 +32,20 @@ export class ExpensesStore {
     async getExpenses(filter?: ExpenseFilter): Promise<Expense[]> {
         let result = [...this.ctx.state.expenses];
 
-        if (filter?.month) {
-            result = result.filter((e) => e.date.startsWith(filter.month!));
+        const { startMonth, endMonth } = getFilterMonthRange(filter);
+        if (startMonth || endMonth) {
+            result = result.filter((e) => {
+                const m = e.date.slice(0, 7);
+                if (startMonth && m < startMonth) return false;
+                if (endMonth && m > endMonth) return false;
+                return true;
+            });
         }
         const categoryIds = getFilterCategoryIds(filter);
         if (categoryIds.length > 0) {
-            result = result.filter((e) => categoryIds.includes(e.category_id ?? ""));
+            result = result.filter((e) =>
+                categoryIds.includes(e.category_id ?? ""),
+            );
         }
         if (filter?.payerId) {
             result = result.filter((e) => e.payer_id === filter.payerId);
@@ -44,14 +56,14 @@ export class ExpensesStore {
         if (filter?.settled !== undefined) {
             result = result.filter((e) => e.settled === filter.settled);
         }
-        if (filter?.tag) {
-            const tagLower = normalizeExpenseTag(filter.tag).toLowerCase();
+        const filterTags = getFilterTags(filter);
+        if (filterTags.length > 0) {
+            const tagSet = new Set(filterTags.map((t) => t.toLowerCase()));
             result = result.filter(
                 (e) =>
                     e.tags &&
-                    e.tags.some(
-                        (t) =>
-                            normalizeExpenseTag(t).toLowerCase() === tagLower,
+                    e.tags.some((t) =>
+                        tagSet.has(normalizeExpenseTag(t).toLowerCase()),
                     ),
             );
         }

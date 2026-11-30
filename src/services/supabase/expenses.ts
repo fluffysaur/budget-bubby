@@ -8,11 +8,12 @@ import type {
 } from "../../types/finance";
 import { addMonths, getCurrentSingaporeTime } from "../../lib/dateUtils";
 import { isValidUuid } from "../../lib/uuid";
-import { getFilterCategoryIds } from "../../lib/expenseFilter";
 import {
-    normalizeExpenseTag,
-    normalizeExpenseTags,
-} from "../../lib/expenseFormDraft";
+    getFilterCategoryIds,
+    getFilterMonthRange,
+    getFilterTags,
+} from "../../lib/expenseFilter";
+import { normalizeExpenseTags } from "../../lib/expenseFormDraft";
 import { PartialBulkAddError } from "../bulkAddError";
 import {
     isMissingColumnError,
@@ -46,11 +47,13 @@ export class ExpensesStore {
                     .order("created_at", { ascending });
             }
 
-            if (filter?.month) {
-                const nextMonth = addMonths(filter.month, 1);
-                query = query
-                    .gte("date", `${filter.month}-01`)
-                    .lt("date", `${nextMonth}-01`);
+            const { startMonth, endMonth } = getFilterMonthRange(filter);
+            if (startMonth) {
+                query = query.gte("date", `${startMonth}-01`);
+            }
+            if (endMonth) {
+                const nextMonth = addMonths(endMonth, 1);
+                query = query.lt("date", `${nextMonth}-01`);
             }
             const categoryIds = getFilterCategoryIds(filter);
             if (categoryIds.length > 0) {
@@ -68,10 +71,11 @@ export class ExpensesStore {
             if (filter?.goalId) {
                 query = query.eq("goal_id", filter.goalId);
             }
-            if (filter?.tag) {
-                query = query.contains("tags", [
-                    normalizeExpenseTag(filter.tag),
-                ]);
+            const filterTags = getFilterTags(filter);
+            if (filterTags.length === 1) {
+                query = query.contains("tags", [filterTags[0]]);
+            } else if (filterTags.length > 1) {
+                query = query.overlaps("tags", filterTags);
             }
             if (filter?.search) {
                 query = query.or(buildExpenseSearchOrFilter(filter.search));

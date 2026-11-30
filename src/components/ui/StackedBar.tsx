@@ -19,6 +19,8 @@ export interface StackedBarSegment {
     value: number;
     /** Direct Tailwind background class or custom CSS token (e.g. "bg-(--pastel-mint)"). */
     color?: string;
+    /** Raw CSS colour for data-driven fills (e.g. a category's own colour). */
+    fill?: string;
     /** Preset pastel or status tone. */
     tone?: StackedBarTone;
     /** Custom tooltip text. Defaults to "${label}: ${value} (${pct}%)". */
@@ -100,9 +102,10 @@ export function StackedBar({
 
                     const toneKey =
                         seg.tone ?? FALLBACK_TONES[idx % FALLBACK_TONES.length];
-                    const bgClass =
-                        seg.color ||
-                        (TONE_CLASSES[toneKey] ?? TONE_CLASSES.lilac);
+                    const bgClass = seg.fill
+                        ? ""
+                        : seg.color ||
+                          (TONE_CLASSES[toneKey] ?? TONE_CLASSES.lilac);
                     const tooltipText =
                         seg.tooltip ||
                         `${seg.label}: ${seg.value.toLocaleString()} (${Math.round(pct)}%)`;
@@ -110,7 +113,10 @@ export function StackedBar({
                     return (
                         <div
                             key={seg.id || `${seg.label}-${idx}`}
-                            style={{ width: `${pct}%` }}
+                            style={{
+                                width: `${pct}%`,
+                                backgroundColor: seg.fill,
+                            }}
                             title={tooltipText}
                             className={`h-full border-r border-(--border-ink)/30 last:border-r-0 ${bgClass}`}
                         />

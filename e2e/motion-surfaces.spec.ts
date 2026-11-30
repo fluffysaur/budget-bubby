@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pickOption } from "./helpers/select";
 
 /**
  * Navigates client-side and returns every inline transform the new route
@@ -104,27 +105,29 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
             }
         }
 
-        // Set month filter to 2026-10 where mock seed data is populated
-        const monthInput = page.locator("input#filter-month");
-        await monthInput.fill("2026-10");
+        // Widen the range back to where mock seed data is populated
+        await pickOption(page, "From", "Oct 2026");
 
-        // Find the first expense row delete button (accessible name matches "Delete <itemName>")
-        const deleteBtn = page
-            .getByRole("button", { name: /^Delete /i })
-            .first();
-        await expect(deleteBtn).toBeVisible();
-        await deleteBtn.click();
+        const rows = page.getByTestId("expense-row");
+        await expect(rows.first()).toBeVisible();
+        const item = await rows
+            .first()
+            .getByRole("button", { name: /^Edit / })
+            .getAttribute("aria-label");
+        const name = item!.replace(/^Edit /, "");
 
-        // Confirm modal opens
-        const modal = page.getByRole("dialog");
-        await expect(modal).toBeVisible();
-        const confirmBtn = modal.getByRole("button", {
-            name: /Confirm delete/i,
-        });
-        await confirmBtn.click();
+        // Tap the row, then Delete in the edit modal, then confirm
+        await rows.first().click();
+        await page.getByRole("button", { name: `Delete ${name}` }).click();
+        await page
+            .getByRole("button", { name: `Confirm delete ${name}` })
+            .click();
 
-        // Modal closes
-        await expect(modal).not.toBeVisible();
+        // Both modals close and the row is gone
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(
+            page.getByRole("button", { name: `Edit ${name}` }),
+        ).toHaveCount(0);
     });
 
     test("reduced-motion preference is respected without transforms", async ({

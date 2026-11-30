@@ -99,52 +99,55 @@ describe("BudgetPage month rollover", () => {
 });
 
 describe("ExpensesPage month rollover", () => {
-    function monthInput(container: HTMLElement) {
-        return container.querySelector<HTMLInputElement>("#filter-month")!;
+    function fromSelect() {
+        return screen.getByRole("combobox", { name: "From" });
+    }
+    function toSelect() {
+        return screen.getByRole("combobox", { name: "To" });
     }
 
     async function renderExpensesPage() {
         const view = renderWithProviders(<ExpensesPage />);
         await waitFor(() => {
-            expect(monthInput(view.container)).not.toBeNull();
+            expect(fromSelect()).toBeInTheDocument();
         });
         return view;
     }
 
     it("moves the month filter to the new month", async () => {
-        const { container } = await renderExpensesPage();
-        expect(monthInput(container).value).toBe("2026-10");
+        await renderExpensesPage();
+        expect(fromSelect()).toHaveTextContent("Oct 2026");
+        expect(toSelect()).toHaveTextContent("Oct 2026");
 
         rollOverToNovember();
 
         await waitFor(() => {
-            expect(monthInput(container)?.value).toBe("2026-11");
+            expect(fromSelect()).toHaveTextContent("Nov 2026");
+            expect(toSelect()).toHaveTextContent("Nov 2026");
         });
     });
 
     it("keeps a month the user filtered to", async () => {
-        const { container } = await renderExpensesPage();
-        fireEvent.change(monthInput(container), {
-            target: { value: "2026-08" },
-        });
+        await renderExpensesPage();
+        fireEvent.click(fromSelect());
+        fireEvent.click(screen.getByRole("option", { name: "Aug 2026" }));
         await waitFor(() => {
-            expect(monthInput(container)?.value).toBe("2026-08");
+            expect(fromSelect()).toHaveTextContent("Aug 2026");
         });
 
         rollOverToNovember();
 
         await waitFor(() => {
-            expect(monthInput(container)?.value).toBe("2026-08");
+            expect(fromSelect()).toHaveTextContent("Aug 2026");
         });
     });
 
     it("resets the filter to the new current month", async () => {
-        const { container } = await renderExpensesPage();
-        fireEvent.change(monthInput(container), {
-            target: { value: "2026-08" },
-        });
+        await renderExpensesPage();
+        fireEvent.click(fromSelect());
+        fireEvent.click(screen.getByRole("option", { name: "Aug 2026" }));
         await waitFor(() => {
-            expect(monthInput(container)?.value).toBe("2026-08");
+            expect(fromSelect()).toHaveTextContent("Aug 2026");
         });
 
         rollOverToNovember();
@@ -153,7 +156,8 @@ describe("ExpensesPage month rollover", () => {
         );
 
         await waitFor(() => {
-            expect(monthInput(container)?.value).toBe("2026-11");
+            expect(fromSelect()).toHaveTextContent("Nov 2026");
+            expect(toSelect()).toHaveTextContent("Nov 2026");
         });
     });
 });

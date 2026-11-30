@@ -54,7 +54,12 @@ describe("Expenses tag scope", () => {
         );
         expect(screen.queryByText("Old Trip Dinner")).not.toBeInTheDocument();
 
-        fireEvent.click(await screen.findByTestId("tag-chip-Trip"));
+        // Open the Tags MultiSelect in the filter bar and select #Trip
+        const tagsTrigger = await screen.findByRole("combobox", {
+            name: /Tags/i,
+        });
+        fireEvent.click(tagsTrigger);
+        fireEvent.click(await screen.findByText("#Trip"));
 
         await waitFor(() =>
             expect(screen.getByText("Old Trip Dinner")).toBeInTheDocument(),
@@ -73,10 +78,28 @@ describe("Expenses tag scope", () => {
         );
         // The month query ignores the tag, so the Spent card keeps the month.
         expect(calls.every(([f]) => !f?.tag)).toBe(true);
-        expect(await screen.findByText(/1 expense$/)).toBeInTheDocument();
+        // Both the Spendable card (month) and the tag summary read "1 expense"
+        await waitFor(() =>
+            expect(screen.getAllByText(/1 expense$/)).toHaveLength(2),
+        );
+
+        // The summary sums what the ledger lists, so other filters apply to it
+        fireEvent.change(
+            screen.getByPlaceholderText("Search merchant, item, note..."),
+            { target: { value: "nothing matches this" } },
+        );
+        await waitFor(() =>
+            expect(screen.queryByTestId("active-tag-summary")).toBeNull(),
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Dismiss search" }));
+        await waitFor(() =>
+            expect(screen.getByTestId("active-tag-summary")).toHaveTextContent(
+                "1 expense",
+            ),
+        );
 
         fireEvent.click(
-            screen.getByRole("button", { name: "Clear tag filter" }),
+            screen.getByRole("button", { name: "Remove filter #Trip" }),
         );
 
         await waitFor(() =>
