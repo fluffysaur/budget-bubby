@@ -36,6 +36,24 @@ import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
     {
+        version: "0.8.1",
+        date: "2026-11-30",
+        headline: "Minor UI bug fixes",
+        items: [
+            {
+                icon: Smartphone,
+                tag: "fixed",
+                text: "Phone back gestures now close pop-ups and sheets cleanly, and mobile sheets share a tidier layout.",
+            },
+            {
+                icon: ListFilter,
+                tag: "fixed",
+                text: "Individual expenses view hides the payer filter and sort so you only see options that apply.",
+                to: "/expenses",
+            },
+        ],
+    },
+    {
         version: "0.8.0",
         date: "2026-11-29",
         headline: "Home alerts & Bubby snacks",

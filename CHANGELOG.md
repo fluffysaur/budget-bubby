@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/fluffysaur/budget-bubby/compare/v0.8.0...v0.8.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **expenses:** hide payer filter and sort in individual view ([#345](https://github.com/fluffysaur/budget-bubby/issues/345)) ([e387cec](https://github.com/fluffysaur/budget-bubby/commit/e387cec49636bb859f90d5e70346751289ab8d5a))
+* **nav:** handle native back navigation and unify mobile sheets ([#347](https://github.com/fluffysaur/budget-bubby/issues/347)) ([7104daa](https://github.com/fluffysaur/budget-bubby/commit/7104daa0b4d5da3bd806b9b816230a7cb639e368))
+
 ## [0.8.0](https://github.com/fluffysaur/budget-bubby/compare/v0.7.0...v0.8.0) (2026-11-29)
 
 
