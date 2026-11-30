@@ -3,7 +3,7 @@
  * each item's own category (or an "Uncategorized" total), in both the mock and
  * Supabase finance services.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import { supabaseFinanceService } from "../src/services/supabaseFinanceService";
 import * as supabaseClientModule from "../src/services/supabaseClient";
@@ -187,8 +187,16 @@ describe("supabaseFinanceService recurring spend by category", () => {
         ...overrides,
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     beforeEach(() => {
         vi.restoreAllMocks();
+        // The 2026-11 budget must be the current month: loading a past month
+        // also locks it, which this read-only client stand-in can't do.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-15T04:00:00.000Z"));
         const recurringItems = [
             item({
                 id: "netflix",
