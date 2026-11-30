@@ -119,7 +119,9 @@ describe("Expense Time Feature & Intraday Sorting", () => {
         );
 
         // In descending order, dinner (19:45) should appear first, then lunch (12:30), then morning (08:30)
-        const itemRows = container.querySelectorAll("tbody tr");
+        const itemRows = container.querySelectorAll(
+            '[data-testid="expense-row"]',
+        );
         expect(itemRows.length).toBe(3);
         expect(itemRows[0].textContent).toContain("Japanese Ramen Dinner");
         expect(itemRows[1].textContent).toContain("Hawker Chicken Rice");

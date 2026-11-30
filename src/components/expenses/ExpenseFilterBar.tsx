@@ -41,10 +41,16 @@ import {
     memberToSelectOption,
     type SelectOption,
 } from "../ui/dropdown";
-import { getFilterCategoryIds } from "../../lib/expenseFilter";
+import {
+    getFilterCategoryIds,
+    getFilterMonthRange,
+    getFilterTags,
+} from "../../lib/expenseFilter";
+import type { TagAggregate } from "../../lib/spendTags";
+import { CurrencyText } from "../ui/CurrencyText";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
-import { formatShortMonth } from "../../lib/dateUtils";
+import { addMonths, formatShortMonth } from "../../lib/dateUtils";
 import { useCurrentMonth } from "../../hooks/useCurrentMonth";
 
 export const EXPENSE_SEARCH_DEBOUNCE_MS = 250;
@@ -79,6 +85,10 @@ export interface ExpenseFilterBarProps {
     embeddedInCard?: boolean;
     /** Hides the payer filter & sort option (used in individual view where payer is fixed). */
     hidePayerFilter?: boolean;
+    /** Aggregated tag totals for the Tags MultiSelect. */
+    tagAggregates?: TagAggregate[];
+    /** Available 'YYYY-MM' months (newest first) for From/To selectors. */
+    availableMonths?: string[];
 }
 
 export function ExpenseFilterBar({
@@ -94,6 +104,8 @@ export function ExpenseFilterBar({
     onSortChange,
     embeddedInCard = false,
     hidePayerFilter = false,
+    tagAggregates = [],
+    availableMonths,
 }: ExpenseFilterBarProps) {
     const isMock = isMockModeActive();
     const { categories: mockCategories, members: mockMembers } =
@@ -126,8 +138,48 @@ export function ExpenseFilterBar({
         () => getFilterCategoryIds(filter),
         [filter],
     );
+    const selectedTags = useMemo(() => getFilterTags(filter), [filter]);
+    const { startMonth, endMonth } = useMemo(
+        () => getFilterMonthRange(filter),
+        [filter],
+    );
+    const tagOptions = useMemo<SelectOption[]>(
+        () =>
+            tagAggregates.map((item) => ({
+                value: item.tag,
+                label: `#${item.tag}`,
+                badge: (
+                    <CurrencyText
+                        amount={item.totalAmount}
+                        size="sm"
+                        tone="muted"
+                        autoShrink={false}
+                    />
+                ),
+            })),
+        [tagAggregates],
+    );
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
     const currentMonth = useCurrentMonth();
+
+    const monthOptions = useMemo<SelectOption[]>(() => {
+        const set = new Set<string>();
+        if (availableMonths && availableMonths.length > 0) {
+            for (const m of availableMonths) set.add(m);
+        } else {
+            for (let i = 0; i < 24; i++) {
+                set.add(addMonths(currentMonth, -i));
+            }
+        }
+        if (startMonth) set.add(startMonth);
+        if (endMonth) set.add(endMonth);
+        return Array.from(set)
+            .sort((a, b) => b.localeCompare(a))
+            .map((m) => ({
+                value: m,
+                label: formatShortMonth(m),
+            }));
+    }, [availableMonths, currentMonth, startMonth, endMonth]);
 
     const [searchText, setSearchText] = useState<string>(filter.search || "");
     const [prevPropSearch, setPrevPropSearch] = useState<string>(
@@ -206,13 +258,50 @@ export function ExpenseFilterBar({
         });
     };
 
-    const handleMonthChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        onFilterChange({
-            ...filter,
-            month: value ? value : undefined,
-        });
-    };
+    const handleTagsChange = useCallback(
+        (values: string[]) => {
+            onFilterChange({
+                ...filter,
+                tags: values.length > 0 ? values : undefined,
+                tag: undefined,
+            });
+        },
+        [filter, onFilterChange],
+    );
+
+    const handleStartMonthChange = useCallback(
+        (value: string) => {
+            const nextStart = value || undefined;
+            const nextEnd =
+                nextStart && endMonth && nextStart > endMonth
+                    ? nextStart
+                    : endMonth;
+            onFilterChange({
+                ...filter,
+                startMonth: nextStart,
+                endMonth: nextEnd,
+                month: undefined,
+            });
+        },
+        [filter, endMonth, onFilterChange],
+    );
+
+    const handleEndMonthChange = useCallback(
+        (value: string) => {
+            const nextEnd = value || undefined;
+            const nextStart =
+                nextEnd && startMonth && nextEnd < startMonth
+                    ? nextEnd
+                    : startMonth;
+            onFilterChange({
+                ...filter,
+                startMonth: nextStart,
+                endMonth: nextEnd,
+                month: undefined,
+            });
+        },
+        [filter, startMonth, onFilterChange],
+    );
 
     const handleResetClick = () => {
         setSearchText("");
@@ -229,7 +318,10 @@ export function ExpenseFilterBar({
                 categoryId: undefined,
                 payerId: hidePayerFilter ? filter.payerId : undefined,
                 isShared: undefined,
+                startMonth: undefined,
+                endMonth: undefined,
                 month: undefined,
+                tags: undefined,
                 tag: undefined,
             });
         }
@@ -240,25 +332,40 @@ export function ExpenseFilterBar({
         sortBy && !(sortBy === "date" && sortOrder === "desc"),
     );
 
+    const hasCustomMonthRange = Boolean(
+        (startMonth && startMonth !== currentMonth) ||
+        (endMonth && endMonth !== currentMonth) ||
+        (startMonth && !endMonth) ||
+        (!startMonth && endMonth),
+    );
+
     // Calculate active filter count for the badge
     const activeFilterCount = useMemo(() => {
         let count = 0;
         if (filter.search?.trim()) count++;
         if (selectedCategoryIds.length > 0) count++;
+        if (selectedTags.length > 0) count++;
         if (!hidePayerFilter && filter.payerId) count++;
         if (filter.isShared !== undefined) count++;
-        if (filter.month && filter.month !== currentMonth) count++;
-        if (filter.tag) count++;
+        if (hasCustomMonthRange) count++;
         return count;
-    }, [filter, selectedCategoryIds.length, currentMonth, hidePayerFilter]);
+    }, [
+        filter.search,
+        filter.payerId,
+        filter.isShared,
+        selectedCategoryIds.length,
+        selectedTags.length,
+        hasCustomMonthRange,
+        hidePayerFilter,
+    ]);
 
     const hasActiveFilters = Boolean(
         filter.search ||
         selectedCategoryIds.length > 0 ||
+        selectedTags.length > 0 ||
         (!hidePayerFilter && filter.payerId) ||
         filter.isShared !== undefined ||
-        (filter.month && filter.month !== currentMonth) ||
-        filter.tag,
+        hasCustomMonthRange,
     );
 
     const showClearAll =
@@ -311,19 +418,34 @@ export function ExpenseFilterBar({
             });
         }
 
-        if (filter.month && filter.month !== currentMonth) {
+        if (hasCustomMonthRange) {
+            const monthLabel =
+                startMonth && endMonth
+                    ? startMonth === endMonth
+                        ? formatShortMonth(startMonth)
+                        : `${formatShortMonth(startMonth)} – ${formatShortMonth(endMonth)}`
+                    : startMonth
+                      ? `From ${formatShortMonth(startMonth)}`
+                      : `Up to ${formatShortMonth(endMonth!)}`;
             chips.push({
                 id: "month",
-                label: formatShortMonth(filter.month),
-                onRemove: () => onFilterChange({ ...filter, month: undefined }),
+                label: monthLabel,
+                onRemove: () =>
+                    onFilterChange({
+                        ...filter,
+                        startMonth: undefined,
+                        endMonth: undefined,
+                        month: undefined,
+                    }),
             });
         }
 
-        if (filter.tag) {
+        for (const tag of selectedTags) {
             chips.push({
-                id: "tag",
-                label: `#${filter.tag}`,
-                onRemove: () => onFilterChange({ ...filter, tag: undefined }),
+                id: `tag-${tag}`,
+                label: `#${tag}`,
+                onRemove: () =>
+                    handleTagsChange(selectedTags.filter((t) => t !== tag)),
             });
         }
 
@@ -347,10 +469,14 @@ export function ExpenseFilterBar({
         filter,
         selectedCategoryIds,
         handleCategoryChange,
+        selectedTags,
+        handleTagsChange,
+        hasCustomMonthRange,
+        startMonth,
+        endMonth,
         categories,
         members,
         onFilterChange,
-        currentMonth,
         handleClearSearch,
         isSortActive,
         sortBy,
@@ -473,9 +599,7 @@ export function ExpenseFilterBar({
                 <div
                     className={`${isMobileFilterOpen ? "block" : "hidden sm:block"} pt-2.5 border-t border-(--border-subtle)`}
                 >
-                    <div
-                        className={`grid grid-cols-2 sm:grid-cols-2 ${showPayerFilter ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-2.5 sm:gap-3`}
-                    >
+                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                         {/* Category Select */}
                         <div className="min-w-0">
                             <MultiSelect
@@ -488,6 +612,21 @@ export function ExpenseFilterBar({
                                 sizeVariant="sm"
                             />
                         </div>
+
+                        {/* Tags MultiSelect */}
+                        {tagOptions.length > 0 && (
+                            <div className="min-w-0">
+                                <MultiSelect
+                                    id="filter-tags"
+                                    label="Tags"
+                                    value={selectedTags}
+                                    onValueChange={handleTagsChange}
+                                    options={tagOptions}
+                                    placeholder="All Tags"
+                                    sizeVariant="sm"
+                                />
+                            </div>
+                        )}
 
                         {/* Payer Select */}
                         {showPayerFilter && (
@@ -523,17 +662,31 @@ export function ExpenseFilterBar({
                             />
                         </div>
 
-                        {/* Month Selector */}
+                        {/* Start Month Select */}
                         <div className="min-w-0">
-                            <Input
-                                id="filter-month"
-                                label="Month"
-                                type="month"
+                            <Select
+                                id="filter-start-month"
+                                label="From"
+                                value={startMonth || ""}
+                                onValueChange={handleStartMonthChange}
+                                options={monthOptions}
+                                placeholder="Any"
+                                clearable
                                 sizeVariant="sm"
-                                mono
-                                value={filter.month || ""}
-                                onChange={handleMonthChange}
-                                className="cursor-pointer"
+                            />
+                        </div>
+
+                        {/* End Month Select */}
+                        <div className="min-w-0">
+                            <Select
+                                id="filter-end-month"
+                                label="To"
+                                value={endMonth || ""}
+                                onValueChange={handleEndMonthChange}
+                                options={monthOptions}
+                                placeholder="Any"
+                                clearable
+                                sizeVariant="sm"
                             />
                         </div>
                     </div>

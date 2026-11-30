@@ -292,7 +292,12 @@ export type ExpenseSortField = "date" | "amount" | "category" | "payer";
 export type SortDirection = "asc" | "desc";
 
 export interface ExpenseFilter {
+    /** @deprecated Legacy single month; use `startMonth` / `endMonth`. */
     month?: string; // 'YYYY-MM'
+    /** Inclusive start month in 'YYYY-MM' format. */
+    startMonth?: string;
+    /** Inclusive end month in 'YYYY-MM' format. */
+    endMonth?: string;
     /** Empty or missing means all categories. */
     categoryIds?: string[];
     /** @deprecated Legacy single category; read as `[categoryId]`. */
@@ -301,6 +306,9 @@ export interface ExpenseFilter {
     isShared?: boolean;
     settled?: boolean;
     search?: string;
+    /** Empty or missing means all tags (OR match). */
+    tags?: string[];
+    /** @deprecated Legacy single tag; read as `[tag]`. */
     tag?: string;
     goalId?: string;
     sortBy?: ExpenseSortField;

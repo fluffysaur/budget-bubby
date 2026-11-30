@@ -3,10 +3,10 @@
  * Minimal, Ledger-First Spend Hub:
  * - PageHeader with '+ Bulk Add' and 'Add Expense'
  * - Compact summary strip: Spendable, Total Spent, Shared Spending, and Unsettled (with Settle Up)
- * - Trend card and tag chips above the ledger, settle-up history below it
+ * - Trend card above the ledger, settle-up history below it
  */
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Plus, Scale, CheckCircle2, ListPlus, PiggyBank } from "lucide-react";
 import { InboxShortcutButton } from "../components/inbox/InboxShortcutButton";
 import { useHousehold } from "../context/HouseholdContext";
@@ -39,8 +39,9 @@ import { useInvalidateFinance } from "../hooks/finance/shared";
 import { useSubmitLock } from "../hooks/useSubmitLock";
 import { financeService } from "../services/financeService";
 import { formatSGD } from "../lib/currency";
-import { normalizeExpenseTag } from "../lib/expenseFormDraft";
-import { addMonths, getCurrentMonth } from "../lib/dateUtils";
+import { getFilterMonthRange, getFilterTags } from "../lib/expenseFilter";
+import { aggregateSpendTags } from "../lib/spendTags";
+import { addMonths, formatShortMonth, getCurrentMonth } from "../lib/dateUtils";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
 import {
     calculateHouseholdSettlement,
@@ -55,8 +56,6 @@ import { ExpenseFormModal } from "../components/expenses/ExpenseFormModal";
 import { BulkAddExpenseModal } from "../components/expenses/BulkAddExpenseModal";
 import { ExpenseListTable } from "../components/expenses/ExpenseListTable";
 import { ExpenseTrendsCard } from "../components/expenses/ExpenseTrendsCard";
-import { SpendTagChips } from "../components/expenses/SpendTagChips";
-import { ActiveTagSummary } from "../components/expenses/ActiveTagSummary";
 import { SettleUpHistory } from "../components/expenses/SettleUpHistory";
 import { MonthEndSweepBanner } from "../components/budget/MonthEndSweepBanner";
 import { BankSurplusModal } from "../components/budget/BankSurplusModal";
@@ -106,17 +105,31 @@ export function ExpensesPage({
     );
 
     // Filter State
-    const [filter, setFilter] = useState<ExpenseFilter>({
-        month: getCurrentMonth(),
-        search: "",
-        categoryIds: undefined,
-        payerId: undefined,
-        isShared: undefined,
+    const [filter, setFilter] = useState<ExpenseFilter>(() => {
+        const initialMonth = getCurrentMonth();
+        return {
+            startMonth: initialMonth,
+            endMonth: initialMonth,
+            search: "",
+            categoryIds: undefined,
+            payerId: undefined,
+            isShared: undefined,
+            tags: undefined,
+        };
     });
+    const autoClearedMonthForTagsRef = useRef(false);
 
     // Keep the default month filter on the live calendar month across rollover
-    const currentMonth = useFollowCurrentMonth(filter.month, (month) =>
-        setFilter((prev) => ({ ...prev, month })),
+    const currentMonth = useFollowCurrentMonth(
+        filter.startMonth && filter.startMonth === filter.endMonth
+            ? filter.startMonth
+            : undefined,
+        (month) =>
+            setFilter((prev) => ({
+                ...prev,
+                startMonth: month,
+                endMonth: month,
+            })),
     );
 
     // Synchronize perspective filter if active member changes
@@ -128,11 +141,12 @@ export function ExpensesPage({
         }
     }, [activeMember]);
 
-    // Stats, settlement and trends always cover the whole month: the month
-    // query carries no list filters (search, category, shared, tag). Only the
+    // Stats, settlement and trends always cover a single month: the month
+    // query carries no list filters (search, category, shared, tags). Only the
     // personal view's active member scopes it, as before. The ledger narrows
-    // this same list client-side (see listExpenses).
-    const statsMonth = filter.month || currentMonth;
+    // client-side (see listExpenses).
+    const statsMonth =
+        filter.endMonth || filter.startMonth || filter.month || currentMonth;
     const statsPayerId = activeMember?.id;
     const monthFilter = useMemo<ExpenseFilter>(
         () => ({ month: statsMonth, payerId: statsPayerId }),
@@ -260,12 +274,16 @@ export function ExpensesPage({
 
     // Reset all filters
     const handleResetFilters = () => {
+        autoClearedMonthForTagsRef.current = false;
         setFilter({
-            month: currentMonth,
+            startMonth: currentMonth,
+            endMonth: currentMonth,
             search: "",
+            categoryIds: undefined,
             categoryId: undefined,
             payerId: activeMember ? activeMember.id : undefined,
             isShared: undefined,
+            tags: undefined,
             tag: undefined,
         });
     };
@@ -330,53 +348,112 @@ export function ExpensesPage({
         });
     };
 
-    const tagSourceExpenses =
-        allExpenses && allExpenses.length > 0 ? allExpenses : expenses;
+    const tagSourceExpenses = useMemo(
+        () => (allExpenses && allExpenses.length > 0 ? allExpenses : expenses),
+        [allExpenses, expenses],
+    );
 
-    const handleSelectTag = (tag: string) => {
-        const clean = normalizeExpenseTag(tag);
-        setFilter((prev) => ({
-            ...prev,
-            tag:
-                prev.tag &&
-                normalizeExpenseTag(prev.tag).toLowerCase() ===
-                    clean.toLowerCase()
-                    ? undefined
-                    : clean,
-        }));
+    const tagAggregates = useMemo(
+        () => aggregateSpendTags(tagSourceExpenses, categories),
+        [tagSourceExpenses, categories],
+    );
+
+    const availableMonths = useMemo(() => {
+        const months = new Set<string>([currentMonth]);
+        let earliest = addMonths(currentMonth, -11);
+        let latest = currentMonth;
+        for (const exp of tagSourceExpenses) {
+            const m = exp.date.slice(0, 7);
+            if (m < earliest) earliest = m;
+            if (m > latest) latest = m;
+        }
+        let cursor = earliest;
+        let guard = 0;
+        while (cursor <= latest && guard < 240) {
+            months.add(cursor);
+            cursor = addMonths(cursor, 1);
+            guard += 1;
+        }
+        return Array.from(months).sort((a, b) => b.localeCompare(a));
+    }, [tagSourceExpenses, currentMonth]);
+
+    const activeMonthRange = useMemo(
+        () => getFilterMonthRange(filter),
+        [filter],
+    );
+
+    const handleListFilterChange = (next: ExpenseFilter) => {
+        const prevTags = getFilterTags(filter);
+        const nextTags = getFilterTags(next);
+        const prevRange = getFilterMonthRange(filter);
+        const nextRange = getFilterMonthRange(next);
+        const monthChanged =
+            prevRange.startMonth !== nextRange.startMonth ||
+            prevRange.endMonth !== nextRange.endMonth;
+
+        let adjusted = next;
+        if (monthChanged) {
+            autoClearedMonthForTagsRef.current = false;
+        } else if (
+            prevTags.length === 0 &&
+            nextTags.length > 0 &&
+            nextRange.startMonth === currentMonth &&
+            nextRange.endMonth === currentMonth
+        ) {
+            // Tags often span multiple months: switch default current month to all-time
+            autoClearedMonthForTagsRef.current = true;
+            adjusted = {
+                ...next,
+                startMonth: undefined,
+                endMonth: undefined,
+                month: undefined,
+            };
+        } else if (
+            prevTags.length > 0 &&
+            nextTags.length === 0 &&
+            autoClearedMonthForTagsRef.current &&
+            !nextRange.startMonth &&
+            !nextRange.endMonth
+        ) {
+            autoClearedMonthForTagsRef.current = false;
+            adjusted = {
+                ...next,
+                startMonth: currentMonth,
+                endMonth: currentMonth,
+                month: undefined,
+            };
+        }
+
+        setFilter(adjusted);
     };
 
-    const handleClearTag = () =>
-        setFilter((prev) => ({ ...prev, tag: undefined }));
+    const isSingleStatsMonth =
+        activeMonthRange.startMonth === statsMonth &&
+        activeMonthRange.endMonth === statsMonth;
 
-    // A selected tag spans every month: the ledger is fed from all-time
-    // expenses and shown without a month, while `filter.month` keeps the
-    // remembered month for stats, trends and for when the tag is cleared.
-    const isTagScope = Boolean(filter.tag);
-    const listFilter = useMemo<ExpenseFilter>(
-        () => (isTagScope ? { ...filter, month: undefined } : filter),
-        [filter, isTagScope],
-    );
-    // Tag scope and "all months" read all-time expenses; otherwise the
-    // whole-month list is narrowed client-side with the same matcher the
-    // service filters implement (order is preserved from the query).
+    // Single-month default narrows the already-fetched month list; ranges or
+    // all-time read all-time expenses and sort newest-first.
     const listExpenses = useMemo(() => {
-        if (isTagScope) {
-            return tagSourceExpenses
-                .filter((e) => matchesExpenseFilter(e, listFilter))
-                .sort((a, b) => b.date.localeCompare(a.date));
+        if (isSingleStatsMonth) {
+            return expenses.filter((e) => matchesExpenseFilter(e, filter));
         }
-        const source = listFilter.month ? expenses : tagSourceExpenses;
-        return source.filter((e) => matchesExpenseFilter(e, listFilter));
-    }, [isTagScope, tagSourceExpenses, listFilter, expenses]);
+        return tagSourceExpenses
+            .filter((e) => matchesExpenseFilter(e, filter))
+            .sort((a, b) => b.date.localeCompare(a.date));
+    }, [isSingleStatsMonth, expenses, tagSourceExpenses, filter]);
 
-    const handleListFilterChange = (next: ExpenseFilter) =>
-        setFilter((prev) => ({
-            ...next,
-            // The list is shown month-less while a tag is set; keep the
-            // remembered month unless the user explicitly picks one.
-            month: next.month ?? (isTagScope ? prev.month : undefined),
-        }));
+    const tagScopeLabel = useMemo(() => {
+        const { startMonth, endMonth } = activeMonthRange;
+        if (!startMonth && !endMonth) return "All time";
+        if (startMonth && endMonth) {
+            return startMonth === endMonth
+                ? formatShortMonth(startMonth)
+                : `${formatShortMonth(startMonth)} – ${formatShortMonth(endMonth)}`;
+        }
+        return startMonth
+            ? `From ${formatShortMonth(startMonth)}`
+            : `Up to ${formatShortMonth(endMonth!)}`;
+    }, [activeMonthRange]);
 
     // Historical Expense Trends Calculation (6-month rolling averages & category benchmarks)
     const trendsSummary = useMemo(() => {
@@ -388,7 +465,7 @@ export function ExpensesPage({
             recurringItems,
             perspective,
             activeMember?.id,
-            filter.month || currentMonth,
+            statsMonth,
             6,
         );
     }, [
@@ -398,8 +475,7 @@ export function ExpensesPage({
         recurringItems,
         perspective,
         activeMember,
-        filter.month,
-        currentMonth,
+        statsMonth,
     ]);
 
     // Spendable Budget Pacing Calculation (Dynamically adjusts daily pace & tracks monthly limits)
@@ -407,7 +483,7 @@ export function ExpensesPage({
     const memberIds = useMemo(() => members.map((m) => m.id), [members]);
     const { data: pacingBudget, isPending: pacingBudgetPending } =
         useBudgetDetailQuery(
-            filter.month || currentMonth,
+            statsMonth,
             perspective,
             activeMember?.id,
             memberIds,
@@ -429,7 +505,7 @@ export function ExpensesPage({
 
     const spendablePacing = useMemo(() => {
         return calculateSpendablePacing({
-            month: filter.month || currentMonth,
+            month: statsMonth,
             memberId: activeMember?.id,
             perspective,
             expenses:
@@ -440,8 +516,7 @@ export function ExpensesPage({
             monthlyBudget: pacingBudget ?? undefined,
         });
     }, [
-        filter.month,
-        currentMonth,
+        statsMonth,
         activeMember,
         perspective,
         allExpenses,
@@ -492,7 +567,7 @@ export function ExpensesPage({
     const showSweepBanner =
         unspentSurplusInfo.hasUnspentSurplus &&
         dismissedSweepMonth !== unspentSurplusInfo.lastMonth &&
-        (!filter.month || filter.month === currentMonth);
+        statsMonth === currentMonth;
 
     return (
         <div
@@ -729,7 +804,7 @@ export function ExpensesPage({
                                             type="button"
                                             onClick={() =>
                                                 handleOpenBankSurplus(
-                                                    filter.month ||
+                                                    statsMonth ||
                                                         unspentSurplusInfo.lastMonth,
                                                     spendablePacing.spendableRemaining,
                                                 )
@@ -832,22 +907,6 @@ export function ExpensesPage({
 
                 <ExpenseTrendsCard trends={trendsSummary} />
 
-                <SpendTagChips
-                    expenses={tagSourceExpenses}
-                    categories={categories}
-                    activeTag={filter.tag}
-                    onSelectTag={handleSelectTag}
-                />
-
-                {filter.tag && (
-                    <ActiveTagSummary
-                        tag={filter.tag}
-                        expenses={tagSourceExpenses}
-                        categories={categories}
-                        onClear={handleClearTag}
-                    />
-                )}
-
                 {/* Expense List Table (Ledger-First with integrated Search, Filter, Sort!) */}
                 <ExpenseListTable
                     expenses={listExpenses}
@@ -856,12 +915,15 @@ export function ExpensesPage({
                     goals={goals}
                     perspective={perspective}
                     activeMemberId={activeMember?.id ?? null}
-                    filter={listFilter}
+                    filter={filter}
                     onFilterChange={handleListFilterChange}
                     onResetFilters={handleResetFilters}
                     onDeleteExpense={handleDeleteExpense}
                     onExpenseSaved={handleExpenseAdded}
                     isLoading={isLoading}
+                    tagAggregates={tagAggregates}
+                    availableMonths={availableMonths}
+                    tagScopeLabel={tagScopeLabel}
                 />
 
                 <SettleUpHistory

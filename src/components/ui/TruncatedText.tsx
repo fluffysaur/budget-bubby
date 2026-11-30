@@ -23,6 +23,8 @@ export interface TruncatedTextProps extends React.HTMLAttributes<HTMLSpanElement
     position?: "top" | "bottom";
     /** Shows a tappable (i) while the text is cut off. */
     infoButton?: boolean;
+    /** For text inside a clickable row: hover still shows the full text, but clicks reach the row. */
+    clickThrough?: boolean;
 }
 
 export function TruncatedText({
@@ -34,6 +36,7 @@ export function TruncatedText({
     align = "left",
     position = "top",
     infoButton = false,
+    clickThrough = false,
     ...props
 }: TruncatedTextProps) {
     const [isOpen, setIsOpen] = useState(false);
@@ -132,6 +135,7 @@ export function TruncatedText({
 
     // Mobile / Touch click toggle handler
     const handleClick = (e: React.MouseEvent) => {
+        if (clickThrough) return;
         const hasOverflow = checkOverflow();
         if (hasOverflow || isOverflowing) {
             e.stopPropagation();
@@ -159,7 +163,9 @@ export function TruncatedText({
                 onClick={handleClick}
                 title={isOverflowing ? text : undefined}
                 className={`truncate block max-w-full ${
-                    isOverflowing ? "cursor-pointer sm:cursor-help" : ""
+                    isOverflowing && !clickThrough
+                        ? "cursor-pointer sm:cursor-help"
+                        : ""
                 } ${className}`}
                 {...props}
             >

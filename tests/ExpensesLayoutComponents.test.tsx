@@ -1,9 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ExpenseTrendsCard } from "../src/components/expenses/ExpenseTrendsCard";
-import { SpendTagChips } from "../src/components/expenses/SpendTagChips";
 import { ActiveTagSummary } from "../src/components/expenses/ActiveTagSummary";
 import { formatSGD } from "../src/lib/currency";
+import { splitSpendByCategory } from "../src/lib/spendTags";
+import {
+    PrivacyProvider,
+    PRIVACY_MASK,
+    PRIVACY_STORAGE_KEY,
+} from "../src/context/PrivacyContext";
 import type {
     CategoryAverageMetric,
     Category,
@@ -160,69 +165,94 @@ const expenses = [
     exp("3", "2026-11-03", 60.5, ["Trip"], "fun"),
 ];
 
-describe("SpendTagChips", () => {
-    it("renders recent-first chips and toggles selection", () => {
-        const onSelect = vi.fn();
-        const { rerender } = render(
-            <SpendTagChips
-                expenses={expenses}
-                categories={categories}
-                onSelectTag={onSelect}
-            />,
-        );
-        const chips = screen.getAllByRole("button");
-        expect(chips[0]).toHaveTextContent("#Trip");
-        expect(chips[0]).toHaveTextContent("S$101");
-        expect(chips[1]).toHaveTextContent("#Reno");
-        expect(chips[0]).toHaveAttribute("aria-pressed", "false");
-
-        fireEvent.click(chips[1]);
-        expect(onSelect).toHaveBeenCalledWith("Reno");
-
-        rerender(
-            <SpendTagChips
-                expenses={expenses}
-                categories={categories}
-                activeTag="trip"
-                onSelectTag={onSelect}
-            />,
-        );
-        expect(screen.getByTestId("tag-chip-Trip")).toHaveAttribute(
-            "aria-pressed",
-            "true",
-        );
-    });
-
-    it("renders nothing without tags", () => {
-        const { container } = render(
-            <SpendTagChips
-                expenses={[exp("x", "2026-11-01", 5, [])]}
-                onSelectTag={vi.fn()}
-            />,
-        );
-        expect(container).toBeEmptyDOMElement();
-    });
-});
-
 describe("ActiveTagSummary", () => {
-    it("shows total, count and top categories, and clears", () => {
-        const onClear = vi.fn();
+    const trip = expenses.slice(1);
+
+    it("shows the total, count, scope and category legend", () => {
         render(
             <ActiveTagSummary
-                tag="trip"
-                expenses={expenses}
+                expenses={trip}
                 categories={categories}
-                onClear={onClear}
+                scopeLabel="Sep 2026 – Nov 2026"
             />,
         );
         const summary = screen.getByTestId("active-tag-summary");
-        expect(within(summary).getByText("#trip")).toBeInTheDocument();
         expect(within(summary).getByText(formatSGD(100.5))).toBeInTheDocument();
         expect(summary).toHaveTextContent("2 expenses");
+        expect(summary).toHaveTextContent("Sep 2026 – Nov 2026");
         expect(within(summary).getByText("Fun")).toBeInTheDocument();
-        fireEvent.click(
-            within(summary).getByRole("button", { name: "Clear tag filter" }),
+        expect(within(summary).getByText("Food")).toBeInTheDocument();
+        expect(within(summary).queryByText(formatSGD(60.5))).toBeNull();
+    });
+
+    it("toggles category amounts from the bar", () => {
+        render(<ActiveTagSummary expenses={trip} categories={categories} />);
+        const toggle = screen.getByRole("button", {
+            name: "Show category amounts",
+        });
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByText(formatSGD(60.5))).toBeInTheDocument();
+        expect(screen.getByText(formatSGD(40))).toBeInTheDocument();
+        fireEvent.click(toggle);
+        expect(screen.queryByText(formatSGD(60.5))).toBeNull();
+    });
+
+    it("masks every amount in privacy mode", () => {
+        localStorage.setItem(PRIVACY_STORAGE_KEY, "1");
+        render(
+            <PrivacyProvider>
+                <ActiveTagSummary expenses={trip} categories={categories} />
+            </PrivacyProvider>,
         );
-        expect(onClear).toHaveBeenCalled();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Show category amounts" }),
+        );
+        const summary = screen.getByTestId("active-tag-summary");
+        expect(summary.innerHTML).not.toMatch(/100\.5|60\.5|S\$/);
+        expect(within(summary).getAllByText(PRIVACY_MASK)).toHaveLength(3);
+        localStorage.removeItem(PRIVACY_STORAGE_KEY);
+    });
+
+    it("renders nothing when the ledger is empty", () => {
+        render(<ActiveTagSummary expenses={[]} categories={categories} />);
+        expect(screen.queryByTestId("active-tag-summary")).toBeNull();
+    });
+});
+
+describe("splitSpendByCategory", () => {
+    const many = ["a", "b", "c", "d", "e"].map(
+        (id) => ({ id, name: id.toUpperCase(), color: "#111111" }) as Category,
+    );
+
+    it("folds the smallest and uncategorised spend into Other", () => {
+        const slices = splitSpendByCategory(
+            [
+                exp("1", "2026-11-01", 50, [], "a"),
+                exp("2", "2026-11-01", 40, [], "b"),
+                exp("3", "2026-11-01", 30, [], "c"),
+                exp("4", "2026-11-01", 20, [], "d"),
+                exp("5", "2026-11-01", 10, [], "e"),
+                exp("6", "2026-11-01", 5, [], "missing"),
+            ],
+            many,
+        );
+        expect(slices.map((s) => [s.name, s.amount])).toEqual([
+            ["A", 50],
+            ["B", 40],
+            ["C", 30],
+            ["Other", 35],
+        ]);
+    });
+
+    it("uses the member's own category for a shared expense", () => {
+        const shared = {
+            ...exp("1", "2026-11-01", 50, [], "a"),
+            is_shared: true,
+            partner_category_id: "b",
+        };
+        expect(splitSpendByCategory([shared], many, "m2")[0].name).toBe("B");
+        expect(splitSpendByCategory([shared], many, "m1")[0].name).toBe("A");
+        expect(splitSpendByCategory([shared], many)[0].name).toBe("A");
     });
 });

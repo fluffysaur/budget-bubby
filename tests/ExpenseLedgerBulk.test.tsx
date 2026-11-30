@@ -904,7 +904,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             expect(screen.getByText("Edit Expense")).toBeInTheDocument();
         });
 
-        it("opens DeleteExpenseModal when clicking delete button", () => {
+        it("opens DeleteExpenseModal from the edit modal", () => {
             render(
                 <ExpenseListTable
                     expenses={[testExpense]}
@@ -913,6 +913,9 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 />,
             );
 
+            fireEvent.click(
+                screen.getByLabelText(/Edit Maxwell Chicken Rice/i),
+            );
             const deleteBtns = screen.getAllByLabelText(
                 /Delete Maxwell Chicken Rice/i,
             );

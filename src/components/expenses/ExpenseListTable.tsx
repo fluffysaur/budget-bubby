@@ -1,22 +1,18 @@
 /**
  * Responsive Expense Transaction Ledger
  * Displays:
- * - Date, Item Description & remarks, Category badge, Payer avatar/name, Split status, Amount
+ * - Entries grouped by day: item, category, tag, payer, unusual split, amount
  * - Power Tools:
  *   - Sorting: Date (newest/oldest), Amount (highest/lowest), Category (A-Z), Payer
  *   - Visual sort direction indicators (chevron up/down)
  *   - Pagination: Page size selector (10, 20, 50, 100), Page navigation (Prev/Next/numbers), "Showing 1–20 of 85"
- *   - Edit Expense Modal integration
- *   - Delete Expense Confirmation Modal integration
- * - Responsive card layout on mobile so ledger never overflows or clips
+ *   - Tap a row to edit; Delete lives in the edit modal, with confirmation
+ * - Two-line rows in narrow containers, columns in wide ones, so it never clips
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
-    Trash2,
-    Pencil,
     Receipt,
-    ArrowRightLeft,
     ChevronDown,
     ChevronUp,
     ChevronsUpDown,
@@ -25,27 +21,22 @@ import {
     ArrowUpDown,
     RotateCcw,
 } from "lucide-react";
-import { formatForeignAmount } from "../../lib/currencyConverter";
-import {
-    formatDisplayDate,
-    formatTime12h,
-    extractTimeFromISO,
-} from "../../lib/dateUtils";
+import { formatDayHeading, extractTimeFromISO } from "../../lib/dateUtils";
 import { useLazyMockDefaults } from "../../hooks/useLazyMockDefaults";
-import { normalizeExpenseTag } from "../../lib/expenseFormDraft";
 import { ExpenseFormModal } from "./ExpenseFormModal";
 import { DeleteExpenseModal } from "./DeleteExpenseModal";
-import { TruncatedText } from "../ui/TruncatedText";
-import { MetaRule } from "../ui/MetaList";
 import { ExpenseRowsSkeleton } from "../ui/PageSkeletons";
 import { Select, type SelectOption } from "../ui/dropdown";
-import { AvatarDot } from "../ui/AvatarDot";
-import { m, AnimatePresence } from "motion/react";
-import { listItem } from "../../lib/motion";
+import { AnimatePresence } from "motion/react";
+import { ExpenseRow } from "./ExpenseRow";
+import { LEDGER_COLUMNS } from "./ledgerColumns";
 import { emitAppEvent } from "../../lib/appEvents";
 import { useGoalsQuery } from "../../hooks/finance/goals";
 import { Button } from "../ui/Button";
 import { ExpenseFilterBar } from "./ExpenseFilterBar";
+import { ActiveTagSummary } from "./ActiveTagSummary";
+import { getFilterTags } from "../../lib/expenseFilter";
+import type { TagAggregate } from "../../lib/spendTags";
 import { isMockModeActive } from "../../services/financeService";
 import type {
     Expense,
@@ -116,6 +107,10 @@ export interface ExpenseListTableProps {
     filter?: ExpenseFilter;
     onFilterChange?: (newFilter: ExpenseFilter) => void;
     onResetFilters?: () => void;
+    tagAggregates?: TagAggregate[];
+    availableMonths?: string[];
+    /** Date range the tag summary covers, e.g. "All time". */
+    tagScopeLabel?: string;
 }
 
 export function ExpenseListTable({
@@ -139,6 +134,9 @@ export function ExpenseListTable({
     filter,
     onFilterChange,
     onResetFilters,
+    tagAggregates,
+    availableMonths,
+    tagScopeLabel,
 }: ExpenseListTableProps) {
     const isMock = isMockModeActive();
     const household = useOptionalHousehold();
@@ -370,6 +368,24 @@ export function ExpenseListTable({
         );
     };
 
+    const selectedTags = useMemo(() => getFilterTags(filter), [filter]);
+
+    // Day headings only make sense while the ledger is in date order
+    const isGroupedByDay = !activeSortBy || activeSortBy === "date";
+    // Totals cover the whole day, including rows on other pages
+    const dayTotals = useMemo(() => {
+        const totals = new Map<string, number>();
+        for (const e of expenses) {
+            totals.set(e.date, (totals.get(e.date) ?? 0) + e.amount);
+        }
+        return totals;
+    }, [expenses]);
+
+    const openEditor = (expense: Expense) => {
+        onEditExpense?.(expense);
+        setEditingExpense(expense);
+    };
+
     return (
         <div className="space-y-4">
             {/* Main Ledger Container */}
@@ -403,6 +419,8 @@ export function ExpenseListTable({
                             }}
                             embeddedInCard
                             hidePayerFilter={isPersonalView}
+                            tagAggregates={tagAggregates}
+                            availableMonths={availableMonths}
                         />
                     </div>
                 ) : (
@@ -444,6 +462,17 @@ export function ExpenseListTable({
                     </div>
                 )}
 
+                {selectedTags.length > 0 && !isLoading && (
+                    <ActiveTagSummary
+                        expenses={expenses}
+                        categories={categories}
+                        memberId={
+                            isPersonalView ? resolvedActiveMemberId : null
+                        }
+                        scopeLabel={tagScopeLabel}
+                    />
+                )}
+
                 {/* Ledger Body: Skeleton, Empty State or Table + Cards */}
                 {isLoading ? (
                     <ExpenseRowsSkeleton />
@@ -471,356 +500,136 @@ export function ExpenseListTable({
                     </div>
                 ) : (
                     <>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs text-(--text-ink) block sm:table">
-                                <thead className="hidden sm:table-header-group bg-(--bg-canvas) border-b-2 border-(--border-ink) text-[11px] uppercase tracking-wider font-extrabold text-(--text-muted) select-none">
-                                    <tr>
-                                        <th
-                                            scope="col"
-                                            onClick={() => handleSort("date")}
-                                            className="py-3.5 pl-6 pr-3 whitespace-nowrap cursor-pointer hover:text-(--text-ink) transition-colors"
-                                        >
-                                            <span className="inline-flex items-center">
-                                                Date {renderSortIcon("date")}
+                        <div className="@container">
+                            <div
+                                role="table"
+                                aria-label="Expenses"
+                                className="text-xs text-(--text-ink)"
+                            >
+                                <div role="rowgroup">
+                                    <div
+                                        role="row"
+                                        className={`hidden items-center border-b-2 border-(--border-ink) bg-(--bg-canvas) px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-(--text-muted) select-none @min-[45rem]:grid ${LEDGER_COLUMNS}`}
+                                    >
+                                        <span role="columnheader">
+                                            <span className="sr-only">
+                                                Category icon
                                             </span>
-                                        </th>
-                                        <th scope="col" className="px-3 py-3.5">
-                                            Item &amp; Description
-                                        </th>
-                                        <th
-                                            scope="col"
+                                        </span>
+                                        <span role="columnheader">Item</span>
+                                        <span
+                                            role="columnheader"
                                             onClick={() =>
                                                 handleSort("category")
                                             }
-                                            className="px-3 py-3.5 whitespace-nowrap cursor-pointer hover:text-(--text-ink) transition-colors"
+                                            className="inline-flex cursor-pointer items-center transition-colors hover:text-(--text-ink)"
                                         >
-                                            <span className="inline-flex items-center">
-                                                Category{" "}
-                                                {renderSortIcon("category")}
-                                            </span>
-                                        </th>
-                                        <th
-                                            scope="col"
+                                            Category{" "}
+                                            {renderSortIcon("category")}
+                                        </span>
+                                        <span role="columnheader">Tags</span>
+                                        <span
+                                            role="columnheader"
                                             onClick={() => handleSort("payer")}
-                                            className="px-3 py-3.5 whitespace-nowrap cursor-pointer hover:text-(--text-ink) transition-colors"
+                                            className="inline-flex cursor-pointer items-center transition-colors hover:text-(--text-ink)"
                                         >
-                                            <span className="inline-flex items-center">
-                                                Payer {renderSortIcon("payer")}
-                                            </span>
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="px-3 py-3.5 whitespace-nowrap"
-                                        >
-                                            Split
-                                        </th>
-                                        <th
-                                            scope="col"
+                                            Payer {renderSortIcon("payer")}
+                                        </span>
+                                        <span
+                                            role="columnheader"
                                             onClick={() => handleSort("amount")}
-                                            className="px-3 py-3.5 text-right whitespace-nowrap cursor-pointer hover:text-(--text-ink) transition-colors"
+                                            className="inline-flex cursor-pointer items-center justify-end transition-colors hover:text-(--text-ink)"
                                         >
-                                            <span className="inline-flex items-center justify-end">
-                                                Amount{" "}
-                                                {renderSortIcon("amount")}
+                                            Amount {renderSortIcon("amount")}
+                                        </span>
+                                        <span role="columnheader">
+                                            <span className="sr-only">
+                                                Edit
                                             </span>
-                                        </th>
-                                        <th
-                                            scope="col"
-                                            className="py-3.5 pl-3 pr-6 text-center whitespace-nowrap"
-                                        >
-                                            Actions
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-(--border-subtle) block sm:table-row-group">
-                                    <AnimatePresence initial={false}>
-                                        {paginatedExpenses.map((expense) => {
-                                            const effectiveCategoryId =
-                                                isPersonalView
-                                                    ? getExpenseCategoryForMember(
-                                                          expense,
-                                                          resolvedActiveMemberId,
-                                                      )
-                                                    : expense.category_id;
-                                            const category =
-                                                getCategory(
-                                                    effectiveCategoryId,
-                                                );
-                                            const partnerCategory =
-                                                !isPersonalView &&
-                                                expense.is_shared &&
-                                                expense.partner_category_id &&
-                                                expense.partner_category_id !==
-                                                    expense.category_id
-                                                    ? getCategory(
-                                                          expense.partner_category_id,
-                                                      )
-                                                    : undefined;
-                                            const payer = getMember(
-                                                expense.payer_id,
-                                            );
-                                            const hasForeignCurrency =
-                                                expense.original_currency &&
-                                                expense.original_currency !==
-                                                    "SGD" &&
-                                                expense.original_amount;
-                                            const displayTime =
-                                                expense.time ||
-                                                (expense.created_at
-                                                    ? extractTimeFromISO(
-                                                          expense.created_at,
-                                                      )
-                                                    : null);
+                                        </span>
+                                    </div>
+                                </div>
 
-                                            return (
-                                                <m.tr
-                                                    key={expense.id}
-                                                    {...listItem}
-                                                    className="flex flex-wrap items-center sm:table-row p-3 sm:p-0 hover:bg-(--pastel-butter-light)/40 transition-colors"
-                                                >
-                                                    {/* Date & Time */}
-                                                    <td className="order-1 py-0 sm:py-4 pl-0 sm:pl-6 pr-0 sm:pr-3 flex-1 sm:flex-initial sm:table-cell whitespace-nowrap font-mono-num font-bold sm:font-semibold text-[11px] sm:text-xs text-(--text-muted) sm:text-(--text-ink)">
-                                                        <div className="flex flex-row sm:flex-col items-center sm:items-start gap-1.5 sm:gap-0.5">
-                                                            <span>
-                                                                {formatDisplayDate(
-                                                                    expense.date,
-                                                                )}
-                                                            </span>
-                                                            {displayTime && (
-                                                                <span className="text-2xs font-mono-num font-normal text-(--text-muted)">
-                                                                    {formatTime12h(
-                                                                        displayTime,
+                                <div role="rowgroup">
+                                    <AnimatePresence initial={false}>
+                                        {paginatedExpenses.map(
+                                            (expense, index) => {
+                                                const startsDay =
+                                                    isGroupedByDay &&
+                                                    expense.date !==
+                                                        paginatedExpenses[
+                                                            index - 1
+                                                        ]?.date;
+                                                const effectiveCategoryId =
+                                                    isPersonalView
+                                                        ? getExpenseCategoryForMember(
+                                                              expense,
+                                                              resolvedActiveMemberId,
+                                                          )
+                                                        : expense.category_id;
+                                                const partnerCategory =
+                                                    !isPersonalView &&
+                                                    expense.is_shared &&
+                                                    expense.partner_category_id !==
+                                                        expense.category_id
+                                                        ? getCategory(
+                                                              expense.partner_category_id,
+                                                          )
+                                                        : undefined;
+
+                                                return (
+                                                    <React.Fragment
+                                                        key={expense.id}
+                                                    >
+                                                        {startsDay && (
+                                                            <div
+                                                                role="row"
+                                                                data-testid="expense-day"
+                                                                className="flex items-center justify-between gap-3 border-t border-(--border-subtle) bg-(--bg-cream) px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-(--text-muted) sm:px-4"
+                                                            >
+                                                                <span role="rowheader">
+                                                                    {formatDayHeading(
+                                                                        expense.date,
                                                                     )}
                                                                 </span>
-                                                            )}
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Formatted SGD Amount */}
-                                                    <td className="order-2 py-0 sm:py-4 px-0 sm:px-3 ml-auto sm:ml-0 shrink-0 sm:table-cell text-right">
-                                                        <div className="text-(--text-ink)">
-                                                            <CurrencyText
-                                                                amount={
-                                                                    expense.amount
-                                                                }
-                                                                size="md"
-                                                            />
-                                                        </div>
-                                                        {hasForeignCurrency && (
-                                                            <div className="font-mono-num text-2xs font-semibold text-(--text-muted)">
-                                                                {formatForeignAmount(
-                                                                    expense.original_amount!,
-                                                                    expense.original_currency!,
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Item Description & Remarks */}
-                                                    <td className="order-3 w-full py-1 sm:py-4 px-0 sm:px-3 sm:table-cell max-w-xs">
-                                                        <div className="font-bold text-sm text-(--text-ink) flex items-center gap-1.5 min-w-0">
-                                                            <TruncatedText
-                                                                text={
-                                                                    expense.item
-                                                                }
-                                                            />
-                                                            {expense.tags &&
-                                                                expense.tags
-                                                                    .length >
-                                                                    0 && (
-                                                                    <span className="text-2xs font-bold text-purple-700 dark:text-purple-300 bg-(--pastel-lilac-light) px-1.5 py-0.2 rounded border border-(--border-ink) shrink-0">
-                                                                        #
-                                                                        {normalizeExpenseTag(
-                                                                            expense
-                                                                                .tags[0],
-                                                                        )}
-                                                                    </span>
-                                                                )}
-                                                        </div>
-                                                        {expense.remarks && (
-                                                            <div className="text-[11px] text-(--text-muted) truncate mt-0.5">
-                                                                {
-                                                                    expense.remarks
-                                                                }
-                                                            </div>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Category or Goal Badge */}
-                                                    <td className="order-4 py-0 sm:py-4 px-0 sm:px-3 inline-flex items-center sm:table-cell whitespace-nowrap mr-1.5 sm:mr-0">
-                                                        {expense.goal_id ? (
-                                                            (() => {
-                                                                const goal =
-                                                                    getGoal(
-                                                                        expense.goal_id,
-                                                                    );
-                                                                return (
-                                                                    <span
-                                                                        className="inline-flex items-center gap-1.5 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1 text-2xs font-bold bg-(--pastel-lilac-light) text-purple-900 dark:text-purple-200 border border-(--border-ink) shadow-cute-sm"
-                                                                        title={
-                                                                            goal
-                                                                                ? `Goal Spend: ${goal.title}`
-                                                                                : "Goal Spend"
+                                                                <span role="cell">
+                                                                    <CurrencyText
+                                                                        amount={
+                                                                            dayTotals.get(
+                                                                                expense.date,
+                                                                            ) ??
+                                                                            0
                                                                         }
-                                                                    >
-                                                                        <span
-                                                                            role="img"
-                                                                            aria-label="Goal"
-                                                                            className="text-xs shrink-0"
-                                                                        >
-                                                                            {goal?.emoji ||
-                                                                                "🎯"}
-                                                                        </span>
-                                                                        <span className="truncate max-w-28 sm:max-w-36">
-                                                                            {goal?.title ||
-                                                                                "Goal Spend"}
-                                                                        </span>
-                                                                    </span>
-                                                                );
-                                                            })()
-                                                        ) : category &&
-                                                          partnerCategory ? (
-                                                            <span
-                                                                className="inline-flex items-center gap-1.5 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1 text-2xs font-bold bg-(--bg-canvas) text-(--text-ink) border border-(--border-ink)"
-                                                                title={`${category.name} / ${partnerCategory.name}`}
-                                                            >
-                                                                <span
-                                                                    className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full shrink-0 border border-black/20"
-                                                                    style={{
-                                                                        backgroundColor:
-                                                                            category.color ||
-                                                                            "#dfc2ff",
-                                                                    }}
-                                                                />
-                                                                <span>
-                                                                    {
-                                                                        category.name
-                                                                    }
+                                                                    />
                                                                 </span>
-                                                                <MetaRule />
-                                                                <span>
-                                                                    {
-                                                                        partnerCategory.name
-                                                                    }
-                                                                </span>
-                                                                <span
-                                                                    className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full shrink-0 border border-black/20"
-                                                                    style={{
-                                                                        backgroundColor:
-                                                                            partnerCategory.color ||
-                                                                            "#dfc2ff",
-                                                                    }}
-                                                                />
-                                                            </span>
-                                                        ) : category ? (
-                                                            <span className="inline-flex items-center gap-1.5 rounded-lg px-2 sm:px-3 py-0.5 sm:py-1 text-2xs font-bold bg-(--bg-canvas) text-(--text-ink) border border-(--border-ink)">
-                                                                <span
-                                                                    className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full shrink-0 border border-black/20"
-                                                                    style={{
-                                                                        backgroundColor:
-                                                                            category.color ||
-                                                                            "#dfc2ff",
-                                                                    }}
-                                                                />
-                                                                <span>
-                                                                    {
-                                                                        category.name
-                                                                    }
-                                                                </span>
-                                                            </span>
-                                                        ) : (
-                                                            <span className="text-(--text-muted) text-2xs">
-                                                                Uncategorized
-                                                            </span>
+                                                            </div>
                                                         )}
-                                                    </td>
-
-                                                    {/* Payer Avatar / Name */}
-                                                    <td className="order-5 py-0 sm:py-4 px-0 sm:px-3 inline-flex items-center sm:table-cell whitespace-nowrap mr-1.5 sm:mr-0">
-                                                        <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-semibold text-(--text-ink)">
-                                                            <AvatarDot
-                                                                name={
-                                                                    payer?.display_name ||
-                                                                    "Unknown"
-                                                                }
-                                                                avatarUrl={
-                                                                    payer?.avatar_url
-                                                                }
-                                                                size="xs"
-                                                                decorative
-                                                            />
-                                                            <span className="text-2xs sm:text-xs">
-                                                                {payer?.display_name ||
-                                                                    "Unknown"}
-                                                            </span>
-                                                        </span>
-                                                    </td>
-
-                                                    {/* Split Status Badge */}
-                                                    <td className="order-6 py-0 sm:py-4 px-0 sm:px-3 inline-flex items-center sm:table-cell whitespace-nowrap">
-                                                        {expense.is_shared ? (
-                                                            <span className="inline-flex items-center gap-1 rounded-full bg-(--pastel-lilac-light) border border-(--border-ink) px-2 sm:px-3 py-0.5 sm:py-0.8 text-2xs font-bold text-(--text-ink)">
-                                                                <ArrowRightLeft className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                                                                <span>
-                                                                    {expense.split_ratio &&
-                                                                    expense.split_ratio !==
-                                                                        0.5
-                                                                        ? `Split ${Math.round(expense.split_ratio * 100)}%`
-                                                                        : "Shared 50/50"}
-                                                                </span>
-                                                            </span>
-                                                        ) : (
-                                                            <span className="inline-flex items-center gap-1 rounded-full bg-(--bg-canvas) border border-(--border-subtle) px-2 sm:px-3 py-0.5 sm:py-0.8 text-2xs font-medium text-(--text-muted)">
-                                                                <span>
-                                                                    Personal
-                                                                </span>
-                                                            </span>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Edit & Delete Action Buttons */}
-                                                    <td className="order-7 py-0 sm:py-4 pl-0 sm:pl-3 pr-0 sm:pr-6 ml-auto sm:ml-0 inline-flex items-center sm:table-cell text-right sm:text-center whitespace-nowrap">
-                                                        <div className="inline-flex items-center gap-2.5">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    if (
-                                                                        onEditExpense
-                                                                    )
-                                                                        onEditExpense(
-                                                                            expense,
-                                                                        );
-                                                                    setEditingExpense(
-                                                                        expense,
-                                                                    );
-                                                                }}
-                                                                aria-label={`Edit ${expense.item}`}
-                                                                className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg after:absolute after:-inset-2 after:content-[''] border border-(--border-ink) bg-(--bg-card) text-(--text-ink) hover:bg-(--pastel-butter) hover:text-(--text-on-pastel) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
-                                                                title="Edit expense"
-                                                            >
-                                                                <Pencil className="h-3.5 w-3.5" />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setDeletingExpense(
-                                                                        expense,
-                                                                    )
-                                                                }
-                                                                aria-label={`Delete ${expense.item}`}
-                                                                className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg after:absolute after:-inset-2 after:content-[''] border border-(--border-ink) bg-(--bg-card) text-(--text-ink) hover:bg-(--pastel-coral-light) hover:text-red-600 shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
-                                                                title="Delete expense"
-                                                            >
-                                                                <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </m.tr>
-                                            );
-                                        })}
+                                                        <ExpenseRow
+                                                            expense={expense}
+                                                            category={getCategory(
+                                                                effectiveCategoryId,
+                                                            )}
+                                                            partnerCategory={
+                                                                partnerCategory
+                                                            }
+                                                            goal={getGoal(
+                                                                expense.goal_id,
+                                                            )}
+                                                            payer={getMember(
+                                                                expense.payer_id,
+                                                            )}
+                                                            filterTags={
+                                                                selectedTags
+                                                            }
+                                                            onOpen={openEditor}
+                                                        />
+                                                    </React.Fragment>
+                                                );
+                                            },
+                                        )}
                                     </AnimatePresence>
-                                </tbody>
-                            </table>
+                                </div>
+                            </div>
                         </div>
 
                         {/* Pagination & Counter Footer */}
@@ -949,6 +758,7 @@ export function ExpenseListTable({
                     isOpen={Boolean(editingExpense)}
                     onClose={() => setEditingExpense(null)}
                     expense={editingExpense}
+                    onDelete={setDeletingExpense}
                     categories={categories}
                     members={members}
                     goals={internalGoals}
@@ -970,6 +780,7 @@ export function ExpenseListTable({
                     onDeleted={(deletedId) => {
                         onDeleteExpense?.(deletedId);
                         setDeletingExpense(null);
+                        setEditingExpense(null);
                     }}
                 />
             )}

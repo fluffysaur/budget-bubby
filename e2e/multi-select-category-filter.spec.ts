@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { toggleOptions } from "./helpers/select";
+import { pickOption, toggleOptions } from "./helpers/select";
 
 // Mock data mode (see playwright.config.ts). The expense filter bar's
 // Category field is a MultiSelect.
@@ -16,8 +16,8 @@ test.describe("Multi-select category filter", () => {
             await page.getByRole("button", { name: "Toggle filters" }).click();
         }
 
-        // The mock seed expenses live in 2026-09.
-        await page.locator("#filter-month").fill("2026-09");
+        // Widen the range back to the mock seed expenses.
+        await pickOption(page, "From", "Oct 2026");
 
         const trigger = page.getByRole("combobox", {
             name: "Category",
@@ -38,7 +38,7 @@ test.describe("Multi-select category filter", () => {
         ).toBeVisible();
 
         // Every visible ledger row now belongs to one of the two categories.
-        const rows = page.locator("tbody tr");
+        const rows = page.getByTestId("expense-row");
         await expect(rows.first()).toBeVisible();
         const total = await rows.count();
         for (let i = 0; i < total; i++) {

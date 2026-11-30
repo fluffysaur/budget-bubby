@@ -177,6 +177,26 @@ export function formatDisplayDate(dateStr: string): string {
     });
 }
 
+const WEEKDAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/**
+ * 'YYYY-MM-DD' as a ledger day heading, e.g. 'Sat 24 Oct'. Dates outside
+ * `today`'s year also show the year.
+ */
+export function formatDayHeading(
+    dateStr: string,
+    today: string = getTodayDateString(),
+): string {
+    const [year, month, day] = dateStr.slice(0, 10).split("-").map(Number);
+    if (!year || !month || !day) return dateStr;
+    const weekday =
+        WEEKDAY_NAMES_SHORT[new Date(year, month - 1, day).getDay()];
+    const heading = `${weekday} ${day} ${MONTH_NAMES_SHORT[month - 1]}`;
+    return dateStr.slice(0, 4) === today.slice(0, 4)
+        ? heading
+        : `${heading} ${year}`;
+}
+
 /**
  * Adds (or subtracts) a number of months to a 'YYYY-MM' or 'YYYY-MM-DD' date string.
  * Preserves day if provided in input, clamping it to the target month's length.
