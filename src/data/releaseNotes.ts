@@ -40,6 +40,42 @@ import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
     {
+        version: "0.10.0",
+        date: "2026-12-02",
+        headline: "Clearer miles",
+        items: [
+            {
+                icon: Target,
+                tag: "new",
+                text: "Add Goal now suggests up to three return trips based on the miles you already have.",
+                to: "/accounts",
+            },
+            {
+                icon: Plane,
+                tag: "better",
+                text: "Your airlines and points are easier to find, with logos on each pool and a clear Add Pool button.",
+                to: "/accounts",
+            },
+            {
+                icon: ArrowRightLeft,
+                tag: "better",
+                text: "Open All airlines to compare estimates, or tap an airline to see its pools and flight options.",
+                to: "/accounts",
+            },
+            {
+                icon: Sparkles,
+                tag: "better",
+                text: "What's new has a fresh look, with buttons that take you straight to the page mentioned.",
+            },
+            {
+                icon: Wallet,
+                tag: "fixed",
+                text: "A household member's view now shows the right budget surplus, using only their own budget and spend.",
+                to: "/budget",
+            },
+        ],
+    },
+    {
         version: "0.9.0",
         date: "2026-12-01",
         headline: "Miles take off",
