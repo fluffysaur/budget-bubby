@@ -40,7 +40,7 @@ import { AnimatedModal } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
 import { Alert } from "../ui/Alert";
 import { TruncatedText } from "../ui/TruncatedText";
-import { ScrollArea } from "../ui/ScrollArea";
+import { OverlayScrollbar } from "../ui/OverlayScrollbar";
 import { emitAppEvent } from "../../lib/appEvents";
 import { financeService } from "../../services/financeService";
 import { getTodayDateString } from "../../lib/dateUtils";
@@ -99,6 +99,7 @@ export function NotificationCenterPopover({
     } = useNotificationPermission();
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
     const bellButtonRef = useRef<HTMLButtonElement>(null);
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
 
     // Reminders belong to the member using this device; none until known
     const activeMemberId = me?.id ?? "";
@@ -624,72 +625,40 @@ export function NotificationCenterPopover({
                         ? "notification-center-mobile-overlay"
                         : "notification-center-popover"
                 }
-                className={isMobile ? "border-l-0 sm:border-l-2" : "p-4"}
+                className={
+                    isMobile ? "border-l-0 sm:border-l-2" : "bg-(--bg-canvas)"
+                }
             >
-                {isMobile ? (
-                    <>
-                        {/* Mobile Sticky Header */}
-                        <SideSheetHeader
-                            icon={
-                                <Bell className="h-4 w-4" strokeWidth={2.5} />
-                            }
-                            title="Notifications"
-                            badge={
-                                count > 0 ? (
-                                    <span className="rounded-full bg-(--bg-cream) border border-(--border-ink) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
-                                        {count}
-                                    </span>
-                                ) : undefined
-                            }
-                            onClose={() => setIsOpen(false)}
-                            closeAriaLabel="Close notification center"
-                            closeTestId="close-notification-overlay-btn"
-                        />
+                <SideSheetHeader
+                    icon={<Bell className="h-4 w-4" strokeWidth={2.5} />}
+                    title="Notifications"
+                    badge={
+                        count > 0 ? (
+                            <span className="rounded-full bg-(--bg-cream) border border-(--border-ink) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
+                                {count}
+                            </span>
+                        ) : undefined
+                    }
+                    onClose={() => setIsOpen(false)}
+                    closeAriaLabel="Close notification center"
+                    closeTestId={
+                        isMobile
+                            ? "close-notification-overlay-btn"
+                            : "close-notification-popover-btn"
+                    }
+                />
 
-                        {/* Mobile Body Content */}
-                        <ScrollArea className="flex-1 px-4 py-4 space-y-3 pb-12">
-                            {renderRemindersList()}
-                        </ScrollArea>
-                    </>
-                ) : (
-                    <>
-                        {/* Desktop Header */}
-                        <div className="flex items-center justify-between pb-3 border-b-2 border-(--border-subtle)">
-                            <div className="flex items-center gap-2">
-                                <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm">
-                                    <Bell
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                </div>
-
-                                <h3 className="text-xs font-black text-(--text-ink) font-display">
-                                    Notifications
-                                </h3>
-
-                                {count > 0 && (
-                                    <span className="rounded-full bg-(--bg-cream) border border-(--border-ink) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
-                                        {count}
-                                    </span>
-                                )}
-                            </div>
-
-                            <button
-                                type="button"
-                                aria-label="Close notification center"
-                                onClick={() => setIsOpen(false)}
-                                className="rounded-lg p-1 text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        </div>
-
-                        {/* Reminders List */}
-                        <ScrollArea className="mt-3 max-h-80 space-y-2.5 pr-0.5">
-                            {renderRemindersList()}
-                        </ScrollArea>
-                    </>
-                )}
+                <div className="relative min-h-0 flex-1 bg-(--bg-canvas)">
+                    <div
+                        ref={scrollContainerRef}
+                        className={`overlay-scroll overflow-y-auto overscroll-contain space-y-3 ${
+                            isMobile ? "h-full px-4 py-4 pb-12" : "max-h-88 p-4"
+                        }`}
+                    >
+                        {renderRemindersList()}
+                    </div>
+                    <OverlayScrollbar targetRef={scrollContainerRef} />
+                </div>
             </AnimatedModal>
         </div>
     );
