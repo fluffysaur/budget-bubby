@@ -861,6 +861,10 @@ export function BudgetEditorModal({
     };
 
     const handleConfirmDiscard = () => {
+        // The inputs are reused for the next member, so drop their edit flags
+        formRef.current
+            ?.querySelectorAll<HTMLElement>("[data-user-modified]")
+            .forEach((el) => delete el.dataset.userModified);
         if (pendingMemberId) onSelectMember?.(pendingMemberId);
         setPendingMemberId(null);
     };

@@ -104,6 +104,44 @@ describe("BudgetEditorModal tabs and header", () => {
         expect(screen.queryByText("Discard changes?")).toBeNull();
     });
 
+    it("does not ask again after discarding and switching member", async () => {
+        const onSelectMember = vi.fn();
+        const other = mockBaseProfiles[1];
+        const view = renderModal({ showMemberSwitcher: true, onSelectMember });
+
+        fireEvent.change(screen.getByLabelText(/gross salary/i), {
+            target: { value: "7100" },
+        });
+        fireEvent.click(screen.getByTestId(`member-chip-${other.owner_id}`));
+        fireEvent.click(
+            await screen.findByRole("button", { name: /discard/i }),
+        );
+
+        view.rerender(
+            <BudgetEditorModal
+                isOpen={true}
+                onClose={vi.fn()}
+                profile={other}
+                allocations={mockBaseAllocations.filter(
+                    (a) => a.profile_id === other.id,
+                )}
+                categories={mockCategories}
+                members={mockMembers}
+                showMemberSwitcher
+                onSelectMember={onSelectMember}
+            />,
+        );
+        await waitFor(() =>
+            expect(screen.queryByText("Discard changes?")).toBeNull(),
+        );
+        onSelectMember.mockClear();
+
+        fireEvent.click(screen.getByTestId(`member-chip-${profile.owner_id}`));
+
+        expect(screen.queryByText("Discard changes?")).toBeNull();
+        expect(onSelectMember).toHaveBeenCalledWith(profile.owner_id);
+    });
+
     it("asks to discard changes before switching member when dirty", async () => {
         const onSelectMember = vi.fn();
         renderModal({ showMemberSwitcher: true, onSelectMember });
