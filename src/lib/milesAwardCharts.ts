@@ -274,3 +274,26 @@ export function evaluateRedemptionTiers(
         };
     });
 }
+
+/**
+ * The tiers worth showing first: the priciest ones already unlocked plus the
+ * nearest ones still out of reach, cheapest first. Leans towards locked
+ * tiers (two at most from each side when both have enough).
+ */
+export function pickFeaturedTiers(
+    tiers: EvaluatedRedemptionTier[],
+    max: number,
+): EvaluatedRedemptionTier[] {
+    const sorted = [...tiers].sort((a, b) => a.requiredMiles - b.requiredMiles);
+    const unlocked = sorted.filter((t) => t.unlocked);
+    const locked = sorted.filter((t) => !t.unlocked);
+    const lockedTake = Math.min(
+        locked.length,
+        Math.max(max - unlocked.length, Math.ceil(max / 2)),
+    );
+    const unlockedTake = Math.min(unlocked.length, max - lockedTake);
+    return [
+        ...unlocked.slice(unlocked.length - unlockedTake),
+        ...locked.slice(0, lockedTake),
+    ];
+}

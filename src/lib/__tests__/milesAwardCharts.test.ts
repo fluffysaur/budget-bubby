@@ -3,6 +3,8 @@ import {
     AWARD_CHART_DISCLAIMER,
     AWARD_CHART_LAST_UPDATED,
     evaluateRedemptionTiers,
+    pickFeaturedTiers,
+    type EvaluatedRedemptionTier,
 } from "../milesAwardCharts";
 
 describe("milesAwardCharts", () => {
@@ -53,5 +55,42 @@ describe("milesAwardCharts", () => {
             expect(tiers.length).toBeGreaterThan(0);
             expect(tiers.some((t) => t.unlocked)).toBe(true);
         }
+    });
+});
+
+describe("pickFeaturedTiers", () => {
+    const tier = (id: string, requiredMiles: number, unlocked: boolean) =>
+        ({ id, requiredMiles, unlocked }) as EvaluatedRedemptionTier;
+
+    it("takes the top unlocked and the nearest locked, cheapest first", () => {
+        const tiers = [
+            tier("d", 400, false),
+            tier("a", 100, true),
+            tier("c", 300, false),
+            tier("b", 200, true),
+            tier("e", 500, false),
+            tier("z", 50, true),
+        ];
+        expect(pickFeaturedTiers(tiers, 4).map((t) => t.id)).toEqual([
+            "a",
+            "b",
+            "c",
+            "d",
+        ]);
+    });
+
+    it("fills from one side when the other runs short", () => {
+        const allUnlocked = [1, 2, 3, 4, 5].map((n) => tier(`u${n}`, n, true));
+        expect(pickFeaturedTiers(allUnlocked, 3).map((t) => t.id)).toEqual([
+            "u3",
+            "u4",
+            "u5",
+        ]);
+        const allLocked = [1, 2, 3, 4, 5].map((n) => tier(`l${n}`, n, false));
+        expect(pickFeaturedTiers(allLocked, 3).map((t) => t.id)).toEqual([
+            "l1",
+            "l2",
+            "l3",
+        ]);
     });
 });

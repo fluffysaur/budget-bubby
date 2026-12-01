@@ -30,15 +30,17 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
             .click();
         const sheet = page.getByTestId("miles-airline-sheet");
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByText("Next block").first()).toBeVisible();
+        await expect(sheet.getByText("Miles Pools")).toBeVisible();
         await expect(
             sheet.getByTestId("miles-sheet-pool-mp-00000000-0004"),
         ).toBeHidden();
 
-        // Flight Estimates with 1 Pax / 2 Pax toggle in Household view
+        // Flight Estimates default to 2 pax in Household view
         const estimator = sheet.getByTestId("miles-redemption-estimator");
         await expect(estimator).toBeVisible();
+        await estimator.getByRole("button", { name: "1 Passenger" }).click();
         await estimator.getByRole("button", { name: "2 Passengers" }).click();
+        await estimator.getByRole("button", { name: /Show all/ }).click();
         await expect(
             page.getByTestId("redemption-tier-kf-sea-econ").getByText("54,000"),
         ).toBeVisible();
