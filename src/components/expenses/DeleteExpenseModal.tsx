@@ -28,6 +28,7 @@ import { useLazyMockDefaults } from "../../hooks/useLazyMockDefaults";
 import { useDeleteExpenseMutation } from "../../hooks/finance/expenses";
 import type { Expense, Category, HouseholdMember } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
+import { MemberBubby } from "../bubby/MemberBubby";
 
 export interface DeleteExpenseModalProps {
     isOpen: boolean;
@@ -152,7 +153,12 @@ export function DeleteExpenseModal({
 
                             {/* Payer */}
                             <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-(--border-ink) bg-(--bg-canvas) px-2.5 py-0.5 font-semibold text-(--text-ink)">
-                                <span>{payer?.avatar_url || "👤"}</span>
+                                <MemberBubby
+                                    member={payer}
+                                    members={members}
+                                    className="h-4.5 w-4.5"
+                                    decorative
+                                />
                                 <span>{payer?.display_name || "Unknown"}</span>
                             </span>
 

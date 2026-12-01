@@ -42,6 +42,8 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { m, AnimatePresence } from "motion/react";
 import { listItem } from "../../lib/motion";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
+import { useOptionalBubby } from "../../context/BubbyContext";
+import { BubbyPair, MemberBubby } from "../bubby/MemberBubby";
 
 export interface RecurringTableProps {
     recurringItems: RecurringItem[];
@@ -96,7 +98,10 @@ export function RecurringTable({
     goals = EMPTY_GOALS,
 }: RecurringTableProps) {
     const household = useOptionalHousehold();
-    const members = household?.members ?? NO_MEMBERS;
+    const bubby = useOptionalBubby();
+    const members = household?.members?.length
+        ? household.members
+        : (bubby?.members ?? NO_MEMBERS);
     const [searchTerm, setSearchTerm] = useState<string>("");
     const [selectedType, setSelectedType] = useState<"all" | RecurringItemType>(
         "all",
@@ -157,13 +162,13 @@ export function RecurringTable({
             ? `${totalCount} ${totalCount === 1 ? "item" : "items"}`
             : `${shownCount} of ${totalCount} items`;
 
-    // Owner label and icon from the household member list
+    // Owner label and member from the household member list
     const getOwner = (ownerId: string) => {
-        const index = members.findIndex((mem) => mem.id === ownerId);
-        if (index === -1) return { label: "Joint", icon: "👥" };
+        const member = members.find((mem) => mem.id === ownerId);
+        if (!member) return { label: "Joint", member: null };
         return {
-            label: members[index].display_name,
-            icon: index === 0 ? "👨" : "👩",
+            label: member.display_name,
+            member,
         };
     };
 
@@ -325,8 +330,10 @@ export function RecurringTable({
                                             recurringItem.payment_month <= 12
                                           ? `${MONTH_NAMES[recurringItem.payment_month - 1]} (M${recurringItem.payment_month})`
                                           : "N/A";
-                                    const { label: owner, icon: ownerIcon } =
-                                        getOwner(recurringItem.owner_id);
+                                    const {
+                                        label: owner,
+                                        member: ownerMember,
+                                    } = getOwner(recurringItem.owner_id);
 
                                     const status = statusById.get(
                                         recurringItem.id,
@@ -446,9 +453,20 @@ export function RecurringTable({
                                             {/* Owner / Insured */}
                                             <td className="order-6 inline-flex sm:table-cell sm:py-3 sm:px-4 whitespace-nowrap text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                                                 <span className="inline-flex items-center gap-1 sm:gap-2 font-bold">
-                                                    <span className="text-xs">
-                                                        {ownerIcon}
-                                                    </span>
+                                                    {ownerMember ? (
+                                                        <MemberBubby
+                                                            member={ownerMember}
+                                                            members={members}
+                                                            className="h-5 w-5"
+                                                            decorative
+                                                        />
+                                                    ) : (
+                                                        <BubbyPair
+                                                            members={members}
+                                                            penguinClassName="h-4.5 w-4.5"
+                                                            decorative
+                                                        />
+                                                    )}
                                                     {owner}
                                                 </span>
                                             </td>

@@ -37,6 +37,7 @@ import {
     useOptionalHousehold,
 } from "./context/HouseholdContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { BubbyProvider } from "./context/BubbyContext";
 import { PrivacyProvider } from "./context/PrivacyContext";
 import { PinLoginScreen } from "./components/auth/PinLoginScreen";
 import { isSupabaseConfigured } from "./services/supabaseClient";
@@ -700,14 +701,18 @@ export function AppShell() {
         return (
             <HouseholdProvider followCurrentMember={followCurrentMember}>
                 <PrivacyProvider>
-                    <AppLayoutInner />
+                    <BubbyProvider>
+                        <AppLayoutInner />
+                    </BubbyProvider>
                 </PrivacyProvider>
             </HouseholdProvider>
         );
     }
     return (
         <PrivacyProvider>
-            <AppLayoutInner />
+            <BubbyProvider>
+                <AppLayoutInner />
+            </BubbyProvider>
         </PrivacyProvider>
     );
 }
