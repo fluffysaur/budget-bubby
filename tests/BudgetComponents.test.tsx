@@ -458,6 +458,13 @@ describe("BudgetEditorModal", () => {
         (a) => a.profile_id === profile.id,
     );
 
+    beforeEach(() => {
+        window.localStorage.removeItem("bb.allocationUnit");
+    });
+
+    const selectUnit = (name: "%" | "S$") =>
+        fireEvent.click(screen.getByRole("tab", { name }));
+
     it("does not render when isOpen is false", () => {
         render(
             <BudgetEditorModal
@@ -525,11 +532,13 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        const bufferInput = screen.getByLabelText(
-            /buffer/i,
-        ) as HTMLInputElement;
-        const before = parseFloat(bufferInput.value);
-        expect(bufferInput).toBeDisabled();
+        // Buffer is a read-only remainder row: no input, no slider
+        expect(screen.queryByLabelText(/buffer/i)).not.toBeInTheDocument();
+        const readBuffer = () =>
+            parseFloat(
+                screen.getByTestId("buffer-value").textContent ?? "NaN",
+            );
+        const before = readBuffer();
 
         // Raise Food by 5 points: Buffer gives up exactly 5 and the total holds
         const foodInput = screen.getByLabelText(/food/i) as HTMLInputElement;
@@ -538,7 +547,7 @@ describe("BudgetEditorModal", () => {
             target: { value: String(foodBefore + 5) },
         });
 
-        expect(parseFloat(bufferInput.value)).toBeCloseTo(before - 5, 1);
+        expect(readBuffer()).toBeCloseTo(before - 5, 1);
         expect(screen.getByText(/total:\s*100%/i)).toBeInTheDocument();
     });
 
@@ -726,17 +735,21 @@ describe("BudgetEditorModal", () => {
         const foodCat = mockCategories.find(
             (c) => c.name.toLowerCase() === "food",
         )!;
+        const lockBtn = screen.getByTestId(`lock-${foodCat.id}`);
+
+        // Only one input per row: switch to S$ to edit dollars
+        selectUnit("S$");
         const foodDollarInput = screen.getByTestId(
             `cat-dollar-input-${foodCat.id}`,
         ) as HTMLInputElement;
-        const foodAllocInput = screen.getByLabelText(
-            /food/i,
-        ) as HTMLInputElement;
-        const lockBtn = screen.getByTestId(`lock-${foodCat.id}`);
 
         // Change dollar input to 480 (480 / 4800 = 10%)
         fireEvent.change(foodDollarInput, { target: { value: "480" } });
 
+        selectUnit("%");
+        const foodAllocInput = screen.getByLabelText(
+            /food/i,
+        ) as HTMLInputElement;
         expect(foodAllocInput.value).toBe("10");
         expect(lockBtn).toHaveAttribute(
             "title",
@@ -766,9 +779,8 @@ describe("BudgetEditorModal", () => {
             screen.getByTestId("readonly-monthly-insurance"),
         ).toHaveTextContent(/350\.00/);
 
-        const manageBtn = screen.getByRole("button", {
-            name: /manage in recurring/i,
-        });
+        const manageBtn = screen.getByTestId("manage-recurring-link");
+        expect(manageBtn).toHaveTextContent(/manage in recurring/i);
         expect(manageBtn).toBeInTheDocument();
         fireEvent.click(manageBtn);
         expect(onManageRecurring).toHaveBeenCalled();
@@ -788,15 +800,17 @@ describe("BudgetEditorModal", () => {
         const foodCat = mockCategories.find(
             (c) => c.name.toLowerCase() === "food",
         )!;
+        selectUnit("S$");
         const foodDollarInput = screen.getByTestId(
             `cat-dollar-input-${foodCat.id}`,
-        ) as HTMLInputElement;
-        const foodAllocInput = screen.getByLabelText(
-            /food/i,
         ) as HTMLInputElement;
 
         // Set Food to $480 (10%) which auto-locks it
         fireEvent.change(foodDollarInput, { target: { value: "480" } });
+        selectUnit("%");
+        const foodAllocInput = screen.getByLabelText(
+            /food/i,
+        ) as HTMLInputElement;
         expect(foodAllocInput.value).toBe("10");
 
         // Click Auto-Balance

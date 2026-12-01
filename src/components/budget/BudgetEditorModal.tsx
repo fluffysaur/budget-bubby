@@ -1,31 +1,22 @@
 /**
  * BudgetEditorModal Component
- * Unified single-scroll modal for editing a household member's budget & household categories:
- * - Member switcher pills (when household has >1 member)
- * - Gross Salary & CPF Employee Rate (e.g. 20%)
- * - Fixed Monthly Deductions (Taxes & Insurance)
- * - Category Percentage Allocations (validated to sum to 100%) with inline Category Add/Edit/Delete & Preset Restore
+ * Two-tab modal for editing a household member's budget & household categories:
+ * - Allocations (default): unit toggle (% or S$), grouped category rows with
+ *   sliders, inline Category Add/Edit/Delete & Preset Restore, 100% validation
+ * - Income: Gross Salary, CPF Employee Rate and the read-only income waterfall
+ * - Member chips (Combined perspective only) with a discard-changes guard
  */
 
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import {
     CheckCircle2,
     AlertCircle,
-    Percent,
-    DollarSign,
-    ShieldCheck,
     Save,
     RotateCcw,
     Plus,
-    Lock,
-    Unlock,
     Scale,
-    Pencil,
-    Trash2,
     Check,
-    User,
     Sliders,
-    ArrowUpRight,
 } from "lucide-react";
 import {
     financeService,
@@ -47,11 +38,14 @@ import {
     ModalFooter,
 } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
-import { RangeSlider } from "../ui/RangeSlider";
-import { TooltipPopover } from "../ui/TooltipPopover";
 import { Alert } from "../ui/Alert";
 import { Input } from "../ui/Input";
-import { CurrencyInput } from "../ui/CurrencyInput";
+import { ConfirmModal } from "../ui/ConfirmModal";
+import { SegmentedTabs } from "../ui/SegmentedTabs";
+import { StackedBar, type StackedBarSegment } from "../ui/StackedBar";
+import { AllocationRow, BufferRow } from "./AllocationRow";
+import { IncomeTab } from "./IncomeTab";
+import { MemberChips } from "./MemberChips";
 import { CategoryModeToggle } from "../categories/CategoryModeToggle";
 import { feedback } from "../../lib/delight/feedback";
 import { useLazyMockDefaults } from "../../hooks/useLazyMockDefaults";
@@ -70,6 +64,12 @@ import {
 import { isValidUuid } from "../../lib/uuid";
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { PRESET_COLORS, PRESET_ICONS } from "../../lib/categoryPresets";
+import { checkContainerDirty } from "../../lib/domUtils";
+import {
+    getStoredAllocationUnit,
+    setStoredAllocationUnit,
+    type AllocationUnit,
+} from "../../lib/allocationUnitPref";
 import type {
     BaseBudgetProfile,
     BaseProfileAllocation,
@@ -97,7 +97,26 @@ export interface BudgetEditorModalProps {
     onCategoriesChanged?: () => void | Promise<void>;
     onSelectMember?: (memberId: string) => void;
     onManageRecurring?: () => void;
+    /** Show the member chips (Combined perspective). Off by default. */
+    showMemberSwitcher?: boolean;
     className?: string;
+}
+
+type EditorTab = "allocations" | "income";
+
+const UNIT_TABS = [
+    { id: "percent", label: "%" },
+    { id: "dollar", label: "S$" },
+] as const;
+
+function ErrorDot() {
+    return (
+        <span
+            role="img"
+            aria-label="Has errors"
+            className="block h-2 w-2 rounded-full bg-(--tone-over)"
+        />
+    );
 }
 
 export function BudgetEditorModal({
@@ -117,6 +136,7 @@ export function BudgetEditorModal({
     onCategoriesChanged,
     onSelectMember,
     onManageRecurring,
+    showMemberSwitcher = false,
     className = "",
 }: BudgetEditorModalProps) {
     const addCategoryMutation = useAddCategoryMutation();
@@ -215,6 +235,16 @@ export function BudgetEditorModal({
     }, [bufferCategoryId, localCategories, percentageInputs]);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<EditorTab>("allocations");
+    const [unit, setUnit] = useState<AllocationUnit>(getStoredAllocationUnit);
+    // Set after a failed Save so the Income tab can show its error dot
+    const [grossFlagged, setGrossFlagged] = useState(false);
+    const [focusRequest, setFocusRequest] = useState<{
+        id: string;
+        n: number;
+    } | null>(null);
+    const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
+    const formRef = useRef<HTMLFormElement | null>(null);
 
     // Track previous open state and profile owner to prevent unwanted resets while typing
     const prevIsOpenRef = useRef(false);
@@ -274,6 +304,8 @@ export function BudgetEditorModal({
             setEditingCat(null);
             setDeletingCatId(null);
             setErrorMessage(null);
+            setGrossFlagged(false);
+            if (isJustOpening) setActiveTab("allocations");
 
             prevProfileIdRef.current = profile?.id ?? null;
         }
@@ -355,10 +387,20 @@ export function BudgetEditorModal({
         setErrorMessage(null);
     };
 
+    // Move focus to a field once its tab is visible
+    useEffect(() => {
+        if (!focusRequest) return;
+        document.getElementById(focusRequest.id)?.focus();
+    }, [focusRequest]);
+
     // Handle ESC key to close
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape" && isOpen) {
+                if (pendingMemberId) {
+                    // ConfirmModal owns Escape while it is open
+                    return;
+                }
                 if (catFormMode) {
                     setCatFormMode(null);
                 } else if (deletingCatId) {
@@ -370,7 +412,7 @@ export function BudgetEditorModal({
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, catFormMode, deletingCatId, onClose]);
+    }, [isOpen, catFormMode, deletingCatId, pendingMemberId, onClose]);
 
     // Calculate sum of percentages across active localCategories
     const totalPercentage = useMemo(() => {
@@ -657,12 +699,17 @@ export function BudgetEditorModal({
         e.preventDefault();
 
         if (!isValidTotal) {
+            setActiveTab("allocations");
             setErrorMessage("Must total 100%");
             return;
         }
 
         const parsedGross = parseFloat(grossSalary);
         if (isNaN(parsedGross) || parsedGross <= 0) {
+            // The field lives on the Income tab: jump there and focus it
+            setGrossFlagged(true);
+            setActiveTab("income");
+            setFocusRequest({ id: "gross-salary-input", n: Date.now() });
             setErrorMessage("Enter a salary");
             return;
         }
@@ -773,9 +820,140 @@ export function BudgetEditorModal({
         }
     };
 
+    const handleUnitChange = (next: AllocationUnit) => {
+        setUnit(next);
+        setStoredAllocationUnit(next);
+    };
+
+    const isFormDirty = () => {
+        if (!profile) return false;
+        const sameNumber = (a: string, b: number) =>
+            Math.abs((parseFloat(a) || 0) - b) < 0.0001;
+        if (!sameNumber(grossSalary, profile.gross_salary)) return true;
+        if (
+            !sameNumber(
+                cpfRate,
+                parseFloat((profile.cpf_employee_rate * 100).toFixed(4)),
+            )
+        ) {
+            return true;
+        }
+        for (const cat of localCategories) {
+            if (cat.id === bufferCategoryId) continue;
+            const existing = allocations.find((a) => a.category_id === cat.id);
+            const initial = existing
+                ? parseFloat((existing.target_percentage * 100).toFixed(4))
+                : 0;
+            if (!sameNumber(categoryPercentages[cat.id] ?? "0", initial)) {
+                return true;
+            }
+        }
+        return checkContainerDirty(formRef.current);
+    };
+
+    const handleSelectMember = (memberId: string) => {
+        if (memberId === profile?.owner_id) return;
+        if (isFormDirty()) {
+            setPendingMemberId(memberId);
+            return;
+        }
+        onSelectMember?.(memberId);
+    };
+
+    const handleConfirmDiscard = () => {
+        if (pendingMemberId) onSelectMember?.(pendingMemberId);
+        setPendingMemberId(null);
+    };
+
     if (!isOpen) return null;
 
     const profileMember = members?.find((m) => m.id === profile.owner_id);
+    const showChips = showMemberSwitcher && members.length > 1;
+    const parsedGrossNow = parseFloat(grossSalary);
+    const grossInvalid = isNaN(parsedGrossNow) || parsedGrossNow <= 0;
+    const incomeHasError = grossFlagged && grossInvalid;
+    const allocationsHaveError = !isValidTotal;
+    const grossNow = Math.max(0, parsedGrossNow || 0);
+    const cpfDeductionNow = calculateCPFAndNetPay(
+        grossNow,
+        (parseFloat(cpfRate) || 0) / 100,
+    ).cpfDeduction;
+
+    const pctOf = (cat: Category): number => {
+        const raw = categoryPercentages[cat.id];
+        return raw === undefined || raw === "" ? 0 : parseFloat(raw) || 0;
+    };
+    const dollarOf = (pct: number): number =>
+        Math.round(currentDisposablePool * (pct / 100) * 100) / 100;
+
+    const bufferCategory = bufferCategoryId
+        ? (localCategories.find((c) => c.id === bufferCategoryId) ?? null)
+        : null;
+    const rowCategories = localCategories.filter(
+        (c) => c.id !== bufferCategoryId,
+    );
+    const spendableCats = rowCategories.filter((c) => isSpendableCategory(c));
+    const setAsideCats = rowCategories.filter((c) => !isSpendableCategory(c));
+    const subtotal = (cats: Category[]) =>
+        parseFloat(cats.reduce((acc, c) => acc + pctOf(c), 0).toFixed(2));
+
+    const splitSegments: StackedBarSegment[] = localCategories
+        .filter((c) => pctOf(c) > 0)
+        .map((c) => ({
+            id: c.id,
+            label: c.name,
+            value: pctOf(c),
+            fill: c.color,
+        }));
+
+    const renderRows = (cats: Category[]) =>
+        cats.map((cat) => (
+            <AllocationRow
+                key={cat.id}
+                category={cat}
+                unit={unit}
+                percent={pctOf(cat)}
+                percentValue={categoryPercentages[cat.id]}
+                dollarEquivalent={dollarOf(pctOf(cat))}
+                dollarOverride={categoryDollarOverrides[cat.id]}
+                rawPercentText={rawPercentText[cat.id]}
+                isLocked={Boolean(lockedCategories[cat.id])}
+                isDeleting={deletingCatId === cat.id}
+                isBusy={isCatSaving}
+                onToggleLock={toggleCategoryLock}
+                onPercentChange={handlePercentageChange}
+                onPercentBlur={handlePercentBlur}
+                onDollarChange={handleDollarChange}
+                onEdit={handleOpenEditCategory}
+                onRequestDelete={setDeletingCatId}
+                onConfirmDelete={handleDeleteCategoryInline}
+                onCancelDelete={() => setDeletingCatId(null)}
+            />
+        ));
+
+    const renderGroup = (label: string, cats: Category[]) =>
+        cats.length > 0 && (
+            <section
+                key={label}
+                aria-label={label}
+                data-testid={`group-${label.toLowerCase().replace(/\s+/g, "-")}`}
+            >
+                <div className="flex min-h-8 items-center justify-between gap-2 border-b border-(--border-subtle) bg-(--bg-cream) px-3 py-1">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                        {label}
+                    </h4>
+                    <span
+                        data-testid={`subtotal-${label.toLowerCase().replace(/\s+/g, "-")}`}
+                        className="text-xs font-bold text-(--text-ink) tabular-nums"
+                    >
+                        {subtotal(cats)}%
+                    </span>
+                </div>
+                <div className="divide-y divide-(--border-subtle)">
+                    {renderRows(cats)}
+                </div>
+            </section>
+        );
 
     return (
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-xl">
@@ -783,12 +961,12 @@ export function BudgetEditorModal({
                 className={`flex flex-col min-h-0 flex-1 overflow-hidden ${className}`}
                 onClick={(e) => e.stopPropagation()}
             >
-                {/* Header */}
+                {/* Header: member name as subtitle (chips below in Combined view) */}
                 <ModalHeader
                     id={titleId}
                     title="Edit Budget"
                     subtitle={
-                        profileMember && members.length <= 1
+                        !showChips && profileMember
                             ? profileMember.display_name
                             : undefined
                     }
@@ -797,201 +975,147 @@ export function BudgetEditorModal({
                     onClose={onClose}
                 />
 
-                {/* Member Switcher Bar (when multiple household members exist) */}
-                {members.length > 1 && (
-                    <div className="flex items-center gap-1.5 p-2 bg-(--bg-canvas) border-b-2 border-(--border-ink) overflow-x-auto shrink-0">
-                        {members.map((m) => {
-                            const isSelected = m.id === profile.owner_id;
-                            return (
-                                <button
-                                    key={m.id}
-                                    type="button"
-                                    onClick={() => onSelectMember?.(m.id)}
-                                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-press cursor-pointer ${
-                                        isSelected
-                                            ? "bg-(--pastel-butter) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm"
-                                            : "text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-cream)"
-                                    }`}
-                                >
-                                    <User className="h-3.5 w-3.5 shrink-0" />
-                                    <span>{m.display_name}</span>
-                                </button>
-                            );
-                        })}
-                    </div>
+                {showChips && (
+                    <MemberChips
+                        members={members}
+                        selectedId={profile.owner_id}
+                        onSelect={handleSelectMember}
+                    />
                 )}
+
+                <div className="shrink-0 px-4 pb-1 pt-3 sm:px-5">
+                    <SegmentedTabs<EditorTab>
+                        ariaLabel="Budget sections"
+                        accent="lilac"
+                        size="sm"
+                        tabs={[
+                            {
+                                id: "allocations",
+                                label: "Allocations",
+                                badge: allocationsHaveError ? (
+                                    <ErrorDot />
+                                ) : undefined,
+                            },
+                            {
+                                id: "income",
+                                label: "Income",
+                                badge: incomeHasError ? (
+                                    <ErrorDot />
+                                ) : undefined,
+                            },
+                        ]}
+                        activeTab={activeTab}
+                        onChange={setActiveTab}
+                    />
+                </div>
 
                 {/* Scrollable Form Body */}
                 <form
+                    ref={formRef}
                     onSubmit={handleSubmit}
                     className="flex flex-col min-h-0 flex-1 overflow-hidden"
                 >
-                    <ModalBody className="p-4 sm:p-5 space-y-5 bg-(--bg-card)">
+                    <ModalBody className="p-4 sm:p-5 space-y-4 bg-(--bg-card)">
                         {errorMessage && (
                             <Alert variant="danger">{errorMessage}</Alert>
                         )}
 
-                        {/* Section 1: Income & CPF */}
-                        <div className="space-y-2.5">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted) flex items-center gap-1.5">
-                                <DollarSign className="h-3.5 w-3.5" />
-                                Income &amp; CPF
-                            </h3>
-                            <div className="grid grid-cols-2 gap-3">
-                                <CurrencyInput
-                                    id="gross-salary-input"
-                                    label="Gross"
-                                    step="any"
-                                    min="0"
-                                    required
-                                    value={grossSalary}
-                                    onChange={(e) =>
-                                        setGrossSalary(e.target.value)
-                                    }
-                                    aria-label="Gross Salary"
-                                    placeholder=""
-                                />
-
-                                <Input
-                                    id="cpf-rate-input"
-                                    label="CPF Rate"
-                                    type="number"
-                                    step="any"
-                                    min="0"
-                                    max="100"
-                                    required
-                                    value={cpfRate}
-                                    onChange={(e) => setCpfRate(e.target.value)}
-                                    aria-label="CPF Employee Rate"
-                                    rightElement={
-                                        <span className="text-xs font-bold text-(--text-muted)">
-                                            %
-                                        </span>
-                                    }
-                                />
-                            </div>
+                        {/* Income tab (kept mounted so form state and focus survive tab switches) */}
+                        <div
+                            role="tabpanel"
+                            aria-label="Income"
+                            hidden={activeTab !== "income"}
+                        >
+                            <IncomeTab
+                                grossSalary={grossSalary}
+                                cpfRate={cpfRate}
+                                onGrossChange={setGrossSalary}
+                                onCpfRateChange={setCpfRate}
+                                grossError={
+                                    incomeHasError
+                                        ? "Enter a salary"
+                                        : undefined
+                                }
+                                gross={grossNow}
+                                cpfDeduction={cpfDeductionNow}
+                                taxes={effectiveTaxes}
+                                insurance={effectiveInsurance}
+                                disposable={currentDisposablePool}
+                                onManageRecurring={() => {
+                                    onClose();
+                                    onManageRecurring?.();
+                                }}
+                            />
                         </div>
 
-                        {/* Section 2: Fixed Monthly Deductions (Managed in Recurring) */}
-                        <div className="space-y-2.5">
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted) flex items-center gap-1.5">
-                                    <ShieldCheck className="h-3.5 w-3.5" />
-                                    Fixed Deductions
-                                </h3>
-                                <button
-                                    type="button"
-                                    data-testid="manage-recurring-link"
-                                    onClick={() => {
-                                        onClose();
-                                        onManageRecurring?.();
-                                    }}
-                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-(--text-muted) hover:text-(--text-ink) hover:underline transition-colors cursor-pointer"
-                                >
-                                    <span>Manage in Recurring</span>
-                                    <ArrowUpRight className="h-3 w-3" />
-                                </button>
+                        {/* Allocations tab */}
+                        <div
+                            role="tabpanel"
+                            aria-label="Allocations"
+                            hidden={activeTab !== "allocations"}
+                            className="space-y-3"
+                        >
+                            <div className="space-y-1.5">
+                                <p className="text-xs font-bold text-(--text-muted)">
+                                    Disposable:{" "}
+                                    <span className="text-(--text-ink)">
+                                        <CurrencyText
+                                            amount={currentDisposablePool}
+                                            size="inline"
+                                        />
+                                        /mo
+                                    </span>
+                                </p>
+                                <StackedBar
+                                    size="xs"
+                                    segments={splitSegments}
+                                    total={Math.max(100, totalPercentage)}
+                                    ariaLabel="Allocation split"
+                                />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <div
-                                    data-testid="readonly-monthly-taxes"
-                                    className="rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 shadow-cute-sm"
-                                >
-                                    <span className="block text-[11px] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
-                                        Monthly Taxes
-                                    </span>
-                                    <div className="flex items-baseline gap-1">
-                                        <span className="text-(--text-ink)">
-                                            <CurrencyText
-                                                amount={effectiveTaxes}
-                                                size="md"
-                                            />
-                                        </span>
-                                        <span className="text-[11px] font-bold text-(--text-muted)">
-                                            /mo
-                                        </span>
-                                    </div>
-                                    <span className="block text-2xs text-(--text-muted) mt-1">
-                                        From tax items
-                                    </span>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="shrink-0">
+                                    <SegmentedTabs<AllocationUnit>
+                                        ariaLabel="Allocation unit"
+                                        accent="butter"
+                                        size="sm"
+                                        tabs={[...UNIT_TABS]}
+                                        activeTab={unit}
+                                        onChange={handleUnitChange}
+                                    />
                                 </div>
-
-                                <div
-                                    data-testid="readonly-monthly-insurance"
-                                    className="rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 shadow-cute-sm"
-                                >
-                                    <span className="block text-[11px] font-bold uppercase tracking-wider text-(--text-muted) mb-1">
-                                        Insurance
-                                    </span>
-                                    <div className="flex items-baseline gap-1">
-                                        <span className="text-(--text-ink)">
-                                            <CurrencyText
-                                                amount={effectiveInsurance}
-                                                size="md"
-                                            />
-                                        </span>
-                                        <span className="text-[11px] font-bold text-(--text-muted)">
-                                            /mo
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Section 3: Categories & Percentage Allocations */}
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between flex-wrap gap-2">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted) flex items-center gap-1.5">
-                                        <Percent className="h-3.5 w-3.5 text-(--text-muted)" />
-                                        Allocations
-                                    </h3>
-                                    <button
-                                        type="button"
-                                        onClick={handleOpenCreateCategory}
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-(--text-on-pastel) bg-(--pastel-mint) hover:bg-(--pastel-mint-dark) border border-(--border-ink) shadow-cute-sm transition-press cursor-pointer"
-                                    >
-                                        <Plus className="h-3 w-3" />
-                                        <span>Add Category</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={handleRestorePresetsInline}
-                                        disabled={isCatSaving}
-                                        title="Restore presets"
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-(--text-muted) hover:text-(--text-ink) bg-(--bg-card) hover:bg-(--bg-cream) border border-(--border-ink) transition-colors cursor-pointer"
-                                    >
-                                        <RotateCcw className="h-2.5 w-2.5" />
-                                        <span>Presets</span>
-                                    </button>
-                                </div>
-
                                 <div className="flex items-center gap-2">
-                                    {/* Auto-Balance to 100% Button */}
-                                    <button
-                                        type="button"
+                                    <Button
+                                        variant="butter"
+                                        size="sm"
                                         onClick={handleAutoBalance}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-(--text-on-pastel) bg-(--pastel-butter) hover:bg-(--pastel-butter-dark) border-2 border-(--border-ink) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
                                         title="Auto-adjust unlocked categories to 100%"
+                                        leftIcon={
+                                            <Scale className="h-3.5 w-3.5" />
+                                        }
                                     >
-                                        <Scale className="h-3.5 w-3.5" />
-                                        <span>Auto-Balance</span>
-                                    </button>
-                                    <TooltipPopover
-                                        title="Category Lock"
-                                        ariaLabel="Category lock explanation"
+                                        Auto-Balance
+                                    </Button>
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={handleOpenCreateCategory}
+                                        aria-label="Add category"
+                                        leftIcon={
+                                            <Plus className="h-3.5 w-3.5" />
+                                        }
                                     >
-                                        Locked rows stay put.
-                                    </TooltipPopover>
+                                        Add
+                                    </Button>
                                 </div>
                             </div>
 
                             {/* Inline Add / Edit Category Drawer */}
                             {catFormMode && (
                                 <div className="rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3.5 space-y-3 shadow-cute-sm animate-enter">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-(--text-ink)">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="min-w-0 flex-1 text-xs font-bold text-(--text-ink)">
                                             {catFormMode === "create"
                                                 ? "New Category"
                                                 : `Edit Category: ${editingCat?.name}`}
@@ -999,7 +1123,7 @@ export function BudgetEditorModal({
                                         <button
                                             type="button"
                                             onClick={() => setCatFormMode(null)}
-                                            className="text-xs font-bold text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
+                                            className="relative after:absolute after:-inset-2.5 after:content-[''] text-xs font-bold text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
                                         >
                                             Cancel
                                         </button>
@@ -1036,6 +1160,7 @@ export function BudgetEditorModal({
                                                     onClick={() =>
                                                         setCatColor(c)
                                                     }
+                                                    aria-label={`Colour ${c}`}
                                                     className="relative h-5 w-5 rounded-full after:absolute after:-inset-3 after:content-[''] border-2 border-(--border-ink) flex items-center justify-center transition-transform cursor-pointer"
                                                     style={{
                                                         backgroundColor: c,
@@ -1082,367 +1207,90 @@ export function BudgetEditorModal({
                                         </div>
                                     </div>
 
-                                    <div className="flex justify-end gap-2 pt-1">
-                                        <button
-                                            type="button"
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                        {catFormMode === "create" ? (
+                                            <button
+                                                type="button"
+                                                onClick={
+                                                    handleRestorePresetsInline
+                                                }
+                                                disabled={isCatSaving}
+                                                className="relative after:absolute after:-inset-2.5 after:content-[''] inline-flex items-center gap-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink) hover:underline transition-colors cursor-pointer disabled:opacity-50"
+                                            >
+                                                <RotateCcw className="h-3 w-3" />
+                                                <span>Restore presets</span>
+                                            </button>
+                                        ) : (
+                                            <span />
+                                        )}
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
                                             onClick={handleSaveCategoryInline}
                                             disabled={isCatSaving}
-                                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-(--text-on-pastel) bg-(--pastel-mint) hover:bg-(--pastel-mint-dark) border-2 border-(--border-ink) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
+                                            leftIcon={
+                                                <Check className="h-3.5 w-3.5" />
+                                            }
                                         >
-                                            <Check className="h-3.5 w-3.5" />
-                                            <span>
-                                                {catFormMode === "create"
-                                                    ? "Create Category"
-                                                    : "Update Category"}
-                                            </span>
-                                        </button>
+                                            {catFormMode === "create"
+                                                ? "Create Category"
+                                                : "Update Category"}
+                                        </Button>
                                     </div>
                                 </div>
                             )}
 
-                            <div className="space-y-2.5 rounded-2xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 sm:p-4 shadow-cute-sm">
-                                {localCategories.length === 0 ? (
-                                    <div className="text-center py-6">
-                                        <h4 className="text-sm font-bold text-(--text-ink) mb-1">
-                                            No Categories
-                                        </h4>
-                                        <p className="text-xs text-(--text-muted) mb-3">
-                                            Add a category to allocate your
-                                            budget.
-                                        </p>
-                                        <button
-                                            type="button"
-                                            onClick={handleOpenCreateCategory}
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-(--text-on-pastel) bg-(--pastel-mint) hover:bg-(--pastel-mint-dark) border-2 border-(--border-ink) shadow-cute-sm cursor-pointer"
+                            {localCategories.length === 0 ? (
+                                <div className="rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) py-6 text-center">
+                                    <h4 className="text-sm font-bold text-(--text-ink) mb-1">
+                                        No Categories
+                                    </h4>
+                                    <p className="text-xs text-(--text-muted) mb-3">
+                                        Add a category to allocate your budget.
+                                    </p>
+                                    <div className="flex flex-wrap items-center justify-center gap-2">
+                                        <Button
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={handleRestorePresetsInline}
+                                            disabled={isCatSaving}
+                                            leftIcon={
+                                                <RotateCcw className="h-3.5 w-3.5" />
+                                            }
                                         >
-                                            <Plus className="h-3 w-3" />
-                                            <span>Add Category</span>
-                                        </button>
+                                            Use Presets
+                                        </Button>
+                                        <Button
+                                            variant="secondary"
+                                            size="sm"
+                                            onClick={handleOpenCreateCategory}
+                                            leftIcon={
+                                                <Plus className="h-3.5 w-3.5" />
+                                            }
+                                        >
+                                            Add Category
+                                        </Button>
                                     </div>
-                                ) : (
-                                    localCategories.map((cat) => {
-                                        const rawVal =
-                                            categoryPercentages[cat.id];
-                                        const currentPct =
-                                            rawVal === undefined ||
-                                            rawVal === ""
-                                                ? 0
-                                                : parseFloat(rawVal) || 0;
-                                        const isBuffer =
-                                            cat.id === bufferCategoryId;
-                                        const isLocked =
-                                            !isBuffer &&
-                                            Boolean(lockedCategories[cat.id]);
-                                        const dollarEquivalent =
-                                            Math.round(
-                                                currentDisposablePool *
-                                                    (currentPct / 100) *
-                                                    100,
-                                            ) / 100;
-                                        const isDeleting =
-                                            deletingCatId === cat.id;
-
-                                        return (
-                                            <div
-                                                key={cat.id}
-                                                className="p-3 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute-sm space-y-2"
-                                            >
-                                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                                        {/* Category Lock Toggle */}
-                                                        {!isBuffer && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    toggleCategoryLock(
-                                                                        cat.id,
-                                                                    )
-                                                                }
-                                                                title={
-                                                                    isLocked
-                                                                        ? `Unlock ${cat.name}`
-                                                                        : `Lock ${cat.name}`
-                                                                }
-                                                                aria-label={
-                                                                    isLocked
-                                                                        ? "Unlock category"
-                                                                        : "Lock category"
-                                                                }
-                                                                data-testid={`lock-${cat.id}`}
-                                                                className={`p-1.5 rounded-lg border-2 border-(--border-ink) transition-press cursor-pointer shrink-0 ${
-                                                                    isLocked
-                                                                        ? "bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm"
-                                                                        : "bg-(--bg-cream) text-(--text-muted) hover:text-(--text-ink)"
-                                                                }`}
-                                                            >
-                                                                {isLocked ? (
-                                                                    <Lock className="h-3.5 w-3.5" />
-                                                                ) : (
-                                                                    <Unlock className="h-3.5 w-3.5" />
-                                                                )}
-                                                            </button>
-                                                        )}
-
-                                                        <span
-                                                            className="h-2.5 w-2.5 rounded-full shrink-0 border border-(--border-ink)"
-                                                            style={{
-                                                                backgroundColor:
-                                                                    cat.color,
-                                                            }}
-                                                        />
-                                                        <label
-                                                            htmlFor={`cat-alloc-${cat.id}`}
-                                                            className="text-xs font-black text-(--text-ink) truncate cursor-pointer"
-                                                        >
-                                                            {cat.name}
-                                                        </label>
-                                                        {isBuffer && (
-                                                            <span className="text-2xs font-bold text-(--text-ink) bg-(--bg-cream) px-2 py-0.5 rounded-full border border-(--border-ink) shrink-0">
-                                                                Remainder
-                                                            </span>
-                                                        )}
-                                                        {isLocked && (
-                                                            <TooltipPopover
-                                                                title="Category Lock"
-                                                                align="left"
-                                                                ariaLabel="Category is locked"
-                                                                renderTrigger={(
-                                                                    triggerProps,
-                                                                ) => (
-                                                                    <button
-                                                                        {...triggerProps}
-                                                                        type="button"
-                                                                        className="relative after:absolute after:-inset-2.5 after:content-[''] text-2xs font-bold text-(--text-on-pastel) bg-(--pastel-butter) hover:bg-(--pastel-butter-dark) px-2 py-0.5 rounded-full border border-(--border-ink) shadow-cute-sm cursor-pointer transition-colors"
-                                                                    >
-                                                                        Locked
-                                                                    </button>
-                                                                )}
-                                                            >
-                                                                Locked rows stay
-                                                                put.
-                                                            </TooltipPopover>
-                                                        )}
-
-                                                        {/* Inline Edit / Delete Category Actions */}
-                                                        {isDeleting ? (
-                                                            <div className="inline-flex items-center gap-1 ml-1">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        handleDeleteCategoryInline(
-                                                                            cat.id,
-                                                                        )
-                                                                    }
-                                                                    disabled={
-                                                                        isCatSaving
-                                                                    }
-                                                                    className="px-2 py-0.5 rounded text-2xs font-bold bg-(--pastel-coral-light) text-rose-800 dark:text-(--accent-coral-ink) border border-(--border-ink) hover:bg-rose-200 cursor-pointer"
-                                                                >
-                                                                    Delete
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setDeletingCatId(
-                                                                            null,
-                                                                        )
-                                                                    }
-                                                                    className="px-2 py-0.5 rounded text-2xs font-semibold text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
-                                                                >
-                                                                    Cancel
-                                                                </button>
-                                                            </div>
-                                                        ) : (
-                                                            <div className="inline-flex items-center gap-2 ml-1">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        handleOpenEditCategory(
-                                                                            cat,
-                                                                        )
-                                                                    }
-                                                                    title={`Edit ${cat.name}`}
-                                                                    aria-label="Edit category"
-                                                                    className="relative p-1 rounded-md after:absolute after:-inset-3 after:content-[''] text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
-                                                                >
-                                                                    <Pencil className="h-3 w-3" />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setDeletingCatId(
-                                                                            cat.id,
-                                                                        )
-                                                                    }
-                                                                    title={`Delete ${cat.name}`}
-                                                                    aria-label="Delete category"
-                                                                    className="relative p-1 rounded-md after:absolute after:-inset-3 after:content-[''] text-(--text-muted) hover:text-rose-600 hover:bg-(--pastel-coral-light) transition-colors cursor-pointer"
-                                                                >
-                                                                    <Trash2 className="h-3 w-3" />
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </div>
-
-                                                    {/* Live Dollar Equivalent & Numeric Input */}
-                                                    <div className="flex items-center justify-end gap-2 shrink-0">
-                                                        {/* Editable Dollar Input */}
-                                                        <div
-                                                            data-testid={`cat-dollar-${cat.id}`}
-                                                            className="w-36 shrink-0"
-                                                        >
-                                                            <CurrencyInput
-                                                                id={`cat-dollar-input-${cat.id}`}
-                                                                data-testid={`cat-dollar-input-${cat.id}`}
-                                                                sizeVariant="sm"
-                                                                step="any"
-                                                                min="0"
-                                                                placeholder="0"
-                                                                value={
-                                                                    categoryDollarOverrides[
-                                                                        cat.id
-                                                                    ] !==
-                                                                    undefined
-                                                                        ? categoryDollarOverrides[
-                                                                              cat
-                                                                                  .id
-                                                                          ]
-                                                                        : dollarEquivalent ===
-                                                                            0
-                                                                          ? "0"
-                                                                          : String(
-                                                                                dollarEquivalent,
-                                                                            )
-                                                                }
-                                                                onChange={(e) =>
-                                                                    handleDollarChange(
-                                                                        cat.id,
-                                                                        e.target
-                                                                            .value,
-                                                                    )
-                                                                }
-                                                                aria-label="Monthly dollar amount"
-                                                                disabled={
-                                                                    isBuffer
-                                                                }
-                                                                title={`Monthly dollar amount for ${cat.name}`}
-                                                                rightElement={
-                                                                    <span className="text-2xs font-bold text-(--text-muted)">
-                                                                        /mo
-                                                                    </span>
-                                                                }
-                                                            />
-                                                        </div>
-
-                                                        {/* Smart Percentage Input (Supports "$300" or "15%") */}
-                                                        <div className="w-24 shrink-0">
-                                                            <Input
-                                                                id={`cat-alloc-${cat.id}`}
-                                                                sizeVariant="sm"
-                                                                mono
-                                                                disabled={
-                                                                    isBuffer
-                                                                }
-                                                                type="text"
-                                                                inputMode="decimal"
-                                                                placeholder="0"
-                                                                value={
-                                                                    rawPercentText[
-                                                                        cat.id
-                                                                    ] !==
-                                                                    undefined
-                                                                        ? rawPercentText[
-                                                                              cat
-                                                                                  .id
-                                                                          ].replace(
-                                                                              /%+$/,
-                                                                              "",
-                                                                          )
-                                                                        : categoryPercentages[
-                                                                                cat
-                                                                                    .id
-                                                                            ] ===
-                                                                            ""
-                                                                          ? ""
-                                                                          : categoryPercentages[
-                                                                                  cat
-                                                                                      .id
-                                                                              ] !==
-                                                                              undefined
-                                                                            ? String(
-                                                                                  parseFloat(
-                                                                                      parseFloat(
-                                                                                          categoryPercentages[
-                                                                                              cat
-                                                                                                  .id
-                                                                                          ],
-                                                                                      ).toFixed(
-                                                                                          2,
-                                                                                      ),
-                                                                                  ),
-                                                                              )
-                                                                            : "0"
-                                                                }
-                                                                onChange={(e) =>
-                                                                    handlePercentageChange(
-                                                                        cat.id,
-                                                                        e.target
-                                                                            .value,
-                                                                        true,
-                                                                    )
-                                                                }
-                                                                onBlur={() =>
-                                                                    handlePercentBlur(
-                                                                        cat.id,
-                                                                    )
-                                                                }
-                                                                onKeyDown={(
-                                                                    e,
-                                                                ) => {
-                                                                    if (
-                                                                        e.key ===
-                                                                        "Enter"
-                                                                    ) {
-                                                                        handlePercentBlur(
-                                                                            cat.id,
-                                                                        );
-                                                                    }
-                                                                }}
-                                                                className="text-right"
-                                                                rightElement={
-                                                                    <span className="text-[11px] font-bold text-(--text-muted)">
-                                                                        %
-                                                                    </span>
-                                                                }
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Interactive Range Slider */}
-                                                <div className="pt-0.5">
-                                                    <RangeSlider
-                                                        min="0"
-                                                        max="100"
-                                                        step="0.1"
-                                                        aria-label="Allocation slider"
-                                                        disabled={isBuffer}
-                                                        data-testid={`slider-${cat.id}`}
-                                                        value={currentPct}
-                                                        onValueChange={(v) =>
-                                                            handlePercentageChange(
-                                                                cat.id,
-                                                                v,
-                                                            )
-                                                        }
-                                                        className="w-full h-1.5 bg-(--bg-cream) border border-(--border-ink) rounded-lg appearance-none cursor-pointer accent-emerald-600"
-                                                    />
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </div>
+                                </div>
+                            ) : (
+                                <div
+                                    data-testid="allocation-list"
+                                    className="divide-y divide-(--border-subtle) overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card)"
+                                >
+                                    {renderGroup("Spendable", spendableCats)}
+                                    {renderGroup("Set Aside", setAsideCats)}
+                                    {bufferCategory && (
+                                        <BufferRow
+                                            category={bufferCategory}
+                                            unit={unit}
+                                            percent={pctOf(bufferCategory)}
+                                            dollarEquivalent={dollarOf(
+                                                pctOf(bufferCategory),
+                                            )}
+                                        />
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </ModalBody>
 
@@ -1499,6 +1347,18 @@ export function BudgetEditorModal({
                     </ModalFooter>
                 </form>
             </div>
+
+            <ConfirmModal
+                isOpen={pendingMemberId !== null}
+                onClose={() => setPendingMemberId(null)}
+                onConfirm={handleConfirmDiscard}
+                title="Discard changes?"
+                confirmLabel="Discard"
+                cancelLabel="Keep Editing"
+                variant="warning"
+            >
+                Unsaved edits will be lost when you switch member.
+            </ConfirmModal>
         </AnimatedModal>
     );
 }
