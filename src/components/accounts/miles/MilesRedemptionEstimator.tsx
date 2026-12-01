@@ -8,10 +8,10 @@ import {
     type TripType,
 } from "../../../lib/milesAwardCharts";
 import { formatMilesCount } from "../../../lib/milesMath";
-import { getAirlineLabel } from "../../../lib/milesPresets";
+import { buildTierGoalDraft } from "../../../lib/milesGoalSuggestions";
 import { SegmentedToggle } from "../SegmentedToggle";
 import { Badge, Button, Card, TooltipPopover, TruncatedText } from "../../ui";
-import type { MilesGoalDraft } from "./AddEditMilesGoalModal";
+import type { MilesGoalDraft } from "../../../lib/milesGoalSuggestions";
 
 export interface MilesRedemptionEstimatorProps {
     airlineCode: string;
@@ -63,10 +63,6 @@ export function MilesRedemptionEstimator({
     );
 
     if (tiers.length === 0) return null;
-
-    const airlineLabel = getAirlineLabel(airlineCode);
-    const tripLabel = tripType === "round_trip" ? "Round-trip" : "One-way";
-    const paxSuffix = effectivePassengers === 2 ? " for 2" : "";
 
     return (
         <section className="space-y-3" data-testid="miles-redemption-estimator">
@@ -186,15 +182,14 @@ export function MilesRedemptionEstimator({
                                     className="shrink-0"
                                     aria-label={`Set goal for ${tier.region} ${cabinLabel}`}
                                     onClick={() =>
-                                        onSetGoal({
-                                            name: `${tier.region} ${cabinLabel}${paxSuffix}`,
-                                            target_airline: airlineCode,
-                                            target_miles: tier.requiredMiles,
-                                            owner_id: isHousehold
-                                                ? null
-                                                : (activeMemberId ?? null),
-                                            notes: `${airlineLabel} ${tripLabel} Saver (${tier.sampleRoutes})`,
-                                        })
+                                        onSetGoal(
+                                            buildTierGoalDraft(
+                                                tier,
+                                                isHousehold
+                                                    ? null
+                                                    : (activeMemberId ?? null),
+                                            ),
+                                        )
                                     }
                                 >
                                     Set Goal

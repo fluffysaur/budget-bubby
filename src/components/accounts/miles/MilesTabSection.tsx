@@ -147,6 +147,10 @@ export function MilesTabSection({
         [visiblePools],
     );
     const bestRow = overviewRows[0] ?? null;
+    const milesByAirline = useMemo(
+        () => new Map(overviewRows.map((r) => [r.airlineCode, r.totalMiles])),
+        [overviewRows],
+    );
     const sheetRow = useMemo(
         () => overviewRows.find((r) => r.airlineCode === sheetAirline) ?? null,
         [overviewRows, sheetAirline],
@@ -289,11 +293,7 @@ export function MilesTabSection({
                 goals={visibleGoals}
                 allPools={allPools}
                 members={members}
-                perspective={perspective}
-                activeMemberId={activeMemberId}
-                bestRow={bestRow}
                 onAddGoal={() => handleOpenAddGoal(null)}
-                onSuggestGoal={(draft) => handleOpenAddGoal(draft)}
                 onEditGoal={handleOpenEditGoal}
                 onDeleteGoal={(g) => setGoalToDelete(g)}
             />
@@ -421,6 +421,8 @@ export function MilesTabSection({
                         : (activeMemberId ?? null)
                 }
                 defaultAirline={sheetAirline ?? bestRow?.airlineCode ?? "KF"}
+                milesByAirline={milesByAirline}
+                suggestionPassengers={perspective === "household" ? 2 : 1}
             />
 
             <ConfirmModal

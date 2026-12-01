@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Target } from "lucide-react";
 import type { HouseholdMember, MilesGoal } from "../../../types/finance";
 import { AIRLINE_PROGRAMS } from "../../../lib/milesPresets";
+import { formatMilesCount } from "../../../lib/milesMath";
+import {
+    getCabinLabel,
+    getGoalSuggestions,
+    type MilesGoalDraft,
+} from "../../../lib/milesGoalSuggestions";
 import {
     useAddMilesGoalMutation,
     useUpdateMilesGoalMutation,
@@ -9,23 +15,20 @@ import {
 import {
     Alert,
     AnimatedModal,
+    Badge,
     Button,
     Input,
     ModalBody,
     ModalFooter,
     ModalHeader,
     Select,
+    StackedBar,
     Textarea,
+    TruncatedText,
     memberToSelectOption,
 } from "../../ui";
 
-export interface MilesGoalDraft {
-    name: string;
-    target_airline: string;
-    target_miles: number;
-    owner_id?: string | null;
-    notes?: string | null;
-}
+export type { MilesGoalDraft };
 
 export interface AddEditMilesGoalModalProps {
     isOpen: boolean;
@@ -35,7 +38,13 @@ export interface AddEditMilesGoalModalProps {
     initialDraft?: MilesGoalDraft | null;
     defaultOwnerId?: string | null;
     defaultAirline?: string | null;
+    /** Convertible miles per airline code, for the suggestions. */
+    milesByAirline?: ReadonlyMap<string, number>;
+    /** Travellers the suggestions assume (2 in household view). */
+    suggestionPassengers?: 1 | 2;
 }
+
+const EMPTY_MILES: ReadonlyMap<string, number> = new Map();
 
 const HOUSEHOLD_SCOPE_VALUE = "__household__";
 
@@ -47,6 +56,8 @@ export function AddEditMilesGoalModal({
     initialDraft = null,
     defaultOwnerId = null,
     defaultAirline = "KF",
+    milesByAirline = EMPTY_MILES,
+    suggestionPassengers = 1,
 }: AddEditMilesGoalModalProps) {
     const addGoalMutation = useAddMilesGoalMutation();
     const updateGoalMutation = useUpdateMilesGoalMutation();
@@ -58,15 +69,35 @@ export function AddEditMilesGoalModal({
     const [targetDate, setTargetDate] = useState("");
     const [notes, setNotes] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [pickedTierId, setPickedTierId] = useState<string | null>(null);
 
     const airlineOptions = useMemo(
         () =>
-            AIRLINE_PROGRAMS.map((a) => ({
-                value: a.code,
-                label: a.shortName,
-                subtitle: a.name,
-            })),
-        [],
+            AIRLINE_PROGRAMS.map((a) => {
+                const held = milesByAirline.get(a.code) ?? 0;
+                return {
+                    value: a.code,
+                    label: a.shortName,
+                    subtitle:
+                        held > 0 ? `${formatMilesCount(held)} miles` : a.name,
+                };
+            }),
+        [milesByAirline],
+    );
+
+    // Fresh adds only: a Set Goal shortcut or an edit already has a trip.
+    const showSuggestions = !goalToEdit && !initialDraft;
+    const suggestions = useMemo(
+        () =>
+            showSuggestions
+                ? getGoalSuggestions({
+                      airlineCode: targetAirline,
+                      convertibleMiles: milesByAirline.get(targetAirline) ?? 0,
+                      passengers: suggestionPassengers,
+                      ownerId: null,
+                  })
+                : [],
+        [showSuggestions, targetAirline, milesByAirline, suggestionPassengers],
     );
 
     const scopeOptions = useMemo(
@@ -84,6 +115,7 @@ export function AddEditMilesGoalModal({
     useEffect(() => {
         if (!isOpen) return;
         setError(null);
+        setPickedTierId(null);
 
         if (goalToEdit) {
             setName(goalToEdit.name);
@@ -179,6 +211,109 @@ export function AddEditMilesGoalModal({
                         </Alert>
                     )}
 
+                    <Select
+                        label="Target Airline"
+                        value={targetAirline}
+                        onValueChange={(code) => {
+                            setTargetAirline(code);
+                            setPickedTierId(null);
+                        }}
+                        options={airlineOptions}
+                    />
+
+                    {suggestions.length > 0 && (
+                        <section
+                            aria-label="Suggested goals"
+                            className="space-y-2"
+                            data-testid="miles-goal-suggestions"
+                        >
+                            <div className="flex items-center gap-2">
+                                <h3 className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                    Suggested
+                                </h3>
+                                <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                                    {suggestionPassengers === 2
+                                        ? "Return for 2"
+                                        : "Return"}
+                                </span>
+                            </div>
+                            {suggestions.map(({ tier, draft }) => {
+                                const picked = pickedTierId === tier.id;
+                                return (
+                                    <button
+                                        key={tier.id}
+                                        type="button"
+                                        aria-pressed={picked}
+                                        onClick={() => {
+                                            setPickedTierId(tier.id);
+                                            setName(draft.name);
+                                            setTargetMiles(
+                                                String(draft.target_miles),
+                                            );
+                                            setNotes(draft.notes ?? "");
+                                        }}
+                                        className={`w-full cursor-pointer space-y-1.5 rounded-xl border-2 bg-(--bg-card) p-3 text-left shadow-cute-sm transition-colors hover:bg-(--bg-cream) ${
+                                            picked
+                                                ? "border-(--pastel-lilac-dark) ring-2 ring-(--pastel-lilac)"
+                                                : "border-(--border-ink)"
+                                        }`}
+                                    >
+                                        <span className="flex items-center gap-2">
+                                            <span className="min-w-0 flex-1">
+                                                <TruncatedText
+                                                    text={`${tier.region} ${getCabinLabel(tier)}`}
+                                                    className="text-sm font-bold text-(--text-ink)"
+                                                />
+                                            </span>
+                                            <span className="shrink-0 font-display text-sm font-black tabular-nums text-(--text-ink)">
+                                                {formatMilesCount(
+                                                    tier.requiredMiles,
+                                                )}
+                                            </span>
+                                        </span>
+                                        <span className="flex items-center gap-2">
+                                            <span className="min-w-0 flex-1 truncate text-xs text-(--text-muted)">
+                                                {tier.sampleRoutes}
+                                            </span>
+                                            <Badge
+                                                variant={
+                                                    tier.unlocked
+                                                        ? "mint"
+                                                        : "slate"
+                                                }
+                                                size="sm"
+                                                className="shrink-0 tabular-nums"
+                                            >
+                                                {tier.unlocked
+                                                    ? "Unlocked"
+                                                    : `${formatMilesCount(tier.shortfall)} to go`}
+                                            </Badge>
+                                        </span>
+                                        <StackedBar
+                                            size="xs"
+                                            total={tier.requiredMiles}
+                                            ariaLabel={`${tier.progressPercent}% of ${tier.region} ${getCabinLabel(tier)}`}
+                                            segments={[
+                                                {
+                                                    id: "held",
+                                                    label: "Miles held",
+                                                    value: Math.min(
+                                                        tier.requiredMiles,
+                                                        tier.requiredMiles -
+                                                            tier.shortfall,
+                                                    ),
+                                                    tone: tier.unlocked
+                                                        ? "mint"
+                                                        : "lilac",
+                                                },
+                                            ]}
+                                        />
+                                    </button>
+                                );
+                            })}
+                        </section>
+                    )}
+
                     <Input
                         label="Goal Title"
                         value={name}
@@ -187,13 +322,7 @@ export function AddEditMilesGoalModal({
                         required
                     />
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Select
-                            label="Target Airline"
-                            value={targetAirline}
-                            onValueChange={setTargetAirline}
-                            options={airlineOptions}
-                        />
+                    <div className="grid grid-cols-1 gap-3">
                         <Input
                             label="Target Miles"
                             type="number"
