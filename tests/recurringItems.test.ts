@@ -439,6 +439,34 @@ describe("calculateRecurringCategorySpend", () => {
                 rcRes.byCategory[UTILITIES].total,
         ).toBe(householdRes.byCategory[UTILITIES].total);
     });
+
+    it("skips items paid from CPF OA, which are not cash spend", () => {
+        const result = calculateRecurringCategorySpend(
+            [
+                makeItem({
+                    id: "mortgage",
+                    type: "bill",
+                    amount: 1500,
+                    monthly_amortized_amount: 1500,
+                    category_id: UTILITIES,
+                    paid_from_cpf_oa: true,
+                }),
+                makeItem({
+                    id: "power",
+                    type: "bill",
+                    amount: 90,
+                    monthly_amortized_amount: 90,
+                    category_id: UTILITIES,
+                }),
+            ],
+            "2026-06",
+        );
+
+        expect(result.total).toBe(90);
+        expect(result.byCategory[UTILITIES].items.map((i) => i.id)).toEqual([
+            "power",
+        ]);
+    });
 });
 
 describe("calculateMemberRecurringDeductions with month filter and joint items (M1 & M2)", () => {

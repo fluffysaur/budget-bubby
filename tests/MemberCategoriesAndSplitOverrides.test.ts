@@ -289,12 +289,38 @@ describe("Member-specific categories & per-member split overrides", () => {
 
             const surplus = calculateCumulativeSurplus({
                 months: ["2026-10"],
-                monthlyCap: 100,
+                currentMonth: "2026-11",
+                history: [
+                    {
+                        budget: {
+                            id: "mb-oct",
+                            household_id: "hh-1",
+                            owner_id: m1,
+                            month: "2026-10",
+                            gross_salary: 0,
+                            bonus: 0,
+                            cpf_deduction: 0,
+                            taxes_deduction: 0,
+                            insurance_deduction: 0,
+                            after_deductions: 0,
+                            is_locked: true,
+                        },
+                        categories: [
+                            {
+                                id: "mbc-oct",
+                                monthly_budget_id: "mb-oct",
+                                category_id: "cat-food",
+                                percentage: 0,
+                                allocated_amount: 100,
+                            },
+                        ],
+                    },
+                ],
                 expenses,
                 categories,
                 perspective: "household",
             });
-            expect(surplus.currentMonthSurplus).toBe(30);
+            expect(surplus.monthlyHistory[0].delta).toBe(30);
 
             const pacing = calculateSpendablePacing({
                 month: "2026-10",

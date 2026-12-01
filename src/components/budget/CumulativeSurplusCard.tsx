@@ -1,40 +1,50 @@
 /**
  * CumulativeSurplusCard Component
- * Calculates and visualizes the Cumulative Spending Surplus / Deficit across months.
+ * Visualizes the spendable surplus / deficit across recent months.
  *
- * Key Business Rules:
- * - Spendable Cap minus Spendable Expenses
- * - Excludes Goal-funded expenses (`goal_id !== null`) so pre-saved goals don't cause fake deficits
+ * Key Business Rules (see `calculateCumulativeSurplus`):
+ * - Per-month cap from that month's stored budget rows (read-only history)
+ * - Spent = spendable expenses + spendable and uncategorized recurring items
+ * - Goal-funded expenses (`goal_id !== null`) are excluded
+ * - Only tracked months (budget row + at least one expense) count
  * - Displays:
- *   1. Current month surplus/deficit (e.g. "+$180.20 Surplus this month")
- *   2. Cumulative surplus banked across prior months (e.g. "Total Banked Surplus: +$520.40")
- *   3. Visual breakdown / mini rollover bar for recent 3-6 months
+ *   1. The current month in progress ("{Mon} Left"), or the selected past month's result
+ *   2. Banked: completed tracked months in the 6-month window ending at the selected month
+ *   3. A grid + sparkline of those completed tracked months
  */
 
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import {
     TrendingUp,
     TrendingDown,
     PiggyBank,
     Sparkles,
     Calendar,
+    Plus,
 } from "lucide-react";
 import { formatSGD } from "../../lib/currency";
 import {
     getCurrentMonth,
     formatShortMonth,
     getPastMonthsList,
+    MONTH_NAMES_SHORT,
 } from "../../lib/dateUtils";
 import { calculateCumulativeSurplus } from "../../lib/financialFormulas";
-import { financeService } from "../../services/financeService";
+import {
+    useBudgetHistoryQuery,
+    useRecurringItemsQuery,
+} from "../../hooks/finance/budget";
+import { useCategoriesQuery } from "../../hooks/finance/categories";
+import { useAllExpensesQuery } from "../../hooks/finance/expenses";
 import { TooltipPopover } from "../ui/TooltipPopover";
 import { Sparkline } from "../ui/Sparkline";
 import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
-import { Alert } from "../ui/Alert";
+import { QueryErrorAlert } from "../ui/QueryErrorAlert";
+import { EmptyStateCard } from "../ui/EmptyStateCard";
+import { Button } from "../ui/Button";
 import type {
     CumulativeSurplusSummary,
-    Expense,
-    Category,
+    MonthlySurplusPoint,
     Perspective,
 } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -44,144 +54,100 @@ export interface CumulativeSurplusCardProps {
     selectedMonth?: string;
     memberId?: string;
     perspective?: Perspective;
+    /** Precomputed summary (skips fetching). */
     summary?: CumulativeSurplusSummary;
-    expenses?: Expense[];
-    categories?: Category[];
-    monthlyCap?: number | Record<string, number>;
     className?: string;
 }
 
+/** "2026-10" -> "Oct" */
+const monthName = (month: string) =>
+    MONTH_NAMES_SHORT[Number(month.slice(5, 7)) - 1] ?? month;
+
+const CARD_CLASS =
+    "rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 sm:p-5 shadow-cute";
+
 export function CumulativeSurplusCard({
+    summary,
+    ...props
+}: CumulativeSurplusCardProps) {
+    if (summary) {
+        return (
+            <CumulativeSurplusView
+                summary={summary}
+                selectedMonth={props.selectedMonth ?? getCurrentMonth()}
+                className={props.className}
+            />
+        );
+    }
+    return <CumulativeSurplusData {...props} />;
+}
+
+/** Loads live data via TanStack Query, so the card follows expense/budget updates. */
+function CumulativeSurplusData({
     selectedMonth = getCurrentMonth(),
     memberId,
     perspective = "household",
-    summary: propSummary,
-    expenses: propExpenses,
-    categories: propCategories,
-    monthlyCap: propMonthlyCap,
     className = "",
-}: CumulativeSurplusCardProps) {
-    const mask = useMoneyMask();
-    const [loading, setLoading] = useState<boolean>(!propSummary);
-    const [loadError, setLoadError] = useState<string | null>(null);
-    const [fetchedExpenses, setFetchedExpenses] = useState<Expense[]>([]);
-    const [fetchedCategories, setFetchedCategories] = useState<Category[]>([]);
-    const [derivedMonthlyCap, setDerivedMonthlyCap] = useState<number>(1500);
+}: Omit<CumulativeSurplusCardProps, "summary">) {
+    const monthsRange = useMemo(
+        () => getPastMonthsList(selectedMonth, 6),
+        [selectedMonth],
+    );
+    const expensesQ = useAllExpensesQuery();
+    const categoriesQ = useCategoriesQuery();
+    const recurringQ = useRecurringItemsQuery();
+    const historyQ = useBudgetHistoryQuery(monthsRange);
 
-    // Generate last 6 months range ending at selectedMonth
-    const monthsRange = useMemo(() => {
-        return getPastMonthsList(selectedMonth, 6);
-    }, [selectedMonth]);
+    const queries = [expensesQ, categoriesQ, recurringQ, historyQ];
+    const failed = queries.find((q) => q.isError);
+    const loading = queries.some((q) => q.isPending);
 
-    // Load data if summary wasn't directly provided
-    useEffect(() => {
-        if (propSummary) {
-            setLoading(false);
-            setLoadError(null);
-            return;
-        }
-
-        let isMounted = true;
-        async function loadData() {
-            try {
-                setLoading(true);
-                setLoadError(null);
-                const [expList, catList, budgetDetail] = await Promise.all([
-                    propExpenses
-                        ? Promise.resolve(propExpenses)
-                        : financeService.getExpenses(),
-                    propCategories
-                        ? Promise.resolve(propCategories)
-                        : financeService.getCategories(),
-                    financeService.getMonthlyBudget(selectedMonth, memberId),
-                ]);
-
-                if (!isMounted) return;
-                setFetchedExpenses(expList || []);
-                setFetchedCategories(catList || []);
-
-                if (propMonthlyCap !== undefined) {
-                    if (typeof propMonthlyCap === "number") {
-                        setDerivedMonthlyCap(propMonthlyCap);
-                    }
-                } else if (budgetDetail?.spendableAllocated) {
-                    setDerivedMonthlyCap(budgetDetail.spendableAllocated);
-                } else if (budgetDetail?.categories) {
-                    const spendableSum = budgetDetail.categories
-                        .filter((c) => {
-                            const name = (c.category?.name || "").toLowerCase();
-                            return (
-                                !name.includes("invest") &&
-                                !name.includes("saving") &&
-                                !name.includes("tith")
-                            );
-                        })
-                        .reduce((sum, c) => sum + (c.allocated_amount || 0), 0);
-                    setDerivedMonthlyCap(
-                        spendableSum > 0 ? spendableSum : 1500,
-                    );
-                }
-            } catch (err) {
-                if (!isMounted) return;
-                setLoadError(
-                    err instanceof Error && err.message
-                        ? err.message
-                        : "Could not load surplus history.",
-                );
-            } finally {
-                if (isMounted) setLoading(false);
-            }
-        }
-
-        loadData();
-        return () => {
-            isMounted = false;
-        };
-    }, [
-        selectedMonth,
-        memberId,
-        propSummary,
-        propExpenses,
-        propCategories,
-        propMonthlyCap,
-    ]);
-
-    // Compute surplus summary if not passed via props
-    const summary: CumulativeSurplusSummary = useMemo(() => {
-        if (propSummary) return propSummary;
-
-        const allExpenses = propExpenses || fetchedExpenses;
-        const allCategories = propCategories || fetchedCategories;
-        const cap =
-            propMonthlyCap !== undefined ? propMonthlyCap : derivedMonthlyCap;
-
-        return calculateCumulativeSurplus({
-            months: monthsRange,
-            monthlyCap: cap,
-            expenses: allExpenses,
-            categories: allCategories,
+    const summary = useMemo(
+        () =>
+            calculateCumulativeSurplus({
+                months: monthsRange,
+                currentMonth: getCurrentMonth(),
+                history: historyQ.data ?? [],
+                expenses: expensesQ.data ?? [],
+                categories: categoriesQ.data ?? [],
+                recurringItems: recurringQ.data ?? [],
+                memberId,
+                perspective,
+            }),
+        [
+            monthsRange,
+            historyQ.data,
+            expensesQ.data,
+            categoriesQ.data,
+            recurringQ.data,
             memberId,
             perspective,
-        });
-    }, [
-        propSummary,
-        propExpenses,
-        fetchedExpenses,
-        propCategories,
-        fetchedCategories,
-        propMonthlyCap,
-        derivedMonthlyCap,
-        monthsRange,
-        memberId,
-        perspective,
-    ]);
+        ],
+    );
+
+    if (failed) {
+        return (
+            <div
+                data-testid="cumulative-surplus-card"
+                className={`${CARD_CLASS} ${className}`}
+            >
+                <QueryErrorAlert
+                    title="Couldn't load surplus"
+                    error={failed.error}
+                    onRetry={() => {
+                        for (const q of queries) if (q.isError) q.refetch();
+                    }}
+                />
+            </div>
+        );
+    }
 
     if (loading) {
         return (
             <SkeletonGroup
                 label="Loading surplus"
                 data-testid="cumulative-surplus-card"
-                className={`rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 sm:p-5 shadow-cute ${className}`}
+                className={`${CARD_CLASS} ${className}`}
             >
                 <div className="flex items-center gap-2.5">
                     <Skeleton className="h-8 w-8 rounded-xl shrink-0" />
@@ -196,35 +162,55 @@ export function CumulativeSurplusCard({
         );
     }
 
-    if (loadError) {
-        return (
-            <div
-                data-testid="cumulative-surplus-card"
-                className={`rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 sm:p-5 shadow-cute ${className}`}
-            >
-                <Alert variant="danger" title="Couldn't load surplus">
-                    {loadError}
-                </Alert>
-            </div>
-        );
-    }
+    return (
+        <CumulativeSurplusView
+            summary={summary}
+            selectedMonth={selectedMonth}
+            className={className}
+        />
+    );
+}
 
-    const currentMonthPoint =
-        summary.monthlyHistory.find((h) => h.month === selectedMonth) ||
-        summary.monthlyHistory[summary.monthlyHistory.length - 1];
+function CumulativeSurplusView({
+    summary,
+    selectedMonth,
+    className = "",
+}: {
+    summary: CumulativeSurplusSummary;
+    selectedMonth: string;
+    className?: string;
+}) {
+    const mask = useMoneyMask();
 
-    const currentSurplus = currentMonthPoint
-        ? currentMonthPoint.delta
-        : summary.currentMonthSurplus;
-    const isCurrentSurplusPositive = currentSurplus >= 0;
+    // Current month in progress, else the selected past month's result (if tracked)
+    const featured: { point: MonthlySurplusPoint; label: string } | null =
+        summary.inProgress
+            ? {
+                  point: summary.inProgress,
+                  label: `${monthName(summary.inProgress.month)} Left`,
+              }
+            : (() => {
+                  const point = summary.monthlyHistory.find(
+                      (h) => h.month === selectedMonth,
+                  );
+                  return point
+                      ? {
+                            point,
+                            label: `${monthName(point.month)} Result`,
+                        }
+                      : null;
+              })();
+    const featuredDelta = featured?.point.delta ?? 0;
+    const isFeaturedPositive = featuredDelta >= 0;
 
+    const hasHistory = summary.monthlyHistory.length > 0;
     const totalBanked = summary.cumulativeSurplus;
     const isBankedPositive = totalBanked >= 0;
 
     return (
         <div
             data-testid="cumulative-surplus-card"
-            className={`rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 sm:p-5 shadow-cute transition-colors space-y-4 ${className}`}
+            className={`${CARD_CLASS} transition-colors space-y-4 ${className}`}
         >
             {/* Header */}
             <div className="flex items-center justify-between flex-wrap gap-2">
@@ -238,11 +224,11 @@ export function CumulativeSurplusCard({
                         </h3>
                         <TooltipPopover
                             title="Rollover"
-                            ariaLabel="Goal-Funded Protection info"
+                            ariaLabel="Surplus info"
                             align="left"
                         >
-                            Unspent cap carries over. Goal-funded spends are
-                            excluded.
+                            Banks completed months you tracked. Recurring bills
+                            count; goal-funded spends don&apos;t.
                         </TooltipPopover>
                     </div>
                 </div>
@@ -255,68 +241,100 @@ export function CumulativeSurplusCard({
                 </div>
             </div>
 
-            {/* Top 2 Metric Badges */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {/* Metric 1: Current Month Surplus/Deficit */}
+            {(featured || hasHistory) && (
                 <div
-                    data-testid="current-month-surplus-badge"
-                    className={`p-4 rounded-xl border-2 border-(--border-ink) shadow-cute-sm flex items-center justify-between ${
-                        isCurrentSurplusPositive
-                            ? "bg-(--pastel-mint-light) text-(--text-ink)"
-                            : "bg-(--pastel-coral-light) text-(--text-ink)"
-                    }`}
+                    className={`grid grid-cols-1 gap-3.5 ${featured && hasHistory ? "sm:grid-cols-2" : ""}`}
                 >
-                    <div>
-                        <span className="block text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
-                            {formatShortMonth(selectedMonth)} Result
-                        </span>
-                        <div className="font-mono-num text-xl font-black tracking-tight mt-0.5">
-                            {isCurrentSurplusPositive ? "+" : "-"}
-                            <CurrencyText amount={Math.abs(currentSurplus)} />
+                    {featured && (
+                        <div
+                            data-testid="current-month-surplus-badge"
+                            className={`p-4 rounded-xl border-2 border-(--border-ink) shadow-cute-sm flex items-center justify-between gap-3 ${
+                                isFeaturedPositive
+                                    ? "bg-(--pastel-mint-light) text-(--text-ink)"
+                                    : "bg-(--pastel-coral-light) text-(--text-ink)"
+                            }`}
+                        >
+                            <div className="min-w-0">
+                                <span className="block text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
+                                    {featured.label}
+                                </span>
+                                <div className="font-mono-num text-xl font-black tracking-tight mt-0.5">
+                                    {isFeaturedPositive ? "+" : "-"}
+                                    <CurrencyText
+                                        amount={Math.abs(featuredDelta)}
+                                    />
+                                </div>
+                            </div>
+
+                            <div
+                                className={`shrink-0 p-2.5 rounded-xl border border-(--border-ink) shadow-cute-sm ${
+                                    isFeaturedPositive
+                                        ? "bg-(--pastel-mint) text-emerald-900"
+                                        : "bg-(--pastel-coral) text-white"
+                                }`}
+                            >
+                                {isFeaturedPositive ? (
+                                    <TrendingUp
+                                        className="h-5 w-5"
+                                        strokeWidth={2.5}
+                                    />
+                                ) : (
+                                    <TrendingDown
+                                        className="h-5 w-5"
+                                        strokeWidth={2.5}
+                                    />
+                                )}
+                            </div>
                         </div>
-                    </div>
+                    )}
 
-                    <div
-                        className={`p-2.5 rounded-xl border border-(--border-ink) shadow-cute-sm ${
-                            isCurrentSurplusPositive
-                                ? "bg-(--pastel-mint) text-emerald-900"
-                                : "bg-(--pastel-coral) text-white"
-                        }`}
-                    >
-                        {isCurrentSurplusPositive ? (
-                            <TrendingUp className="h-5 w-5" strokeWidth={2.5} />
-                        ) : (
-                            <TrendingDown
-                                className="h-5 w-5"
-                                strokeWidth={2.5}
-                            />
-                        )}
-                    </div>
-                </div>
+                    {hasHistory && (
+                        <div
+                            data-testid="total-banked-surplus-badge"
+                            className="p-4 rounded-xl border-2 border-(--border-ink) shadow-cute-sm bg-(--pastel-butter-light) text-(--text-ink) flex items-center justify-between gap-3"
+                        >
+                            <div className="min-w-0">
+                                <span className="block text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
+                                    Banked
+                                </span>
+                                <div className="font-mono-num text-xl font-black tracking-tight mt-0.5">
+                                    {isBankedPositive ? "+" : "-"}
+                                    <CurrencyText
+                                        amount={Math.abs(totalBanked)}
+                                    />
+                                </div>
+                            </div>
 
-                {/* Metric 2: Total Banked Surplus */}
-                <div
-                    data-testid="total-banked-surplus-badge"
-                    className="p-4 rounded-xl border-2 border-(--border-ink) shadow-cute-sm bg-(--pastel-butter-light) text-(--text-ink) flex items-center justify-between"
-                >
-                    <div>
-                        <span className="block text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
-                            Banked
-                        </span>
-                        <div className="font-mono-num text-xl font-black tracking-tight mt-0.5">
-                            {isBankedPositive ? "+" : "-"}
-                            <CurrencyText amount={Math.abs(totalBanked)} />
+                            <div className="shrink-0 p-2.5 rounded-xl border border-(--border-ink) shadow-cute-sm bg-(--pastel-butter) text-(--text-on-pastel)">
+                                <Sparkles className="h-5 w-5" />
+                            </div>
                         </div>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl border border-(--border-ink) shadow-cute-sm bg-(--pastel-butter) text-(--text-on-pastel)">
-                        <Sparkles className="h-5 w-5" />
-                    </div>
+                    )}
                 </div>
-            </div>
+            )}
+
+            {!hasHistory && (
+                <EmptyStateCard
+                    compact
+                    title="No History"
+                    description="Surplus banks after your first full tracked month."
+                    action={
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            leftIcon={<Plus className="h-4 w-4 stroke-3" />}
+                            onClick={() =>
+                                window.dispatchEvent(new Event("openQuickAdd"))
+                            }
+                        >
+                            Log Spend
+                        </Button>
+                    }
+                />
+            )}
 
             {/* Visual Rollover History */}
-            {summary.monthlyHistory.length > 0 && (
+            {hasHistory && (
                 <div className="space-y-3 pt-2">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">

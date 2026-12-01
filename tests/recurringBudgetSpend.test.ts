@@ -120,6 +120,17 @@ describe("mockFinanceService recurring spend by category", () => {
             Math.round((after.totalSpent - before.totalSpent) * 100) / 100,
         ).toBe(155);
 
+        // Uncategorized recurring spend comes out of the spendable pool too
+        expect(
+            Math.round((after.spendableSpent! - before.spendableSpent!) * 100) /
+                100,
+        ).toBe(155);
+        expect(after.spendableRemaining).toBe(
+            Math.round(
+                (after.spendableAllocated! - after.spendableSpent!) * 100,
+            ) / 100,
+        );
+
         // Starting January, the gym bill counts too
         const jan = await mockFinanceService.getMonthlyBudget(
             "2027-01",
@@ -322,6 +333,8 @@ describe("supabaseFinanceService recurring spend by category", () => {
         expect(lifestyle.recurringSpent).toBe(20);
         expect(detail.uncategorizedRecurringSpent).toBe(7);
         expect(detail.totalSpent).toBe(127);
+        // Uncategorized recurring spend counts against spendable, as in the mock
+        expect(detail.spendableSpent).toBe(127);
         expect(food.recurringItems?.map((i) => i.id)).toEqual([
             "power",
             "annual",

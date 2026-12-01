@@ -35,6 +35,7 @@ import {
 import type {
     Expense,
     MonthlyBudgetCategoryDetail,
+    MonthlyBudgetHistoryRow,
 } from "../src/types/finance";
 import { withText } from "./helpers/textContent";
 
@@ -455,9 +456,35 @@ describe("Cumulative Surplus & Deficit Calculations", () => {
             },
         ];
 
+        const capRow = (month: string): MonthlyBudgetHistoryRow => ({
+            budget: {
+                id: `mb-${month}`,
+                household_id: "hh-01",
+                owner_id: "mem-01",
+                month,
+                gross_salary: 5000,
+                bonus: 0,
+                cpf_deduction: 1000,
+                taxes_deduction: 0,
+                insurance_deduction: 0,
+                after_deductions: 4000,
+                is_locked: true,
+            },
+            categories: [
+                {
+                    id: `mbc-${month}`,
+                    monthly_budget_id: `mb-${month}`,
+                    category_id: "cat-food",
+                    percentage: 0.25,
+                    allocated_amount: 1000,
+                },
+            ],
+        });
+
         const result = calculateCumulativeSurplus({
             months: ["2026-08", "2026-09", "2026-10"],
-            monthlyCap: 1000,
+            currentMonth: "2026-11",
+            history: ["2026-08", "2026-09", "2026-10"].map(capRow),
             expenses,
             categories: mockCategories,
             perspective: "household",
@@ -488,19 +515,20 @@ describe("Cumulative Surplus & Deficit Calculations", () => {
         expect(m3.cumulative).toBe(600);
 
         // Overall summary metrics
-        expect(result.currentMonthSurplus).toBe(-100);
+        expect(result.inProgress).toBeNull();
         expect(result.cumulativeSurplus).toBe(600);
     });
 
-    it("renders CumulativeSurplusCard with current month surplus and banked total", () => {
+    it("renders CumulativeSurplusCard with the selected month's result and banked total", () => {
         const summary = {
-            currentMonthSurplus: 180.2,
+            inProgress: null,
             cumulativeSurplus: 520.4,
             monthlyHistory: [
                 {
                     month: "2026-08",
                     cap: 1500,
                     spent: 1200,
+                    recurringSpent: 0,
                     goalSpent: 0,
                     delta: 300,
                     cumulative: 300,
@@ -509,6 +537,7 @@ describe("Cumulative Surplus & Deficit Calculations", () => {
                     month: "2026-09",
                     cap: 1500,
                     spent: 1459.8,
+                    recurringSpent: 0,
                     goalSpent: 200,
                     delta: 40.2,
                     cumulative: 340.2,
@@ -517,6 +546,7 @@ describe("Cumulative Surplus & Deficit Calculations", () => {
                     month: "2026-10",
                     cap: 1500,
                     spent: 1319.8,
+                    recurringSpent: 0,
                     goalSpent: 0,
                     delta: 180.2,
                     cumulative: 520.4,
@@ -543,13 +573,13 @@ describe("Cumulative Surplus & Deficit Calculations", () => {
             screen.getAllByText(withText(/\+S\$520\.40/i)).length,
         ).toBeGreaterThanOrEqual(1);
 
-        // Goal Protection tooltip callout
+        // Rollover tooltip callout
         const tooltipBtn = screen.getByRole("button", {
-            name: /goal-funded protection info/i,
+            name: /surplus info/i,
         });
         fireEvent.click(tooltipBtn);
         expect(
-            screen.getByText(/Unspent cap carries over/i),
+            screen.getByText(/Banks completed months you tracked/i),
         ).toBeInTheDocument();
     });
 });
@@ -589,9 +619,9 @@ describe("Interactive Sliders, Live Dollar Equivalent & Auto-Balance", () => {
         expect(screen.getByText(/disposable:/i)).toHaveTextContent(/\/mo/i);
 
         // The lock explanation lives on each lock toggle's title
-        expect(screen.getAllByTitle(/locked rows stay put/i).length).toBeGreaterThanOrEqual(
-            visibleCount - 1,
-        );
+        expect(
+            screen.getAllByTitle(/locked rows stay put/i).length,
+        ).toBeGreaterThanOrEqual(visibleCount - 1);
 
         // Verify category lock toggle buttons exist
         // (Buffer is the derived remainder, so it has no lock toggle)

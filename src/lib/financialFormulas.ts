@@ -35,6 +35,7 @@ import type {
     BaseBudgetProfile,
     BaseProfileAllocation,
     MonthlyBudgetDetail,
+    MonthlyBudgetHistoryRow,
 } from "../types/finance";
 import {
     addMonths,
@@ -1102,125 +1103,194 @@ export function evaluateCategoryLimitAlerts(
     return alerts;
 }
 
-export interface CalculateSurplusOptions {
-    months: string[]; // List of 'YYYY-MM'
-    monthlyCap: number | Record<string, number>;
+export interface SpendableMonthOptions {
+    /** Raw monthly budget rows (all members) from `getMonthlyBudgetHistory`. */
+    history: MonthlyBudgetHistoryRow[];
     expenses: Expense[];
     categories?: Category[];
+    recurringItems?: RecurringItem[];
     memberId?: string;
     perspective?: Perspective;
+}
+
+export interface SpendableMonthResult extends MonthlySurplusPoint {
+    /** The perspective has a stored budget row for the month. */
+    hasBudget: boolean;
+    /** At least one expense (attributed to the member in Personal view) was logged. */
+    hasExpense: boolean;
+}
+
+const round2c = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Spendable share of one expense for the perspective, split into regular and
+ * goal-funded spend. Allocation categories (savings, investments, tithing) count 0.
+ */
+function spendableExpenseShare(
+    exp: Expense,
+    categoryMap: Map<string, Category>,
+    memberId: string | undefined,
+    perspective: Perspective,
+): number {
+    if (
+        (perspective === "household" || !memberId) &&
+        exp.is_shared &&
+        exp.partner_category_id &&
+        exp.partner_category_id !== exp.category_id
+    ) {
+        const partnerRatio = exp.split_ratio ?? 0.5;
+        const total = Number(exp.amount) || 0;
+        const partnerShare = round2c(total * partnerRatio);
+        const payerShare = round2c(total - partnerShare);
+        const payerCat = exp.category_id
+            ? categoryMap.get(exp.category_id)
+            : undefined;
+        const partnerCat = categoryMap.get(exp.partner_category_id);
+        return (
+            (!payerCat || isSpendableCategory(payerCat) ? payerShare : 0) +
+            (!partnerCat || isSpendableCategory(partnerCat) ? partnerShare : 0)
+        );
+    }
+
+    const effectiveCatId =
+        perspective === "personal" && memberId
+            ? getExpenseCategoryForMember(exp, memberId)
+            : exp.category_id;
+    const cat = effectiveCatId ? categoryMap.get(effectiveCatId) : undefined;
+    if (cat && !isSpendableCategory(cat)) return 0;
+    return getMemberExpenseShare(exp, memberId, perspective);
+}
+
+/**
+ * Spendable cap, spend and tracked status for one month, read-only from stored
+ * budget rows.
+ * - Cap: spendable allocations of the perspective's rows (Combined sums the
+ *   members' rows that exist; Personal uses only `memberId`'s row).
+ * - Spent: spendable expenses (goal-funded tracked separately) plus each row
+ *   owner's active spendable and uncategorized recurring items that month.
+ * - Tracked: a budget row exists AND at least one expense was logged.
+ */
+export function calculateSpendableMonth(
+    month: string,
+    {
+        history,
+        expenses,
+        categories = [],
+        recurringItems = [],
+        memberId,
+        perspective = "household",
+    }: SpendableMonthOptions,
+): SpendableMonthResult {
+    const scoped = perspective === "personal" && !!memberId;
+    const categoryMap = new Map(categories.map((c) => [c.id, c]));
+    const rows = history.filter(
+        (r) =>
+            r.budget.month === month &&
+            (!scoped || r.budget.owner_id === memberId),
+    );
+
+    let cap = 0;
+    let recurringSpent = 0;
+    for (const row of rows) {
+        for (const c of row.categories) {
+            if (isSpendableCategory(categoryMap.get(c.category_id))) {
+                cap += Number(c.allocated_amount) || 0;
+            }
+        }
+        const recurring = calculateRecurringCategorySpend(
+            recurringItems,
+            month,
+            {
+                ownerId: row.budget.owner_id,
+                knownCategoryIds: row.categories.map((c) => c.category_id),
+            },
+        );
+        for (const [categoryId, bucket] of Object.entries(
+            recurring.byCategory,
+        )) {
+            if (isSpendableCategory(categoryMap.get(categoryId))) {
+                recurringSpent += bucket.total;
+            }
+        }
+        recurringSpent += recurring.uncategorized.total;
+    }
+
+    let spent = 0;
+    let goalSpent = 0;
+    let hasExpense = false;
+    for (const exp of expenses) {
+        if (!exp.date?.startsWith(month)) continue;
+        if (!scoped || getMemberExpenseShare(exp, memberId, perspective) > 0) {
+            hasExpense = true;
+        }
+        const share = spendableExpenseShare(
+            exp,
+            categoryMap,
+            memberId,
+            perspective,
+        );
+        if (share <= 0) continue;
+        if (exp.goal_id) goalSpent += share;
+        else spent += share;
+    }
+
+    const roundedCap = round2c(cap);
+    const roundedRecurring = round2c(recurringSpent);
+    const roundedSpent = round2c(spent + recurringSpent);
+    const delta = round2c(roundedCap - roundedSpent);
+    return {
+        month,
+        cap: roundedCap,
+        spent: roundedSpent,
+        recurringSpent: roundedRecurring,
+        goalSpent: round2c(goalSpent),
+        delta,
+        cumulative: delta,
+        hasBudget: rows.length > 0,
+        hasExpense,
+    };
+}
+
+export interface CalculateSurplusOptions extends SpendableMonthOptions {
+    months: string[]; // List of 'YYYY-MM'
+    /** Defaults to today's month; months from here on are never banked. */
+    currentMonth?: string;
 }
 
 /**
  * 13. Calculates Cumulative Spending Surplus / Deficit across months.
  * Formula:
- *   Monthly Delta = Monthly Spendable Cap - Spendable Expenses (excluding goal-funded expenses)
- *   Cumulative Surplus = Sum of Deltas across chronological history
+ *   Monthly Delta = Monthly Spendable Cap - (Spendable Expenses + Spendable Recurring)
+ *   Banked (cumulativeSurplus) = Sum of Deltas over completed tracked months only
+ * Untracked months (no budget row or no expense) are skipped. The current month,
+ * if it has a budget row, is returned separately as `inProgress`; future months
+ * are ignored.
  */
 export function calculateCumulativeSurplus({
     months,
-    monthlyCap,
-    expenses,
-    categories = [],
-    memberId,
-    perspective = "household",
+    currentMonth = getCurrentMonth(),
+    ...options
 }: CalculateSurplusOptions): CumulativeSurplusSummary {
-    let runningCumulative = 0;
-    const history: MonthlySurplusPoint[] = [];
+    let running = 0;
+    const monthlyHistory: MonthlySurplusPoint[] = [];
+    let inProgress: MonthlySurplusPoint | null = null;
 
-    const categoryMap = new Map<string, Category>();
-    for (const cat of categories) {
-        categoryMap.set(cat.id, cat);
-    }
-
-    for (const m of months) {
-        const cap =
-            typeof monthlyCap === "number" ? monthlyCap : (monthlyCap[m] ?? 0);
-        const monthExpenses = expenses.filter(
-            (e) => e.date && e.date.startsWith(m),
+    for (const m of [...months].sort()) {
+        if (m > currentMonth) continue;
+        const { hasBudget, hasExpense, ...point } = calculateSpendableMonth(
+            m,
+            options,
         );
-
-        let spent = 0;
-        let goalSpent = 0;
-
-        for (const exp of monthExpenses) {
-            if (
-                (perspective === "household" || !memberId) &&
-                exp.is_shared &&
-                exp.partner_category_id &&
-                exp.partner_category_id !== exp.category_id
-            ) {
-                const partnerRatio = exp.split_ratio ?? 0.5;
-                const total = Number(exp.amount) || 0;
-                const partnerShare =
-                    Math.round(total * partnerRatio * 100) / 100;
-                const payerShare =
-                    Math.round((total - partnerShare) * 100) / 100;
-                const payerCat = exp.category_id
-                    ? categoryMap.get(exp.category_id)
-                    : undefined;
-                const partnerCat = categoryMap.get(exp.partner_category_id);
-                const payerSpendable =
-                    !payerCat || isSpendableCategory(payerCat);
-                const partnerSpendable =
-                    !partnerCat || isSpendableCategory(partnerCat);
-                const effectiveShare =
-                    (payerSpendable ? payerShare : 0) +
-                    (partnerSpendable ? partnerShare : 0);
-                if (effectiveShare <= 0) continue;
-                if (exp.goal_id) goalSpent += effectiveShare;
-                else spent += effectiveShare;
-                continue;
-            }
-
-            const effectiveCatId =
-                perspective === "personal" && memberId
-                    ? getExpenseCategoryForMember(exp, memberId)
-                    : exp.category_id;
-            const cat = effectiveCatId
-                ? categoryMap.get(effectiveCatId)
-                : undefined;
-            // If category is known and not spendable, exclude
-            if (cat && !isSpendableCategory(cat)) {
-                continue;
-            }
-            const share = getMemberExpenseShare(exp, memberId, perspective);
-            if (share <= 0) continue;
-
-            if (exp.goal_id) {
-                // Goal-funded expense: tracked separately so it does not count against spendable budget
-                goalSpent += share;
-            } else {
-                spent += share;
-            }
+        if (m === currentMonth) {
+            if (hasBudget) inProgress = { ...point, cumulative: running };
+            continue;
         }
-
-        const roundedCap = Math.round(cap * 100) / 100;
-        const roundedSpent = Math.round(spent * 100) / 100;
-        const roundedGoalSpent = Math.round(goalSpent * 100) / 100;
-        const delta = Math.round((roundedCap - roundedSpent) * 100) / 100;
-        runningCumulative = Math.round((runningCumulative + delta) * 100) / 100;
-
-        history.push({
-            month: m,
-            cap: roundedCap,
-            spent: roundedSpent,
-            goalSpent: roundedGoalSpent,
-            delta,
-            cumulative: runningCumulative,
-        });
+        if (!hasBudget || !hasExpense) continue;
+        running = round2c(running + point.delta);
+        monthlyHistory.push({ ...point, cumulative: running });
     }
 
-    const currentMonth = months[months.length - 1];
-    const currentPoint =
-        history.find((h) => h.month === currentMonth) ||
-        history[history.length - 1];
-
-    return {
-        currentMonthSurplus: currentPoint ? currentPoint.delta : 0,
-        cumulativeSurplus: runningCumulative,
-        monthlyHistory: history,
-    };
+    return { cumulativeSurplus: running, monthlyHistory, inProgress };
 }
 
 export interface CalculateSpendablePacingOptions {
@@ -1236,17 +1306,13 @@ export interface CalculateSpendablePacingOptions {
     monthlyBudget?: MonthlyBudgetDetail | null;
 }
 
-export interface DetectSurplusOptions {
+export interface DetectSurplusOptions extends Partial<
+    Omit<SpendableMonthOptions, "history" | "expenses">
+> {
     currentMonth?: string;
     lastMonth?: string;
-    memberId?: string;
-    perspective?: Perspective;
+    history?: MonthlyBudgetHistoryRow[];
     expenses?: Expense[];
-    categories?: Category[];
-    monthlyCap?: number;
-    baseProfiles?: BaseBudgetProfile[];
-    baseAllocations?: BaseProfileAllocation[];
-    monthlyBudget?: MonthlyBudgetDetail | null;
     queriesReady?: boolean;
 }
 
@@ -1434,19 +1500,16 @@ export function calculateSpendablePacing({
 
 /**
  * 15. Detects unspent surplus from the preceding month to prompt month-end sweep.
+ * Read-only from stored budget rows: a month that wasn't tracked (no budget
+ * row or no expense) never prompts a sweep.
  */
 export function detectUnspentMonthEndSurplus({
     currentMonth,
     lastMonth,
-    memberId,
-    perspective = "household",
-    expenses = [],
-    categories = [],
-    monthlyCap,
-    baseProfiles,
-    baseAllocations,
-    monthlyBudget,
     queriesReady = true,
+    history = [],
+    expenses = [],
+    ...options
 }: DetectSurplusOptions): {
     hasUnspentSurplus: boolean;
     surplusAmount: number;
@@ -1454,62 +1517,24 @@ export function detectUnspentMonthEndSurplus({
 } {
     const activeCurrentMonth = currentMonth || getCurrentMonth();
     const targetLastMonth = lastMonth || addMonths(activeCurrentMonth, -1);
+    const none = {
+        hasUnspentSurplus: false,
+        surplusAmount: 0,
+        lastMonth: targetLastMonth,
+    };
+    if (!queriesReady) return none;
 
-    if (!queriesReady) {
-        return {
-            hasUnspentSurplus: false,
-            surplusAmount: 0,
-            lastMonth: targetLastMonth,
-        };
-    }
-
-    const activeProfiles =
-        baseProfiles === undefined
-            ? undefined
-            : perspective === "household" || !memberId
-              ? baseProfiles
-              : baseProfiles.filter(
-                    (p) => p.owner_id === memberId || p.id === memberId,
-                );
-
-    if (activeProfiles !== undefined && activeProfiles.length === 0) {
-        return {
-            hasUnspentSurplus: false,
-            surplusAmount: 0,
-            lastMonth: targetLastMonth,
-        };
-    }
-
-    if (monthlyBudget?.spendableRemaining !== undefined) {
-        const remaining =
-            Math.round(Number(monthlyBudget.spendableRemaining) * 100) / 100;
-        const hasUnspentSurplus = remaining > 0;
-        return {
-            hasUnspentSurplus,
-            surplusAmount: hasUnspentSurplus ? remaining : 0,
-            lastMonth: targetLastMonth,
-        };
-    }
-
-    const pastPacing = calculateSpendablePacing({
-        month: targetLastMonth,
-        todayDate: `${activeCurrentMonth}-01`,
-        memberId,
-        perspective,
+    const month = calculateSpendableMonth(targetLastMonth, {
+        ...options,
+        history,
         expenses,
-        categories,
-        monthlyCap,
-        baseProfiles,
-        baseAllocations,
-        monthlyBudget,
     });
-
-    const hasUnspentSurplus = pastPacing.spendableRemaining > 0;
-    const surplusAmount = hasUnspentSurplus ? pastPacing.spendableRemaining : 0;
-
+    if (!month.hasBudget || !month.hasExpense || month.delta <= 0) {
+        return none;
+    }
     return {
-        hasUnspentSurplus,
-        surplusAmount,
+        hasUnspentSurplus: true,
+        surplusAmount: month.delta,
         lastMonth: targetLastMonth,
     };
 }

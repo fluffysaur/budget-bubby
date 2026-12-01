@@ -386,16 +386,22 @@ export interface DailyCheckin {
 export interface MonthlySurplusPoint {
     month: string;
     cap: number;
+    /** Spendable expenses + spendable/uncategorized recurring items */
     spent: number;
+    /** Recurring portion of `spent` */
+    recurringSpent: number;
     goalSpent: number;
     delta: number;
     cumulative: number;
 }
 
 export interface CumulativeSurplusSummary {
-    currentMonthSurplus: number;
+    /** Banked: sum of completed tracked months only */
     cumulativeSurplus: number;
+    /** Completed tracked months, oldest first */
     monthlyHistory: MonthlySurplusPoint[];
+    /** Current month (still in progress), when it has a budget row */
+    inProgress: MonthlySurplusPoint | null;
 }
 
 export interface SpendablePacingResult {
