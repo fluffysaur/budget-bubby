@@ -658,6 +658,12 @@ export function CreditCardTrackerSection({
                                                                                 avatarUrl={
                                                                                     owner.avatar_url
                                                                                 }
+                                                                                member={
+                                                                                    owner
+                                                                                }
+                                                                                members={
+                                                                                    members
+                                                                                }
                                                                                 size="xs"
                                                                                 decorative
                                                                             />

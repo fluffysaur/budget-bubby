@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { HouseholdMember } from "../../types/finance";
+import { MemberBubby } from "../bubby/MemberBubby";
 
 export type AvatarDotSize = "xs" | "sm" | "md" | "lg";
 export type AvatarDotTone =
@@ -12,9 +14,15 @@ export type AvatarDotTone =
 export interface AvatarDotProps {
     /** Display name or label of the person/group. */
     name?: string;
-    /** Emoji string (e.g. "👩", "👨") or an image URL. */
+    /** Explicit image URL (`http://`, `https://`, or `/`); non-URLs render Bubby. */
     avatarUrl?: string | null;
-    /** Icon shown instead of avatar/initial, e.g. for a joint account. */
+    /** Household member whose live Bubby penguin/egg should be shown. */
+    member?: HouseholdMember | null;
+    /** Member ID when full member object is not passed. */
+    memberId?: string | null;
+    /** Optional household member list for scarf colour fallback outside providers. */
+    members?: readonly HouseholdMember[];
+    /** Icon shown instead of Bubby/image, e.g. a custom icon. */
     icon?: ReactNode;
     /** Dot size: xs (16px), sm (20px), md (28px), lg (36px). Defaults to "sm". */
     size?: AvatarDotSize;
@@ -51,6 +59,9 @@ const TONE_CLASSES: Record<AvatarDotTone, string> = {
 export function AvatarDot({
     name,
     avatarUrl,
+    member,
+    memberId,
+    members,
     icon,
     size = "sm",
     tone = "lilac",
@@ -66,31 +77,22 @@ export function AvatarDot({
     const toneCls = TONE_CLASSES[tone] ?? TONE_CLASSES.lilac;
     const borderCls = border ? "border border-(--border-ink) sm:border-2" : "";
 
-    const isImageUrl =
-        avatarUrl &&
-        (avatarUrl.startsWith("http://") ||
-            avatarUrl.startsWith("https://") ||
-            avatarUrl.startsWith("/"));
-
     const content = icon ? (
         <span className="inline-flex items-center justify-center leading-none">
             {icon}
         </span>
-    ) : isImageUrl ? (
-        <img
-            src={avatarUrl}
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full rounded-full object-cover"
-        />
-    ) : avatarUrl ? (
-        <span className="leading-none select-none">{avatarUrl}</span>
-    ) : name && name.trim().length > 0 ? (
-        <span className="font-black leading-none select-none">
-            {name.trim().charAt(0).toUpperCase()}
-        </span>
     ) : (
-        <span className="leading-none select-none">👤</span>
+        <MemberBubby
+            member={member}
+            memberId={memberId}
+            members={members}
+            avatarUrl={avatarUrl}
+            name={name}
+            size="mini"
+            className="h-full w-full"
+            imgClassName="h-full w-full rounded-full object-cover"
+            decorative
+        />
     );
 
     return (

@@ -85,8 +85,8 @@ export function Bubby({
     loop,
 }: BubbyProps) {
     const instanceId = useId();
-    const idleAct = useBubbyIdle(idle && !loop, sleepy);
     const compact = size === "xs" || size === "mini";
+    const idleAct = useBubbyIdle(idle && !loop && !compact, sleepy);
     // Feedback wins over the idle cycle
     const active = reaction ?? idleAct;
     // A feedback reaction (e.g. the reunion after a feed) shows the happy
@@ -114,9 +114,9 @@ export function Bubby({
             data-body={body}
             data-mood={mood}
             data-reaction={active ?? undefined}
-            data-idle={idle && !loop ? "" : undefined}
+            data-idle={idle && !loop && !compact ? "" : undefined}
             data-loop={loop}
-            data-blink={eyes === "dot" ? "" : undefined}
+            data-blink={!compact && eyes === "dot" ? "" : undefined}
             {...(decorative
                 ? { "aria-hidden": true }
                 : { role: "img", "aria-label": label })}

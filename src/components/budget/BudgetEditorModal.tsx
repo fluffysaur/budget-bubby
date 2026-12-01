@@ -23,10 +23,10 @@ import {
     Pencil,
     Trash2,
     Check,
-    User,
     Sliders,
     ArrowUpRight,
 } from "lucide-react";
+import { MemberBubby } from "../bubby/MemberBubby";
 import {
     financeService,
     isMockModeActive,
@@ -813,7 +813,12 @@ export function BudgetEditorModal({
                                             : "text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-cream)"
                                     }`}
                                 >
-                                    <User className="h-3.5 w-3.5 shrink-0" />
+                                    <MemberBubby
+                                        member={m}
+                                        members={members}
+                                        className="h-4.5 w-4.5 shrink-0"
+                                        decorative
+                                    />
                                     <span>{m.display_name}</span>
                                 </button>
                             );

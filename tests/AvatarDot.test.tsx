@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { AvatarDot } from "../src/components/ui/AvatarDot";
 
 describe("AvatarDot", () => {
-    it("renders a custom icon instead of the initial", () => {
+    it("renders a custom icon instead of Bubby", () => {
         render(
             <AvatarDot name="Joint" icon={<svg data-testid="joint-icon" />} />,
         );
@@ -22,7 +22,7 @@ describe("AvatarDot", () => {
         );
     });
 
-    it("renders emoji avatar with accessible label", () => {
+    it("replaces emoji avatarUrl with Bubby and keeps accessible label and title", () => {
         render(
             <AvatarDot
                 name="Sam"
@@ -32,33 +32,51 @@ describe("AvatarDot", () => {
         );
         const avatar = screen.getByRole("img", { name: "Sam's avatar" });
         expect(avatar).toBeInTheDocument();
-        expect(avatar).toHaveTextContent("👩");
+        expect(avatar).not.toHaveTextContent("👩");
+        expect(avatar.querySelector("svg.bubby")).toBeInTheDocument();
         expect(avatar).toHaveAttribute("title", "Sam");
     });
 
-    it("renders first letter of name when avatarUrl is absent", () => {
+    it("renders Bubby instead of initials when avatarUrl is absent", () => {
         render(<AvatarDot name="Alex" />);
         const avatar = screen.getByRole("img", { name: "Alex" });
-        expect(avatar).toHaveTextContent("A");
+        expect(avatar).not.toHaveTextContent("A");
+        expect(avatar.querySelector("svg.bubby")).toBeInTheDocument();
     });
 
-    it("renders image element when avatarUrl is a valid URL path", () => {
-        render(
+    it("renders image element for explicit http://, https://, or / URLs", () => {
+        const { rerender } = render(
             <AvatarDot
                 name="Bubby"
                 avatarUrl="https://example.com/avatar.png"
             />,
         );
         const avatar = screen.getByRole("img", { name: "Bubby" });
-        const img = avatar.querySelector("img");
-        expect(img).toBeInTheDocument();
-        expect(img).toHaveAttribute("src", "https://example.com/avatar.png");
+        expect(avatar.querySelector("img")).toHaveAttribute(
+            "src",
+            "https://example.com/avatar.png",
+        );
+
+        rerender(
+            <AvatarDot name="Bubby" avatarUrl="http://example.com/avatar.png" />,
+        );
+        expect(avatar.querySelector("img")).toHaveAttribute(
+            "src",
+            "http://example.com/avatar.png",
+        );
+
+        rerender(<AvatarDot name="Bubby" avatarUrl="/avatars/sam.png" />);
+        expect(avatar.querySelector("img")).toHaveAttribute(
+            "src",
+            "/avatars/sam.png",
+        );
     });
 
-    it("falls back to default icon when no name or avatar provided", () => {
+    it("falls back to Bubby when no name or avatar is provided", () => {
         render(<AvatarDot ariaLabel="Anonymous user" />);
         const avatar = screen.getByRole("img", { name: "Anonymous user" });
-        expect(avatar).toHaveTextContent("👤");
+        expect(avatar).not.toHaveTextContent("👤");
+        expect(avatar.querySelector("svg.bubby")).toBeInTheDocument();
     });
 
     it("applies correct size classes", () => {

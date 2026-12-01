@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { selectOption } from "./helpers/select";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -495,6 +495,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                 );
 
                 // Add Category
+                await screen.findByText("Dining");
                 const newCatBtn = await screen.findByRole("button", { name: /add category/i });
                 fireEvent.click(newCatBtn);
 
@@ -506,7 +507,9 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                     fireEvent.click(createBtn);
                 });
 
-                expect(routineSpy).toHaveBeenCalledWith("save");
+                await waitFor(() => {
+                    expect(routineSpy).toHaveBeenCalledWith("save");
+                });
 
                 // Delete Category
                 const deleteTriggerBtn = await screen.findByTitle("Delete Category");
@@ -517,7 +520,9 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                     fireEvent.click(confirmDeleteBtn);
                 });
 
-                expect(routineSpy).toHaveBeenCalledWith("delete");
+                await waitFor(() => {
+                    expect(routineSpy).toHaveBeenCalledWith("delete");
+                });
             });
         });
 
