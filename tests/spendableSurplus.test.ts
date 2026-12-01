@@ -7,6 +7,7 @@ import {
     calculateCumulativeSurplus,
     calculateSpendableMonth,
     detectUnspentMonthEndSurplus,
+    isMemberPerspective,
 } from "../src/lib/financialFormulas";
 import type {
     Category,
@@ -264,6 +265,37 @@ describe("calculateSpendableMonth", () => {
         });
         expect(shared.hasExpense).toBe(true);
         expect(shared.spent).toBe(50);
+    });
+
+    it("scopes to the member when the perspective is their member id (as the app passes it)", () => {
+        const history = [row("2026-08", A, 600), row("2026-08", B, 400)];
+        const month = calculateSpendableMonth("2026-08", {
+            history,
+            expenses: [
+                exp("2026-08-03", 610),
+                exp("2026-08-04", 300, { payer_id: B }),
+            ],
+            categories,
+            memberId: A,
+            perspective: A,
+        });
+        // Partner's cap is not added while their spend is excluded
+        expect(month.cap).toBe(600);
+        expect(month.spent).toBe(610);
+        expect(month.delta).toBe(-10);
+    });
+});
+
+describe("isMemberPerspective", () => {
+    it("is true for any non-household perspective with a member", () => {
+        expect(isMemberPerspective(A, A)).toBe(true);
+        expect(isMemberPerspective("personal", A)).toBe(true);
+    });
+
+    it("is false for the household view or without a member", () => {
+        expect(isMemberPerspective("household", A)).toBe(false);
+        expect(isMemberPerspective(A, undefined)).toBe(false);
+        expect(isMemberPerspective(undefined, undefined)).toBe(false);
     });
 });
 
