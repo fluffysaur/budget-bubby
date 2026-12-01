@@ -27,7 +27,7 @@ export function SideSheetHeader({
     closeTestId,
 }: SideSheetHeaderProps) {
     return (
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b-2 border-(--border-ink) bg-(--bg-card) px-4 shadow-cute-sm">
+        <div className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-2 border-b-2 border-(--border-ink) bg-(--bg-card) px-4 shadow-cute-sm">
             <div className="flex min-w-0 items-center gap-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm">
                     {icon}
