@@ -43,6 +43,11 @@ const EMPTY_COPY: Record<MilesPoolKind, { label: string; prompt: string }> = {
     },
 };
 
+function hasExpiryChip(pool: MilesPool): boolean {
+    const { status } = getExpiryStatus(pool);
+    return status === "expired" || status === "expiring_soon";
+}
+
 /** Expiry chip; staleness is a dot on the logo instead. */
 function PoolChip({ pool }: { pool: MilesPool }) {
     const expiry = getExpiryStatus(pool);
@@ -162,13 +167,13 @@ export function MilesPoolList({
                                 <li
                                     key={pool.id}
                                     data-testid={`miles-pool-row-${pool.id}`}
-                                    className="flex items-center pr-1"
+                                    className="flex items-center"
                                 >
                                     <button
                                         type="button"
                                         onClick={() => onSelect(pool)}
                                         aria-label={`Update ${pool.name}${ownerName ? `, ${ownerName}` : ""}${staleDays !== null ? `, updated ${staleDays} days ago` : ""}`}
-                                        className="flex min-h-15 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pr-1 pl-3 text-left transition-colors hover:bg-(--bg-cream)"
+                                        className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-2.5 pl-3 text-left transition-colors hover:bg-(--bg-cream)"
                                     >
                                         <span className="relative shrink-0">
                                             <MilesPoolLogo
@@ -191,28 +196,35 @@ export function MilesPoolList({
                                                 text={pool.name}
                                                 className="text-sm font-bold text-(--text-ink)"
                                             />
-                                            <span className="flex min-w-0 items-center gap-1.5 empty:hidden">
-                                                {(ownerName || conversion) && (
-                                                    <MetaList
-                                                        nowrap
-                                                        items={[
-                                                            ownerName,
-                                                            conversion,
-                                                        ]}
-                                                        className="min-w-0 flex-1 text-xs text-(--text-muted)"
-                                                    />
-                                                )}
-                                                <PoolChip pool={pool} />
-                                            </span>
+                                            {/* One line: a fact that does not fit
+                                                wraps out of view, so the owner
+                                                goes before the conversion. */}
+                                            {(ownerName || conversion) && (
+                                                <MetaList
+                                                    items={[
+                                                        conversion && (
+                                                            <span className="block truncate">
+                                                                {conversion}
+                                                            </span>
+                                                        ),
+                                                        ownerName,
+                                                    ]}
+                                                    className="h-3.75 text-xs text-(--text-muted)"
+                                                />
+                                            )}
                                         </span>
                                         <span className="flex shrink-0 flex-col items-end text-right">
-                                            <span className="font-display text-[15px] font-black tabular-nums text-(--text-ink)">
+                                            <span className="font-display text-[15px] leading-tight font-black tabular-nums text-(--text-ink)">
                                                 {formatMilesCount(pool.balance)}
                                             </span>
-                                            {unit && (
-                                                <span className="text-[10px] font-bold uppercase tracking-wider text-(--text-muted)">
-                                                    {unit}
-                                                </span>
+                                            {hasExpiryChip(pool) ? (
+                                                <PoolChip pool={pool} />
+                                            ) : (
+                                                unit && (
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-(--text-muted)">
+                                                        {unit}
+                                                    </span>
+                                                )
                                             )}
                                         </span>
                                     </button>
