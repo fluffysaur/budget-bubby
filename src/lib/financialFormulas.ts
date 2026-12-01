@@ -652,6 +652,18 @@ export function computeSpendableCategoryViews<
  *   - Personal expense (!is_shared): 100% if payer_id === memberId, else 0.
  *   - Shared expense (is_shared): (1 - split_ratio) if payer_id === memberId, else split_ratio.
  */
+/**
+ * True when the view is scoped to one member. The app passes the member's id as
+ * the perspective (the `Perspective` type is "household" or any member id), so
+ * scope on "not household" rather than on a literal "personal".
+ */
+export function isMemberPerspective(
+    perspective: Perspective | undefined,
+    memberId: string | undefined,
+): memberId is string {
+    return !!memberId && perspective !== "household";
+}
+
 export function getMemberExpenseShare(
     expense: Expense,
     memberId?: string,
@@ -866,7 +878,7 @@ export function calculateExpenseTrends(
     // Spendable categories (scoped to member in personal perspective)
     const visibleCats = filterCategoriesForMember(
         categories,
-        perspective === "personal" ? memberId : undefined,
+        isMemberPerspective(perspective, memberId) ? memberId : undefined,
     );
     const spendableCats = visibleCats.filter((c) => isSpendableCategory(c));
     const spendableIds = new Set(spendableCats.map((c) => c.id));
@@ -917,7 +929,7 @@ export function calculateExpenseTrends(
             }
 
             const effectiveCatId =
-                perspective === "personal" && memberId
+                isMemberPerspective(perspective, memberId)
                     ? getExpenseCategoryForMember(exp, memberId)
                     : exp.category_id;
             const share = getMemberExpenseShare(exp, memberId, perspective);
@@ -1153,7 +1165,7 @@ function spendableExpenseShare(
     }
 
     const effectiveCatId =
-        perspective === "personal" && memberId
+        isMemberPerspective(perspective, memberId)
             ? getExpenseCategoryForMember(exp, memberId)
             : exp.category_id;
     const cat = effectiveCatId ? categoryMap.get(effectiveCatId) : undefined;
@@ -1181,7 +1193,7 @@ export function calculateSpendableMonth(
         perspective = "household",
     }: SpendableMonthOptions,
 ): SpendableMonthResult {
-    const scoped = perspective === "personal" && !!memberId;
+    const scoped = isMemberPerspective(perspective, memberId);
     const categoryMap = new Map(categories.map((c) => [c.id, c]));
     const rows = history.filter(
         (r) =>
@@ -1410,7 +1422,7 @@ export function calculateSpendablePacing({
         }
 
         const effectiveCatId =
-            perspective === "personal" && memberId
+            isMemberPerspective(perspective, memberId)
                 ? getExpenseCategoryForMember(exp, memberId)
                 : exp.category_id;
         const cat = effectiveCatId
