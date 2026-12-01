@@ -82,8 +82,8 @@ export default defineConfig({
                 "vite.svg",
             ],
             manifest: {
-                name: "Budget Bubby",
-                short_name: "Budget Bubby",
+                name: "Budget Bubbies",
+                short_name: "Budget Bubbies",
                 description:
                     "Couple & Personal Finance Planner for Singapore households",
                 theme_color: "#e9e2da",

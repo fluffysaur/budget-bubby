@@ -41,7 +41,7 @@ export function LegalPage({ doc }: LegalPageProps) {
                     className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-(--text-muted) hover:text-(--text-ink) transition-colors"
                 >
                     <BubbyIcon className="h-8 w-8" />
-                    <span>Budget Bubby</span>
+                    <span>Budget Bubbies</span>
                 </a>
 
                 <h1 className="text-2xl font-black tracking-tight font-display">

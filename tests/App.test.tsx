@@ -261,6 +261,15 @@ describe("App Integration & Routing", () => {
         });
     });
 
+    it("does not open Quick Add modal when pressing 'c' or 'C'", async () => {
+        render(<App initialEntries={["/"]} />);
+        await screen.findByRole("heading", { level: 1, name: /^Home$/i });
+
+        fireEvent.keyDown(window, { key: "c" });
+        fireEvent.keyDown(window, { key: "C" });
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
     it("renders correctly with AppShell inside MemoryRouter", async () => {
         render(
             <MemoryRouter initialEntries={["/budget"]}>
