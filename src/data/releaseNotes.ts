@@ -9,6 +9,7 @@
 
 import {
     Accessibility,
+    ArrowRightLeft,
     Bell,
     Bot,
     CalendarClock,
@@ -21,11 +22,14 @@ import {
     ListFilter,
     Moon,
     PartyPopper,
+    Plane,
     Receipt,
     RefreshCw,
     Settings,
     ShieldCheck,
+    SlidersHorizontal,
     Smartphone,
+    Smile,
     Sparkles,
     Target,
     TrendingUp,
@@ -35,6 +39,64 @@ import {
 import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+    {
+        version: "0.9.0",
+        date: "2026-12-01",
+        headline: "Miles take off",
+        items: [
+            {
+                icon: Plane,
+                tag: "new",
+                text: "Track bank points and airline miles in the new Miles tab under Accounts, and update balances in one go.",
+                to: "/accounts",
+            },
+            {
+                icon: ArrowRightLeft,
+                tag: "new",
+                text: "See how many miles your points become on each airline, with flight estimates and transfer fees.",
+                to: "/accounts",
+            },
+            {
+                icon: Target,
+                tag: "new",
+                text: "Set miles goals to see how far you have to go, and get a warning when points expire within 90 days.",
+                to: "/accounts",
+            },
+            {
+                icon: Smile,
+                tag: "better",
+                text: "Household members now appear as their own Bubby penguins in place of user icons and emojis.",
+            },
+            {
+                icon: Receipt,
+                tag: "better",
+                text: "Expenses are grouped by day, with month ranges and multi-tag filters. Tap one to edit or delete it.",
+                to: "/expenses",
+            },
+            {
+                icon: SlidersHorizontal,
+                tag: "better",
+                text: "Edit Budget now splits into Allocations and Income tabs, with a flatter category list in % or S$.",
+                to: "/budget",
+            },
+            {
+                icon: PartyPopper,
+                tag: "better",
+                text: "The app is now Budget Bubbies, with a simpler Spend button and a tidier desktop sidebar.",
+            },
+            {
+                icon: Wallet,
+                tag: "fixed",
+                text: "Spendable now counts uncategorised recurring costs, and surplus banks only finished months with spending.",
+                to: "/budget",
+            },
+            {
+                icon: Bell,
+                tag: "fixed",
+                text: "Notification and chat panel headers are tidier, with a slimmer notification scrollbar on desktop.",
+            },
+        ],
+    },
     {
         version: "0.8.2",
         date: "2026-11-30",
