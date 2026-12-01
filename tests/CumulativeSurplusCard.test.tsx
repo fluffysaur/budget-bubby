@@ -9,6 +9,7 @@ import { fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { CumulativeSurplusCard } from "../src/components/budget/CumulativeSurplusCard";
+import { useBudgetDetailQuery } from "../src/hooks/finance/budget";
 import { useMonthEndSurplus } from "../src/hooks/useMonthEndSurplus";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import type {
@@ -159,6 +160,54 @@ describe("CumulativeSurplusCard (live data)", () => {
         fireEvent.click(screen.getByRole("button", { name: /log spend/i }));
         expect(onQuickAdd).toHaveBeenCalledTimes(1);
         window.removeEventListener("openQuickAdd", onQuickAdd);
+    });
+});
+
+describe("CumulativeSurplusCard alongside the Budget page's month load", () => {
+    /** Loads the month like BudgetPage does, which creates its row if missing. */
+    function BudgetMonthLoader({ month }: { month: string }) {
+        useBudgetDetailQuery(month, "personal", "mem-a", ["mem-a"]);
+        return null;
+    }
+
+    it("picks up the current month's row created after the history read", async () => {
+        let rows = [row("2026-09", 1000)];
+        vi.spyOn(mockFinanceService, "getCategories").mockResolvedValue([food]);
+        vi.spyOn(mockFinanceService, "getRecurringItems").mockResolvedValue([]);
+        vi.spyOn(mockFinanceService, "getExpenses").mockResolvedValue([
+            exp("2026-09-05", 600),
+        ]);
+        vi.spyOn(
+            mockFinanceService,
+            "getMonthlyBudgetHistory",
+        ).mockImplementation(async (months) =>
+            rows.filter((r) => months.includes(r.budget.month)),
+        );
+        // The insert lands after the history read has already returned
+        vi.spyOn(mockFinanceService, "getMonthlyBudget").mockImplementation(
+            async (month) => {
+                await new Promise((resolve) => setTimeout(resolve, 20));
+                const created = row(month, 800);
+                rows = [...rows, created];
+                return {
+                    budget: created.budget,
+                    categories: [],
+                    disposablePool: 0,
+                    totalSpent: 0,
+                    totalRemaining: 0,
+                };
+            },
+        );
+
+        render(
+            <>
+                <BudgetMonthLoader month="2026-10" />
+                <CumulativeSurplusCard selectedMonth="2026-10" />
+            </>,
+            { wrapper },
+        );
+
+        expect(await screen.findByText("Oct Left")).toBeInTheDocument();
     });
 });
 
