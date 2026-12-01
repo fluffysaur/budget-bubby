@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.9.0](https://github.com/fluffysaur/budget-bubby/compare/v0.8.2...v0.9.0) (2026-12-01)
+
+
+### Features
+
+* **bubby:** replace user icons and emojis with member Bubby penguins ([#362](https://github.com/fluffysaur/budget-bubby/issues/362)) ([a48b776](https://github.com/fluffysaur/budget-bubby/commit/a48b7762c6036ce6ab8fe7db5f1f037c611f1ac0))
+* **budget:** redesign Edit Budget dialog with tabs and flat allocation rows ([#366](https://github.com/fluffysaur/budget-bubby/issues/366)) ([0943566](https://github.com/fluffysaur/budget-bubby/commit/0943566602ea8d829422b2e192d6bab7085864af))
+* **expenses:** redesign the ledger, tag summary and filters ([#357](https://github.com/fluffysaur/budget-bubby/issues/357)) ([522ee26](https://github.com/fluffysaur/budget-bubby/commit/522ee263df559ec39cbb31fbadec0ee5d3fc8426))
+* **miles:** add Miles tab with balance updates, goals and flight estimates ([#351](https://github.com/fluffysaur/budget-bubby/issues/351)) ([042c0be](https://github.com/fluffysaur/budget-bubby/commit/042c0be988803b6a189da1a0b78b50f18414aeeb))
+* **ui:** rename app to Budget Bubbies, move sidebar toggle, simplify Spend CTA ([#364](https://github.com/fluffysaur/budget-bubby/issues/364)) ([0c94613](https://github.com/fluffysaur/budget-bubby/commit/0c94613c577898b382f4d2629d2b3783eef9c950))
+
+
+### Bug Fixes
+
+* **budget:** make spendable surplus calculations realistic ([#367](https://github.com/fluffysaur/budget-bubby/issues/367)) ([b451e14](https://github.com/fluffysaur/budget-bubby/commit/b451e1407c7b109401f84d991e77121614761639))
+* **layout:** lift SideSheetHeader above body so its shadow shows ([#365](https://github.com/fluffysaur/budget-bubby/issues/365)) ([270ac24](https://github.com/fluffysaur/budget-bubby/commit/270ac2437c382d36306a48a6607dc1035c8b6907))
+* **notifications:** polish popover header, scrollbar, and remove edge fade ([#360](https://github.com/fluffysaur/budget-bubby/issues/360)) ([57a8d83](https://github.com/fluffysaur/budget-bubby/commit/57a8d831d9fd70c444980f011045d83cbad379b3))
+
 ## [0.8.2](https://github.com/fluffysaur/budget-bubby/compare/v0.8.1...v0.8.2) (2026-11-30)
 
 
