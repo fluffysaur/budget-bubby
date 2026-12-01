@@ -582,20 +582,16 @@ describe("Interactive Sliders, Live Dollar Equivalent & Auto-Balance", () => {
         const visibleCount = mockCategories.filter(
             (c) => !c.member_id || c.member_id === mockBaseProfiles[0].owner_id,
         ).length;
-        expect(sliders.length).toBeGreaterThanOrEqual(visibleCount);
+        // (Buffer is the derived remainder row, so it has no slider)
+        expect(sliders.length).toBeGreaterThanOrEqual(visibleCount - 1);
 
-        // Verify live dollar equivalent is displayed next to sliders (e.g. S$XXX/mo)
-        const dollarElements = screen.getAllByText(/\/mo/i);
-        expect(dollarElements.length).toBeGreaterThanOrEqual(visibleCount);
+        // Verify the disposable strip shows the live monthly pool (S$XXX/mo)
+        expect(screen.getByText(/disposable:/i)).toHaveTextContent(/\/mo/i);
 
-        // Verify Category Lock info tooltip exists next to Auto-Balance
-        const lockInfoBtn = screen.getByRole("button", {
-            name: /category lock explanation/i,
-        });
-        expect(lockInfoBtn).toBeInTheDocument();
-        fireEvent.click(lockInfoBtn);
-        expect(screen.getByText("Locked rows stay put.")).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "Close tooltip" }));
+        // The lock explanation lives on each lock toggle's title
+        expect(screen.getAllByTitle(/locked rows stay put/i).length).toBeGreaterThanOrEqual(
+            visibleCount - 1,
+        );
 
         // Verify category lock toggle buttons exist
         // (Buffer is the derived remainder, so it has no lock toggle)
@@ -619,20 +615,13 @@ describe("Interactive Sliders, Live Dollar Equivalent & Auto-Balance", () => {
         const foodLockBtn = screen.getByTestId(`lock-${firstCat.id}`);
         fireEvent.click(foodLockBtn);
 
-        // Tapping the lock button itself does NOT open the tooltip popover
-        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-
-        // Food is now locked and displays the Locked badge which opens the tooltip on tap
-        const lockedBadge = screen.getByRole("button", {
-            name: /category is locked/i,
-        });
-        expect(lockedBadge).toBeInTheDocument();
-        fireEvent.click(lockedBadge);
-        expect(screen.getByRole("tooltip")).toBeInTheDocument();
-        expect(
-            screen.getAllByText("Locked rows stay put.").length,
-        ).toBeGreaterThan(0);
-        fireEvent.click(screen.getByRole("button", { name: "Close tooltip" }));
+        // The lock icon reflects state; there is no separate "Locked" badge
+        expect(foodLockBtn).toHaveAttribute("aria-pressed", "true");
+        expect(foodLockBtn).toHaveAttribute(
+            "aria-label",
+            expect.stringMatching(/unlock/i),
+        );
+        expect(screen.queryByText("Locked")).not.toBeInTheDocument();
 
         // Now change second category (Lifestyle) slider to 60%, throwing total off from 100%
         const secondCat = mockCategories[1];

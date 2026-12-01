@@ -571,6 +571,7 @@ export function BudgetPage({
                     selectedMonth={selectedMonth}
                     onSaveSuccess={handleProfileSaved}
                     onCategoriesChanged={handleCategoriesChanged}
+                    showMemberSwitcher={perspective === "household"}
                     onSelectMember={(memberId) =>
                         setEditingProfileMemberId(memberId)
                     }

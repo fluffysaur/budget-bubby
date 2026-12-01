@@ -9,6 +9,7 @@ export * from "./FilterChip";
 export * from "./Switch";
 export * from "./fieldStyles";
 export * from "./SegmentedTabs";
+export * from "./ActionMenu";
 export * from "./CurrencyText";
 export * from "./PageHeader";
 export * from "./StatCard";

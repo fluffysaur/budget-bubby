@@ -370,6 +370,7 @@ describe("Bubby member avatars across components", () => {
                         allocations={[]}
                         categories={[]}
                         members={MEMBERS}
+                        showMemberSwitcher
                     />
                 </BubbyProvider>
             </LazyMotion>,
