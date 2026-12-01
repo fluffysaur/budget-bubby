@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.0](https://github.com/fluffysaur/budget-bubby/compare/v0.9.0...v0.10.0) (2026-12-01)
+
+
+### Features
+
+* **miles:** clearer pool adding, logos and leaner miles screens ([#371](https://github.com/fluffysaur/budget-bubby/issues/371)) ([96a9cb7](https://github.com/fluffysaur/budget-bubby/commit/96a9cb7de47506ca50ed31e293368504f76e891a))
+* **whats-new:** restyle modal and add page buttons ([#370](https://github.com/fluffysaur/budget-bubby/issues/370)) ([2926ba5](https://github.com/fluffysaur/budget-bubby/commit/2926ba5e23e042555b258df7ce188b759aa33453))
+
+
+### Bug Fixes
+
+* **budget:** scope personal-view surplus and spend to the member ([#368](https://github.com/fluffysaur/budget-bubby/issues/368)) ([bf64dd0](https://github.com/fluffysaur/budget-bubby/commit/bf64dd02cd95ac9c9b0dea2347b538de5b8c092c))
+
 ## [0.9.0](https://github.com/fluffysaur/budget-bubby/compare/v0.8.2...v0.9.0) (2026-12-01)
 
 
