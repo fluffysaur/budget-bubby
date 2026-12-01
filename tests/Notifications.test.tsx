@@ -560,6 +560,54 @@ describe("Notifications Engine", () => {
             expect(document.activeElement).toBe(bellBtn);
         });
 
+        it("renders desktop popover with SideSheetHeader, bg-(--bg-canvas) body, OverlayScrollbar, and no edge fade on desktop or mobile", async () => {
+            renderWithProviders(<NotificationCenterPopover />);
+
+            const bellBtn = await screen.findByTestId("notification-bell-btn");
+            await act(async () => {
+                fireEvent.click(bellBtn);
+            });
+
+            const popover = screen.getByTestId("notification-center-popover");
+            expect(
+                within(popover).getByRole("heading", {
+                    level: 2,
+                    name: "Notifications",
+                }),
+            ).toBeInTheDocument();
+            expect(
+                within(popover).getByTestId("close-notification-popover-btn"),
+            ).toBeInTheDocument();
+
+            const scroller = popover.querySelector(".overlay-scroll");
+            expect(scroller).not.toBeNull();
+            expect(scroller?.parentElement?.className).toContain(
+                "bg-(--bg-canvas)",
+            );
+            expect(scroller?.getAttribute("data-fade-top")).toBe("false");
+            expect(scroller?.getAttribute("data-fade-bottom")).toBe("false");
+            expect((scroller as HTMLElement).style.maskImage).toBe("");
+            expect(
+                within(popover).getByTestId("overlay-scrollbar"),
+            ).toBeInTheDocument();
+
+            // Mobile overlay also disables ScrollArea edge fade
+            vi.spyOn(window, "innerWidth", "get").mockReturnValue(375);
+            await act(async () => {
+                fireEvent(window, new Event("resize"));
+            });
+
+            const mobileOverlay = screen.getByTestId(
+                "notification-center-mobile-overlay",
+            );
+            const mobileScroller = mobileOverlay.querySelector("[data-fade-top]");
+            expect(mobileScroller?.getAttribute("data-fade-top")).toBe("false");
+            expect(mobileScroller?.getAttribute("data-fade-bottom")).toBe(
+                "false",
+            );
+            expect((mobileScroller as HTMLElement).style.maskImage).toBe("");
+        });
+
         it("stores dismissals in the notification log per member", async () => {
             const memberId = "mem-test-dismiss";
             await financeService.dismissNotification(memberId, {
