@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { useMemo } from "react";
+import { ChevronRight } from "lucide-react";
 import type { HouseholdMember } from "../../../types/finance";
 import {
     formatMilesCount,
@@ -7,8 +7,6 @@ import {
 } from "../../../lib/milesMath";
 import { getAirlineLabel } from "../../../lib/milesPresets";
 import {
-    Badge,
-    Button,
     StackedBar,
     type StackedBarSegment,
     type StackedBarTone,
@@ -22,28 +20,20 @@ const OWNER_TONES: StackedBarTone[] = [
     "coral",
     "pink",
 ];
-const VISIBLE_COUNT = 4;
-
 export interface MilesAirlineListProps {
     rows: AirlineOverviewRow[];
     members: HouseholdMember[];
     /** Segment each bar by owner (household view with several members). */
     splitByOwner: boolean;
-    tablesAvailable: boolean;
     onSelect: (airlineCode: string) => void;
-    onAddPool: () => void;
 }
 
 export function MilesAirlineList({
     rows,
     members,
     splitByOwner,
-    tablesAvailable,
     onSelect,
-    onAddPool,
 }: MilesAirlineListProps) {
-    const [showAll, setShowAll] = useState(false);
-
     const ownerMeta = useMemo(() => {
         const map = new Map<string, { name: string; tone: StackedBarTone }>();
         members.forEach((member, idx) => {
@@ -56,30 +46,11 @@ export function MilesAirlineList({
     }, [members]);
 
     const maxMiles = rows.reduce((max, r) => Math.max(max, r.totalMiles), 0);
-    const visibleRows = showAll ? rows : rows.slice(0, VISIBLE_COUNT);
-    const hiddenCount = rows.length - VISIBLE_COUNT;
 
     return (
-        <section className="space-y-3" data-testid="miles-airline-list">
-            <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-bold font-display text-(--text-ink)">
-                    Your Airlines
-                </h2>
-                <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                        variant="primary"
-                        size="icon-sm"
-                        aria-label="Add pool"
-                        onClick={onAddPool}
-                        disabled={!tablesAvailable}
-                    >
-                        <Plus className="h-4 w-4" />
-                    </Button>
-                </div>
-            </div>
-
-            <div className="space-y-2">
-                {visibleRows.map((row) => {
+        <div className="space-y-1" data-testid="miles-airline-list">
+            <div className="space-y-1">
+                {rows.map((row) => {
                     const label = getAirlineLabel(row.airlineCode);
                     const segments: StackedBarSegment[] = splitByOwner
                         ? row.byOwner.map((share) => {
@@ -108,13 +79,13 @@ export function MilesAirlineList({
                             onClick={() => onSelect(row.airlineCode)}
                             aria-label={`${label}, ${formatMilesCount(row.totalMiles)} miles`}
                             data-testid={`miles-airline-row-${row.airlineCode}`}
-                            className="w-full min-h-11 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-2.5 text-left shadow-cute-sm space-y-1.5 cursor-pointer hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 transition-press"
+                            className="w-full min-h-11 rounded-xl px-2 py-2 text-left space-y-1.5 cursor-pointer transition-colors hover:bg-(--bg-cream)"
                         >
                             <div className="flex items-center gap-2">
                                 <div className="min-w-0 flex-1">
                                     <TruncatedText
                                         text={label}
-                                        className="font-bold text-sm text-(--text-ink) font-display"
+                                        className="font-bold text-sm text-(--text-ink)"
                                     />
                                 </div>
                                 <span className="shrink-0 font-black font-display text-base tabular-nums text-(--text-ink)">
@@ -136,22 +107,9 @@ export function MilesAirlineList({
                 })}
             </div>
 
-            {hiddenCount > 0 && (
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShowAll((v) => !v)}
-                    aria-expanded={showAll}
-                    className="w-full"
-                >
-                    {showAll ? "Show less" : "Show all"}
-                    {!showAll && (
-                        <Badge variant="slate" size="sm" className="ml-1.5">
-                            {hiddenCount}
-                        </Badge>
-                    )}
-                </Button>
-            )}
-        </section>
+            <p className="px-2 pt-1 text-xs text-(--text-muted)">
+                Estimate if every eligible point is transferred.
+            </p>
+        </div>
     );
 }

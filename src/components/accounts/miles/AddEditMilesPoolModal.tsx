@@ -41,6 +41,8 @@ export interface AddEditMilesPoolModalProps {
     onClose: () => void;
     members: HouseholdMember[];
     poolToEdit?: MilesPool | null;
+    /** Narrows the preset picker to one kind (empty-section shortcut). */
+    initialKind?: MilesPoolKind | null;
     defaultOwnerId?: string;
 }
 
@@ -53,6 +55,7 @@ export function AddEditMilesPoolModal({
     onClose,
     members,
     poolToEdit = null,
+    initialKind = null,
     defaultOwnerId,
 }: AddEditMilesPoolModalProps) {
     const { me } = useLoggedInMember(members);
@@ -305,6 +308,7 @@ export function AddEditMilesPoolModal({
                         <m.div key={step} {...getFadeRise()}>
                             {step === "pick" ? (
                                 <MilesPresetPicker
+                                    kind={initialKind}
                                     onSelect={handlePresetSelect}
                                 />
                             ) : (

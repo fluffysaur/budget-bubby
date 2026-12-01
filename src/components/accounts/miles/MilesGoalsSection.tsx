@@ -1,17 +1,13 @@
-import { useMemo } from "react";
 import { Pencil, Plus, Target, Trash2 } from "lucide-react";
 import type {
     HouseholdMember,
     MilesGoal,
     MilesPool,
-    Perspective,
 } from "../../../types/finance";
 import {
     calculateMilesGoalProgress,
     formatMilesCount,
-    type AirlineOverviewRow,
 } from "../../../lib/milesMath";
-import { evaluateRedemptionTiers } from "../../../lib/milesAwardCharts";
 import { formatMilesCompact } from "../../../lib/milesFormat";
 import { getAirlineLabel } from "../../../lib/milesPresets";
 import {
@@ -23,18 +19,12 @@ import {
     TooltipPopover,
     TruncatedText,
 } from "../../ui";
-import type { MilesGoalDraft } from "./AddEditMilesGoalModal";
 
 export interface MilesGoalsSectionProps {
     goals: MilesGoal[];
     allPools: MilesPool[];
     members: HouseholdMember[];
-    perspective: Perspective;
-    activeMemberId?: string;
-    /** Best airline by convertible miles; drives the empty-state suggestion. */
-    bestRow?: AirlineOverviewRow | null;
     onAddGoal: () => void;
-    onSuggestGoal: (draft: MilesGoalDraft) => void;
     onEditGoal: (goal: MilesGoal) => void;
     onDeleteGoal: (goal: MilesGoal) => void;
 }
@@ -43,43 +33,10 @@ export function MilesGoalsSection({
     goals,
     allPools,
     members,
-    perspective,
-    activeMemberId,
-    bestRow = null,
     onAddGoal,
-    onSuggestGoal,
     onEditGoal,
     onDeleteGoal,
 }: MilesGoalsSectionProps) {
-    const suggestion = useMemo(() => {
-        if (!bestRow || bestRow.totalMiles <= 0) return null;
-        const unlocked = evaluateRedemptionTiers(
-            bestRow.airlineCode,
-            bestRow.totalMiles,
-            { tripType: "round_trip", passengers: 1 },
-        ).filter((t) => t.unlocked);
-        if (unlocked.length === 0) return null;
-        const tier = unlocked.reduce((best, t) =>
-            t.requiredMiles > best.requiredMiles ? t : best,
-        );
-        const cabinLabel = tier.cabin === "business" ? "Business" : "Economy";
-        const destination = tier.sampleRoutes.split(" / ")[0];
-        const airlineLabel = getAirlineLabel(bestRow.airlineCode);
-        return {
-            text: `Your ${formatMilesCompact(bestRow.totalMiles)} ${airlineLabel} covers ${destination} ${cabinLabel} return.`,
-            draft: {
-                name: `${tier.region} ${cabinLabel}`,
-                target_airline: bestRow.airlineCode,
-                target_miles: tier.requiredMiles,
-                owner_id:
-                    perspective === "household"
-                        ? null
-                        : (activeMemberId ?? null),
-                notes: `${airlineLabel} Round-trip Saver (${tier.sampleRoutes})`,
-            } satisfies MilesGoalDraft,
-        };
-    }, [bestRow, perspective, activeMemberId]);
-
     return (
         <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -107,32 +64,17 @@ export function MilesGoalsSection({
                 <EmptyStateCard
                     compact
                     icon={<Target className="h-5 w-5" />}
-                    title={suggestion ? "Plan Trip" : "No Goals"}
-                    description={
-                        suggestion
-                            ? suggestion.text
-                            : "Set a miles goal for your next flight."
-                    }
+                    title="No Goals"
+                    description="Set a miles goal for your next flight."
                     action={
-                        suggestion ? (
-                            <Button
-                                variant="primary"
-                                size="sm"
-                                leftIcon={<Target className="h-3.5 w-3.5" />}
-                                onClick={() => onSuggestGoal(suggestion.draft)}
-                            >
-                                Set Goal
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="primary"
-                                size="sm"
-                                leftIcon={<Plus className="h-3.5 w-3.5" />}
-                                onClick={onAddGoal}
-                            >
-                                Add Goal
-                            </Button>
-                        )
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            leftIcon={<Plus className="h-3.5 w-3.5" />}
+                            onClick={onAddGoal}
+                        >
+                            Add Goal
+                        </Button>
                     }
                 />
             ) : (

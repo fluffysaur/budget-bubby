@@ -9,28 +9,16 @@ import {
     filterMilesPresets,
     getPresetInitials,
 } from "../../../lib/milesPresetSearch";
+import type { MilesPoolKind } from "../../../types/finance";
 import { Input } from "../../ui";
 import { TruncatedText } from "../../ui/TruncatedText";
+import { MilesPoolLogo } from "./MilesPoolLogo";
 
 export interface MilesPresetPickerProps {
+    /** Show only one group; null shows both. */
+    kind?: MilesPoolKind | null;
     /** Preset key, or null for a blank custom pool. */
     onSelect: (presetKey: string | null) => void;
-}
-
-const AVATAR_TONES = [
-    "bg-(--pastel-lilac-light) text-purple-900 dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
-    "bg-(--pastel-butter-light) text-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
-    "bg-(--pastel-mint-light) text-emerald-900 dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-    "bg-(--pastel-pink-light) text-pink-900 dark:bg-pink-950/40 dark:text-pink-200",
-    "bg-(--pastel-coral-light) text-rose-900 dark:bg-rose-950/40 dark:text-rose-200",
-];
-
-function toneFor(key: string): string {
-    let hash = 0;
-    for (let i = 0; i < key.length; i++) {
-        hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-    }
-    return AVATAR_TONES[hash % AVATAR_TONES.length];
 }
 
 function presetMeta(preset: MilesPoolPreset): string {
@@ -43,17 +31,6 @@ function presetMeta(preset: MilesPoolPreset): string {
 
 const TILE_CLASS =
     "flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 border-(--border-subtle) bg-(--bg-card) p-2.5 text-left transition-colors hover:border-(--border-ink) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--border-ink)";
-
-function Avatar({ label, tone }: { label: string; tone: string }) {
-    return (
-        <span
-            aria-hidden="true"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-(--border-ink) text-xs font-black ${tone}`}
-        >
-            {label}
-        </span>
-    );
-}
 
 function PresetGroup({
     title,
@@ -78,9 +55,12 @@ function PresetGroup({
                         className={TILE_CLASS}
                         onClick={() => onSelect(preset.key)}
                     >
-                        <Avatar
-                            label={getPresetInitials(preset.name)}
-                            tone={toneFor(preset.key)}
+                        <MilesPoolLogo
+                            name={preset.name}
+                            kind={preset.kind}
+                            airlineCode={preset.airlineCode}
+                            presetKey={preset.key}
+                            initials={getPresetInitials(preset.name)}
                         />
                         <span className="min-w-0 flex-1">
                             {/* Wraps: tier variants differ only at the end. */}
@@ -100,16 +80,25 @@ function PresetGroup({
     );
 }
 
-export function MilesPresetPicker({ onSelect }: MilesPresetPickerProps) {
+export function MilesPresetPicker({
+    kind = null,
+    onSelect,
+}: MilesPresetPickerProps) {
     const [query, setQuery] = useState("");
 
     const banks = useMemo(
-        () => filterMilesPresets(BANK_MILES_PRESETS, query),
-        [query],
+        () =>
+            kind === "airline"
+                ? []
+                : filterMilesPresets(BANK_MILES_PRESETS, query),
+        [kind, query],
     );
     const airlines = useMemo(
-        () => filterMilesPresets(AIRLINE_POOL_PRESETS, query),
-        [query],
+        () =>
+            kind === "bank_points"
+                ? []
+                : filterMilesPresets(AIRLINE_POOL_PRESETS, query),
+        [kind, query],
     );
 
     return (
@@ -133,7 +122,7 @@ export function MilesPresetPicker({ onSelect }: MilesPresetPickerProps) {
             >
                 <span
                     aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-(--border-ink) bg-(--bg-cream) text-(--text-ink)"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-(--border-ink) bg-(--bg-cream) text-(--text-ink)"
                 >
                     <Plus className="h-4 w-4" />
                 </span>
