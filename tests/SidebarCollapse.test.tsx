@@ -15,11 +15,12 @@ function Harness() {
     return (
         <MemoryRouter>
             <HouseholdProvider>
-                <AppHeader
-                    sidebarCollapsed={collapsed}
-                    onToggleSidebar={toggle}
+                <AppHeader />
+                <DesktopSidebar
+                    collapsed={collapsed}
+                    onToggle={toggle}
+                    spendBadgeCount={3}
                 />
-                <DesktopSidebar collapsed={collapsed} spendBadgeCount={3} />
             </HouseholdProvider>
         </MemoryRouter>
     );
@@ -77,17 +78,23 @@ describe("collapsible desktop sidebar", () => {
                 render(<Harness />);
             });
             const toggle = screen.getByTestId("sidebar-toggle");
+            const sidebar = document.getElementById("desktop-sidebar");
+            expect(sidebar).toContainElement(toggle);
+            expect(sidebar?.querySelector(".lucide-heart")).toBeNull();
             expect(toggle).toHaveAttribute("aria-expanded", "true");
             expect(toggle).toHaveAccessibleName("Collapse sidebar");
-            expect(screen.getByText("Budget Bubby")).toBeInTheDocument();
+            expect(screen.getByText("Budget Bubbies")).toBeInTheDocument();
             expect(screen.getByText("Home")).toBeInTheDocument();
 
             await act(async () => {
                 fireEvent.click(toggle);
             });
-            expect(toggle).toHaveAttribute("aria-expanded", "false");
-            expect(toggle).toHaveAccessibleName("Expand sidebar");
-            expect(screen.queryByText("Budget Bubby")).not.toBeInTheDocument();
+            const collapsedToggle = screen.getByTestId("sidebar-toggle");
+            expect(collapsedToggle).toHaveAttribute("aria-expanded", "false");
+            expect(collapsedToggle).toHaveAccessibleName("Expand sidebar");
+            expect(
+                screen.queryByText("Budget Bubbies"),
+            ).not.toBeInTheDocument();
             expect(screen.queryByText("Home")).not.toBeInTheDocument();
             expect(document.getElementById("desktop-sidebar")).toHaveAttribute(
                 "data-collapsed",
@@ -107,9 +114,9 @@ describe("collapsible desktop sidebar", () => {
             );
 
             await act(async () => {
-                fireEvent.click(toggle);
+                fireEvent.click(collapsedToggle);
             });
-            expect(screen.getByText("Budget Bubby")).toBeInTheDocument();
+            expect(screen.getByText("Budget Bubbies")).toBeInTheDocument();
         });
 
         it("starts collapsed when persisted", async () => {
@@ -121,7 +128,9 @@ describe("collapsible desktop sidebar", () => {
                 "aria-expanded",
                 "false",
             );
-            expect(screen.queryByText("Budget Bubby")).not.toBeInTheDocument();
+            expect(
+                screen.queryByText("Budget Bubbies"),
+            ).not.toBeInTheDocument();
         });
 
         it("hides the toggle when no handler is provided", async () => {
@@ -129,7 +138,7 @@ describe("collapsible desktop sidebar", () => {
                 render(
                     <MemoryRouter>
                         <HouseholdProvider>
-                            <AppHeader />
+                            <DesktopSidebar />
                         </HouseholdProvider>
                     </MemoryRouter>,
                 );

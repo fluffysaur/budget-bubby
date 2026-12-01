@@ -8,6 +8,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { Plus, Hash, Target, ChevronDown, ChevronUp } from "lucide-react";
 import { useSgtClock } from "../../hooks/useBubby";
+import { useOptionalBubby } from "../../context/BubbyContext";
+import { BubbyPair, MemberBubby } from "../bubby/MemberBubby";
 import { addDays } from "../../lib/bubby/dates";
 import {
     formatDisplayDate,
@@ -82,6 +84,16 @@ export function ExpenseFormFields({
     isEditMode = false,
     activeMemberId = null,
 }: ExpenseFormFieldsProps) {
+    const bubby = useOptionalBubby();
+    const personalMember = useMemo(
+        () =>
+            bubby?.me ??
+            members.find((m) => m.id === activeMemberId) ??
+            members[0] ??
+            null,
+        [bubby?.me, members, activeMemberId],
+    );
+
     const [showMoreCategories, setShowMoreCategories] = useState<boolean>(
         initialShowMoreCategories,
     );
@@ -548,7 +560,13 @@ export function ExpenseFormFields({
                                 : "text-(--text-muted) hover:text-(--text-ink)"
                         }`}
                     >
-                        <span>👤</span>
+                        <MemberBubby
+                            member={personalMember}
+                            memberId={personalMember?.id}
+                            members={members}
+                            className="h-4.5 w-4.5"
+                            decorative
+                        />
                         <span>Personal</span>
                     </button>
                     <button
@@ -561,7 +579,11 @@ export function ExpenseFormFields({
                                 : "text-(--text-muted) hover:text-(--text-ink)"
                         }`}
                     >
-                        <span>👥</span>
+                        <BubbyPair
+                            members={members}
+                            penguinClassName="h-4 w-4"
+                            decorative
+                        />
                         <span>Shared</span>
                     </button>
                 </div>
@@ -712,10 +734,12 @@ export function ExpenseFormFields({
                                                             : "border border-(--border-subtle) bg-(--bg-canvas) text-(--text-muted) hover:bg-(--pastel-butter-light)"
                                                     }`}
                                                 >
-                                                    <span>
-                                                        {member.avatar_url ||
-                                                            "👤"}
-                                                    </span>
+                                                    <MemberBubby
+                                                        member={member}
+                                                        members={members}
+                                                        className="h-4.5 w-4.5"
+                                                        decorative
+                                                    />
                                                     <span>
                                                         {member.display_name}
                                                     </span>

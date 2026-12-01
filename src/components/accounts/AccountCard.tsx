@@ -8,12 +8,12 @@
  */
 
 import type { ReactNode } from "react";
-import { Users, Pencil, Clock, Settings } from "lucide-react";
+import { Pencil, Clock, Settings } from "lucide-react";
 import type { Account, AccountType } from "../../types/finance";
 import { formatDisplayDate } from "../../lib/dateUtils";
 import { TruncatedText } from "../ui/TruncatedText";
 import { CurrencyText } from "../ui/CurrencyText";
-import { AvatarDot } from "../ui/AvatarDot";
+import { BubbyPair } from "../bubby/MemberBubby";
 import { AccountAvatar } from "./AccountAvatar";
 import { AccountTrendSpark } from "./AccountTrendSpark";
 import { StaleBalanceTooltip } from "./StaleBalanceTooltip";
@@ -86,11 +86,8 @@ export function AccountCard({
                             </span>
                             {account.is_joint && (
                                 <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-2xs font-bold bg-(--pastel-pink-light) text-(--text-ink) border border-(--border-ink)">
-                                    <AvatarDot
-                                        name="Joint"
-                                        icon={<Users className="h-2.5 w-2.5" />}
-                                        size="xs"
-                                        border={false}
+                                    <BubbyPair
+                                        penguinClassName="h-3.5 w-3.5"
                                         decorative
                                     />
                                     <span>Joint</span>

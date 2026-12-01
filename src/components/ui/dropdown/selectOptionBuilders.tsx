@@ -21,8 +21,12 @@ export function categoryToSelectOption(category: Category): SelectOption {
     };
 }
 
-/** Household member row with their avatar. */
-export function memberToSelectOption(member: HouseholdMember): SelectOption {
+/** Household member row with their Bubby avatar. */
+export function memberToSelectOption(
+    member: HouseholdMember,
+    _index?: number,
+    members?: readonly HouseholdMember[],
+): SelectOption {
     return {
         value: member.id,
         label: member.display_name,
@@ -30,6 +34,8 @@ export function memberToSelectOption(member: HouseholdMember): SelectOption {
             <AvatarDot
                 name={member.display_name}
                 avatarUrl={member.avatar_url}
+                member={member}
+                members={members}
                 size="sm"
                 decorative
             />

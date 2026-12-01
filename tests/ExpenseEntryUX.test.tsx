@@ -364,7 +364,7 @@ describe("ExpenseFormModal Currency Conversion & UX", () => {
         });
 
         const personalBtn = screen.getByRole("button", { name: /personal/i });
-        const sharedBtn = screen.getByRole("button", { name: /^👥 ?shared$/i });
+        const sharedBtn = screen.getByRole("button", { name: /^shared$/i });
 
         expect(personalBtn).toBeInTheDocument();
         expect(sharedBtn).toBeInTheDocument();

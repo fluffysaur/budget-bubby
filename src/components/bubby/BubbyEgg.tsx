@@ -61,7 +61,7 @@ export function BubbyEgg({
             aria-hidden={decorative || undefined}
             data-testid="bubby-egg"
             data-stage={stage}
-            data-wobble={wobbling || ready ? "true" : undefined}
+            data-wobble={wobbling || (ready && !compact) ? "true" : undefined}
             className={`bubby-egg inline-block select-none shrink-0 ${SIZE_CLASS[size]} ${className}`}
         >
             {/* Soft ground shadow */}

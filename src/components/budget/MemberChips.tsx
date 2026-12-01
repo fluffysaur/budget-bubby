@@ -3,6 +3,7 @@
  * One tap switches the member being edited.
  */
 
+import { MemberBubby } from "../bubby/MemberBubby";
 import type { HouseholdMember } from "../../types/finance";
 
 export interface MemberChipsProps {
@@ -31,13 +32,19 @@ export function MemberChips({
                         aria-pressed={isSelected}
                         data-testid={`member-chip-${m.id}`}
                         onClick={() => onSelect(m.id)}
-                        className={`relative after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] min-h-8 shrink-0 rounded-full border-2 px-3 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                        className={`relative after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                             isSelected
                                 ? "border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel)"
                                 : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
                         }`}
                     >
-                        {m.display_name}
+                        <MemberBubby
+                            member={m}
+                            members={members}
+                            className="h-4.5 w-4.5 shrink-0"
+                            decorative
+                        />
+                        <span>{m.display_name}</span>
                     </button>
                 );
             })}

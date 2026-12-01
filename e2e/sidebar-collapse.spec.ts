@@ -7,17 +7,17 @@ test.describe("Collapsible desktop sidebar", () => {
         page,
     }) => {
         await page.goto("/");
-        const toggle = page.getByTestId("sidebar-toggle");
         const sidebar = page.locator("#desktop-sidebar");
+        const toggle = sidebar.getByTestId("sidebar-toggle");
 
         await expect(toggle).toHaveAttribute("aria-expanded", "true");
-        await expect(sidebar.getByText("Budget Bubby")).toBeVisible();
+        await expect(sidebar.getByText("Budget Bubbies")).toBeVisible();
         const expandedWidth = (await sidebar.boundingBox())?.width ?? 0;
         expect(expandedWidth).toBeGreaterThan(200);
 
         await toggle.click();
         await expect(toggle).toHaveAttribute("aria-expanded", "false");
-        await expect(sidebar.getByText("Budget Bubby")).toHaveCount(0);
+        await expect(sidebar.getByText("Budget Bubbies")).toHaveCount(0);
         await expect
             .poll(async () => (await sidebar.boundingBox())?.width ?? 999)
             .toBeLessThan(80);
@@ -27,13 +27,13 @@ test.describe("Collapsible desktop sidebar", () => {
         await expect(page).toHaveURL(/accounts/);
 
         await page.reload();
-        await expect(page.getByTestId("sidebar-toggle")).toHaveAttribute(
+        await expect(sidebar.getByTestId("sidebar-toggle")).toHaveAttribute(
             "aria-expanded",
             "false",
         );
 
-        await page.getByTestId("sidebar-toggle").click();
-        await expect(sidebar.getByText("Budget Bubby")).toBeVisible();
+        await sidebar.getByTestId("sidebar-toggle").click();
+        await expect(sidebar.getByText("Budget Bubbies")).toBeVisible();
     });
 });
 

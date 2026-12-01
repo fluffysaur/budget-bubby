@@ -125,6 +125,7 @@ export function ExpenseRow({
                     <AvatarDot
                         name={payerName}
                         avatarUrl={payer?.avatar_url}
+                        member={payer}
                         size="xs"
                         decorative
                         className="absolute -right-1.5 -bottom-1.5"

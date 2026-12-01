@@ -37,6 +37,7 @@ import {
     useOptionalHousehold,
 } from "./context/HouseholdContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { BubbyProvider } from "./context/BubbyContext";
 import { PrivacyProvider } from "./context/PrivacyContext";
 import { PinLoginScreen } from "./components/auth/PinLoginScreen";
 import { isSupabaseConfigured } from "./services/supabaseClient";
@@ -355,32 +356,6 @@ function AppLayoutInner() {
         [invalidateExpenses],
     );
 
-    // Keyboard shortcut: Press 'c' to open Quick Add modal (when not focused in inputs)
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            const activeTag = document.activeElement?.tagName.toLowerCase();
-            if (
-                activeTag === "input" ||
-                activeTag === "textarea" ||
-                activeTag === "select" ||
-                (document.activeElement as HTMLElement)?.isContentEditable
-            ) {
-                return;
-            }
-
-            if (e.key === "c" || e.key === "C") {
-                if (!e.metaKey && !e.ctrlKey && !e.altKey) {
-                    e.preventDefault();
-                    setQuickAddValues(undefined);
-                    setIsQuickAddOpen((prev) => !prev);
-                }
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, []);
-
     // Allow other pages to open Quick Add via custom event
     useEffect(() => {
         const handleGlobalOpen = (e: Event) => {
@@ -469,6 +444,7 @@ function AppLayoutInner() {
                 onSelectTab={handleSelectTab}
                 spendBadgeCount={inboxCount}
                 collapsed={sidebarCollapsed}
+                onToggle={toggleSidebar}
             />
 
             {/* Main Application Column */}
@@ -483,8 +459,6 @@ function AppLayoutInner() {
                     onOpenQuickAdd={handleOpenQuickAdd}
                     onNavigateTab={handleSelectTab}
                     onOpenBubbyChat={() => setIsBubbyChatOpen(true)}
-                    sidebarCollapsed={sidebarCollapsed}
-                    onToggleSidebar={toggleSidebar}
                 />
 
                 {/* Scrollable Viewport / Route Container with Mobile Swipe-Down-To-Refresh */}
@@ -700,14 +674,18 @@ export function AppShell() {
         return (
             <HouseholdProvider followCurrentMember={followCurrentMember}>
                 <PrivacyProvider>
-                    <AppLayoutInner />
+                    <BubbyProvider>
+                        <AppLayoutInner />
+                    </BubbyProvider>
                 </PrivacyProvider>
             </HouseholdProvider>
         );
     }
     return (
         <PrivacyProvider>
-            <AppLayoutInner />
+            <BubbyProvider>
+                <AppLayoutInner />
+            </BubbyProvider>
         </PrivacyProvider>
     );
 }

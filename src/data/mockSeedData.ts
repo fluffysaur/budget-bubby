@@ -49,7 +49,7 @@ export const mockMembers: HouseholdMember[] = [
         display_name: "Alex",
         email: DEMO_MEMBER_EMAILS[0],
         role: "owner",
-        avatar_url: "👨",
+        avatar_url: null,
         created_at: "2026-01-01T00:00:00.000Z",
     },
     {
@@ -59,7 +59,7 @@ export const mockMembers: HouseholdMember[] = [
         display_name: "Sam",
         email: DEMO_MEMBER_EMAILS[1],
         role: "member",
-        avatar_url: "👩",
+        avatar_url: null,
         created_at: "2026-01-01T00:00:00.000Z",
     },
 ];
