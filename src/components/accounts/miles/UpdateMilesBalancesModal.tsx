@@ -1,14 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, RefreshCw } from "lucide-react";
+import { ChevronDown, Hourglass, RefreshCw } from "lucide-react";
 import type { HouseholdMember, MilesPool } from "../../../types/finance";
 import { useBulkUpdateMilesBalancesMutation } from "../../../hooks/finance/miles";
-import { formatMilesCount, getExpiryStatus } from "../../../lib/milesMath";
-import { formatAgeShort } from "../../../lib/milesFormat";
+import {
+    formatMilesCount,
+    getBalanceFreshness,
+    getExpiryStatus,
+} from "../../../lib/milesMath";
+import { formatShortDate } from "../../../lib/milesFormat";
+import { getPresetInitials } from "../../../lib/milesPresetSearch";
 import {
     buildBalanceUpdates,
     createBalanceDraft,
     getBalanceChange,
     groupPoolsForUpdate,
+    parseBalanceInput,
     type BalanceDraft,
 } from "../../../lib/milesBalanceUpdate";
 import {
@@ -17,13 +23,14 @@ import {
     AnimatePresence,
     prefersReducedMotion,
 } from "../../../lib/motion";
+import { MilesPoolLogo } from "./MilesPoolLogo";
 import {
     Alert,
     AnimatedModal,
     Badge,
     Button,
+    Card,
     Input,
-    MetaList,
     ModalBody,
     ModalFooter,
     ModalHeader,
@@ -56,12 +63,11 @@ function needsExpiryAttention(pool: MilesPool): boolean {
     return status === "expiring_soon" || status === "expired";
 }
 
-function poolAgeLabel(pool: MilesPool): string | null {
-    const stamp = pool.updated_at ?? pool.created_at;
-    const ms = stamp ? Date.parse(stamp) : Number.NaN;
-    if (Number.isNaN(ms)) return null;
-    const days = Math.max(0, Math.floor((Date.now() - ms) / 86_400_000));
-    return `Updated ${formatAgeShort(days)}`;
+/** Whole numbers get thousands separators; anything else stays as typed. */
+function formatBalanceDraft(raw: string): string {
+    const value = parseBalanceInput(raw);
+    if (value === null || !Number.isInteger(value)) return raw;
+    return value.toLocaleString("en-US");
 }
 
 interface PoolRowProps {
@@ -71,6 +77,8 @@ interface PoolRowProps {
     expiryOpen: boolean;
     onToggleExpiry: () => void;
     onChange: (patch: Partial<BalanceDraft>) => void;
+    /** Reformats the balance without marking the row as edited. */
+    onBalanceBlur: () => void;
 }
 
 function PoolRow({
@@ -80,104 +88,142 @@ function PoolRow({
     expiryOpen,
     onToggleExpiry,
     onChange,
+    onBalanceBlur,
 }: PoolRowProps) {
     const change = getBalanceChange(pool, draft.balance);
-    const age = poolAgeLabel(pool);
+    const freshness = getBalanceFreshness([pool]);
+    const staleDays = freshness?.isStale ? freshness.daysAgo : null;
     const expiryId = `miles-expiry-${pool.id}`;
+    const attention = needsExpiryAttention(pool);
+    const canExpire = !pool.never_expires;
+    const showChange = change !== null && change !== 0;
+    const hasLine2 = Boolean(ownerName) || showChange || canExpire;
 
     return (
-        <div
+        <li
             data-pool-id={pool.id}
-            className="rounded-xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3 space-y-2"
+            className="flex min-h-16 flex-col justify-center gap-2.5 px-3 py-2.5"
         >
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-3">
+                <span className="relative shrink-0">
+                    <MilesPoolLogo
+                        name={pool.name}
+                        kind={pool.kind}
+                        airlineCode={pool.airline_code}
+                        presetKey={pool.preset_key}
+                        initials={getPresetInitials(pool.name)}
+                    />
+                    {staleDays !== null && (
+                        <span
+                            role="img"
+                            aria-label={`Updated ${staleDays} days ago`}
+                            className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-(--border-ink) bg-amber-500"
+                        />
+                    )}
+                </span>
                 <div className="min-w-0 flex-1">
                     <TruncatedText
                         text={pool.name}
-                        className="font-bold text-sm text-(--text-ink)"
+                        className="text-sm font-bold text-(--text-ink)"
                     />
-                    <MetaList
-                        className="text-xs text-(--text-muted)"
-                        items={[
-                            ...(ownerName
-                                ? [<span key="owner">{ownerName}</span>]
-                                : []),
-                            ...(age ? [<span key="age">{age}</span>] : []),
-                        ]}
-                    />
+                    {hasLine2 && (
+                        <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-(--text-muted)">
+                            {ownerName && (
+                                <span className="min-w-0 truncate">
+                                    {ownerName}
+                                </span>
+                            )}
+                            {showChange && (
+                                <span className="shrink-0 font-bold tabular-nums text-(--text-ink)">
+                                    {formatSignedChange(change)}
+                                </span>
+                            )}
+                            {canExpire && (
+                                <button
+                                    type="button"
+                                    onClick={onToggleExpiry}
+                                    aria-expanded={expiryOpen}
+                                    aria-controls={expiryId}
+                                    aria-label={`${pool.name} expiry`}
+                                    className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1 font-bold transition-colors after:absolute after:-inset-2.5 after:content-[''] ${
+                                        attention && pool.next_expiry_date
+                                            ? "rounded-full border border-(--border-ink) bg-(--pastel-butter-light) px-1.5 text-amber-900 dark:text-amber-200"
+                                            : "hover:text-(--text-ink)"
+                                    }`}
+                                >
+                                    {attention && pool.next_expiry_date ? (
+                                        <>
+                                            <Hourglass
+                                                className="h-3 w-3"
+                                                aria-hidden="true"
+                                            />
+                                            {formatShortDate(
+                                                pool.next_expiry_date,
+                                            )}
+                                        </>
+                                    ) : (
+                                        "Expiry"
+                                    )}
+                                    <ChevronDown
+                                        className={`h-3 w-3 transition-transform ${expiryOpen ? "rotate-180" : ""}`}
+                                        aria-hidden="true"
+                                    />
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
-                <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                    {pool.unit_label}
-                </span>
+                <Input
+                    type="text"
+                    inputMode="decimal"
+                    mono
+                    sizeVariant="sm"
+                    containerClassName="w-30 shrink-0"
+                    className="text-right"
+                    aria-label={`${pool.name} balance`}
+                    value={draft.balance}
+                    onChange={(e) => onChange({ balance: e.target.value })}
+                    onBlur={onBalanceBlur}
+                />
             </div>
 
-            <Input
-                type="text"
-                inputMode="decimal"
-                mono
-                className="text-lg"
-                aria-label={`${pool.name} balance`}
-                value={draft.balance}
-                onChange={(e) => onChange({ balance: e.target.value })}
-            />
-            {change !== null && change !== 0 && (
-                <p className="text-xs font-bold tabular-nums text-(--text-muted)">
-                    {formatSignedChange(change)}
-                </p>
+            {canExpire && (
+                <AnimatePresence initial={false}>
+                    {expiryOpen && (
+                        <m.div key="expiry" id={expiryId} {...collapse}>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <Input
+                                    label="Next Expiry"
+                                    type="date"
+                                    sizeVariant="sm"
+                                    aria-label={`${pool.name} next expiry`}
+                                    value={draft.nextExpiryDate}
+                                    onChange={(e) =>
+                                        onChange({
+                                            nextExpiryDate: e.target.value,
+                                        })
+                                    }
+                                />
+                                <Input
+                                    label="Expiring Amount"
+                                    type="text"
+                                    inputMode="decimal"
+                                    sizeVariant="sm"
+                                    mono
+                                    aria-label={`${pool.name} expiring amount`}
+                                    value={draft.expiringPoints}
+                                    onChange={(e) =>
+                                        onChange({
+                                            expiringPoints: e.target.value,
+                                        })
+                                    }
+                                />
+                            </div>
+                        </m.div>
+                    )}
+                </AnimatePresence>
             )}
-
-            {!pool.never_expires && (
-                <div>
-                    <button
-                        type="button"
-                        onClick={onToggleExpiry}
-                        aria-expanded={expiryOpen}
-                        aria-controls={expiryId}
-                        className="flex min-h-11 cursor-pointer items-center gap-1 rounded-lg text-xs font-bold text-(--text-muted) transition-colors hover:text-(--text-ink)"
-                    >
-                        Expiry
-                        <ChevronDown
-                            className={`h-3.5 w-3.5 transition-transform ${expiryOpen ? "rotate-180" : ""}`}
-                            aria-hidden="true"
-                        />
-                    </button>
-                    <AnimatePresence initial={false}>
-                        {expiryOpen && (
-                            <m.div key="expiry" id={expiryId} {...collapse}>
-                                <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
-                                    <Input
-                                        label="Next Expiry"
-                                        type="date"
-                                        sizeVariant="sm"
-                                        aria-label={`${pool.name} next expiry`}
-                                        value={draft.nextExpiryDate}
-                                        onChange={(e) =>
-                                            onChange({
-                                                nextExpiryDate: e.target.value,
-                                            })
-                                        }
-                                    />
-                                    <Input
-                                        label="Expiring Amount"
-                                        type="text"
-                                        inputMode="decimal"
-                                        sizeVariant="sm"
-                                        mono
-                                        aria-label={`${pool.name} expiring amount`}
-                                        value={draft.expiringPoints}
-                                        onChange={(e) =>
-                                            onChange({
-                                                expiringPoints: e.target.value,
-                                            })
-                                        }
-                                    />
-                                </div>
-                            </m.div>
-                        )}
-                    </AnimatePresence>
-                </div>
-            )}
-        </div>
+        </li>
     );
 }
 
@@ -231,10 +277,12 @@ export function UpdateMilesBalancesModal({
         if (!isOpen) return;
         const current = poolsRef.current;
         const nextDrafts: Record<string, BalanceDraft> = {};
-        const nextExpiry: Record<string, boolean> = {};
         for (const pool of current) {
-            nextDrafts[pool.id] = createBalanceDraft(pool);
-            nextExpiry[pool.id] = needsExpiryAttention(pool);
+            const draft = createBalanceDraft(pool);
+            nextDrafts[pool.id] = {
+                ...draft,
+                balance: formatBalanceDraft(draft.balance),
+            };
         }
         const focusInOthers =
             focusPoolId !== null &&
@@ -242,7 +290,8 @@ export function UpdateMilesBalancesModal({
                 (p) => p.id === focusPoolId,
             );
         setDrafts(nextDrafts);
-        setExpiryOpen(nextExpiry);
+        // All closed: the date chip already flags pools expiring soon.
+        setExpiryOpen({});
         setTouchedIds(new Set());
         setOthersExpanded(focusInOthers);
         setError(null);
@@ -272,6 +321,19 @@ export function UpdateMilesBalancesModal({
     const getDraft = (pool: MilesPool): BalanceDraft =>
         drafts[pool.id] ?? createBalanceDraft(pool);
 
+    const handleBalanceBlur = (pool: MilesPool) => {
+        setDrafts((prev) => {
+            const current = prev[pool.id];
+            if (!current) return prev;
+            const formatted = formatBalanceDraft(current.balance);
+            if (formatted === current.balance) return prev;
+            return {
+                ...prev,
+                [pool.id]: { ...current, balance: formatted },
+            };
+        });
+    };
+
     const handleChange = (pool: MilesPool, patch: Partial<BalanceDraft>) => {
         setDrafts((prev) => ({
             ...prev,
@@ -291,7 +353,7 @@ export function UpdateMilesBalancesModal({
     const handleToggleExpiry = (pool: MilesPool) => {
         setExpiryOpen((prev) => ({
             ...prev,
-            [pool.id]: !(prev[pool.id] ?? needsExpiryAttention(pool)),
+            [pool.id]: !prev[pool.id],
         }));
     };
 
@@ -327,15 +389,20 @@ export function UpdateMilesBalancesModal({
     };
 
     const hasOthers = groups.others.length > 0;
-    const renderRow = (pool: MilesPool) => (
+    // Group headers say whose pools they are, except a mixed "Other Pools".
+    const othersMixed = othersTitle === "Other Pools";
+    const renderRow = (pool: MilesPool, inOthers: boolean) => (
         <PoolRow
             key={pool.id}
             pool={pool}
             draft={getDraft(pool)}
             ownerName={
-                showOwnerBadge ? memberNameById.get(pool.owner_id) : undefined
+                showOwnerBadge && inOthers && othersMixed
+                    ? memberNameById.get(pool.owner_id)
+                    : undefined
             }
-            expiryOpen={expiryOpen[pool.id] ?? needsExpiryAttention(pool)}
+            onBalanceBlur={() => handleBalanceBlur(pool)}
+            expiryOpen={expiryOpen[pool.id] ?? false}
             onToggleExpiry={() => handleToggleExpiry(pool)}
             onChange={(patch) => handleChange(pool, patch)}
         />
@@ -372,7 +439,15 @@ export function UpdateMilesBalancesModal({
                                 Yours
                             </h3>
                         )}
-                        {groups.mine.map(renderRow)}
+                        {groups.mine.length > 0 && (
+                            <Card variant="white" elevation="sm" padding="none">
+                                <ul className="divide-y-2 divide-(--border-subtle)">
+                                    {groups.mine.map((p) =>
+                                        renderRow(p, false),
+                                    )}
+                                </ul>
+                            </Card>
+                        )}
 
                         {hasOthers && (
                             <div className="space-y-3">
@@ -397,7 +472,19 @@ export function UpdateMilesBalancesModal({
                                         aria-hidden="true"
                                     />
                                 </button>
-                                {othersExpanded && groups.others.map(renderRow)}
+                                {othersExpanded && (
+                                    <Card
+                                        variant="white"
+                                        elevation="sm"
+                                        padding="none"
+                                    >
+                                        <ul className="divide-y-2 divide-(--border-subtle)">
+                                            {groups.others.map((p) =>
+                                                renderRow(p, true),
+                                            )}
+                                        </ul>
+                                    </Card>
+                                )}
                             </div>
                         )}
                     </div>
