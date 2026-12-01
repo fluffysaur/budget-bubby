@@ -4,7 +4,7 @@
  * Newest first. Add an entry in every Release PR (see docs/agent-workflow.md
  * §I). Use `items: []` for a silent release with nothing user-facing.
  * Each item: one friendly sentence, a tag, a lucide icon and an optional
- * in-app route for "Try it".
+ * in-app route for its "Open <page>" button (listed in src/lib/releaseNoteLinks.ts).
  */
 
 import {

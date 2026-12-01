@@ -23,7 +23,7 @@ export interface ReleaseNoteItem {
     tag: ReleaseNoteTag;
     /** One friendly sentence. */
     text: string;
-    /** Optional in-app route for a "Try it" link. */
+    /** Optional in-app route for an "Open <page>" button (name it in `releaseNoteLinks.ts`). */
     to?: string;
 }
 

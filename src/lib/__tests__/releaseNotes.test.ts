@@ -12,6 +12,7 @@ import {
     type ReleaseNote,
 } from "../releaseNotes";
 import { RELEASE_NOTES } from "../../data/releaseNotes";
+import { getReleaseNoteLink } from "../releaseNoteLinks";
 import pkg from "../../../package.json";
 
 const item = { icon: Sparkles, tag: "new" as const, text: "Hi" };
@@ -79,10 +80,13 @@ describe("RELEASE_NOTES content", () => {
     it("is unique, newest first, dated and written in short lines", () => {
         const versions = RELEASE_NOTES.map((n) => n.version);
         expect(new Set(versions).size).toBe(versions.length);
-        expect(getVisibleReleaseNotes(RELEASE_NOTES).map((n) => n.version))
-            .toEqual(versions.filter((v) =>
-                RELEASE_NOTES.find((n) => n.version === v)!.items.length,
-            ));
+        expect(
+            getVisibleReleaseNotes(RELEASE_NOTES).map((n) => n.version),
+        ).toEqual(
+            versions.filter(
+                (v) => RELEASE_NOTES.find((n) => n.version === v)!.items.length,
+            ),
+        );
         for (const note of RELEASE_NOTES) {
             expect(note.version).toMatch(/^\d+\.\d+\.\d+$/);
             expect(note.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -90,6 +94,18 @@ describe("RELEASE_NOTES content", () => {
                 expect(entry.text.length).toBeGreaterThan(0);
                 expect(entry.text.length).toBeLessThanOrEqual(120);
                 if (entry.to) expect(entry.to.startsWith("/")).toBe(true);
+            }
+        }
+    });
+
+    it("names the page for every linked route", () => {
+        for (const note of RELEASE_NOTES) {
+            for (const entry of note.items) {
+                if (!entry.to) continue;
+                expect(
+                    getReleaseNoteLink(entry.to),
+                    `Add "${entry.to}" (v${note.version}) to RELEASE_NOTE_LINKS in src/lib/releaseNoteLinks.ts`,
+                ).toBeDefined();
             }
         }
     });

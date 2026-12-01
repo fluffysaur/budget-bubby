@@ -13,7 +13,7 @@ import { createPortal } from "react-dom";
 import { X, AlertCircle } from "lucide-react";
 import { pushThemeColorOverride } from "../../lib/theme";
 import { Button } from "./Button";
-import { ScrollArea } from "./ScrollArea";
+import { OverlayScrollbar } from "./OverlayScrollbar";
 import {
     checkContainerDirty,
     findScrollableAncestor,
@@ -1146,18 +1146,26 @@ export function ModalHeader({
 export interface ModalBodyProps {
     children: React.ReactNode;
     className?: string;
-    /** Opt in to soft fade masks at the top/bottom edges while content overflows. */
-    scrollFade?: boolean;
+    /** Swap the native scrollbar for the thin auto-hiding `OverlayScrollbar`. */
+    overlayScrollbar?: boolean;
 }
 
 export function ModalBody({
     children,
     className = "",
-    scrollFade = false,
+    overlayScrollbar = false,
 }: ModalBodyProps) {
+    const scrollRef = useRef<HTMLDivElement>(null);
     const classes = `flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 ${className}`;
-    if (scrollFade) {
-        return <ScrollArea className={classes}>{children}</ScrollArea>;
+    if (overlayScrollbar) {
+        return (
+            <div className="relative flex min-h-0 flex-1 flex-col">
+                <div ref={scrollRef} className={`overlay-scroll ${classes}`}>
+                    {children}
+                </div>
+                <OverlayScrollbar targetRef={scrollRef} />
+            </div>
+        );
     }
     return <div className={classes}>{children}</div>;
 }

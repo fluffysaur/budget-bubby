@@ -87,10 +87,10 @@ describe("ScrollArea", () => {
     });
 });
 
-describe("ModalBody scroll fade", () => {
-    it("does not use fade masking by default", () => {
+describe("ModalBody scrolling", () => {
+    it("never uses fade masking", () => {
         render(
-            <ModalBody>
+            <ModalBody overlayScrollbar>
                 <p>body</p>
             </ModalBody>,
         );
@@ -99,14 +99,22 @@ describe("ModalBody scroll fade", () => {
         );
     });
 
-    it("opts in to fade masking via scrollFade", () => {
-        render(
-            <ModalBody scrollFade>
+    it("hides the native scrollbar when overlayScrollbar is set", () => {
+        const { rerender } = render(
+            <ModalBody>
                 <p>body</p>
             </ModalBody>,
         );
-        expect(screen.getByText("body").parentElement).toHaveAttribute(
-            "data-fade-top",
+        expect(screen.getByText("body").parentElement).not.toHaveClass(
+            "overlay-scroll",
+        );
+        rerender(
+            <ModalBody overlayScrollbar>
+                <p>body</p>
+            </ModalBody>,
+        );
+        expect(screen.getByText("body").parentElement).toHaveClass(
+            "overlay-scroll",
         );
     });
 });
