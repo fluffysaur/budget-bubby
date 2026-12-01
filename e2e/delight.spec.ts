@@ -14,7 +14,7 @@ async function addExpense(page: Page, isMobile: boolean) {
             .getByRole("button", { name: "Quick Add" })
             .click();
     } else {
-        await page.keyboard.press("c");
+        await page.getByRole("button", { name: "Quick Add" }).click();
     }
     const modal = page.getByRole("dialog");
     await expect(modal).toBeVisible();

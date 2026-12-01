@@ -334,6 +334,7 @@ describe("Layout Components", () => {
                 name: /quick add/i,
             });
             expect(addExpenseBtn).toBeInTheDocument();
+            expect(addExpenseBtn).toHaveTextContent("Spend");
             expect(addExpenseBtn).toHaveClass("hidden");
             expect(addExpenseBtn).toHaveClass("md:inline-flex");
 
@@ -406,7 +407,7 @@ describe("Layout Components", () => {
                 );
             });
 
-            expect(screen.getByText("Budget Bubby")).toBeInTheDocument();
+            expect(screen.getByText("Budget Bubbies")).toBeInTheDocument();
             expect(screen.getByText("Home")).toBeInTheDocument();
             expect(screen.getByText("Spend")).toBeInTheDocument();
             expect(screen.getByText("Accounts")).toBeInTheDocument();

@@ -16,7 +16,8 @@ import {
     Receipt,
     Landmark,
     Compass,
-    Heart,
+    PanelLeftClose,
+    PanelLeftOpen,
     Settings,
     Sun,
     Moon,
@@ -119,6 +120,8 @@ export interface DesktopSidebarProps {
     spendBadgeCount?: number;
     /** Icon-only rail when true. */
     collapsed?: boolean;
+    /** Toggle handler for collapsing/expanding the desktop sidebar. */
+    onToggle?: () => void;
     className?: string;
 }
 
@@ -127,6 +130,7 @@ export function DesktopSidebar({
     onSelectTab,
     spendBadgeCount = 0,
     collapsed = false,
+    onToggle,
     className = "",
 }: DesktopSidebarProps) {
     const household = useOptionalHousehold();
@@ -275,22 +279,73 @@ export function DesktopSidebar({
             {/* Brand Header */}
             <div
                 className={`h-16 shrink-0 flex items-center border-b-2 border-(--border-ink) bg-(--bg-cream) ${
-                    collapsed ? "justify-center px-0" : "px-5 gap-3"
+                    collapsed ? "justify-center px-0" : "pl-4 pr-3 gap-2.5"
                 }`}
             >
-                <div className="flex h-9 w-9 items-end justify-center rounded-xl bg-(--accent-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm overflow-hidden shrink-0 pt-0.5">
-                    <BubbyIcon className="h-8 w-8" />
-                </div>
-                {!collapsed && (
-                    <div className="flex min-w-0 flex-col">
-                        <div className="flex items-center gap-1.5 font-black text-(--text-ink) tracking-tight text-sm font-display whitespace-nowrap">
-                            <span>Budget Bubby</span>
-                            <Heart className="h-3.5 w-3.5 text-(--pastel-pink) fill-(--pastel-pink) stroke-(--border-ink)" />
-                        </div>
-                        <span className="text-xs font-semibold text-(--text-muted) truncate max-w-35">
-                            {subtitleText}
-                        </span>
+                {collapsed && onToggle ? (
+                    <RailTip label="Expand sidebar" collapsed={collapsed}>
+                        {(tipProps) => (
+                            <button
+                                {...tipProps}
+                                type="button"
+                                onClick={onToggle}
+                                aria-label="Expand sidebar"
+                                aria-expanded={false}
+                                aria-controls="desktop-sidebar"
+                                data-testid="sidebar-toggle"
+                                className="group relative flex h-9 w-9 items-center justify-center rounded-xl bg-(--accent-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm overflow-hidden shrink-0 cursor-pointer active:translate-x-0.5 active:translate-y-0.5 transition-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--border-ink)"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute inset-0 flex items-end justify-center pt-0.5 transition-[opacity,transform] duration-150 motion-reduce:transition-none group-hover:opacity-0 group-hover:scale-90 group-focus:opacity-0 group-focus:scale-90"
+                                >
+                                    <BubbyIcon className="h-8 w-8" />
+                                </span>
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute inset-0 flex items-center justify-center opacity-0 scale-90 transition-[opacity,transform] duration-150 motion-reduce:transition-none group-hover:opacity-100 group-hover:scale-100 group-focus:opacity-100 group-focus:scale-100"
+                                >
+                                    <PanelLeftOpen
+                                        className="h-4.5 w-4.5"
+                                        strokeWidth={2.5}
+                                    />
+                                </span>
+                            </button>
+                        )}
+                    </RailTip>
+                ) : (
+                    <div className="flex h-9 w-9 items-end justify-center rounded-xl bg-(--accent-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm overflow-hidden shrink-0 pt-0.5">
+                        <BubbyIcon className="h-8 w-8" />
                     </div>
+                )}
+                {!collapsed && (
+                    <>
+                        <div className="flex min-w-0 flex-1 flex-col">
+                            <span className="font-black text-(--text-ink) tracking-tight text-sm font-display whitespace-nowrap truncate">
+                                Budget Bubbies
+                            </span>
+                            <span className="text-xs font-semibold text-(--text-muted) truncate">
+                                {subtitleText}
+                            </span>
+                        </div>
+                        {onToggle && (
+                            <button
+                                type="button"
+                                onClick={onToggle}
+                                aria-label="Collapse sidebar"
+                                aria-expanded={true}
+                                aria-controls="desktop-sidebar"
+                                title="Collapse sidebar"
+                                data-testid="sidebar-toggle"
+                                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-transparent text-(--text-muted) hover:border-(--border-ink) hover:bg-(--bg-card) hover:text-(--text-ink) active:translate-x-0.5 active:translate-y-0.5 transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+                            >
+                                <PanelLeftClose
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
+                            </button>
+                        )}
+                    </>
                 )}
             </div>
 
@@ -432,7 +487,7 @@ export function DesktopSidebar({
                                     {...tipProps}
                                     type="button"
                                     onClick={() => setIsLogoutConfirmOpen(true)}
-                                    aria-label="Lock Budget Bubby"
+                                    aria-label="Lock Budget Bubbies"
                                     title={
                                         collapsed
                                             ? undefined

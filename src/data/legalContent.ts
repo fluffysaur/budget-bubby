@@ -1,5 +1,5 @@
 /**
- * Legal page copy for Budget Bubby (privacy policy and terms).
+ * Legal page copy for Budget Bubbies (privacy policy and terms).
  *
  * Plain-language copy approved by the owner. It is not lawyer-reviewed.
  * Re-check each claim against what the app does whenever features change
@@ -28,12 +28,12 @@ export const LEGAL_CONTACT = {
 export const PRIVACY_POLICY: LegalDocument = {
     title: "Privacy Policy",
     summary:
-        "Budget Bubby helps a household track money together. This page explains what we store and why.",
+        "Budget Bubbies helps a household track money together. This page explains what we store and why.",
     sections: [
         {
             heading: "Who We Are",
             paragraphs: [
-                `Budget Bubby is run by ${LEGAL_CONTACT.owner} ("we"). Contact us at ${LEGAL_CONTACT.email}.`,
+                `Budget Bubbies is run by ${LEGAL_CONTACT.owner} ("we"). Contact us at ${LEGAL_CONTACT.email}.`,
             ],
         },
         {
@@ -113,12 +113,12 @@ export const PRIVACY_POLICY: LegalDocument = {
 
 export const TERMS_OF_USE: LegalDocument = {
     title: "Terms of Use",
-    summary: "The simple rules for using Budget Bubby.",
+    summary: "The simple rules for using Budget Bubbies.",
     sections: [
         {
             heading: "Using Bubby",
             paragraphs: [
-                "By using Budget Bubby you agree to these terms. If you do not agree, please do not use it.",
+                "By using Budget Bubbies you agree to these terms. If you do not agree, please do not use it.",
                 "You must be at least 16 years old, and old enough to enter a contract where you live.",
             ],
         },
@@ -139,7 +139,7 @@ export const TERMS_OF_USE: LegalDocument = {
         {
             heading: "Not Advice",
             paragraphs: [
-                "Budget Bubby is a tracking tool. Figures, projections and AI answers are estimates and not financial, tax or legal advice. Check important numbers yourself.",
+                "Budget Bubbies is a tracking tool. Figures, projections and AI answers are estimates and not financial, tax or legal advice. Check important numbers yourself.",
             ],
         },
         {
