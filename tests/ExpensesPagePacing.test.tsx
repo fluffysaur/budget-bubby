@@ -6,6 +6,7 @@ import { queryClient } from "../src/lib/queryClient";
 import { financeService } from "../src/services/financeService";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import * as supabaseClientModule from "../src/services/supabaseClient";
+import { addMonths, getCurrentMonth } from "../src/lib/dateUtils";
 
 function renderWithProviders(ui: React.ReactElement) {
     return render(<HouseholdProvider>{ui}</HouseholdProvider>);
@@ -77,28 +78,54 @@ describe("ExpensesPage Pacing & 2-Card Summary Strip", () => {
     });
 
     it("opens the Bank Surplus modal from the month-end banner", async () => {
-        vi.spyOn(financeService, "getMonthlyBudget").mockResolvedValue({
-            budget: {
-                id: "mb-last",
+        // Last month: stored budget row (Food cap 1500) and one logged spend of 1000
+        const lastMonth = addMonths(getCurrentMonth(), -1);
+        vi.spyOn(financeService, "getMonthlyBudgetHistory").mockImplementation(
+            async (months) =>
+                months.includes(lastMonth)
+                    ? [
+                          {
+                              budget: {
+                                  id: "mb-last",
+                                  household_id: "hh-00000000-0001",
+                                  owner_id: "mem-00000000-0011",
+                                  month: lastMonth,
+                                  gross_salary: 6000,
+                                  bonus: 0,
+                                  cpf_deduction: 1200,
+                                  taxes_deduction: 0,
+                                  insurance_deduction: 0,
+                                  after_deductions: 4800,
+                                  is_locked: true,
+                              },
+                              categories: [
+                                  {
+                                      id: "mbc-last-food",
+                                      monthly_budget_id: "mb-last",
+                                      category_id: "cat-00000000-0101",
+                                      percentage: 0.3125,
+                                      allocated_amount: 1500,
+                                  },
+                              ],
+                          },
+                      ]
+                    : [],
+        );
+        vi.spyOn(financeService, "getRecurringItems").mockResolvedValue([]);
+        vi.spyOn(financeService, "getExpenses").mockResolvedValue([
+            {
+                id: "exp-last-month",
                 household_id: "hh-00000000-0001",
-                owner_id: "mem-00000000-0011",
-                month: "2026-09",
-                gross_salary: 6000,
-                bonus: 0,
-                cpf_deduction: 1200,
-                taxes_deduction: 0,
-                insurance_deduction: 0,
-                after_deductions: 4800,
-                is_locked: false,
+                payer_id: "mem-00000000-0011",
+                category_id: "cat-00000000-0101",
+                date: `${lastMonth}-10`,
+                item: "Groceries",
+                amount: 1000,
+                is_shared: false,
+                split_ratio: 0.5,
+                settled: false,
             },
-            categories: [],
-            disposablePool: 4800,
-            totalSpent: 4000,
-            totalRemaining: 800,
-            spendableAllocated: 1500,
-            spendableSpent: 1000,
-            spendableRemaining: 500,
-        });
+        ]);
 
         renderWithProviders(<ExpensesPage />);
 

@@ -6,9 +6,8 @@
 
 import { useMemo } from "react";
 import {
-    useBaseAllocationsQuery,
-    useBaseProfilesQuery,
-    useBudgetDetailQuery,
+    useBudgetHistoryQuery,
+    useRecurringItemsQuery,
 } from "./finance/budget";
 import { useCategoriesQuery } from "./finance/categories";
 import { useAllExpensesQuery } from "./finance/expenses";
@@ -24,15 +23,13 @@ export interface MonthEndSurplusState {
 
 export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
     const household = useOptionalHousehold();
-    const members = household?.members;
-    const memberIds = useMemo(
-        () => (members ?? []).map((m) => m.id),
-        [members],
-    );
+    const memberCount = household?.members?.length ?? 0;
     const lastMonth = useMemo(
         () => addMonths(currentMonth, -1),
         [currentMonth],
     );
+    // Read-only: never auto-creates an empty past budget for the sweep check
+    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
 
     const {
         data: expenses,
@@ -45,20 +42,15 @@ export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
         isPending: categoriesPending,
     } = useCategoriesQuery();
     const {
-        data: baseProfiles,
-        isSuccess: profilesReady,
-        isPending: profilesPending,
-    } = useBaseProfilesQuery();
+        data: recurringItems,
+        isSuccess: recurringReady,
+        isPending: recurringPending,
+    } = useRecurringItemsQuery();
     const {
-        data: baseAllocations,
-        isSuccess: allocationsReady,
-        isPending: allocationsPending,
-    } = useBaseAllocationsQuery();
-    const {
-        data: lastMonthBudget,
-        isSuccess: budgetReady,
-        isPending: budgetPending,
-    } = useBudgetDetailQuery(lastMonth, "household", undefined, memberIds);
+        data: history,
+        isSuccess: historyReady,
+        isPending: historyPending,
+    } = useBudgetHistoryQuery(lastMonthList);
 
     const pending = useMemo(
         () =>
@@ -68,38 +60,33 @@ export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
                 perspective: "household",
                 expenses,
                 categories,
-                baseProfiles,
-                baseAllocations,
-                monthlyBudget: lastMonthBudget ?? undefined,
+                recurringItems,
+                history,
                 queriesReady:
                     expensesReady &&
                     categoriesReady &&
-                    profilesReady &&
-                    allocationsReady &&
-                    budgetReady &&
-                    memberIds.length > 0,
+                    recurringReady &&
+                    historyReady &&
+                    memberCount > 0,
             }).hasUnspentSurplus,
         [
             currentMonth,
             lastMonth,
             expenses,
             categories,
-            baseProfiles,
-            baseAllocations,
-            lastMonthBudget,
+            recurringItems,
+            history,
             expensesReady,
             categoriesReady,
-            profilesReady,
-            allocationsReady,
-            budgetReady,
-            memberIds,
+            recurringReady,
+            historyReady,
+            memberCount,
         ],
     );
     const settled =
         !expensesPending &&
         !categoriesPending &&
-        !profilesPending &&
-        !allocationsPending &&
-        !budgetPending;
+        !recurringPending &&
+        !historyPending;
     return { pending, settled };
 }

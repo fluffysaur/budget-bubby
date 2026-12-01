@@ -21,6 +21,7 @@ import {
 } from "../components/ui";
 import {
     useRecurringItemsQuery,
+    useBudgetHistoryQuery,
     useBaseProfilesQuery,
     useBaseAllocationsQuery,
     useBudgetDetailQuery,
@@ -164,14 +165,13 @@ export function ExpensesPage({
     } = useExpensesQuery(monthFilter);
     const { data: allExpensesData, isSuccess: allExpensesSuccess } =
         useAllExpensesQuery();
-    const { data: recurringItemsData } = useRecurringItemsQuery();
+    const { data: recurringItemsData, isSuccess: recurringItemsSuccess } =
+        useRecurringItemsQuery();
     const { data: categoriesData, isSuccess: categoriesSuccess } =
         useCategoriesQuery();
     const { data: goalsData } = useGoalsQuery();
-    const { data: baseProfilesData, isSuccess: baseProfilesSuccess } =
-        useBaseProfilesQuery();
-    const { data: baseAllocationsData, isSuccess: baseAllocationsSuccess } =
-        useBaseAllocationsQuery();
+    const { data: baseProfilesData } = useBaseProfilesQuery();
+    const { data: baseAllocationsData } = useBaseAllocationsQuery();
 
     const expenses = useMemo(() => expensesData || [], [expensesData]);
     const allExpenses = useMemo(
@@ -495,13 +495,10 @@ export function ExpensesPage({
         () => addMonths(currentMonth, -1),
         [currentMonth],
     );
-    const { data: lastMonthBudget, isSuccess: lastMonthBudgetSuccess } =
-        useBudgetDetailQuery(
-            lastMonth,
-            perspective,
-            activeMember?.id,
-            memberIds,
-        );
+    // Read-only: never auto-creates an empty past budget for the sweep check
+    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
+    const { data: lastMonthHistory, isSuccess: lastMonthHistorySuccess } =
+        useBudgetHistoryQuery(lastMonthList);
 
     const spendablePacing = useMemo(() => {
         return calculateSpendablePacing({
@@ -530,9 +527,8 @@ export function ExpensesPage({
     const sweepQueriesReady =
         allExpensesSuccess &&
         categoriesSuccess &&
-        baseProfilesSuccess &&
-        baseAllocationsSuccess &&
-        lastMonthBudgetSuccess &&
+        recurringItemsSuccess &&
+        lastMonthHistorySuccess &&
         (isMockMode || members.length > 0);
 
     // Check unspent surplus from the prior month
@@ -545,9 +541,8 @@ export function ExpensesPage({
             expenses:
                 allExpenses && allExpenses.length > 0 ? allExpenses : expenses,
             categories,
-            baseProfiles,
-            baseAllocations,
-            monthlyBudget: lastMonthBudget ?? undefined,
+            recurringItems: recurringItemsData,
+            history: lastMonthHistory,
             queriesReady: sweepQueriesReady,
         });
     }, [
@@ -558,9 +553,8 @@ export function ExpensesPage({
         allExpenses,
         expenses,
         categories,
-        baseProfiles,
-        baseAllocations,
-        lastMonthBudget,
+        recurringItemsData,
+        lastMonthHistory,
         sweepQueriesReady,
     ]);
 

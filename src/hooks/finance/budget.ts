@@ -1,6 +1,11 @@
 /** budget hooks. */
 
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import {
+    keepPreviousData,
+    useMutation,
+    useQuery,
+    type QueryClient,
+} from "@tanstack/react-query";
 import { financeService } from "../../services/financeService";
 import { keys } from "../../lib/queryKeys";
 import { combineMonthlyBudgets } from "../../lib/combineMonthlyBudgets";
@@ -42,10 +47,48 @@ export function useRecurringItemsQuery() {
     });
 }
 
+/**
+ * Loading a month can save its budget row for the first time. Refetch any
+ * cached history query that covers that month but doesn't hold the row yet,
+ * so read-only views (Surplus card, sweep) see it without a reload.
+ */
+function refreshHistoryForNewRows(
+    queryClient: QueryClient,
+    details: (MonthlyBudgetDetail | null | undefined)[],
+) {
+    const saved = details
+        .map((d) => d?.budget)
+        // `mb-dyn-*` budgets are placeholders that were never saved
+        .filter((b) => b && !b.id.startsWith("mb-dyn-"));
+    if (saved.length === 0) return;
+    const cached = queryClient.getQueriesData<MonthlyBudgetHistoryRow[]>({
+        queryKey: keys.budget.historyAll,
+    });
+    for (const [queryKey, rows] of cached) {
+        const months = String(queryKey[3] ?? "").split(",");
+        const missing = saved.some(
+            (b) =>
+                months.includes(b!.month) &&
+                !rows?.some((r) => r.budget.id === b!.id),
+        );
+        if (missing) {
+            void queryClient.invalidateQueries({ queryKey, exact: true });
+        }
+    }
+}
+
 export function useMonthlyBudgetQuery(month: string, memberId?: string) {
+    const queryClient = useSafeQueryClient();
     return useQuery<MonthlyBudgetDetail>({
         queryKey: keys.budget.month(month, memberId),
-        queryFn: () => financeService.getMonthlyBudget(month, memberId),
+        queryFn: async () => {
+            const detail = await financeService.getMonthlyBudget(
+                month,
+                memberId,
+            );
+            refreshHistoryForNewRows(queryClient, [detail]);
+            return detail;
+        },
         enabled: Boolean(month),
         placeholderData: keepPreviousData,
     });
@@ -64,6 +107,7 @@ export function useBudgetDetailQuery(
     options: { enabled?: boolean } = {},
 ) {
     const isCombined = perspective === "household" && memberIds.length > 0;
+    const queryClient = useSafeQueryClient();
     return useQuery<MonthlyBudgetDetail | null>({
         queryKey: keys.budget.detail(
             month,
@@ -78,13 +122,16 @@ export function useBudgetDetailQuery(
                         financeService.getMonthlyBudget(month, id),
                     ),
                 );
+                refreshHistoryForNewRows(queryClient, memberBudgets);
                 const combined = combineMonthlyBudgets(memberBudgets, month);
                 if (combined) return combined;
             }
-            return financeService.getMonthlyBudget(
+            const detail = await financeService.getMonthlyBudget(
                 month,
                 activeMemberId ?? memberIds[0],
             );
+            refreshHistoryForNewRows(queryClient, [detail]);
+            return detail;
         },
         enabled: Boolean(month) && options.enabled !== false,
         placeholderData: keepPreviousData,

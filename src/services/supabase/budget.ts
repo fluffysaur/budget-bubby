@@ -638,12 +638,15 @@ export class BudgetStore {
                 spendableCats.reduce((sum, c) => sum + c.allocated_amount, 0) *
                     100,
             ) / 100;
+        // Uncategorized recurring items are real cash outflows from the spendable pool
         const spendableSpent =
             Math.round(
-                spendableCats.reduce(
+                (spendableCats.reduce(
                     (sum, c) => sum + (c.actualSpent || 0),
                     0,
-                ) * 100,
+                ) +
+                    uncategorizedRecurringSpent) *
+                    100,
             ) / 100;
         const spendableRemaining =
             Math.round((spendableAllocated - spendableSpent) * 100) / 100;

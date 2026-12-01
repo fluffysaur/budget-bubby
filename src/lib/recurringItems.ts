@@ -208,7 +208,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Groups a member's active subscription/bill/other items by spend category
- * for one month. Monthly items count in full (or 50% for joint items in a
+ * for one month, skipping items paid from CPF OA (not cash spend). Monthly items count in full (or 50% for joint items in a
  * single-member view); annual items count their amortized monthly share.
  */
 export function calculateRecurringCategorySpend(
@@ -228,6 +228,8 @@ export function calculateRecurringCategorySpend(
 
     for (const item of items || []) {
         if (!isSpendType(item.type)) continue;
+        // CPF OA-paid items (e.g. a mortgage) are not cash spend
+        if (item.paid_from_cpf_oa) continue;
         if (!isRecurringItemOwnedBy(item, options.ownerId)) continue;
         if (!isRecurringItemActiveInMonth(item, month)) continue;
 

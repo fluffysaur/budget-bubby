@@ -44,6 +44,7 @@ export const keys = {
         monthlyAll: ["finance", "monthly-budget"] as const,
         month: (month: string, memberId?: string) =>
             ["finance", "monthly-budget", month, memberId ?? "all"] as const,
+        historyAll: ["finance", "monthly-budget", "history"] as const,
         history: (months: string[]) =>
             ["finance", "monthly-budget", "history", months.join(",")] as const,
         detailAll: ["finance", "budget-detail"] as const,
