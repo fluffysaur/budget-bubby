@@ -1,37 +1,49 @@
 import { useMemo, useState } from "react";
-import { Clock, Hourglass } from "lucide-react";
-import type { HouseholdMember, MilesPool } from "../../../types/finance";
+import { Hourglass, Plus } from "lucide-react";
+import type {
+    HouseholdMember,
+    MilesPool,
+    MilesPoolKind,
+} from "../../../types/finance";
 import {
     formatMilesCount,
     getBalanceFreshness,
     getExpiryStatus,
+    getPoolPrimaryConversion,
 } from "../../../lib/milesMath";
-import { formatAgeShort, formatShortDate } from "../../../lib/milesFormat";
+import { formatShortDate } from "../../../lib/milesFormat";
 import { sortPoolsStalestFirst } from "../../../lib/milesBalanceUpdate";
-import { Badge, Button, Card, TruncatedText } from "../../ui";
+import { getAirlineLabel } from "../../../lib/milesPresets";
+import { getPresetInitials } from "../../../lib/milesPresetSearch";
+import { Badge, Button, Card, MetaList, TruncatedText } from "../../ui";
 import { MilesPoolActionsMenu } from "./MilesPoolActionsMenu";
+import { MilesPoolLogo } from "./MilesPoolLogo";
 
 const VISIBLE_COUNT = 6;
 
 export interface MilesPoolListProps {
+    kind: MilesPoolKind;
+    title: string;
     pools: MilesPool[];
     members: HouseholdMember[];
     showOwnerBadge: boolean;
+    addDisabled?: boolean;
+    onAdd: (kind: MilesPoolKind) => void;
     onSelect: (pool: MilesPool) => void;
     onTransfer: (pool: MilesPool) => void;
     onEdit: (pool: MilesPool) => void;
     onDelete: (pool: MilesPool) => void;
 }
 
-function getTileLabel(pool: MilesPool): string {
-    if (pool.kind === "airline" && pool.airline_code) {
-        return pool.airline_code.slice(0, 3).toUpperCase();
-    }
-    const words = pool.name.split(/\s+/).filter(Boolean);
-    const letters = words.slice(0, 2).map((w) => w.charAt(0));
-    return (letters.join("") || "?").toUpperCase();
-}
+const EMPTY_COPY: Record<MilesPoolKind, { label: string; prompt: string }> = {
+    airline: { label: "Add airline", prompt: "Track miles you already hold" },
+    bank_points: {
+        label: "Add points",
+        prompt: "Track card points that transfer",
+    },
+};
 
+/** Expiry chip; staleness is a dot on the logo instead. */
 function PoolChip({ pool }: { pool: MilesPool }) {
     const expiry = getExpiryStatus(pool);
     if (expiry.status === "expired") {
@@ -58,24 +70,34 @@ function PoolChip({ pool }: { pool: MilesPool }) {
             </Badge>
         );
     }
-    const freshness = getBalanceFreshness([pool]);
-    if (!freshness) return null;
-    return (
-        <Badge
-            variant={freshness.isStale ? "near" : "slate"}
-            size="sm"
-            icon={<Clock className="h-3 w-3" />}
-            className="shrink-0"
-        >
-            {formatAgeShort(freshness.daysAgo)}
-        </Badge>
-    );
+    return null;
+}
+
+/** What a points pool is worth in its best airline, if it has rules. */
+function getConversionText(pool: MilesPool): string | null {
+    if (pool.kind !== "bank_points") return null;
+    const primary = getPoolPrimaryConversion(pool);
+    if (primary && primary.result.convertibleMiles > 0) {
+        return `≈ ${formatMilesCount(primary.result.convertibleMiles)} ${getAirlineLabel(primary.airlineCode)}`;
+    }
+    return pool.conversion_rules.length > 0 ? "Below 1 block" : null;
+}
+
+function getTileLabel(pool: MilesPool): string {
+    if (pool.kind === "airline" && pool.airline_code) {
+        return pool.airline_code.slice(0, 3).toUpperCase();
+    }
+    return getPresetInitials(pool.name);
 }
 
 export function MilesPoolList({
+    kind,
+    title,
     pools,
     members,
     showOwnerBadge,
+    addDisabled = false,
+    onAdd,
     onSelect,
     onTransfer,
     onEdit,
@@ -90,71 +112,121 @@ export function MilesPoolList({
     );
 
     const visible = showAll ? sorted : sorted.slice(0, VISIBLE_COUNT);
+    const empty = EMPTY_COPY[kind];
 
     return (
-        <section className="space-y-3" data-testid="miles-pool-list">
+        <section className="space-y-3" data-testid={`miles-pool-list-${kind}`}>
             <h2 className="text-base font-bold font-display text-(--text-ink)">
-                Pools
+                {title}
             </h2>
             <Card variant="white" elevation="sm" padding="none">
-                <ul className="divide-y-2 divide-(--border-subtle)">
-                    {visible.map((pool) => {
-                        const ownerName = showOwnerBadge
-                            ? ownerNameById.get(pool.owner_id)
-                            : undefined;
-                        const tone =
-                            pool.kind === "airline"
-                                ? "bg-(--pastel-lilac-light) text-purple-900 dark:bg-purple-950/40 dark:text-(--pastel-lilac)"
-                                : "bg-(--pastel-butter-light) text-amber-900 dark:bg-amber-950/40 dark:text-amber-200";
-                        return (
-                            <li
-                                key={pool.id}
-                                data-testid={`miles-pool-row-${pool.id}`}
-                                className="flex items-center gap-1 pr-1"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => onSelect(pool)}
-                                    aria-label={`Update ${pool.name}${ownerName ? `, ${ownerName}` : ""}`}
-                                    className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-(--bg-cream)"
+                {sorted.length === 0 ? (
+                    <button
+                        type="button"
+                        onClick={() => onAdd(kind)}
+                        disabled={addDisabled}
+                        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-[inherit] px-3 py-2.5 text-left transition-colors hover:bg-(--bg-cream) disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <span
+                            aria-hidden="true"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-(--text-muted) text-(--text-ink)"
+                        >
+                            <Plus className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-bold text-(--text-ink)">
+                                {empty.label}
+                            </span>
+                            <span className="block text-xs text-(--text-muted)">
+                                {empty.prompt}
+                            </span>
+                        </span>
+                    </button>
+                ) : (
+                    <ul className="divide-y-2 divide-(--border-subtle)">
+                        {visible.map((pool) => {
+                            const ownerName = showOwnerBadge
+                                ? ownerNameById.get(pool.owner_id)
+                                : undefined;
+                            const conversion = getConversionText(pool);
+                            const freshness = getBalanceFreshness([pool]);
+                            const staleDays = freshness?.isStale
+                                ? freshness.daysAgo
+                                : null;
+                            const unit =
+                                pool.unit_label.trim().toLowerCase() ===
+                                pool.name.trim().toLowerCase()
+                                    ? null
+                                    : pool.unit_label;
+                            return (
+                                <li
+                                    key={pool.id}
+                                    data-testid={`miles-pool-row-${pool.id}`}
+                                    className="flex items-center pr-1"
                                 >
-                                    <span
-                                        aria-hidden="true"
-                                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-[11px] font-black ${tone}`}
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelect(pool)}
+                                        aria-label={`Update ${pool.name}${ownerName ? `, ${ownerName}` : ""}${staleDays !== null ? `, updated ${staleDays} days ago` : ""}`}
+                                        className="flex min-h-15 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pr-1 pl-3 text-left transition-colors hover:bg-(--bg-cream)"
                                     >
-                                        {getTileLabel(pool)}
-                                    </span>
-                                    <span className="min-w-0 flex-1">
-                                        <TruncatedText
-                                            text={pool.name}
-                                            className="text-sm font-bold text-(--text-ink)"
-                                        />
-                                        {ownerName && (
-                                            <span className="block text-xs text-(--text-muted)">
-                                                {ownerName}
+                                        <span className="relative shrink-0">
+                                            <MilesPoolLogo
+                                                name={pool.name}
+                                                kind={pool.kind}
+                                                airlineCode={pool.airline_code}
+                                                presetKey={pool.preset_key}
+                                                initials={getTileLabel(pool)}
+                                            />
+                                            {staleDays !== null && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    data-testid="miles-pool-stale-dot"
+                                                    className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full border border-(--border-ink) bg-amber-500"
+                                                />
+                                            )}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <TruncatedText
+                                                text={pool.name}
+                                                className="text-sm font-bold text-(--text-ink)"
+                                            />
+                                            <span className="flex min-w-0 items-center gap-1.5 empty:hidden">
+                                                {(ownerName || conversion) && (
+                                                    <MetaList
+                                                        nowrap
+                                                        items={[
+                                                            ownerName,
+                                                            conversion,
+                                                        ]}
+                                                        className="min-w-0 flex-1 text-xs text-(--text-muted)"
+                                                    />
+                                                )}
+                                                <PoolChip pool={pool} />
                                             </span>
-                                        )}
-                                    </span>
-                                    <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-                                        <span className="block font-display text-sm font-black tabular-nums text-(--text-ink)">
-                                            {formatMilesCount(pool.balance)}
                                         </span>
-                                        <span className="block text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
-                                            {pool.unit_label}
+                                        <span className="flex shrink-0 flex-col items-end text-right">
+                                            <span className="font-display text-[15px] font-black tabular-nums text-(--text-ink)">
+                                                {formatMilesCount(pool.balance)}
+                                            </span>
+                                            {unit && (
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-(--text-muted)">
+                                                    {unit}
+                                                </span>
+                                            )}
                                         </span>
-                                        <PoolChip pool={pool} />
-                                    </span>
-                                </button>
-                                <MilesPoolActionsMenu
-                                    pool={pool}
-                                    onTransfer={onTransfer}
-                                    onEdit={onEdit}
-                                    onDelete={onDelete}
-                                />
-                            </li>
-                        );
-                    })}
-                </ul>
+                                    </button>
+                                    <MilesPoolActionsMenu
+                                        pool={pool}
+                                        onTransfer={onTransfer}
+                                        onEdit={onEdit}
+                                        onDelete={onDelete}
+                                    />
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </Card>
             {sorted.length > VISIBLE_COUNT && (
                 <Button

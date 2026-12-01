@@ -45,6 +45,21 @@ export const INSTITUTION_ALIASES: Record<string, string> = {
     "trust bank": "trust",
     youtrip: "youtrip",
     "you trip": "youtrip",
+    heymax: "heymax",
+    "singapore airlines": "sia",
+    sia: "sia",
+    krisflyer: "sia",
+    cathay: "cathay",
+    "cathay pacific": "cathay",
+    "asia miles": "cathay",
+    "british airways": "ba",
+    avios: "ba",
+    "eva air": "eva",
+    "flying blue": "af",
+    "air france": "af",
+    "air france klm": "af",
+    jal: "jal",
+    "japan airlines": "jal",
 };
 
 function normalise(name: string): string {
@@ -54,6 +69,11 @@ function normalise(name: string): string {
         .trim();
 }
 
+/** URL of a bundled logo by file name (without `.png`). */
+export function getLogoUrl(file: string): string {
+    return `${import.meta.env.BASE_URL}logos/${file}.png`;
+}
+
 /** Logo URL for an institution name, or null when none is bundled. */
 export function getInstitutionLogo(
     institution: string | null | undefined,
@@ -61,7 +81,7 @@ export function getInstitutionLogo(
     if (!institution) return null;
     const key = normalise(institution);
     if (!Object.hasOwn(INSTITUTION_ALIASES, key)) return null;
-    return `${import.meta.env.BASE_URL}logos/${INSTITUTION_ALIASES[key]}.png`;
+    return getLogoUrl(INSTITUTION_ALIASES[key]);
 }
 
 const INITIAL_COLOURS = [

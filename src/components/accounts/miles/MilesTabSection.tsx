@@ -4,6 +4,7 @@ import type {
     HouseholdMember,
     MilesGoal,
     MilesPool,
+    MilesPoolKind,
     MilesTransfer,
     Perspective,
 } from "../../../types/finance";
@@ -82,6 +83,7 @@ export function MilesTabSection({
     const [transferAirline, setTransferAirline] = useState<string | null>(null);
     const [isPoolModalOpen, setIsPoolModalOpen] = useState(false);
     const [poolToEdit, setPoolToEdit] = useState<MilesPool | null>(null);
+    const [addPoolKind, setAddPoolKind] = useState<MilesPoolKind | null>(null);
     const [poolToDelete, setPoolToDelete] = useState<MilesPool | null>(null);
     const [isBulkUpdateOpen, setIsBulkUpdateOpen] = useState(false);
     const [updateFocusPoolId, setUpdateFocusPoolId] = useState<string | null>(
@@ -107,6 +109,15 @@ export function MilesTabSection({
     const visiblePools = useMemo(
         () => filterPoolsForPerspective(allPools, perspective, activeMemberId),
         [allPools, perspective, activeMemberId],
+    );
+
+    const airlinePools = useMemo(
+        () => visiblePools.filter((p) => p.kind === "airline"),
+        [visiblePools],
+    );
+    const pointsPools = useMemo(
+        () => visiblePools.filter((p) => p.kind !== "airline"),
+        [visiblePools],
     );
 
     const visiblePoolIds = useMemo(
@@ -160,13 +171,15 @@ export function MilesTabSection({
         setIsBulkUpdateOpen(true);
     };
 
-    const handleOpenAddPool = () => {
+    const handleOpenAddPool = (kind: MilesPoolKind | null = null) => {
         setPoolToEdit(null);
+        setAddPoolKind(kind);
         setIsPoolModalOpen(true);
     };
 
     const handleOpenEditPool = (pool: MilesPool) => {
         setPoolToEdit(pool);
+        setAddPoolKind(null);
         setIsPoolModalOpen(true);
     };
 
@@ -254,8 +267,21 @@ export function MilesTabSection({
                     freshness={freshness}
                     isCombined={showOwnerBadge}
                     delta={balanceDelta}
+                    airlineCount={overviewRows.length}
+                    airlines={
+                        <MilesAirlineList
+                            rows={overviewRows}
+                            members={members}
+                            splitByOwner={showOwnerBadge}
+                            onSelect={(code) => {
+                                setSheetAirline(code);
+                                setIsSheetOpen(true);
+                            }}
+                        />
+                    }
+                    onAddPool={() => handleOpenAddPool()}
                     onUpdate={() => handleOpenUpdate(null)}
-                    updateDisabled={!tablesAvailable}
+                    actionsDisabled={!tablesAvailable}
                 />
             )}
 
@@ -281,7 +307,7 @@ export function MilesTabSection({
                         <Button
                             variant="primary"
                             leftIcon={<Plus className="h-4 w-4" />}
-                            onClick={handleOpenAddPool}
+                            onClick={() => handleOpenAddPool()}
                             disabled={!tablesAvailable}
                         >
                             Add Pool
@@ -290,30 +316,31 @@ export function MilesTabSection({
                 />
             ) : (
                 <>
-                    <MilesAirlineList
-                        rows={overviewRows}
-                        members={members}
-                        splitByOwner={showOwnerBadge}
-                        tablesAvailable={tablesAvailable}
-                        onSelect={(code) => {
-                            setSheetAirline(code);
-                            setIsSheetOpen(true);
-                        }}
-                        onAddPool={handleOpenAddPool}
-                    />
-
-                    <MilesPoolList
-                        pools={visiblePools}
-                        members={members}
-                        showOwnerBadge={showOwnerBadge}
-                        onSelect={(pool) => handleOpenUpdate(pool.id)}
-                        onTransfer={(p) => {
-                            setTransferAirline(null);
-                            setTransferSourcePool(p);
-                        }}
-                        onEdit={handleOpenEditPool}
-                        onDelete={(p) => setPoolToDelete(p)}
-                    />
+                    {(["airline", "bank_points"] as const).map((kind) => (
+                        <MilesPoolList
+                            key={kind}
+                            kind={kind}
+                            title={
+                                kind === "airline"
+                                    ? "Your Airlines"
+                                    : "Your Points"
+                            }
+                            pools={
+                                kind === "airline" ? airlinePools : pointsPools
+                            }
+                            members={members}
+                            showOwnerBadge={showOwnerBadge}
+                            addDisabled={!tablesAvailable}
+                            onAdd={handleOpenAddPool}
+                            onSelect={(pool) => handleOpenUpdate(pool.id)}
+                            onTransfer={(p) => {
+                                setTransferAirline(null);
+                                setTransferSourcePool(p);
+                            }}
+                            onEdit={handleOpenEditPool}
+                            onDelete={(p) => setPoolToDelete(p)}
+                        />
+                    ))}
                 </>
             )}
 
@@ -350,6 +377,7 @@ export function MilesTabSection({
                 }}
                 members={members}
                 poolToEdit={poolToEdit}
+                initialKind={addPoolKind}
                 defaultOwnerId={activeMemberId}
             />
 

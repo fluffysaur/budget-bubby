@@ -1,4 +1,6 @@
-import { RefreshCw } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import { ChevronDown, Plus, RefreshCw } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import type {
     AirlineOverviewRow,
     BalanceFreshness,
@@ -6,6 +8,7 @@ import type {
 import { formatMilesCount } from "../../../lib/milesMath";
 import { formatAgeShort } from "../../../lib/milesFormat";
 import { getAirlineLabel } from "../../../lib/milesPresets";
+import { collapse } from "../../../lib/motion";
 import { Badge, Button, Card, DeltaBadge } from "../../ui";
 
 export interface MilesHeroDelta {
@@ -21,8 +24,13 @@ export interface MilesHeroProps {
     isCombined: boolean;
     /** Change in the best airline total after this visit's last save. */
     delta?: MilesHeroDelta | null;
+    /** Number of reachable airlines, shown on the disclosure. */
+    airlineCount: number;
+    /** Per-airline estimates, revealed by "All airlines". */
+    airlines: ReactNode;
+    onAddPool: () => void;
     onUpdate: () => void;
-    updateDisabled?: boolean;
+    actionsDisabled?: boolean;
 }
 
 function formatSignedMiles(value: number): string {
@@ -35,9 +43,14 @@ export function MilesHero({
     freshness,
     isCombined,
     delta = null,
+    airlineCount,
+    airlines,
+    onAddPool,
     onUpdate,
-    updateDisabled = false,
+    actionsDisabled = false,
 }: MilesHeroProps) {
+    const [isOpen, setIsOpen] = useState(false);
+    const panelId = useId();
     const isStale = freshness?.isStale ?? false;
 
     return (
@@ -53,8 +66,11 @@ export function MilesHero({
                     <>
                         <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                Best: {getAirlineLabel(best.airlineCode)}
+                                Miles Potential
                             </span>
+                            <Badge variant="slate" size="sm">
+                                {getAirlineLabel(best.airlineCode)}
+                            </Badge>
                             {isCombined && (
                                 <Badge variant="slate" size="sm">
                                     Combined
@@ -96,22 +112,57 @@ export function MilesHero({
                     </div>
                 )}
             </div>
-            <Button
-                variant={isStale ? "butter" : "primary"}
-                size="lg"
-                className="w-full min-h-11"
-                leftIcon={<RefreshCw className="h-4 w-4" />}
-                onClick={onUpdate}
-                disabled={updateDisabled}
-            >
-                Update Balances
-                {isStale && freshness && (
-                    <Badge variant="near" size="sm">
-                        {formatAgeShort(freshness.daysAgo).replace(" ago", "")}{" "}
-                        old
-                    </Badge>
-                )}
-            </Button>
+
+            {airlineCount > 0 && (
+                <div className="rounded-xl border-2 border-(--border-ink) bg-(--bg-cream)">
+                    <button
+                        type="button"
+                        onClick={() => setIsOpen((v) => !v)}
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 text-left text-sm font-bold text-(--text-ink)"
+                    >
+                        <span className="min-w-0 flex-1">All airlines</span>
+                        <Badge variant="slate" size="sm">
+                            {airlineCount}
+                        </Badge>
+                        <ChevronDown
+                            aria-hidden="true"
+                            className={`h-4 w-4 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                        />
+                    </button>
+                    <AnimatePresence initial={false}>
+                        {isOpen && (
+                            <m.div key="airlines" id={panelId} {...collapse}>
+                                <div className="border-t-2 border-(--border-subtle) bg-(--bg-card) p-1.5 rounded-b-[10px]">
+                                    {airlines}
+                                </div>
+                            </m.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+            )}
+
+            <div className="flex items-center gap-2">
+                <Button
+                    variant="secondary"
+                    className="min-h-11 flex-1 whitespace-nowrap"
+                    leftIcon={<Plus className="h-4 w-4" strokeWidth={2.5} />}
+                    onClick={onAddPool}
+                    disabled={actionsDisabled}
+                >
+                    Add Pool
+                </Button>
+                <Button
+                    variant={isStale ? "butter" : "primary"}
+                    className="min-h-11 flex-1 whitespace-nowrap"
+                    leftIcon={<RefreshCw className="h-4 w-4" />}
+                    onClick={onUpdate}
+                    disabled={actionsDisabled}
+                >
+                    Update Balances
+                </Button>
+            </div>
         </Card>
     );
 }

@@ -20,7 +20,11 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         await expect(page.getByText("Updated 1d ago")).toBeVisible();
         await expect(page.getByText(/2,500 UNI\$ expire 15 Jan/)).toBeVisible();
 
-        // Airline sheet for KrisFlyer
+        // Airline sheet for KrisFlyer, from the hero's airline list
+        await page
+            .getByTestId("miles-hero")
+            .getByRole("button", { name: "All airlines" })
+            .click();
         await page
             .getByRole("button", { name: /^KrisFlyer, 117,500 miles/ })
             .click();
@@ -56,22 +60,29 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
             page.getByText("Southeast Asia Economy for 2"),
         ).toBeVisible();
 
-        // Pools live in one always-open list, stalest first
-        const poolList = page.getByTestId("miles-pool-list");
+        // Pools split into airlines and points, stalest first
+        await expect(
+            page
+                .getByTestId("miles-pool-list-airline")
+                .getByText("KrisFlyer")
+                .first(),
+        ).toBeVisible();
+        const poolList = page.getByTestId("miles-pool-list-bank_points");
         await expect(poolList).toBeVisible();
         await expect(poolList.getByText("HeyMax Max Miles")).toBeVisible();
         await expect(poolList.getByText("UOB UNI$")).toBeVisible();
 
         // Add a new OCBC$ pool (preset-first modal)
-        await page.getByRole("button", { name: "Add pool" }).click();
+        await page
+            .getByTestId("miles-hero")
+            .getByRole("button", { name: "Add Pool", exact: true })
+            .click();
         const addPoolDialog = page.getByRole("dialog");
         await addPoolDialog.getByLabel("Search").fill("OCBC");
         await addPoolDialog.getByRole("button", { name: /OCBC\$/ }).click();
         await addPoolDialog.getByLabel("Balance").fill("52000");
         await addPoolDialog.getByRole("button", { name: "Add Pool" }).click();
         await expect(addPoolDialog).toBeHidden();
-        // Only the first six rows show; the new pool is the freshest
-        await page.getByRole("button", { name: /Show all \(8\)/ }).click();
         await expect(poolList.getByText("52,000")).toBeVisible();
 
         // Transfer from the row menu on Citi Miles (10,000 pts -> 10,000 KF)
@@ -160,7 +171,9 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
 
         // Perspective switcher: Alex hides Sam's pools, keeps Household goal
         await expect(
-            page.getByTestId("miles-pool-list").getByText("HSBC Reward Points"),
+            page
+                .getByTestId("miles-pool-list-bank_points")
+                .getByText("HSBC Reward Points"),
         ).toBeVisible();
         await page
             .getByRole("button", { name: "Select Financial Perspective" })
