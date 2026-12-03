@@ -45,6 +45,7 @@ const EXPECTED: Record<InvalidationDomain, string[]> = {
         "household-overview",
     ],
     miles: ["miles"],
+    piggy: ["piggy"],
 };
 
 const HOOK_FOR: Record<
@@ -60,6 +61,7 @@ const HOOK_FOR: Record<
     cards: "invalidateCreditCards",
     bonus: "invalidateBonus",
     miles: "invalidateMiles",
+    piggy: "invalidatePiggy",
 };
 
 describe("query key registry", () => {

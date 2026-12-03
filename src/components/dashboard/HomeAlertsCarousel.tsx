@@ -29,6 +29,7 @@ import {
     ChevronRight,
     CreditCard,
     Inbox,
+    PiggyBank as PiggyBankIcon,
     Sparkles,
     X,
     type LucideIcon,
@@ -75,6 +76,8 @@ import type {
     CreditCardStatement,
     Expense,
     MonthlyBudgetCategoryDetail,
+    PiggyBank,
+    PiggyCoin,
 } from "../../types/finance";
 
 // The recap card is only needed when its sheet opens
@@ -111,6 +114,18 @@ const KIND_STYLE: Record<
         tile: "bg-(--accent-butter)",
         label: "Auto-logged",
     },
+    "piggy-full": {
+        icon: PiggyBankIcon,
+        variant: "blush",
+        tile: "bg-(--pastel-pink)",
+        label: "Piggy full",
+    },
+    "piggy-smashed": {
+        icon: PiggyBankIcon,
+        variant: "blush",
+        tile: "bg-(--pastel-pink)",
+        label: "Piggy smashed",
+    },
     recap: {
         icon: Sparkles,
         variant: "mint",
@@ -144,9 +159,13 @@ export interface HomeAlertsCarouselProps {
     weeklyBudget?: number | null;
     onNavigateCategory?: (categoryId: string) => void;
     onOpenInbox?: () => void;
+    onOpenPiggy?: () => void;
     onSeeSpend?: () => void;
     /** Called after a card payment is saved, to refresh queries. */
     onPaid: () => void;
+    piggies?: readonly PiggyBank[];
+    piggyCoins?: readonly PiggyCoin[];
+    currentMemberId?: string | null;
     className?: string;
     /** Overrides "today" ('YYYY-MM-DD', Singapore time). */
     today?: string;
@@ -302,8 +321,12 @@ export function HomeAlertsCarousel({
     weeklyBudget,
     onNavigateCategory,
     onOpenInbox,
+    onOpenPiggy,
     onSeeSpend,
     onPaid,
+    piggies,
+    piggyCoins,
+    currentMemberId,
     className = "",
     today,
 }: HomeAlertsCarouselProps) {
@@ -356,6 +379,10 @@ export function HomeAlertsCarousel({
                               weeklyBudget,
                           }
                         : null,
+                piggies,
+                piggyCoins,
+                currentMemberId,
+                today: today ?? formatISODate(getSingaporeDate()),
             }),
         [
             categories,
@@ -367,6 +394,10 @@ export function HomeAlertsCarousel({
             recapWeek,
             recapSpent,
             weeklyBudget,
+            piggies,
+            piggyCoins,
+            currentMemberId,
+            today,
         ],
     );
 
@@ -480,9 +511,13 @@ export function HomeAlertsCarousel({
                 case "recap":
                     setRecapOpen(true);
                     break;
+                case "piggy-full":
+                case "piggy-smashed":
+                    onOpenPiggy?.();
+                    break;
             }
         },
-        [onNavigateCategory, onOpenInbox],
+        [onNavigateCategory, onOpenInbox, onOpenPiggy],
     );
 
     const handleRecapDone = useCallback(() => {

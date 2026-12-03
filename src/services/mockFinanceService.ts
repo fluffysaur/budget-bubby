@@ -24,6 +24,7 @@ import { NotificationsStore } from "./mock/notifications";
 import { BubbyStore } from "./mock/bubby";
 import { BonusStore } from "./mock/bonus";
 import { MilesStore } from "./mock/miles";
+import { PiggyStore } from "./mock/piggy";
 
 class MockFinanceServiceImpl implements FinanceService {
     private readonly ctx = new MockContext();
@@ -46,6 +47,7 @@ class MockFinanceServiceImpl implements FinanceService {
     private readonly bubby = new BubbyStore(this.ctx);
     private readonly bonus = new BonusStore(this.ctx);
     private readonly miles = new MilesStore(this.ctx);
+    private readonly piggy = new PiggyStore(this.ctx);
 
     // Capture Inbox (demo data in ./inbox/mockInboxStore)
     public readonly inbox = new MockInboxStore((input) =>
@@ -258,6 +260,21 @@ class MockFinanceServiceImpl implements FinanceService {
         this.miles.updateMilesGoal(...args);
     deleteMilesGoal: FinanceService["deleteMilesGoal"] = (...args) =>
         this.miles.deleteMilesGoal(...args);
+    // piggy
+    getPiggyBanks: FinanceService["getPiggyBanks"] = (...args) =>
+        this.piggy.getPiggyBanks(...args);
+    createPiggyBank: FinanceService["createPiggyBank"] = (...args) =>
+        this.piggy.createPiggyBank(...args);
+    updatePiggyBank: FinanceService["updatePiggyBank"] = (...args) =>
+        this.piggy.updatePiggyBank(...args);
+    deletePiggyBank: FinanceService["deletePiggyBank"] = (...args) =>
+        this.piggy.deletePiggyBank(...args);
+    addPiggyCoin: FinanceService["addPiggyCoin"] = (...args) =>
+        this.piggy.addPiggyCoin(...args);
+    deletePiggyCoin: FinanceService["deletePiggyCoin"] = (...args) =>
+        this.piggy.deletePiggyCoin(...args);
+    smashPiggyBank: FinanceService["smashPiggyBank"] = (...args) =>
+        this.piggy.smashPiggyBank(...args);
 }
 
 export const mockFinanceService = new MockFinanceServiceImpl();

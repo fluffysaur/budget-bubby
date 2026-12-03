@@ -1,0 +1,204 @@
+/**
+ * Fullscreen spotlight modal for smashing a Piggy Bank (in the style of HatchStage).
+ * Full piggies break apart with confetti and fanfare in 1 tap; early smashes crack
+ * open with a smaller sound and no confetti.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Plus, Sparkles } from "lucide-react";
+import { AnimatedModal } from "../ui/AnimatedModal";
+import { Alert } from "../ui/Alert";
+import { Button } from "../ui/Button";
+import { ConfettiBurst } from "../ui/ConfettiBurst";
+import { CurrencyText } from "../ui/CurrencyText";
+import { TruncatedText } from "../ui/TruncatedText";
+import {
+    playPiggyCrackSound,
+    playPiggySmashSound,
+} from "../../lib/soundEffects";
+import { PiggyArt } from "./PiggyArt";
+
+const SPOTLIGHT_BACKDROP_STYLE = {
+    background:
+        "radial-gradient(circle at center, rgba(247, 168, 201, 0.20) 0%, rgba(16, 14, 22, 0.86) 48%, rgba(6, 5, 10, 0.96) 100%)",
+    backdropFilter: "blur(6px)",
+};
+
+export interface PiggySmashStageProps {
+    isOpen: boolean;
+    piggyName: string;
+    total: number;
+    mode: "full" | "early";
+    onConfirmSmash: () => Promise<void>;
+    onStartNew: () => void;
+    onClose: () => void;
+}
+
+export function PiggySmashStage({
+    isOpen,
+    piggyName,
+    total,
+    mode,
+    onConfirmSmash,
+    onStartNew,
+    onClose,
+}: PiggySmashStageProps) {
+    const [smashed, setSmashed] = useState(false);
+    const [isSmashing, setIsSmashing] = useState(false);
+    const [showConfetti, setShowConfetti] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const doneBtnRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!isOpen) {
+            setSmashed(false);
+            setIsSmashing(false);
+            setShowConfetti(false);
+            setError(null);
+        }
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (smashed) {
+            doneBtnRef.current?.focus({ preventScroll: true });
+        }
+    }, [smashed]);
+
+    const handleTapPiggy = useCallback(async () => {
+        if (smashed || isSmashing) return;
+        setIsSmashing(true);
+        setError(null);
+        try {
+            await onConfirmSmash();
+            setSmashed(true);
+            try {
+                if (mode === "full") {
+                    playPiggySmashSound();
+                } else {
+                    playPiggyCrackSound();
+                }
+            } catch {
+                // Audio optional in headless/muted environments
+            }
+            if (mode === "full") {
+                setShowConfetti(true);
+            }
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Could not smash piggy",
+            );
+        } finally {
+            setIsSmashing(false);
+        }
+    }, [smashed, isSmashing, onConfirmSmash, mode]);
+
+    const prompt =
+        mode === "full" ? "Tap piggy to smash!" : "Tap piggy to crack open";
+
+    return (
+        <AnimatedModal
+            isOpen={isOpen}
+            onClose={onClose}
+            variant="spotlight"
+            closeOnBackdropClick={smashed}
+            closeOnEscape={true}
+            ariaLabel={`Smash ${piggyName}`}
+            data-testid="piggy-smash-stage"
+            backdropStyle={SPOTLIGHT_BACKDROP_STYLE}
+        >
+            {showConfetti && (
+                <ConfettiBurst onDone={() => setShowConfetti(false)} />
+            )}
+            <div className="flex w-full max-w-xs flex-col items-center gap-5 text-center">
+                {!smashed ? (
+                    <>
+                        <button
+                            type="button"
+                            data-testid="piggy-smash-target"
+                            disabled={isSmashing}
+                            aria-label={prompt}
+                            onClick={() => void handleTapPiggy()}
+                            className="relative flex h-48 w-48 items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--pastel-pink-light) shadow-cute-lg cursor-pointer transition-press active:scale-95 disabled:opacity-70"
+                        >
+                            <PiggyArt
+                                mood={mode === "full" ? "full" : "idle"}
+                                size="lg"
+                                bouncing={mode === "full"}
+                            />
+                        </button>
+
+                        <div className="space-y-1.5">
+                            <p className="text-xl font-black font-display tracking-tight text-white drop-shadow-sm">
+                                {isSmashing ? "Smashing..." : prompt}
+                            </p>
+                            <p className="text-sm font-bold text-white/80">
+                                <TruncatedText text={piggyName} />
+                            </p>
+                        </div>
+
+                        {error && (
+                            <Alert variant="danger" title="Smash failed">
+                                {error}
+                            </Alert>
+                        )}
+
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onClose}
+                            className="text-white/80 hover:text-white hover:bg-white/10"
+                        >
+                            Cancel
+                        </Button>
+                    </>
+                ) : (
+                    <>
+                        <div className="relative flex h-48 w-48 items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--pastel-pink-light) shadow-cute-lg">
+                            <PiggyArt
+                                mood={mode === "full" ? "smashed" : "cracked"}
+                                size="lg"
+                            />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-(--border-ink) bg-(--pastel-butter) px-3 py-1 text-xs font-black text-(--text-on-pastel) shadow-cute-sm">
+                                <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                {mode === "full" ? "Smashed!" : "Cracked open"}
+                            </span>
+                            <h2 className="text-2xl font-black font-display tracking-tight text-white pt-1">
+                                <CurrencyText amount={total} size="hero" className="text-white" />
+                            </h2>
+                            <p className="text-sm font-bold text-white/80">
+                                <TruncatedText text={piggyName} />
+                            </p>
+                        </div>
+
+                        <div className="flex w-full flex-col gap-2.5 sm:flex-row">
+                            <Button
+                                ref={doneBtnRef}
+                                variant="secondary"
+                                size="md"
+                                onClick={onClose}
+                                className="flex-1"
+                            >
+                                Done
+                            </Button>
+                            <Button
+                                variant="primary"
+                                size="md"
+                                leftIcon={<Plus className="h-4 w-4" />}
+                                onClick={() => {
+                                    onClose();
+                                    onStartNew();
+                                }}
+                                className="flex-1"
+                            >
+                                New Piggy
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </div>
+        </AnimatedModal>
+    );
+}

@@ -11,6 +11,8 @@ import {
     mockMilesPools,
     mockMilesTransfers,
     mockMilesGoals,
+    mockPiggyBanks,
+    mockPiggyCoins,
     type MockSeedDataset,
 } from "../../data/mockSeedData";
 import {
@@ -112,6 +114,12 @@ export function loadInitialData(): MockSeedDataset {
     }
     if (!dataset.milesGoals) {
         dataset.milesGoals = cloneDeep(mockMilesGoals);
+    }
+    if (!dataset.piggyBanks) {
+        dataset.piggyBanks = cloneDeep(mockPiggyBanks);
+    }
+    if (!dataset.piggyCoins) {
+        dataset.piggyCoins = cloneDeep(mockPiggyCoins);
     }
 
     return dataset;

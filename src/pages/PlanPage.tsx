@@ -8,17 +8,24 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Target, CreditCard, CalendarClock, Sparkles } from "lucide-react";
+import {
+    Target,
+    CreditCard,
+    CalendarClock,
+    Sparkles,
+    PiggyBank,
+} from "lucide-react";
 import { m } from "motion/react";
 import { getFadeRise } from "../lib/motion";
 import { PageHeader, SegmentedTabs } from "../components/ui";
 import { GoalsPage } from "./GoalsPage";
 import { RecurringPage } from "./RecurringPage";
+import { PiggyBankPage } from "./PiggyBankPage";
 import { BonusLogPanel } from "../components/bonus/BonusLogPanel";
 import { LoansPlaceholder } from "../components/loans/LoansPlaceholder";
 import { feedback } from "../lib/delight/feedback";
 
-export type PlanSubTab = "goals" | "loans" | "recurring" | "bonus";
+export type PlanSubTab = "goals" | "piggy" | "loans" | "recurring" | "bonus";
 
 export interface PlanPageProps {
     initialTab?: PlanSubTab;
@@ -28,6 +35,7 @@ export interface PlanPageProps {
 
 const SUB_TABS: { id: PlanSubTab; label: string; icon: typeof Target }[] = [
     { id: "goals", label: "Goals", icon: Target },
+    { id: "piggy", label: "Piggy", icon: PiggyBank },
     { id: "recurring", label: "Recurring", icon: CalendarClock },
     { id: "bonus", label: "Bonus", icon: Sparkles },
     { id: "loans", label: "Loans", icon: CreditCard },
@@ -84,6 +92,7 @@ export function PlanPage({
             {/* Embedded Sub-Tab Content with fadeRise animation */}
             <m.div key={activeTab} {...getFadeRise()} className="pt-1">
                 {activeTab === "goals" && <GoalsPage embedded={true} />}
+                {activeTab === "piggy" && <PiggyBankPage embedded={true} />}
                 {activeTab === "recurring" && <RecurringPage embedded={true} />}
                 {activeTab === "bonus" && <BonusLogPanel />}
                 {activeTab === "loans" && <LoansPlaceholder />}

@@ -34,6 +34,8 @@ export const HOUSEHOLD_ID_TABLES: ReadonlySet<string> = new Set([
     "monthly_budgets",
     "notification_log",
     "notification_preferences",
+    "piggy_banks",
+    "piggy_coins",
     "push_subscriptions",
     "recurring_items",
     "savings_goals",

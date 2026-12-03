@@ -38,9 +38,13 @@ export function MobileBottomNav({
         activeTab === "spend" ||
         activeTab === "expenses" ||
         activeTab === "budget";
-    const isPlanActive = ["plan", "goals", "loans", "recurring"].includes(
-        activeTab,
-    );
+    const isPlanActive = [
+        "plan",
+        "goals",
+        "piggy",
+        "loans",
+        "recurring",
+    ].includes(activeTab);
 
     const handleSelectTab = (tab: string, isCurrentlyActive: boolean) => {
         if (!isCurrentlyActive) {

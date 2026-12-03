@@ -1146,6 +1146,119 @@ html.theme-transition *::after {
     will-change: transform, opacity;
 }
 
+/* Piggy Bank: coin drop, happy wobble/bounce, and smash split (transform/opacity only) */
+@keyframes piggyCoinDrop {
+    0% {
+        transform: translateY(-28px) scale(0.85);
+        opacity: 0;
+    }
+    25% {
+        transform: translateY(-18px) scale(1.08);
+        opacity: 1;
+    }
+    85% {
+        transform: translateY(10px) scale(0.95);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(18px) scale(0.7);
+        opacity: 0;
+    }
+}
+.animate-coin-drop {
+    animation: piggyCoinDrop 0.48s var(--ease-out-soft) forwards;
+}
+
+@keyframes piggyHop {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+    14% {
+        transform: translateY(0) scale(1.1, 0.86);
+    }
+    38% {
+        transform: translateY(-22%) scale(0.94, 1.08) rotate(-4deg);
+    }
+    60% {
+        transform: translateY(0) scale(1.08, 0.9);
+    }
+    76% {
+        transform: translateY(-7%) rotate(3deg);
+    }
+}
+/* Waits for the falling coin to reach the slot, then hops */
+.animate-piggy-hop {
+    transform-origin: 50% 95%;
+    animation: piggyHop 0.7s var(--ease-spring) 0.32s;
+}
+
+@keyframes piggyBounce {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+    30% {
+        transform: translateY(-10px) scale(1.06, 0.95);
+    }
+    60% {
+        transform: translateY(0) scale(0.96, 1.04);
+    }
+    80% {
+        transform: translateY(-4px) scale(1.02, 0.99);
+    }
+}
+.animate-piggy-bounce {
+    animation: piggyBounce 0.62s var(--ease-spring);
+}
+
+@keyframes piggySplitLeft {
+    0% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(-9px, 4px) rotate(-14deg);
+        opacity: 0.92;
+    }
+}
+@keyframes piggySplitRight {
+    0% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(9px, 4px) rotate(14deg);
+        opacity: 0.92;
+    }
+}
+.animate-piggy-left {
+    transform-box: view-box;
+    transform-origin: 70px 110px;
+    animation: piggySplitLeft 0.42s var(--ease-spring) forwards;
+}
+.animate-piggy-right {
+    transform-box: view-box;
+    transform-origin: 130px 110px;
+    animation: piggySplitRight 0.42s var(--ease-spring) forwards;
+}
+
+@keyframes piggyCrackShake {
+    0%,
+    100% {
+        transform: translateX(0) rotate(0deg);
+    }
+    25% {
+        transform: translateX(-5px) rotate(-4deg);
+    }
+    60% {
+        transform: translateX(5px) rotate(4deg);
+    }
+}
+.animate-piggy-crack {
+    animation: piggyCrackShake 0.36s var(--ease-spring);
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
@@ -1182,11 +1295,18 @@ html.theme-transition *::after {
     .animate-pill-pop,
     .animate-toast-in,
     .animate-confetti-fall,
+    .animate-coin-drop,
+    .animate-piggy-hop,
+    .animate-piggy-bounce,
+    .animate-piggy-left,
+    .animate-piggy-right,
+    .animate-piggy-crack,
     .animate-enter {
         animation: none !important;
         transition: none !important;
     }
     .animate-pip-float,
+    .animate-coin-drop,
     .animate-confetti-fall {
         opacity: 0;
     }

@@ -113,6 +113,9 @@ export const keys = {
         transfers: ["finance", "miles", "transfers"] as const,
         goals: ["finance", "miles", "goals"] as const,
     },
+    piggy: {
+        all: ["finance", "piggy"] as const,
+    },
 } as const;
 
 /** Every finance query. */
@@ -127,7 +130,8 @@ export type InvalidationDomain =
     | "categories"
     | "cards"
     | "bonus"
-    | "miles";
+    | "miles"
+    | "piggy";
 
 /**
  * Query keys to refresh when a domain changes: the domain's own keys plus the
@@ -177,6 +181,7 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
             keys.overview.all,
         ],
         miles: [keys.miles.all],
+        piggy: [keys.piggy.all],
     };
 
 /** Invalidate a domain and everything that depends on it (including inactive cached queries). */

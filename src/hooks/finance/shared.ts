@@ -35,5 +35,6 @@ export function useInvalidateFinance() {
         invalidateCreditCards: () => invalidateDomain(queryClient, "cards"),
         invalidateBonus: () => invalidateDomain(queryClient, "bonus"),
         invalidateMiles: () => invalidateDomain(queryClient, "miles"),
+        invalidatePiggy: () => invalidateDomain(queryClient, "piggy"),
     };
 }

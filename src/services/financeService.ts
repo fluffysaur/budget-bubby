@@ -60,6 +60,12 @@ import type {
     CreateMilesGoalInput,
     UpdateMilesGoalInput,
     MilesGoalsResult,
+    PiggyBank,
+    PiggyCoin,
+    PiggyBanksResult,
+    CreatePiggyBankInput,
+    UpdatePiggyBankInput,
+    AddPiggyCoinInput,
 } from "../types/finance";
 import { isSupabaseConfigured } from "./supabaseClient";
 import { supabaseFinanceService } from "./supabaseFinanceService";
@@ -226,6 +232,17 @@ export interface FinanceService extends InboxService {
         updates: UpdateMilesGoalInput,
     ): Promise<MilesGoal>;
     deleteMilesGoal(id: string): Promise<void>;
+    // Piggy Bank
+    getPiggyBanks(): Promise<PiggyBanksResult>;
+    createPiggyBank(input: CreatePiggyBankInput): Promise<PiggyBank>;
+    updatePiggyBank(
+        id: string,
+        updates: UpdatePiggyBankInput,
+    ): Promise<PiggyBank>;
+    deletePiggyBank(id: string): Promise<void>;
+    addPiggyCoin(input: AddPiggyCoinInput): Promise<PiggyCoin>;
+    deletePiggyCoin(id: string): Promise<void>;
+    smashPiggyBank(id: string, smashedBy: string | null): Promise<PiggyBank>;
 }
 
 export function isDemoModeActive(): boolean {
@@ -707,6 +724,40 @@ export const financeService: FinanceService = {
     deleteMilesGoal: async (id) => {
         await (await getActiveService()).deleteMilesGoal(id);
         invalidateFinanceCache();
+    },
+    // Piggy Bank
+    getPiggyBanks: async () => (await getActiveService()).getPiggyBanks(),
+    createPiggyBank: async (input) => {
+        const res = await (await getActiveService()).createPiggyBank(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    updatePiggyBank: async (id, updates) => {
+        const res = await (
+            await getActiveService()
+        ).updatePiggyBank(id, updates);
+        invalidateFinanceCache();
+        return res;
+    },
+    deletePiggyBank: async (id) => {
+        await (await getActiveService()).deletePiggyBank(id);
+        invalidateFinanceCache();
+    },
+    addPiggyCoin: async (input) => {
+        const res = await (await getActiveService()).addPiggyCoin(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    deletePiggyCoin: async (id) => {
+        await (await getActiveService()).deletePiggyCoin(id);
+        invalidateFinanceCache();
+    },
+    smashPiggyBank: async (id, smashedBy) => {
+        const res = await (
+            await getActiveService()
+        ).smashPiggyBank(id, smashedBy);
+        invalidateFinanceCache();
+        return res;
     },
 };
 
