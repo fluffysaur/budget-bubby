@@ -28,6 +28,8 @@ import type {
     MilesPool,
     MilesTransfer,
     MilesGoal,
+    PiggyBank,
+    PiggyCoin,
 } from "../types/finance";
 import { BANK_MILES_PRESETS } from "../lib/milesPresets";
 import { DEMO_MEMBER_EMAILS } from "./demoMembers";
@@ -1468,6 +1470,105 @@ export const mockMilesGoals: MilesGoal[] = [
     },
 ];
 
+export const mockPiggyBanks: PiggyBank[] = [
+    {
+        id: "piggy-00000000-0001",
+        household_id: "hh-00000000-0001",
+        owner_id: null,
+        name: "Japan Ramen Jar",
+        target_amount: 200,
+        smashed_at: null,
+        smashed_by: null,
+        created_at: "2026-11-12T08:00:00.000Z",
+    },
+    {
+        id: "piggy-00000000-0002",
+        household_id: "hh-00000000-0001",
+        owner_id: "mem-00000000-0011",
+        name: "Matcha Fund",
+        target_amount: 50,
+        smashed_at: null,
+        smashed_by: null,
+        created_at: "2026-11-18T08:00:00.000Z",
+    },
+    {
+        id: "piggy-00000000-0003",
+        household_id: "hh-00000000-0001",
+        owner_id: null,
+        name: "Weekend Staycay",
+        target_amount: 300,
+        smashed_at: "2026-11-20T12:00:00.000Z",
+        smashed_by: "mem-00000000-0012",
+        created_at: "2026-10-15T08:00:00.000Z",
+    },
+];
+
+export const mockPiggyCoins: PiggyCoin[] = [
+    {
+        id: "pcoin-00000000-0001",
+        household_id: "hh-00000000-0001",
+        piggy_id: "piggy-00000000-0001",
+        member_id: "mem-00000000-0011",
+        amount: 50,
+        note: "Skipped takeaway",
+        created_at: "2026-11-13T10:00:00.000Z",
+    },
+    {
+        id: "pcoin-00000000-0002",
+        household_id: "hh-00000000-0001",
+        piggy_id: "piggy-00000000-0001",
+        member_id: "mem-00000000-0012",
+        amount: 60,
+        note: "Made coffee at home",
+        created_at: "2026-11-16T11:30:00.000Z",
+    },
+    {
+        id: "pcoin-00000000-0003",
+        household_id: "hh-00000000-0001",
+        piggy_id: "piggy-00000000-0001",
+        member_id: "mem-00000000-0011",
+        amount: 25,
+        note: "Sold old board game",
+        created_at: "2026-11-22T15:00:00.000Z",
+    },
+    {
+        id: "pcoin-00000000-0004",
+        household_id: "hh-00000000-0001",
+        piggy_id: "piggy-00000000-0001",
+        member_id: "mem-00000000-0012",
+        amount: 10,
+        note: null,
+        created_at: "2026-11-28T09:15:00.000Z",
+    },
+    {
+        id: "pcoin-00000000-0005",
+        household_id: "hh-00000000-0001",
+        piggy_id: "piggy-00000000-0002",
+        member_id: "mem-00000000-0011",
+        amount: 50,
+        note: "Brought lunch to work",
+        created_at: "2026-11-25T13:00:00.000Z",
+    },
+    {
+        id: "pcoin-00000000-0006",
+        household_id: "hh-00000000-0001",
+        piggy_id: "piggy-00000000-0003",
+        member_id: "mem-00000000-0011",
+        amount: 150,
+        note: "Staycay pot",
+        created_at: "2026-10-20T09:00:00.000Z",
+    },
+    {
+        id: "pcoin-00000000-0007",
+        household_id: "hh-00000000-0001",
+        piggy_id: "piggy-00000000-0003",
+        member_id: "mem-00000000-0012",
+        amount: 150,
+        note: "Topped up half",
+        created_at: "2026-11-18T17:00:00.000Z",
+    },
+];
+
 export interface MockSeedDataset {
     household: Household;
     members: HouseholdMember[];
@@ -1495,6 +1596,8 @@ export interface MockSeedDataset {
     milesPools?: MilesPool[];
     milesTransfers?: MilesTransfer[];
     milesGoals?: MilesGoal[];
+    piggyBanks?: PiggyBank[];
+    piggyCoins?: PiggyCoin[];
 }
 
 import { getDefaultNotificationPreferences } from "../lib/notificationDefaults";
@@ -1520,6 +1623,8 @@ export const mockSeedData: MockSeedDataset = {
     milesPools: mockMilesPools,
     milesTransfers: mockMilesTransfers,
     milesGoals: mockMilesGoals,
+    piggyBanks: mockPiggyBanks,
+    piggyCoins: mockPiggyCoins,
 };
 
 export default mockSeedData;

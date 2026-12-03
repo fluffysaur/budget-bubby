@@ -24,6 +24,7 @@ import {
 } from "../hooks/finance/cards";
 import { useInvalidateFinance } from "../hooks/finance/shared";
 import { useInboxSummary } from "../hooks/finance/inbox";
+import { usePiggyBanksQuery } from "../hooks/finance/piggy";
 import { useLoggedInMember } from "../hooks/useLoggedInMember";
 import { useNotificationPrefsRead } from "../hooks/useNotificationPrefsRead";
 import { useCurrentMonth } from "../hooks/useCurrentMonth";
@@ -39,13 +40,21 @@ import { HomeAlertsCarousel } from "../components/dashboard/HomeAlertsCarousel";
 import { HomeGreetingCard } from "../components/dashboard/HomeGreetingCard";
 import { RecentTransactionsCard } from "../components/dashboard/RecentTransactionsCard";
 import { LeftToSpendHero } from "../components/dashboard/LeftToSpendHero";
+import { PiggyHomeCard } from "../components/piggy/PiggyHomeCard";
 import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
-import type { CreditCard, CreditCardStatement } from "../types/finance";
+import type {
+    CreditCard,
+    CreditCardStatement,
+    PiggyBank,
+    PiggyCoin,
+} from "../types/finance";
 import { daysInMonthOf, toSgtDateString } from "../lib/bubby/dates";
 
 const NO_CARDS: CreditCard[] = [];
 const NO_STATEMENTS: CreditCardStatement[] = [];
+const NO_PIGGIES: PiggyBank[] = [];
+const NO_PIGGY_COINS: PiggyCoin[] = [];
 
 export interface DashboardPageProps {
     className?: string;
@@ -89,6 +98,7 @@ export function DashboardPage({
     const { prefs: notificationPrefs, isReady: prefsReady } =
         useNotificationPrefsRead(me?.id ?? "");
     const { data: inboxSummary, isPending: inboxPending } = useInboxSummary();
+    const { data: piggyData } = usePiggyBanksQuery();
     const { invalidateCreditCards } = useInvalidateFinance();
     // Combined view shows the household total, same as Budget
     const {
@@ -239,6 +249,10 @@ export function DashboardPage({
         () => onNavigateTab?.("recurring"),
         [onNavigateTab],
     );
+    const handleNavigatePiggy = useCallback(
+        () => onNavigateTab?.("piggy"),
+        [onNavigateTab],
+    );
 
     const categoriesList = useMemo(
         () => monthlyBudget?.categories || [],
@@ -291,8 +305,12 @@ export function DashboardPage({
                                 weeklyBudget={weeklyBudget}
                                 onNavigateCategory={handleNavigateBudget}
                                 onOpenInbox={handleOpenInbox}
+                                onOpenPiggy={handleNavigatePiggy}
                                 onSeeSpend={handleNavigateExpenses}
                                 onPaid={invalidateCreditCards}
+                                piggies={piggyData?.piggies ?? NO_PIGGIES}
+                                piggyCoins={piggyData?.coins ?? NO_PIGGY_COINS}
+                                currentMemberId={me?.id ?? null}
                             />
 
                             {/* Left to Spend hero */}
@@ -310,6 +328,15 @@ export function DashboardPage({
                                 onSeeAll={
                                     onNavigateTab
                                         ? handleNavigateExpenses
+                                        : undefined
+                                }
+                            />
+
+                            {/* Piggy Bank one-tap savings jar */}
+                            <PiggyHomeCard
+                                onOpenPiggy={
+                                    onNavigateTab
+                                        ? handleNavigatePiggy
                                         : undefined
                                 }
                             />

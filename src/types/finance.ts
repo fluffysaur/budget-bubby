@@ -973,3 +973,55 @@ export interface MilesGoalsResult {
     available: boolean;
     goals: MilesGoal[];
 }
+
+// ---------------------------------------------------------------------------
+// Piggy Bank
+// ---------------------------------------------------------------------------
+
+export interface PiggyBank {
+    id: string;
+    household_id: string;
+    /** Null means shared with the household; otherwise personal to this member. */
+    owner_id: string | null;
+    name: string;
+    target_amount: number;
+    smashed_at: string | null;
+    smashed_by: string | null;
+    created_at: string;
+}
+
+export interface PiggyCoin {
+    id: string;
+    household_id: string;
+    piggy_id: string;
+    member_id: string | null;
+    amount: number;
+    note?: string | null;
+    created_at: string;
+}
+
+export interface PiggyBanksResult {
+    piggies: PiggyBank[];
+    coins: PiggyCoin[];
+    tableUnavailable?: boolean;
+}
+
+export interface CreatePiggyBankInput {
+    household_id?: string;
+    owner_id?: string | null;
+    name: string;
+    target_amount: number;
+}
+
+export interface UpdatePiggyBankInput {
+    name?: string;
+    target_amount?: number;
+}
+
+export interface AddPiggyCoinInput {
+    household_id?: string;
+    piggy_id: string;
+    member_id?: string | null;
+    amount: number;
+    note?: string | null;
+}

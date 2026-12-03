@@ -24,6 +24,7 @@ import { NotificationsStore } from "./supabase/notifications";
 import { BubbyStore } from "./supabase/bubby";
 import { BonusStore } from "./supabase/bonus";
 import { MilesStore } from "./supabase/miles";
+import { PiggyStore } from "./supabase/piggy";
 
 export {
     PRESET_DEFAULT_CATEGORIES,
@@ -49,6 +50,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     private readonly bubby: BubbyStore;
     private readonly bonus: BonusStore;
     private readonly miles: MilesStore;
+    private readonly piggy: PiggyStore;
 
     /**
      * @param client Supabase client to use. Defaults to the browser client,
@@ -85,6 +87,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.bubby = new BubbyStore(this.ctx);
         this.bonus = new BonusStore(this.ctx);
         this.miles = new MilesStore(this.ctx);
+        this.piggy = new PiggyStore(this.ctx);
     }
 
     /** Test hook: forget what we learned about the bonus log tables. */
@@ -289,6 +292,21 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.miles.updateMilesGoal(...args);
     deleteMilesGoal: FinanceService["deleteMilesGoal"] = (...args) =>
         this.miles.deleteMilesGoal(...args);
+    // piggy
+    getPiggyBanks: FinanceService["getPiggyBanks"] = (...args) =>
+        this.piggy.getPiggyBanks(...args);
+    createPiggyBank: FinanceService["createPiggyBank"] = (...args) =>
+        this.piggy.createPiggyBank(...args);
+    updatePiggyBank: FinanceService["updatePiggyBank"] = (...args) =>
+        this.piggy.updatePiggyBank(...args);
+    deletePiggyBank: FinanceService["deletePiggyBank"] = (...args) =>
+        this.piggy.deletePiggyBank(...args);
+    addPiggyCoin: FinanceService["addPiggyCoin"] = (...args) =>
+        this.piggy.addPiggyCoin(...args);
+    deletePiggyCoin: FinanceService["deletePiggyCoin"] = (...args) =>
+        this.piggy.deletePiggyCoin(...args);
+    smashPiggyBank: FinanceService["smashPiggyBank"] = (...args) =>
+        this.piggy.smashPiggyBank(...args);
 }
 
 export const supabaseFinanceService = new SupabaseFinanceServiceImpl();

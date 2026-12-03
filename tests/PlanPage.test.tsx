@@ -100,7 +100,13 @@ describe("PlanPage Component", () => {
         const tabNames = within(tabNav)
             .getAllByRole("tab")
             .map((t) => t.textContent?.trim());
-        expect(tabNames).toEqual(["Goals", "Recurring", "Bonus", "Loans"]);
+        expect(tabNames).toEqual([
+            "Goals",
+            "Piggy",
+            "Recurring",
+            "Bonus",
+            "Loans",
+        ]);
         expect(
             within(tabNav).getByRole("tab", { name: /Goals/i }),
         ).toHaveAttribute("aria-selected", "true");

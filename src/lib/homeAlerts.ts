@@ -14,10 +14,21 @@ import type { CardCycle } from "./creditCardCycles";
 import { computeCategoryLimitAlerts } from "./categoryLimitAlerts";
 import { formatDisplayDate } from "./dateUtils";
 import type { RecapWeek } from "./bubby/recap";
-import type { MonthlyBudgetCategoryDetail } from "../types/finance";
+import { findFullCrossingCoin, piggyTotal } from "./piggyBank";
+import type {
+    MonthlyBudgetCategoryDetail,
+    PiggyBank,
+    PiggyCoin,
+} from "../types/finance";
 
 export type HomeAlertKind =
-    "cap-over" | "bill" | "cap-near" | "inbox" | "recap";
+    | "cap-over"
+    | "bill"
+    | "cap-near"
+    | "inbox"
+    | "piggy-full"
+    | "piggy-smashed"
+    | "recap";
 
 export type HomeAlertFigure =
     { kind: "money"; amount: number | null } | { kind: "count"; value: number };
@@ -39,15 +50,18 @@ export interface HomeAlert {
     categoryId?: string;
     cycle?: CardCycle;
     week?: RecapWeek;
+    piggyId?: string;
 }
 
-/** Urgency: inbox, over-cap, card bills, near-cap, recap. */
+/** Urgency: inbox, over-cap, card bills, near-cap, piggy updates, recap. */
 export const KIND_RANK: Record<HomeAlertKind, number> = {
     inbox: 0,
     "cap-over": 1,
     bill: 2,
     "cap-near": 3,
-    recap: 4,
+    "piggy-full": 4,
+    "piggy-smashed": 5,
+    recap: 6,
 };
 
 export const MAX_CATEGORY_ALERTS = 5;
@@ -71,6 +85,11 @@ export interface HomeAlertsInput {
         spent: number;
         weeklyBudget?: number | null;
     } | null;
+    piggies?: readonly PiggyBank[];
+    piggyCoins?: readonly PiggyCoin[];
+    currentMemberId?: string | null;
+    /** SGT date 'YYYY-MM-DD' for recency window on smashed piggy alerts. */
+    today?: string;
 }
 
 export function buildCategoryAlerts(
@@ -194,6 +213,75 @@ export function sortHomeAlerts(alerts: HomeAlert[]): HomeAlert[] {
         .map(({ alert }) => alert);
 }
 
+const SMASH_ALERT_WINDOW_MS = 14 * 86_400_000;
+
+/**
+ * Shared piggy partner alerts: notifies the other member when a shared piggy
+ * reaches its target or is smashed (within 14 days).
+ */
+export function buildPiggyAlerts(
+    piggies: readonly PiggyBank[] = [],
+    coins: readonly PiggyCoin[] = [],
+    currentMemberId: string | null | undefined,
+    todayIso?: string,
+): HomeAlert[] {
+    if (!currentMemberId || piggies.length === 0) return [];
+    const todayEndMs = todayIso
+        ? Date.parse(`${todayIso}T23:59:59.999+08:00`)
+        : Date.now();
+    const alerts: HomeAlert[] = [];
+
+    for (const piggy of piggies) {
+        if (piggy.owner_id !== null) continue;
+        const total = piggyTotal(coins, piggy.id);
+
+        if (piggy.smashed_at) {
+            if (!piggy.smashed_by || piggy.smashed_by === currentMemberId) {
+                continue;
+            }
+            const smashedMs = Date.parse(piggy.smashed_at);
+            if (
+                Number.isFinite(smashedMs) &&
+                todayEndMs - smashedMs <= SMASH_ALERT_WINDOW_MS
+            ) {
+                alerts.push({
+                    id: `piggy-smashed:${piggy.id}`,
+                    kind: "piggy-smashed",
+                    signature: `smashed|${piggy.id}|${piggy.smashed_at}`,
+                    title: piggy.name,
+                    meta: `Smashed ${formatDisplayDate(piggy.smashed_at)}`,
+                    figure: { kind: "money", amount: total },
+                    caption: "smashed",
+                    cta: "View",
+                    piggyId: piggy.id,
+                });
+            }
+            continue;
+        }
+
+        const crossing = findFullCrossingCoin(piggy, coins);
+        if (
+            crossing &&
+            crossing.member_id &&
+            crossing.member_id !== currentMemberId
+        ) {
+            alerts.push({
+                id: `piggy-full:${piggy.id}`,
+                kind: "piggy-full",
+                signature: `full|${piggy.id}|${crossing.id}`,
+                title: piggy.name,
+                meta: "Shared piggy is full",
+                figure: { kind: "money", amount: total },
+                caption: "saved",
+                cta: "Open",
+                piggyId: piggy.id,
+            });
+        }
+    }
+
+    return alerts;
+}
+
 /** Every active alert, ordered by urgency (dismissals not applied). */
 export function buildHomeAlerts(input: HomeAlertsInput): HomeAlert[] {
     return sortHomeAlerts([
@@ -205,6 +293,12 @@ export function buildHomeAlerts(input: HomeAlertsInput): HomeAlert[] {
         ),
         ...buildBillAlerts(input.cycles, input.scope),
         ...buildInboxAlert(input.inboxPending),
+        ...buildPiggyAlerts(
+            input.piggies,
+            input.piggyCoins,
+            input.currentMemberId,
+            input.today,
+        ),
         ...buildRecapAlert(input.recap),
     ]);
 }

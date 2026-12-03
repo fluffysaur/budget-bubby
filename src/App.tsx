@@ -253,7 +253,8 @@ function AppLayoutInner() {
     const activeTab = useMemo(() => {
         const segment = location.pathname.replace(/^\//, "").split("/")[0];
         if (!segment || segment === "dashboard") return "dashboard";
-        if (["goals", "loans", "recurring"].includes(segment)) return "plan";
+        if (["goals", "piggy", "loans", "recurring"].includes(segment))
+            return "plan";
         if (["spend", "expenses", "budget", "inbox"].includes(segment))
             return "spend";
         return segment;
@@ -431,7 +432,9 @@ function AppLayoutInner() {
             (path === "/spend" && params.get("tab") === "budget")
         ) {
             completeOnboardingTask("budget", meId);
-        } else if (["/plan", "/goals", "/loans", "/recurring"].includes(path)) {
+        } else if (
+            ["/plan", "/goals", "/piggy", "/loans", "/recurring"].includes(path)
+        ) {
             completeOnboardingTask("plan", meId);
         }
     }, [location.pathname, location.search, meId]);
@@ -548,6 +551,15 @@ function AppLayoutInner() {
                                         element={
                                             <PlanPage
                                                 initialTab="goals"
+                                                onNavigateTab={handleSelectTab}
+                                            />
+                                        }
+                                    />
+                                    <Route
+                                        path="/piggy"
+                                        element={
+                                            <PlanPage
+                                                initialTab="piggy"
                                                 onNavigateTab={handleSelectTab}
                                             />
                                         }

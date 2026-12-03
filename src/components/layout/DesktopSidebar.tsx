@@ -179,7 +179,9 @@ export function DesktopSidebar({
             );
         }
         if (itemId === "plan") {
-            return ["plan", "goals", "loans", "recurring"].includes(activeTab);
+            return ["plan", "goals", "piggy", "loans", "recurring"].includes(
+                activeTab,
+            );
         }
         return activeTab === itemId;
     };

@@ -433,3 +433,102 @@ export function playHatchFanfare(): void {
         console.debug("Hatch fanfare skipped:", err);
     }
 }
+
+/**
+ * Play a crisp metallic double-clink when dropping a coin into a piggy bank.
+ */
+export function playCoinClinkSound(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+        }
+        const now = ctx.currentTime;
+        const hits = [
+            { freq: 1760, t: 0, dur: 0.14, gain: 0.14 },
+            { freq: 2349.32, t: 0.06, dur: 0.22, gain: 0.18 },
+        ];
+        hits.forEach(({ freq, t, dur, gain }) => {
+            const start = now + t;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, start);
+            g.gain.setValueAtTime(0.0001, start);
+            g.gain.linearRampToValueAtTime(gain, start + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + dur + 0.02);
+        });
+    } catch (err) {
+        console.debug("Coin clink skipped:", err);
+    }
+}
+
+/**
+ * Play a subtle ceramic crack sound for an early piggy smash (no fanfare).
+ */
+export function playPiggyCrackSound(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        if (ctx.state === "suspended") {
+            ctx.resume().catch(() => {});
+        }
+        const now = ctx.currentTime;
+        const dur = 0.05;
+        const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(2200, now);
+        filter.Q.setValueAtTime(1.6, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + dur);
+
+        const tok = ctx.createOscillator();
+        const tokGain = ctx.createGain();
+        tok.type = "triangle";
+        tok.frequency.setValueAtTime(440, now);
+        tok.frequency.exponentialRampToValueAtTime(190, now + 0.06);
+        tokGain.gain.setValueAtTime(0.16, now);
+        tokGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        tok.connect(tokGain);
+        tokGain.connect(ctx.destination);
+        tok.start(now);
+        tok.stop(now + 0.08);
+    } catch (err) {
+        console.debug("Piggy crack skipped:", err);
+    }
+}
+
+/**
+ * Play ceramic smash + cheerful cascading coins fanfare when smashing a full piggy.
+ */
+export function playPiggySmashSound(): void {
+    if (!isSoundEffectsEnabled()) return;
+    playEggCrack(3);
+    playHatchFanfare();
+}
