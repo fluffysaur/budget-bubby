@@ -179,12 +179,12 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
         miles: [keys.miles.all],
     };
 
-/** Invalidate a domain and everything that depends on it. */
+/** Invalidate a domain and everything that depends on it (including inactive cached queries). */
 export function invalidateDomain(
     queryClient: QueryClient,
     domain: InvalidationDomain,
 ): void {
     for (const queryKey of INVALIDATION_MAP[domain]) {
-        void queryClient.invalidateQueries({ queryKey });
+        void queryClient.invalidateQueries({ queryKey, refetchType: "all" });
     }
 }

@@ -1,6 +1,11 @@
 /** expenses hooks. */
 
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import {
+    keepPreviousData,
+    useMutation,
+    useQuery,
+    type QueryClient,
+} from "@tanstack/react-query";
 import { financeService } from "../../services/financeService";
 import { isOnline } from "../../services/offlineSyncQueue";
 import { keys } from "../../lib/queryKeys";
@@ -84,6 +89,96 @@ export function matchesExpenseFilter(
     return true;
 }
 
+export interface OptimisticExpenseSnapshot {
+    previousExpensesQueries: [readonly unknown[], Expense[] | undefined][];
+    previousAllExpenses: Expense[] | undefined;
+    optimisticExpense: Expense;
+}
+
+/** Optimistically insert a new expense into all matching expense query caches. */
+export async function optimisticallyInsertExpense(
+    queryClient: QueryClient,
+    input: CreateExpenseInput,
+): Promise<OptimisticExpenseSnapshot> {
+    await queryClient.cancelQueries({
+        queryKey: keys.expenses.all,
+    });
+    await queryClient.cancelQueries({
+        queryKey: keys.expenses.every,
+    });
+
+    if (!input.id) {
+        input.id = generateUuid();
+    }
+
+    const previousExpensesQueries = queryClient.getQueriesData<Expense[]>({
+        queryKey: keys.expenses.all,
+    });
+    const previousAllExpenses = queryClient.getQueryData<Expense[]>(
+        keys.expenses.every,
+    );
+
+    const optimisticExpense: Expense = {
+        id: input.id,
+        household_id: (input as Partial<Expense>).household_id || "",
+        amount: input.amount,
+        category_id: input.category_id,
+        payer_id: input.payer_id,
+        date: input.date,
+        item: input.item,
+        remarks: input.remarks ?? null,
+        is_shared: Boolean(input.is_shared),
+        split_ratio: input.split_ratio ?? 0,
+        settled: false,
+        created_at: new Date().toISOString(),
+        original_currency: input.original_currency ?? null,
+        original_amount: input.original_amount ?? null,
+        exchange_rate: input.exchange_rate ?? null,
+        time: input.time ?? null,
+        tags: input.tags ?? undefined,
+        goal_id: input.goal_id ?? null,
+    };
+
+    queryClient.setQueryData<Expense[]>(keys.expenses.every, (old) =>
+        old ? [optimisticExpense, ...old] : [optimisticExpense],
+    );
+
+    for (const [key] of previousExpensesQueries) {
+        const filter = key[2] as ExpenseFilter | undefined;
+        if (matchesExpenseFilter(optimisticExpense, filter)) {
+            queryClient.setQueryData<Expense[]>(key, (old) =>
+                old ? [optimisticExpense, ...old] : [optimisticExpense],
+            );
+        }
+    }
+
+    return {
+        previousExpensesQueries,
+        previousAllExpenses,
+        optimisticExpense,
+    };
+}
+
+/** Restore expense query caches from a prior optimistic snapshot. */
+export function rollbackOptimisticExpense(
+    queryClient: QueryClient,
+    snapshot?: Pick<
+        OptimisticExpenseSnapshot,
+        "previousExpensesQueries" | "previousAllExpenses"
+    >,
+): void {
+    if (!snapshot) return;
+    for (const [key, oldData] of snapshot.previousExpensesQueries) {
+        queryClient.setQueryData(key, oldData);
+    }
+    if (snapshot.previousAllExpenses !== undefined) {
+        queryClient.setQueryData(
+            keys.expenses.every,
+            snapshot.previousAllExpenses,
+        );
+    }
+}
+
 /**
  * Optimistic mutation for adding expenses.
  * Updates query cache instantly, rolls back on error, invalidates targeted queries when online.
@@ -96,102 +191,16 @@ export function useAddExpenseMutation() {
         Expense,
         Error,
         CreateExpenseInput,
-        {
-            previousExpensesQueries: [
-                readonly unknown[],
-                Expense[] | undefined,
-            ][];
-            previousAllExpenses: Expense[] | undefined;
-            optimisticExpense: Expense;
-        }
+        OptimisticExpenseSnapshot
     >(
         {
             networkMode: "always",
             mutationFn: (input: CreateExpenseInput) =>
                 financeService.addExpense(input),
-            onMutate: async (input: CreateExpenseInput) => {
-                await queryClient.cancelQueries({
-                    queryKey: keys.expenses.all,
-                });
-                await queryClient.cancelQueries({
-                    queryKey: keys.expenses.every,
-                });
-
-                if (!input.id) {
-                    input.id = generateUuid();
-                }
-
-                const previousExpensesQueries = queryClient.getQueriesData<
-                    Expense[]
-                >({
-                    queryKey: keys.expenses.all,
-                });
-                const previousAllExpenses = queryClient.getQueryData<Expense[]>(
-                    keys.expenses.every,
-                );
-
-                const optimisticExpense: Expense = {
-                    id: input.id,
-                    household_id:
-                        (input as Partial<Expense>).household_id || "",
-                    amount: input.amount,
-                    category_id: input.category_id,
-                    payer_id: input.payer_id,
-                    date: input.date,
-                    item: input.item,
-                    remarks: input.remarks ?? null,
-                    is_shared: Boolean(input.is_shared),
-                    split_ratio: input.split_ratio ?? 0,
-                    settled: false,
-                    created_at: new Date().toISOString(),
-                    original_currency: input.original_currency ?? null,
-                    original_amount: input.original_amount ?? null,
-                    exchange_rate: input.exchange_rate ?? null,
-                    time: input.time ?? null,
-                    tags: input.tags ?? undefined,
-                    goal_id: input.goal_id ?? null,
-                };
-
-                // Optimistically update allExpenses
-                queryClient.setQueryData<Expense[]>(
-                    keys.expenses.every,
-                    (old) =>
-                        old ? [optimisticExpense, ...old] : [optimisticExpense],
-                );
-
-                // Optimistically update matching expense queries
-                for (const [key] of previousExpensesQueries) {
-                    const filter = key[2] as ExpenseFilter | undefined;
-                    if (matchesExpenseFilter(optimisticExpense, filter)) {
-                        queryClient.setQueryData<Expense[]>(key, (old) =>
-                            old
-                                ? [optimisticExpense, ...old]
-                                : [optimisticExpense],
-                        );
-                    }
-                }
-
-                return {
-                    previousExpensesQueries,
-                    previousAllExpenses,
-                    optimisticExpense,
-                };
-            },
+            onMutate: (input: CreateExpenseInput) =>
+                optimisticallyInsertExpense(queryClient, input),
             onError: (_err, _input, context) => {
-                if (context?.previousExpensesQueries) {
-                    for (const [
-                        key,
-                        oldData,
-                    ] of context.previousExpensesQueries) {
-                        queryClient.setQueryData(key, oldData);
-                    }
-                }
-                if (context?.previousAllExpenses !== undefined) {
-                    queryClient.setQueryData(
-                        keys.expenses.every,
-                        context.previousAllExpenses,
-                    );
-                }
+                rollbackOptimisticExpense(queryClient, context);
             },
             onSettled: (_data, _error, variables) => {
                 if (isOnline()) {

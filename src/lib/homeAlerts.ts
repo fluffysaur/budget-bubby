@@ -41,12 +41,12 @@ export interface HomeAlert {
     week?: RecapWeek;
 }
 
-/** Urgency: over-cap, card bills, near-cap, inbox, recap. */
+/** Urgency: inbox, over-cap, card bills, near-cap, recap. */
 export const KIND_RANK: Record<HomeAlertKind, number> = {
-    "cap-over": 0,
-    bill: 1,
-    "cap-near": 2,
-    inbox: 3,
+    inbox: 0,
+    "cap-over": 1,
+    bill: 2,
+    "cap-near": 3,
     recap: 4,
 };
 

@@ -71,7 +71,7 @@ const base: HomeAlertsInput = {
 };
 
 describe("buildHomeAlerts", () => {
-    it("orders over-cap, bills, near-cap, inbox, recap", () => {
+    it("orders inbox, over-cap, bills, near-cap, recap", () => {
         const alerts = buildHomeAlerts({
             ...base,
             categories: [cat("near", 100, 90), cat("over", 100, 150)],
@@ -84,10 +84,10 @@ describe("buildHomeAlerts", () => {
             },
         });
         expect(alerts.map((a) => a.kind)).toEqual([
+            "inbox",
             "cap-over",
             "bill",
             "cap-near",
-            "inbox",
             "recap",
         ]);
     });
@@ -150,11 +150,11 @@ describe("buildHomeAlerts", () => {
             },
         });
         expect(alerts.map((a) => [a.title, a.meta])).toEqual([
+            ["Auto-logged", "Captures waiting in Inbox"],
             ["Cat over", "Over its monthly cap"],
             ["Card c1:2026-11", expect.stringMatching(/^Due \S/)],
             ["Card c2:2026-11", expect.stringMatching(/^Was due \S/)],
             ["Cat near", "90% of cap used"],
-            ["Auto-logged", "Captures waiting in Inbox"],
             ["Last week", "60% of weekly budget"],
         ]);
     });
@@ -257,8 +257,9 @@ describe("dismissal", () => {
     });
 
     it("hides alerts dismissed at their current signature only", () => {
+        const capAlert = alerts.find((a) => a.id === "cap:household:x")!;
         const dismissed = {
-            "cap:household:x": alerts[0].signature,
+            "cap:household:x": capAlert.signature,
             inbox: "1",
         };
         const visible = filterDismissed(alerts, dismissed);

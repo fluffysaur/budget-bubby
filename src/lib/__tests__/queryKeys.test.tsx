@@ -89,13 +89,16 @@ describe("query key registry", () => {
         },
     );
 
-    it("invalidateDomain calls invalidateQueries once per key", () => {
+    it("invalidateDomain calls invalidateQueries once per key with refetchType all", () => {
         const qc = new QueryClient();
         const spy = vi.spyOn(qc, "invalidateQueries");
         invalidateDomain(qc, "goals");
         expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
             ...INVALIDATION_MAP.goals,
         ]);
+        expect(spy.mock.calls.every((c) => c[0]?.refetchType === "all")).toBe(
+            true,
+        );
     });
 
     it.each(Object.keys(HOOK_FOR) as InvalidationDomain[])(
