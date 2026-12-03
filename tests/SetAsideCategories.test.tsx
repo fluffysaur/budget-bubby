@@ -1,15 +1,15 @@
 /**
  * Set-aside (allocation) categories never warn:
  * - isSpendableCategory name hints and explicit group precedence
- * - CategoryProgressList shows Set aside / Funded, no banner, no rose badge
- * - CategoryLimitWarningBanner fires no sound, toast or banner
+ * - CategoryProgressList shows Set aside / Funded, no status icon
+ * - CategoryLimitToastHost fires no sound or toast
  * - checkBudgetLimitReminders skips allocation categories
  */
 
 import { render, screen, act } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import * as soundEffects from "../src/lib/soundEffects";
-import { CategoryLimitWarningBanner } from "../src/components/budget/CategoryLimitWarningBanner";
+import { CategoryLimitToastHost } from "../src/components/budget/CategoryLimitToast";
 import { CategoryProgressList } from "../src/components/budget/CategoryProgressList";
 import { isSpendableCategory } from "../src/lib/financialFormulas";
 import { checkBudgetLimitReminders } from "../src/lib/reminders/rules";
@@ -91,9 +91,6 @@ describe("CategoryProgressList set-aside rows", () => {
 
         expect(screen.queryByText(/exceeded budget/i)).not.toBeInTheDocument();
         expect(screen.queryByText(/Over by/i)).not.toBeInTheDocument();
-        expect(
-            screen.queryByTestId(`badge-rose-${allowance.category_id}`),
-        ).not.toBeInTheDocument();
         expect(screen.getAllByText("Set aside").length).toBeGreaterThanOrEqual(
             1,
         );
@@ -112,49 +109,32 @@ describe("CategoryProgressList set-aside rows", () => {
         expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     });
 
-    it("still warns for spendable categories over cap", () => {
-        const food = detail(cat("Food", "spendable"), 100, 150);
-        render(<CategoryProgressList categories={[food]} />);
-        expect(screen.getByText(/over cap:/i)).toBeInTheDocument();
-        expect(
-            screen.getByTestId(`badge-rose-${food.category_id}`),
-        ).toBeInTheDocument();
-    });
-
-    it("banner only counts spendable categories in a mixed list", () => {
+    it("lists an over-cap spendable category first, never a set-aside one", () => {
         render(
             <CategoryProgressList
                 categories={[
                     detail(cat("Allowance"), 100, 300),
-                    detail(cat("Food"), 100, 150),
+                    detail(cat("Transport", "spendable"), 100, 50),
+                    detail(cat("Food", "spendable"), 100, 150),
                 ]}
             />,
         );
-        expect(screen.getByText(/1 category over cap:/i)).toBeInTheDocument();
+        const names = screen
+            .getAllByText(/^(Allowance|Transport|Food)$/)
+            .map((el) => el.textContent);
+        expect(names).toEqual(["Food", "Allowance", "Transport"]);
+        expect(screen.queryByText(/over cap/i)).not.toBeInTheDocument();
     });
 });
 
-describe("CategoryLimitWarningBanner with allocation categories", () => {
+describe("CategoryLimitToastHost with allocation categories", () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
-    it("renders no banner for an over-cap allocation category", () => {
-        const { container } = render(
-            <CategoryLimitWarningBanner
-                categories={[detail(cat("Allowance"), 100, 300)]}
-            />,
-        );
-        expect(
-            container.querySelector(
-                '[data-testid="category-limit-warning-banner"]',
-            ),
-        ).toBeNull();
-    });
-
     it("plays no sound and shows no toast when an allocation crosses 80% and 100%", () => {
         const allowance = detail(cat("Allowance"), 100, 70);
-        render(<CategoryLimitWarningBanner categories={[allowance]} />);
+        render(<CategoryLimitToastHost categories={[allowance]} />);
 
         const fire = (amount: number) =>
             act(() => {

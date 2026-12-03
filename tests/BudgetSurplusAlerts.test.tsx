@@ -1,6 +1,6 @@
 /**
  * Budget Guardrails & Surplus Alerts:
- * - CategoryLimitWarningBanner (Amber 80% and Rose 100% guardrails)
+ * - CategoryLimitToastHost (80% and 100% guardrails)
  * - Audio triggers (playBudgetWarningSound and playBudgetExceededSound) on expenseAdded
  * - Immediate toast alert notifications
  * - Cumulative Surplus & Deficit calculation (excluding Goal-funded expenses)
@@ -18,7 +18,7 @@ import {
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import * as soundEffects from "../src/lib/soundEffects";
-import { CategoryLimitWarningBanner } from "../src/components/budget/CategoryLimitWarningBanner";
+import { CategoryLimitToastHost } from "../src/components/budget/CategoryLimitToast";
 import { CumulativeSurplusCard } from "../src/components/budget/CumulativeSurplusCard";
 import { CategoryProgressList } from "../src/components/budget/CategoryProgressList";
 import { BudgetEditorModal } from "../src/components/budget/BudgetEditorModal";
@@ -47,7 +47,7 @@ vi.mock("../src/lib/soundEffects", () => ({
     initAudioUnlock: vi.fn(),
 }));
 
-describe("Budget Guardrails & CategoryLimitWarningBanner", () => {
+describe("Budget Guardrails & CategoryLimitToastHost", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         sessionStorage.clear();
@@ -126,67 +126,6 @@ describe("Budget Guardrails & CategoryLimitWarningBanner", () => {
         expect(warningAlert?.percentage).toBe(84);
     });
 
-    it("renders persistent alert banner for both nearing limit and exceeded categories", () => {
-        render(<CategoryLimitWarningBanner categories={testCategories} />);
-
-        // Banner container
-        expect(
-            screen.getByTestId("category-limit-warning-banner"),
-        ).toBeInTheDocument();
-
-        // Calm Soft-Amber Over Cap Alert
-        expect(
-            screen.getByTestId("category-limit-exceeded-banner"),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText(withText(/Lifestyle is S\$45\.00 over/i)),
-        ).toBeInTheDocument();
-
-        // Amber Nearing Alert
-        expect(
-            screen.getByTestId("category-limit-nearing-banner"),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText(
-                withText(
-                    /Food is at 84% \(S\$672\.00 of S\$800\.00\) — S\$128\.00 left/i,
-                ),
-            ),
-        ).toBeInTheDocument();
-    });
-
-    it("does not render alert banner when all spendable categories are below 80%", () => {
-        const safeCategories: MonthlyBudgetCategoryDetail[] = [
-            {
-                id: "mbc-food",
-                monthly_budget_id: "mb-01",
-                category_id: "cat-food",
-                percentage: 0.2,
-                allocated_amount: 800,
-                actualSpent: 400, // 50%
-                remaining: 400,
-                category: {
-                    id: "cat-food",
-                    household_id: "hh-01",
-                    name: "Food",
-                    color: "#10B981",
-                    icon: "utensils",
-                    is_system: true,
-                    group: "spendable",
-                },
-            },
-        ];
-
-        const { container } = render(
-            <CategoryLimitWarningBanner categories={safeCategories} />,
-        );
-        expect(
-            container.querySelector(
-                '[data-testid="category-limit-warning-banner"]',
-            ),
-        ).toBeNull();
-    });
-
     it("triggers playBudgetWarningSound and displays toast when expenseAdded crosses 80%", () => {
         // Initial category at 75% ($600 / $800)
         const initialCats: MonthlyBudgetCategoryDetail[] = [
@@ -210,7 +149,7 @@ describe("Budget Guardrails & CategoryLimitWarningBanner", () => {
             },
         ];
 
-        render(<CategoryLimitWarningBanner categories={initialCats} />);
+        render(<CategoryLimitToastHost categories={initialCats} />);
 
         expect(soundEffects.playBudgetWarningSound).not.toHaveBeenCalled();
 
@@ -265,7 +204,7 @@ describe("Budget Guardrails & CategoryLimitWarningBanner", () => {
             },
         ];
 
-        render(<CategoryLimitWarningBanner categories={initialCats} />);
+        render(<CategoryLimitToastHost categories={initialCats} />);
 
         // Dispatch expense of $60 -> newSpent: $820 / $800 = 102.5% (crosses 100%)
         act(() => {
@@ -290,106 +229,6 @@ describe("Budget Guardrails & CategoryLimitWarningBanner", () => {
         expect(screen.getByRole("alert")).toBeInTheDocument();
         expect(screen.getByText(/Honest log/i)).toBeInTheDocument();
         expect(screen.getByText(/S\$20\.00 over cap/i)).toBeInTheDocument();
-    });
-
-    it("dismisses Over Cap and Near Limit independently and persists in sessionStorage across remounts", () => {
-        const { unmount } = render(
-            <CategoryLimitWarningBanner categories={testCategories} />,
-        );
-
-        const dismissExceeded = screen.getByRole("button", {
-            name: /dismiss over cap alert/i,
-        });
-        const dismissWarning = screen.getByRole("button", {
-            name: /dismiss near limit alert/i,
-        });
-        expect(dismissExceeded.className).toContain("min-h-11");
-        expect(dismissWarning.className).toContain("min-h-11");
-
-        // Dismiss Over Cap only -> Near Limit stays visible
-        fireEvent.click(dismissExceeded);
-        expect(
-            screen.queryByTestId("category-limit-exceeded-banner"),
-        ).not.toBeInTheDocument();
-        expect(
-            screen.getByTestId("category-limit-nearing-banner"),
-        ).toBeInTheDocument();
-
-        // Remount (e.g. navigating between Home and Budget) -> Over Cap stays dismissed
-        unmount();
-        const { unmount: unmountHome } = render(
-            <CategoryLimitWarningBanner categories={testCategories} />,
-        );
-        expect(
-            screen.queryByTestId("category-limit-exceeded-banner"),
-        ).not.toBeInTheDocument();
-        expect(
-            screen.getByTestId("category-limit-nearing-banner"),
-        ).toBeInTheDocument();
-
-        // Dismiss Near Limit as well -> entire warning region hides
-        fireEvent.click(
-            screen.getByRole("button", { name: /dismiss near limit alert/i }),
-        );
-        expect(
-            screen.queryByTestId("category-limit-warning-banner"),
-        ).not.toBeInTheDocument();
-
-        // New browser session (sessionStorage cleared) -> both alerts reappear
-        unmountHome();
-        sessionStorage.clear();
-        render(<CategoryLimitWarningBanner categories={testCategories} />);
-        expect(
-            screen.getByTestId("category-limit-exceeded-banner"),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByTestId("category-limit-nearing-banner"),
-        ).toBeInTheDocument();
-    });
-
-    it("still shows floating expenseAdded toast after the banner type is dismissed", () => {
-        const initialCats: MonthlyBudgetCategoryDetail[] = [
-            {
-                ...testCategories[1], // Lifestyle over cap -> Over Cap banner shown
-            },
-            {
-                ...testCategories[0],
-                actualSpent: 760, // 95% of 800
-                remaining: 40,
-            },
-        ];
-
-        render(<CategoryLimitWarningBanner categories={initialCats} />);
-
-        fireEvent.click(
-            screen.getByRole("button", { name: /dismiss over cap alert/i }),
-        );
-        expect(
-            screen.queryByTestId("category-limit-exceeded-banner"),
-        ).not.toBeInTheDocument();
-
-        act(() => {
-            const expense: Expense = {
-                id: "exp-03",
-                household_id: "hh-01",
-                payer_id: "mem-01",
-                category_id: "cat-food",
-                date: "2026-10-27",
-                item: "Dinner Feast",
-                amount: 60,
-                is_shared: false,
-                split_ratio: 0.5,
-                settled: false,
-            };
-            window.dispatchEvent(
-                new CustomEvent("expenseAdded", { detail: expense }),
-            );
-        });
-
-        expect(soundEffects.playBudgetExceededSound).not.toHaveBeenCalled();
-        expect(screen.getByRole("alert")).toBeInTheDocument();
-        expect(screen.getByText(/Honest log/i)).toBeInTheDocument();
-        expect(screen.getByText(/S\$65\.00 over cap/i)).toBeInTheDocument();
     });
 });
 
@@ -745,12 +584,13 @@ describe("CategoryProgressList Warning Badges", () => {
         ).toBeInTheDocument();
         expect(screen.queryByText("Amber Guardrail")).not.toBeInTheDocument();
 
-        // Rose cap exceeded icon trigger on progress card
+        // The coral amount is the only over-cap signal without a Buffer
         expect(
-            screen.getByTestId("badge-rose-cat-lifestyle"),
+            screen.getByText(withText(/S\$50\.00 over/i)),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Over budget" }),
-        ).toBeInTheDocument();
+            screen.queryByRole("button", { name: "Over budget" }),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText(/over cap/i)).not.toBeInTheDocument();
     });
 });

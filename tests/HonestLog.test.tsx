@@ -15,7 +15,7 @@ import {
     countConsecutiveLoggedDays,
     evaluateSpendablePostLog,
 } from "../src/lib/honestLog";
-import { CategoryLimitWarningBanner } from "../src/components/budget/CategoryLimitWarningBanner";
+import { CategoryLimitToastHost } from "../src/components/budget/CategoryLimitToast";
 import { DelightHost } from "../src/components/bubby/DelightHost";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { financeService } from "../src/services/financeService";
@@ -33,7 +33,6 @@ import type {
     MonthlyBudgetCategoryDetail,
     MonthlyBudgetDetail,
 } from "../src/types/finance";
-import { withText } from "./helpers/textContent";
 
 const [YJ] = mockMembers;
 const TODAY = toSgtDateString();
@@ -157,21 +156,19 @@ describe("honestLog helpers", () => {
     });
 });
 
-describe("CategoryLimitWarningBanner calm framing", () => {
+describe("CategoryLimitToastHost calm framing", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         sessionStorage.clear();
     });
 
-    it("renders calm neutral slate toast and banner when Buffer covers category overage, with zero alarm sounds", () => {
+    it("renders calm neutral slate toast when Buffer covers category overage, with zero alarm sounds", () => {
         const cats = [
             makeCategory("cat-food", "Food", 500, 490),
             makeCategory("cat-buffer", "Buffer", 200, 0),
         ];
 
-        const { rerender } = render(
-            <CategoryLimitWarningBanner categories={cats} />,
-        );
+        render(<CategoryLimitToastHost categories={cats} />);
 
         act(() => {
             window.dispatchEvent(
@@ -198,32 +195,15 @@ describe("CategoryLimitWarningBanner calm framing", () => {
         expect(
             screen.getByText(/Food is S\$15\.00 over — covered by Buffer/i),
         ).toBeInTheDocument();
-
-        // Persistent banner when Buffer already covers Food
-        const coveredCats = [
-            makeCategory("cat-food", "Food", 500, 515),
-            makeCategory("cat-buffer", "Buffer", 200, 0),
-        ];
-        rerender(<CategoryLimitWarningBanner categories={coveredCats} />);
-        expect(
-            screen.getByTestId("category-limit-covered-banner"),
-        ).toBeInTheDocument();
-        expect(
-            screen.getAllByText(
-                withText(/Food is S\$15\.00 over — covered by Buffer/i),
-            ).length,
-        ).toBeGreaterThanOrEqual(1);
     });
 
-    it("renders Honest log toast and Over Cap banner when total spendable goes negative", () => {
+    it("renders Honest log toast when total spendable goes negative", () => {
         const cats = [
             makeCategory("cat-food", "Food", 500, 490),
             makeCategory("cat-transport", "Transport", 100, 95),
         ];
 
-        const { rerender } = render(
-            <CategoryLimitWarningBanner categories={cats} />,
-        );
+        render(<CategoryLimitToastHost categories={cats} />);
 
         act(() => {
             window.dispatchEvent(
@@ -247,16 +227,6 @@ describe("CategoryLimitWarningBanner calm framing", () => {
         expect(soundEffects.playBudgetExceededSound).not.toHaveBeenCalled();
         expect(screen.getByText("Honest log")).toBeInTheDocument();
         expect(screen.getByText(/S\$5\.00 over cap/i)).toBeInTheDocument();
-
-        const overCats = [
-            makeCategory("cat-food", "Food", 500, 510),
-            makeCategory("cat-transport", "Transport", 100, 95),
-        ];
-        rerender(<CategoryLimitWarningBanner categories={overCats} />);
-        expect(
-            screen.getByTestId("category-limit-exceeded-banner"),
-        ).toBeInTheDocument();
-        expect(screen.getByText(/Over Cap \(1\)/i)).toBeInTheDocument();
     });
 });
 

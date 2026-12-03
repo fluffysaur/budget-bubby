@@ -432,13 +432,13 @@ describe("CategoryProgressList", () => {
         );
     });
 
-    it("applies red status and shows over-budget warning when spend > 100%", () => {
+    it("applies red status without a warning icon when spend > 100%", () => {
         render(<CategoryProgressList categories={[sampleCategories[2]]} />);
 
-        // Transport is 120.7% spent (>100%): shows over banner and Over budget icon trigger
+        // Transport is 120.7% spent (>100%): coral amount and bar, no icon
         expect(
-            screen.getByRole("button", { name: "Over budget" }),
-        ).toBeInTheDocument();
+            screen.queryByRole("button", { name: "Over budget" }),
+        ).not.toBeInTheDocument();
         expect(screen.getAllByText(/over/i).length).toBeGreaterThan(0);
         const meter = screen.getByRole("progressbar");
         expect(meter.firstElementChild?.className).toContain(
@@ -1082,16 +1082,13 @@ describe("BudgetPage", () => {
         expect(screen.getByText("S$367.92")).toBeInTheDocument();
         expect(screen.queryByText(/^S\$3,16\d\.\d\d$/)).not.toBeInTheDocument();
 
-        // Both meters must report the same percentage (1140 / 1507.92 = 76%)
+        // The hero meter is the only spendable meter (1140 / 1507.92 = 76%)
         const heroBar = screen.getByRole("progressbar", {
             name: "Monthly budget spent",
         });
-        const categoriesBar = screen.getByRole("progressbar", {
-            name: "Categories spent",
-        });
-        expect(heroBar).toHaveAttribute(
-            "aria-valuenow",
-            categoriesBar.getAttribute("aria-valuenow"),
-        );
+        expect(heroBar).toHaveAttribute("aria-valuenow", "76");
+        expect(
+            screen.queryByRole("progressbar", { name: "Categories spent" }),
+        ).not.toBeInTheDocument();
     });
 });
