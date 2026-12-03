@@ -39,7 +39,7 @@ export const LeftToSpendHero = React.memo(function LeftToSpendHero({
     const [showAllCategories, setShowAllCategories] = useState(false);
     const mask = useMoneyMask();
     const isOverspent = summary.totalRemaining < 0;
-    const heroLabel = isOverspent ? "Over Cap" : "Left to Spend";
+    const heroLabel = isOverspent ? "Over by" : "Left to Spend";
     const heroTooltip = isOverspent
         ? `${formatSGD(Math.abs(summary.totalRemaining))} over ${formatSGD(summary.totalAllocated)} spendable — can be offset by saving in past or future months.`
         : `Spendable budget of ${formatSGD(summary.totalAllocated)} minus ${formatSGD(summary.totalSpent)} spent.`;
@@ -67,11 +67,7 @@ export const LeftToSpendHero = React.memo(function LeftToSpendHero({
                     </div>
                     <div
                         data-testid="left-to-spend-amount"
-                        className={`mt-1 ${
-                            isOverspent
-                                ? "text-(--accent-coral-ink) dark:text-rose-400"
-                                : "text-(--text-ink)"
-                        }`}
+                        className="mt-1 text-(--text-ink)"
                     >
                         <CurrencyText
                             amount={

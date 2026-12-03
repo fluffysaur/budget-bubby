@@ -502,7 +502,9 @@ describe("DashboardPage", () => {
         });
 
         await waitFor(() => {
-            fireEvent.click(screen.getByRole("button", { name: "View Budget" }));
+            fireEvent.click(
+                screen.getByRole("button", { name: "View Budget" }),
+            );
             expect(onNavigateTab).toHaveBeenCalledWith("budget");
         });
     });
@@ -590,7 +592,9 @@ describe("DashboardPage", () => {
             fireEvent.click(screen.getByRole("button", { name: "Show Less" }));
             expect(screen.queryByText("Shopping")).not.toBeInTheDocument();
 
-            fireEvent.click(screen.getByRole("button", { name: "View Budget" }));
+            fireEvent.click(
+                screen.getByRole("button", { name: "View Budget" }),
+            );
             expect(onBudget).toHaveBeenCalledTimes(1);
         });
 
@@ -600,9 +604,9 @@ describe("DashboardPage", () => {
                 totalRemaining: -50,
             };
             render(<LeftToSpendHero summary={overspentSummary} />);
-            expect(screen.getByText("Over Cap")).toBeInTheDocument();
+            expect(screen.getByText("Over by")).toBeInTheDocument();
             expect(screen.getByTestId("left-to-spend-amount")).toHaveClass(
-                "text-(--accent-coral-ink)",
+                "text-(--text-ink)",
             );
             expect(
                 screen.getByTestId("left-to-spend-amount"),

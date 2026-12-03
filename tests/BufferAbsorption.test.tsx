@@ -1,7 +1,10 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { CategoryProgressList } from "../src/components/budget/CategoryProgressList";
-import type { Category, MonthlyBudgetCategoryDetail } from "../src/types/finance";
+import type {
+    Category,
+    MonthlyBudgetCategoryDetail,
+} from "../src/types/finance";
 
 describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
     const foodCategory: Category = {
@@ -73,12 +76,9 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         expect(
             screen.getByRole("button", { name: "Covered by Buffer" }),
         ).toBeInTheDocument();
-        expect(screen.getByTestId("badge-covered-cat-food")).toBeInTheDocument();
-
-        // Alarming top over-budget alert banner should NOT be displayed
         expect(
-            screen.queryByText(/categories over cap|category over cap/i),
-        ).not.toBeInTheDocument();
+            screen.getByTestId("badge-covered-cat-food"),
+        ).toBeInTheDocument();
 
         // Buffer category card deducts absorbed overages from remaining balance
         // Allocated $300 - direct $50 - absorbed $100 = $150 remaining
@@ -177,7 +177,9 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         expect(
             screen.getByRole("button", { name: "Buffer depleted" }),
         ).toBeInTheDocument();
-        expect(screen.getByTestId("badge-depleted-cat-buf")).toBeInTheDocument();
+        expect(
+            screen.getByTestId("badge-depleted-cat-buf"),
+        ).toBeInTheDocument();
         expect(screen.getByText("S$0.00")).toBeInTheDocument();
 
         // Affected categories indicate 'Partially covered' icon triggers
@@ -195,9 +197,6 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         expect(screen.getAllByText(/S\$23\.33/).length).toBeGreaterThanOrEqual(
             2,
         );
-
-        // Over-budget alert banner shows categories exceeding buffer cushion
-        expect(screen.getByText(/2 categories over cap/i)).toBeInTheDocument();
     });
 
     it("displays 'Uncovered by $X' when Buffer has $0 available capacity", () => {
@@ -228,7 +227,13 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
             screen.getByRole("button", { name: "Buffer depleted" }),
         ).toBeInTheDocument();
         const uncoveredTrigger = screen.getByTestId("badge-uncovered-cat-food");
-        expect(uncoveredTrigger).toBeInTheDocument();
+        // Used-up Buffer shows a shield (not an alert circle) on both cards
+        expect(uncoveredTrigger.querySelector(".lucide-shield")).not.toBeNull();
+        expect(
+            screen
+                .getByTestId("badge-depleted-cat-buf")
+                .querySelector(".lucide-shield"),
+        ).not.toBeNull();
         fireEvent.click(uncoveredTrigger);
         expect(screen.getByText(/Uncovered by/i)).toBeInTheDocument();
     });
@@ -268,7 +273,7 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
             screen.getByText((_, el) =>
                 Boolean(
                     el?.tagName.toLowerCase() === "li" &&
-                        el.textContent?.includes("Food: S$50.00"),
+                    el.textContent?.includes("Food: S$50.00"),
                 ),
             ),
         ).toBeInTheDocument();

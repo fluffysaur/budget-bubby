@@ -1,6 +1,5 @@
 /**
  * Home declutter:
- * - CategoryLimitWarningBanner shows every alert
  * - Expenses "Unsettled" card offers Settle Up with a confirmation
  * - Header Bubby (where the streak chip was) opens the sheet on tap, no counts
  */
@@ -14,7 +13,6 @@ import {
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { CategoryLimitWarningBanner } from "../src/components/budget/CategoryLimitWarningBanner";
 import { BubbyAvatarButton } from "../src/components/bubby/BubbyAvatarButton";
 import { onAppEvent } from "../src/lib/appEvents";
 import { readBubbyStore } from "../src/lib/bubby/storage";
@@ -24,11 +22,7 @@ import { AuthProvider } from "../src/context/AuthContext";
 import { financeService } from "../src/services/financeService";
 import { mockMembers } from "../src/data/mockSeedData";
 import { toSgtDateString } from "../src/lib/bubby/dates";
-import { withText } from "./helpers/textContent";
-import type {
-    HouseholdOverview,
-    MonthlyBudgetCategoryDetail,
-} from "../src/types/finance";
+import type { HouseholdOverview } from "../src/types/finance";
 
 vi.mock("../src/lib/soundEffects", () => ({
     playBudgetWarningSound: vi.fn(),
@@ -36,59 +30,6 @@ vi.mock("../src/lib/soundEffects", () => ({
     playChaChingSound: vi.fn(),
     initAudioUnlock: vi.fn(),
 }));
-
-function spendable(
-    id: string,
-    name: string,
-    allocated: number,
-    spent: number,
-): MonthlyBudgetCategoryDetail {
-    return {
-        id: `mbc-${id}`,
-        monthly_budget_id: "mb-01",
-        category_id: id,
-        percentage: 0.2,
-        allocated_amount: allocated,
-        actualSpent: spent,
-        remaining: allocated - spent,
-        category: {
-            id,
-            household_id: "hh-01",
-            name,
-            color: "#10B981",
-            icon: "utensils",
-            is_system: true,
-            group: "spendable",
-        },
-    };
-}
-
-describe("CategoryLimitWarningBanner", () => {
-    const categories = [
-        spendable("cat-food", "Food", 800, 900), // over by 100
-        spendable("cat-fun", "Lifestyle", 400, 700), // over by 300
-        spendable("cat-transport", "Transport", 200, 180), // 90%
-    ];
-
-    it("shows every alert", async () => {
-        await act(async () => {
-            render(<CategoryLimitWarningBanner categories={categories} />);
-        });
-
-        expect(
-            screen.getByText(withText(/Lifestyle is S\$300\.00 over/)),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText(withText(/Food is S\$100\.00 over/)),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByTestId("category-limit-nearing-banner"),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByTestId("category-limit-more"),
-        ).not.toBeInTheDocument();
-    });
-});
 
 describe("Expenses Settle Up", () => {
     beforeEach(() => {

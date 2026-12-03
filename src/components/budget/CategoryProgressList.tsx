@@ -4,13 +4,13 @@
  * - MeterBar indicator
  * - Bold remaining amount as primary figure
  * - Secondary figures (spent, budgeted, %) in a tap TooltipPopover
- * - Status Badge only when category exceeds budget
+ * - Categories over cap and not fully covered by Buffer listed first
+ * - Status icon only for Buffer states (covered, partly covered, used up)
  * - "Set aside" (allocation) categories: lilac pill, Set aside / Funded readout
  */
 
 import { useMemo } from "react";
 import {
-    AlertCircle,
     AlertTriangle,
     TrendingUp,
     HelpCircle,
@@ -76,9 +76,9 @@ export function CategoryProgressList({
         [categories],
     );
 
-    // Identify over-budget categories that are NOT fully cushioned by buffer
-    const overBudgetCategories = useMemo(() => {
-        return categories.filter((c) => {
+    // Over-budget categories NOT fully cushioned by buffer move to the top
+    const sortedCategories = useMemo(() => {
+        const needsAttention = (c: MonthlyBudgetCategoryDetail) => {
             if (!isSpendableCategory(c.category ?? c.category_id)) return false;
             const actual = c.actualSpent || 0;
             const allocated = c.allocated_amount || 0;
@@ -94,11 +94,14 @@ export function CategoryProgressList({
                     c.category_id || c.category?.id || ""
                 ];
             return (
-                breakdown &&
-                (breakdown.status === "uncovered" ||
-                    breakdown.status === "partially_covered")
+                breakdown?.status === "uncovered" ||
+                breakdown?.status === "partially_covered"
             );
-        });
+        };
+        // Stable sort keeps the existing order within each group
+        return [...categories].sort(
+            (a, b) => Number(needsAttention(b)) - Number(needsAttention(a)),
+        );
     }, [categories, absorption]);
 
     if (categories.length === 0) {
@@ -114,32 +117,9 @@ export function CategoryProgressList({
 
     return (
         <div className={`space-y-4 ${className}`}>
-            {/* Over Budget Alert Banner */}
-            {overBudgetCategories.length > 0 && (
-                <div className="flex items-center gap-3 p-3.5 sm:p-4 rounded-2xl border-2 border-(--border-ink) bg-(--pastel-coral-light) text-(--text-ink) shadow-cute-sm">
-                    <div className="p-1.5 rounded-xl bg-(--accent-coral) text-(--text-on-accent) border-2 border-(--border-ink) shrink-0 shadow-cute-sm">
-                        <AlertCircle className="h-4 w-4" strokeWidth={2.5} />
-                    </div>
-                    <div className="text-xs sm:text-sm min-w-0 flex-1">
-                        <span className="font-bold font-display">
-                            {overBudgetCategories.length}{" "}
-                            {overBudgetCategories.length === 1
-                                ? "category"
-                                : "categories"}{" "}
-                            over cap:
-                        </span>{" "}
-                        <span className="font-medium opacity-90">
-                            {overBudgetCategories
-                                .map((c) => c.category?.name || "Category")
-                                .join(", ")}
-                        </span>
-                    </div>
-                </div>
-            )}
-
             {/* Category Progress Meters */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-                {categories.map((catDetail) => {
+                {sortedCategories.map((catDetail) => {
                     const categoryName = catDetail.category?.name || "Category";
                     const categoryColor =
                         catDetail.category?.color || "#3B82F6";
@@ -297,6 +277,7 @@ export function CategoryProgressList({
                                                                                         {
                                                                                             item.categoryName
                                                                                         }
+
                                                                                         :{" "}
                                                                                         <strong className="text-(--text-ink)">
                                                                                             <CurrencyText
@@ -417,7 +398,7 @@ export function CategoryProgressList({
                                                         data-testid={`badge-depleted-${catDetail.category_id}`}
                                                         className="inline-flex items-center justify-center rounded-full border-2 border-(--border-ink) bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 p-1.5 shadow-cute-sm cursor-pointer"
                                                     >
-                                                        <AlertCircle className="h-3.5 w-3.5" />
+                                                        <Shield className="h-3.5 w-3.5" />
                                                     </button>
                                                 )}
                                             >
@@ -517,7 +498,7 @@ export function CategoryProgressList({
                                                         data-testid={`badge-uncovered-${catDetail.category_id}`}
                                                         className="inline-flex items-center justify-center rounded-full border-2 border-(--border-ink) bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 p-1.5 shadow-cute-sm cursor-pointer"
                                                     >
-                                                        <AlertCircle className="h-3.5 w-3.5" />
+                                                        <Shield className="h-3.5 w-3.5" />
                                                     </button>
                                                 )}
                                             >
@@ -527,30 +508,7 @@ export function CategoryProgressList({
                                                 />{" "}
                                                 — Buffer is depleted.
                                             </TooltipPopover>
-                                        ) : (
-                                            <TooltipPopover
-                                                title="Over budget"
-                                                ariaLabel="Over budget"
-                                                renderTrigger={(
-                                                    triggerProps,
-                                                ) => (
-                                                    <button
-                                                        type="button"
-                                                        {...triggerProps}
-                                                        data-testid={`badge-rose-${catDetail.category_id}`}
-                                                        className="inline-flex items-center justify-center rounded-full border-2 border-(--border-ink) bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 p-1.5 shadow-cute-sm cursor-pointer"
-                                                    >
-                                                        <AlertCircle className="h-3.5 w-3.5" />
-                                                    </button>
-                                                )}
-                                            >
-                                                Spent{" "}
-                                                <CurrencyText
-                                                    amount={Math.abs(remaining)}
-                                                />{" "}
-                                                over cap.
-                                            </TooltipPopover>
-                                        )
+                                        ) : null
                                     ) : null}
                                 </div>
                             </div>
@@ -590,7 +548,9 @@ export function CategoryProgressList({
                                             {remaining < 0 ? (
                                                 <span className="text-sm font-bold text-rose-600 dark:text-rose-400 font-mono-num">
                                                     <CurrencyText
-                                                        amount={Math.abs(remaining)}
+                                                        amount={Math.abs(
+                                                            remaining,
+                                                        )}
                                                     />{" "}
                                                     over
                                                 </span>
@@ -602,12 +562,16 @@ export function CategoryProgressList({
                                                     left
                                                 </span>
                                             )}
-                                            {coverage?.status === "partially_covered" && (
+                                            {coverage?.status ===
+                                                "partially_covered" && (
                                                 <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
                                                     (Uncovered by{" "}
                                                     <CurrencyText
-                                                        amount={coverage.uncovered}
-                                                    />)
+                                                        amount={
+                                                            coverage.uncovered
+                                                        }
+                                                    />
+                                                    )
                                                 </span>
                                             )}
                                         </div>

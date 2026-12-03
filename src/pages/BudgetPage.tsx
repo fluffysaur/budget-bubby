@@ -51,7 +51,7 @@ import { BudgetWaterfall } from "../components/budget/BudgetWaterfall";
 import { CategoriesHeader } from "../components/budget/CategoriesHeader";
 import { CategoryProgressList } from "../components/budget/CategoryProgressList";
 import { BudgetEditorModal } from "../components/budget/BudgetEditorModal";
-import { CategoryLimitWarningBanner } from "../components/budget/CategoryLimitWarningBanner";
+import { CategoryLimitToastHost } from "../components/budget/CategoryLimitToast";
 import { SavingsBreakdownCard } from "../components/budget/SavingsBreakdownCard";
 import { CumulativeSurplusCard } from "../components/budget/CumulativeSurplusCard";
 import { UncategorizedRecurringRow } from "../components/budget/UncategorizedRecurringRow";
@@ -352,8 +352,8 @@ export function BudgetPage({
 
             {(!budgetError || Boolean(budgetDetailData)) && (
                 <>
-                    {/* Category Limit Warning Banner (Guardrails) */}
-                    <CategoryLimitWarningBanner
+                    {/* Over-cap toast and warning sound on expense logging */}
+                    <CategoryLimitToastHost
                         categories={budgetDetail?.categories || []}
                     />
 
@@ -366,7 +366,7 @@ export function BudgetPage({
                         }
                     >
                         <StatCard
-                            title={spendableRemaining < 0 ? "Over Cap" : "Left"}
+                            title={spendableRemaining < 0 ? "Over by" : "Left"}
                             loading={isLoading}
                             value={
                                 <CurrencyText
@@ -381,11 +381,9 @@ export function BudgetPage({
                                     : undefined
                             }
                             badge={
-                                spendableRemaining < 0 ? (
-                                    <Badge variant="over">Over</Badge>
-                                ) : (
+                                spendableRemaining >= 0 ? (
                                     <Badge variant="ok">On Track</Badge>
-                                )
+                                ) : undefined
                             }
                             tooltip={
                                 spendableRemaining < 0
@@ -414,7 +412,6 @@ export function BudgetPage({
                                 {/* Section: Spendable Category Spending Meters (Food, Lifestyle, Transport, Buffer) */}
                                 <div className="space-y-3">
                                     <CategoriesHeader
-                                        remaining={spendableRemaining}
                                         allocated={spendableAllocated}
                                         spent={spendableSpent}
                                     />

@@ -6,7 +6,7 @@ import { BubbySheet } from "../src/components/bubby/BubbySheet";
 import { ExpenseSuccessCelebration } from "../src/components/expenses/ExpenseSuccessCelebration";
 import { DeleteExpenseModal } from "../src/components/expenses/DeleteExpenseModal";
 import SettingsPage from "../src/pages/SettingsPage";
-import { CategoryLimitWarningBanner } from "../src/components/budget/CategoryLimitWarningBanner";
+import { CategoryLimitToastHost } from "../src/components/budget/CategoryLimitToast";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { AuthProvider } from "../src/context/AuthContext";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
@@ -164,7 +164,7 @@ describe("Haptic Feedback Touchpoints Integration", () => {
 
         render(
             <HouseholdProvider>
-                <CategoryLimitWarningBanner categories={[mockCategory]} />
+                <CategoryLimitToastHost categories={[mockCategory]} />
             </HouseholdProvider>,
         );
 
