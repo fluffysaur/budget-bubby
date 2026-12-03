@@ -6,8 +6,14 @@
 import { useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { financeService } from "../../services/financeService";
+import { isOnline } from "../../services/offlineSyncQueue";
 import { afterInboxConfirmed } from "../../lib/inbox/inboxConfirm";
 import { invalidateDomain, keys } from "../../lib/queryKeys";
+import {
+    optimisticallyInsertExpense,
+    rollbackOptimisticExpense,
+    type OptimisticExpenseSnapshot,
+} from "./expenses";
 import { useSafeQueryClient } from "./shared";
 import type { InboxEventMap } from "../../lib/inbox/inboxEvents";
 import type {
@@ -101,6 +107,7 @@ export function useConfirmInboxItemMutation() {
         {
             previousItems: InboxItemsResult | undefined;
             previousSummaries: [readonly unknown[], InboxSummary | undefined][];
+            expenseSnapshot: OptimisticExpenseSnapshot;
         }
     >(
         {
@@ -119,7 +126,7 @@ export function useConfirmInboxItemMutation() {
                 });
                 return expenseId;
             },
-            onMutate: async ({ item }) => {
+            onMutate: async ({ item, input }) => {
                 await queryClient.cancelQueries({
                     queryKey: keys.inbox.items,
                 });
@@ -162,7 +169,12 @@ export function useConfirmInboxItemMutation() {
                     );
                 }
 
-                return { previousItems, previousSummaries };
+                const expenseSnapshot = await optimisticallyInsertExpense(
+                    queryClient,
+                    { ...input },
+                );
+
+                return { previousItems, previousSummaries, expenseSnapshot };
             },
             onError: (_err, _vars, context) => {
                 if (context?.previousItems) {
@@ -176,12 +188,21 @@ export function useConfirmInboxItemMutation() {
                         queryClient.setQueryData(key, oldData);
                     }
                 }
+                rollbackOptimisticExpense(
+                    queryClient,
+                    context?.expenseSnapshot,
+                );
             },
             onSettled: (_data, _err, vars) => {
-                queryClient.invalidateQueries({ queryKey: keys.inbox.all });
-                invalidateDomain(queryClient, "expenses");
-                if (vars?.input?.goal_id) {
-                    invalidateDomain(queryClient, "goals");
+                if (isOnline()) {
+                    queryClient.invalidateQueries({
+                        queryKey: keys.inbox.all,
+                        refetchType: "all",
+                    });
+                    invalidateDomain(queryClient, "expenses");
+                    if (vars?.input?.goal_id) {
+                        invalidateDomain(queryClient, "goals");
+                    }
                 }
             },
         },

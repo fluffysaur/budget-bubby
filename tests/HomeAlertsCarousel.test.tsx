@@ -123,7 +123,7 @@ describe("HomeAlertsCarousel", () => {
         const region = screen.getByRole("region", { name: "Alerts" });
         expect(region).toHaveAttribute("aria-roledescription", "carousel");
         const slides = within(region).getAllByRole("group");
-        // over-cap, card bill, near-cap, inbox
+        // inbox, over-cap, card bill, near-cap
         expect(slides).toHaveLength(4);
         expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
             "1 of 4",
@@ -131,14 +131,18 @@ describe("HomeAlertsCarousel", () => {
             "3 of 4",
             "4 of 4",
         ]);
-        expect(slides[0]).toHaveAttribute(
+        expect(slides[0]).toHaveAttribute("data-testid", "home-alert-inbox");
+        expect(slides[1]).toHaveAttribute(
             "data-testid",
             "home-alert-cap:household:over",
         );
-        expect(slides[1].getAttribute("data-testid")).toMatch(
+        expect(slides[2].getAttribute("data-testid")).toMatch(
             /^home-alert-bill:/,
         );
-        expect(slides[3]).toHaveAttribute("data-testid", "home-alert-inbox");
+        expect(slides[3]).toHaveAttribute(
+            "data-testid",
+            "home-alert-cap:household:near",
+        );
         expect(screen.getByTestId("home-alerts-count")).toHaveTextContent(
             "1/4",
         );
