@@ -73,6 +73,35 @@ describe("parseBankAlert: outbound card charges", () => {
         expect(res.occurredAt?.toISOString() ?? null).toBe(at);
     });
 
+    it("reads a Citi credit card alert that names the merchant after 'by'", () => {
+        const res = parseBankAlert(
+            "There was a charge of SGD4.50 on your Card ending 1234 by Sample Cafe* 00123456789-AB1C Singapore SGP on 11/11/26 14:32. If unauthorized, call our hotline.",
+            NOW,
+            {
+                title: "Citi Alerts - Credit Card/ Ready Credit Transaction",
+                app: "Citibank SG",
+            },
+        );
+        expect(res).toMatchObject({
+            kind: "charge",
+            bank: "Citibank",
+            amount: 4.5,
+            currency: "SGD",
+            rawAmount: "SGD4.50",
+            merchant: "Sample Cafe",
+        });
+        expect(res.kind === "charge" && res.occurredAt?.toISOString()).toBe(
+            "2026-11-11T06:32:00.000Z",
+        );
+    });
+
+    it("keeps a Citi merchant name that has no reference number", () => {
+        const res = charge(
+            "There was a charge of SGD12.00 on your Card ending 1234 by FAKE CAFE Singapore SGP on 11/11/26 09:00.",
+        );
+        expect(res.merchant).toBe("FAKE CAFE");
+    });
+
     it("reads foreign currency charges", () => {
         const res = charge(
             "Your DBS card ending 1234 was used for USD9.99 on 10 Nov 23:40 at STREAMCO.COM.",

@@ -108,7 +108,7 @@ If nothing arrives, check in this order: MacroDroid has Notification access, the
 
 ## 3b. Android (MacroDroid + bank SMS or app alerts)
 
-> **Status:** the server reads the usual alert wording of DBS/POSB (`digibank`, `PayLah!`), OCBC, UOB, Standard Chartered, Citibank, HSBC, Trust, GXS, MariBank, YouTrip, Revolut and Wise, plus generic card SMS. The patterns were written from typical wording, not checked against every bank's live messages. Test with a small payment and check the Inbox item before relying on it.
+> **Status:** the server reads the usual alert wording of DBS/POSB (`digibank`, `PayLah!`), OCBC, UOB, Standard Chartered, Citibank, HSBC, Trust, GXS, MariBank, YouTrip, Revolut and Wise, plus generic card SMS. Citibank's credit card alert ("There was a charge of SGD … on your Card ending … by <merchant> …") is checked against a real notification, including the merchant after "by". The other patterns were written from typical wording, not checked against every bank's live messages. Test with a small payment and check the Inbox item before relying on it.
 
 This catches what Google Wallet misses: physical card taps, online card payments, and PayNow or FAST transfers you send. Turn on transaction alerts in your bank app first (SMS, push, or both).
 
