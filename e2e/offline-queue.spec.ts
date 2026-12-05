@@ -4,7 +4,7 @@ async function openAddExpenseModal(page: Page, isMobile: boolean) {
     if (isMobile) {
         await page
             .getByRole("navigation", { name: "Mobile Navigation" })
-            .getByRole("button", { name: "Quick Add" })
+            .getByRole("button", { name: "Add" })
             .click();
     } else {
         await page
