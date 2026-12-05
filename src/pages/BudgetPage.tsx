@@ -12,13 +12,11 @@
  * - Base profile editor modal
  */
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo } from "react";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Settings, DollarSign, Wallet, PiggyBank, Tag } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
-import {
-    useObserveSpendMonthPicker,
-    useSpendMonthDockState,
-} from "../hooks/useSpendMonthDock";
 import {
     PageHeader,
     Button,
@@ -71,6 +69,8 @@ export interface BudgetPageProps {
     selectedMonth?: string;
     onChangeMonth?: (month: string) => void;
     isActive?: boolean;
+    /** Spend's slot beside the tabs; when embedded, actions render there. */
+    actionsSlot?: HTMLElement | null;
 }
 
 export function BudgetPage({
@@ -80,6 +80,7 @@ export function BudgetPage({
     selectedMonth: controlledMonth,
     onChangeMonth,
     isActive = true,
+    actionsSlot = null,
 }: BudgetPageProps) {
     const {
         perspective,
@@ -101,11 +102,6 @@ export function BudgetPage({
     const selectedMonth = controlledMonth ?? uncontrolledMonth;
     const setSelectedMonth = onChangeMonth ?? setUncontrolledMonth;
 
-    const monthPickerRef = useRef<HTMLDivElement>(null);
-    useObserveSpendMonthPicker(monthPickerRef, embedded && isActive);
-    const spendDock = useSpendMonthDockState();
-    const isDocked =
-        embedded && isActive && spendDock.active && spendDock.docked;
 
     // Cached Metadata Queries
     const { data: categoriesData } = useCategoriesQuery();
@@ -299,6 +295,14 @@ export function BudgetPage({
         [checkins, activeMember?.id, currentMember?.id],
     );
 
+    // Embedded in Spend: actions go beside the tabs (inline fallback if no slot)
+    const renderEmbeddedActions = (actions: ReactNode) =>
+        actionsSlot ? (
+            createPortal(actions, actionsSlot)
+        ) : (
+            <div className="flex items-center justify-end gap-2">{actions}</div>
+        );
+
     return (
         <div
             className={`space-y-5 ${!embedded ? "pb-20 md:pb-12" : ""} ${className}`.trim()}
@@ -336,24 +340,8 @@ export function BudgetPage({
                     }
                 />
             ) : (
-                <div
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    data-testid="budget-header-actions"
-                >
-                    <div
-                        ref={monthPickerRef}
-                        className={`w-full sm:w-auto transition-opacity duration-150 ${
-                            isDocked
-                                ? "opacity-0 pointer-events-none"
-                                : "opacity-100"
-                        }`}
-                    >
-                        <MonthPicker
-                            selectedMonth={selectedMonth}
-                            onChangeMonth={setSelectedMonth}
-                        />
-                    </div>
-
+                isActive &&
+                renderEmbeddedActions(
                     <Button
                         variant="secondary"
                         size="sm"
@@ -364,11 +352,11 @@ export function BudgetPage({
                             />
                         }
                         onClick={() => handleOpenEditor()}
-                        className="w-full sm:w-auto min-h-11 sm:min-h-0 shrink-0 justify-center"
+                        className="min-h-11 sm:min-h-0 shrink-0 justify-center"
                     >
                         Edit Budget
-                    </Button>
-                </div>
+                    </Button>,
+                )
             )}
 
             {/* Budget Query Error Banner */}

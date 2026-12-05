@@ -7,13 +7,11 @@
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Plus, Scale, CheckCircle2, ListPlus, PiggyBank } from "lucide-react";
 import { InboxShortcutButton } from "../components/inbox/InboxShortcutButton";
 import { MonthPicker } from "../components/budget/MonthPicker";
-import {
-    useObserveSpendMonthPicker,
-    useSpendMonthDockState,
-} from "../hooks/useSpendMonthDock";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
@@ -74,6 +72,8 @@ export interface ExpensesPageProps {
     selectedMonth?: string;
     onChangeMonth?: (month: string) => void;
     isActive?: boolean;
+    /** Spend's slot beside the tabs; when embedded, actions render there. */
+    actionsSlot?: HTMLElement | null;
 }
 
 const EMPTY_SETTLE_UPS: SettleUp[] = [];
@@ -84,6 +84,7 @@ export function ExpensesPage({
     selectedMonth: controlledMonth,
     onChangeMonth,
     isActive = true,
+    actionsSlot = null,
 }: ExpensesPageProps) {
     const {
         perspective,
@@ -176,11 +177,6 @@ export function ExpensesPage({
         [onChangeMonth],
     );
 
-    const monthPickerRef = useRef<HTMLDivElement>(null);
-    useObserveSpendMonthPicker(monthPickerRef, embedded && isActive);
-    const spendDock = useSpendMonthDockState();
-    const isDocked =
-        embedded && isActive && spendDock.active && spendDock.docked;
 
     // Synchronize perspective filter if active member changes
     useEffect(() => {
@@ -617,6 +613,14 @@ export function ExpensesPage({
         dismissedSweepMonth !== unspentSurplusInfo.lastMonth &&
         statsMonth === currentMonth;
 
+    // Embedded in Spend: actions go beside the tabs (inline fallback if no slot)
+    const renderEmbeddedActions = (actions: ReactNode) =>
+        actionsSlot ? (
+            createPortal(actions, actionsSlot)
+        ) : (
+            <div className="flex items-center justify-end gap-2">{actions}</div>
+        );
+
     return (
         <div
             className={`space-y-5 ${!embedded ? "pb-20 md:pb-12" : ""} ${className}`.trim()}
@@ -666,27 +670,14 @@ export function ExpensesPage({
                     }
                 />
             ) : (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div
-                        ref={monthPickerRef}
-                        className={`w-full sm:w-auto transition-opacity duration-150 ${
-                            isDocked
-                                ? "opacity-0 pointer-events-none"
-                                : "opacity-100"
-                        }`}
-                    >
-                        <MonthPicker
-                            selectedMonth={activeSelectedMonth}
-                            onChangeMonth={handleMonthChange}
-                        />
-                    </div>
-                    <div className="flex items-center justify-end gap-2">
+                isActive &&
+                renderEmbeddedActions(
+                    <>
                         <InboxShortcutButton />
                         <Button
                             variant="secondary"
                             size="sm"
                             aria-label="+ Bulk Add"
-                            className="w-full sm:w-auto"
                             leftIcon={
                                 <ListPlus
                                     className="h-3.5 w-3.5 text-emerald-600"
@@ -709,8 +700,8 @@ export function ExpensesPage({
                         >
                             Add Expense
                         </Button>
-                    </div>
-                </div>
+                    </>,
+                )
             )}
 
             {/* Mutation Error Banners */}
