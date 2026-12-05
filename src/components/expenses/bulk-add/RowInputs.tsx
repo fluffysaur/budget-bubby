@@ -3,10 +3,12 @@ import { isZeroDecimalCurrency } from "../../../lib/currencyConverter";
 import { sanitizeAmount } from "../../../lib/bulkAddRows";
 import type { BulkAction, BulkRow } from "../../../lib/bulkAddRows";
 
+export type RowField = "amount" | "item" | "category";
+
 export type RegisterRef = (
     rowId: string,
-    field: "amount" | "item",
-    el: HTMLInputElement | null,
+    field: RowField,
+    el: HTMLElement | null,
 ) => void;
 
 interface RowInputProps {
@@ -15,12 +17,19 @@ interface RowInputProps {
     error?: string;
     dispatch: React.Dispatch<BulkAction>;
     registerRef: RegisterRef;
-    onEnter: (rowId: string) => void;
+    onEnter: (rowId: string, field: "amount" | "item") => void;
     disabled?: boolean;
+    /** Borderless until hover/focus, for the desktop table. */
+    quiet?: boolean;
 }
 
 // 16px on mobile prevents iOS zoom-on-focus
-const INPUT_CLASS = "text-base! sm:text-sm!";
+const INPUT_CLASS = "min-h-11 text-base! sm:text-sm!";
+const QUIET_CLASS =
+    "border-transparent! bg-transparent! hover:border-(--border-subtle)! focus:border-(--border-ink)! focus:bg-(--bg-card)!";
+
+const fieldClass = (quiet?: boolean, error?: string) =>
+    `${INPUT_CLASS} ${quiet && !error ? QUIET_CLASS : ""}`;
 
 export function RowAmountInput({
     row,
@@ -30,6 +39,7 @@ export function RowAmountInput({
     registerRef,
     onEnter,
     disabled,
+    quiet,
 }: RowInputProps) {
     const errorId = `bulk-amount-error-${row.id}`;
     return (
@@ -47,7 +57,7 @@ export function RowAmountInput({
                 autoComplete="off"
                 disabled={disabled}
                 value={row.amount}
-                className={`${INPUT_CLASS} font-black`}
+                className={`${fieldClass(quiet, error)} font-black ${quiet ? "text-right" : ""}`}
                 onChange={(e) =>
                     dispatch({
                         type: "updateRow",
@@ -66,7 +76,7 @@ export function RowAmountInput({
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
                         e.preventDefault();
-                        onEnter(row.id);
+                        onEnter(row.id, "amount");
                     }
                 }}
             />
@@ -74,7 +84,7 @@ export function RowAmountInput({
                 <p
                     id={errorId}
                     role="alert"
-                    className="mt-1 text-xs font-bold text-(--accent-coral)"
+                    className={`mt-1 text-xs font-bold text-(--accent-coral) ${quiet ? "text-right" : ""}`}
                 >
                     {error}
                 </p>
@@ -91,6 +101,7 @@ export function RowItemInput({
     registerRef,
     onEnter,
     disabled,
+    quiet,
     guess,
 }: RowInputProps & { guess: (text: string) => string | undefined }) {
     const errorId = `bulk-item-error-${row.id}`;
@@ -101,12 +112,12 @@ export function RowItemInput({
                 aria-label={`Description for row ${index + 1}`}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? errorId : undefined}
-                placeholder="e.g. Lunch"
+                placeholder="What was it?"
                 enterKeyHint="next"
                 autoComplete="off"
                 disabled={disabled}
                 value={row.item}
-                className={INPUT_CLASS}
+                className={fieldClass(quiet, error)}
                 onChange={(e) =>
                     dispatch({
                         type: "setItem",
@@ -121,7 +132,7 @@ export function RowItemInput({
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
                         e.preventDefault();
-                        onEnter(row.id);
+                        onEnter(row.id, "item");
                     }
                 }}
             />

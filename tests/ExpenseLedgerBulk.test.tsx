@@ -324,6 +324,19 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             );
         };
 
+        /** The hidden date input behind a DateButton. */
+        const pickDate = (buttonName: string | RegExp, date: string) => {
+            const button = screen.getByRole("button", { name: buttonName });
+            const input = button.nextElementSibling as HTMLInputElement;
+            fireEvent.change(input, { target: { value: date } });
+        };
+
+        const yesterdayISO = () => {
+            const d = new Date(getSingaporeDate());
+            d.setDate(d.getDate() - 1);
+            return formatISODate(d);
+        };
+
         const renderModal = (
             props: Partial<
                 React.ComponentProps<typeof BulkAddExpenseModal>
@@ -345,7 +358,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             return { onClose, onExpensesAdded, ...utils };
         };
 
-        it("renders title Bulk Add with one row and no Smart Paste", () => {
+        it("renders title Bulk Add with one Today row and no Smart Paste", () => {
             renderModal();
             expect(screen.getByText("Bulk Add")).toBeInTheDocument();
             expect(screen.queryByText(/Paste Text/i)).toBeNull();
@@ -353,8 +366,8 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 screen.getAllByRole("group", { name: /^Row \d+$/ }),
             ).toHaveLength(1);
             expect(
-                screen.getByRole("radio", { name: "Today" }),
-            ).toHaveAttribute("aria-checked", "true");
+                screen.getByRole("region", { name: "Today" }),
+            ).toBeInTheDocument();
         });
 
         it("focuses the first amount on open", () => {
@@ -362,50 +375,91 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             expect(screen.getByLabelText("Amount for row 1")).toHaveFocus();
         });
 
-        it("applies the active day only to new rows", async () => {
+        it("adds rows to another day and saves each row's date", async () => {
             const bulkAddSpy = vi
                 .spyOn(financeService, "bulkAddExpenses")
                 .mockResolvedValue([testExpense]);
             renderModal();
-            const yesterday = new Date(getSingaporeDate());
-            yesterday.setDate(yesterday.getDate() - 1);
 
             fillRow(1, "10", "Lunch");
-            fireEvent.click(screen.getByRole("radio", { name: "Yesterday" }));
-            fireEvent.click(screen.getByRole("button", { name: "+ Row" }));
+            pickDate("Another day", yesterdayISO());
+            expect(
+                screen.getByRole("region", { name: "Yesterday" }),
+            ).toBeInTheDocument();
             fillRow(2, "5", "Grab");
 
-            fireEvent.click(screen.getByRole("button", { name: /^Save 2/ }));
+            fireEvent.click(screen.getByRole("button", { name: /^Add 2/ }));
 
             await waitFor(() => expect(bulkAddSpy).toHaveBeenCalled());
             const inputs = bulkAddSpy.mock.calls[0][0];
             expect(inputs[0].date).toBe(getTodayDateString());
-            expect(inputs[1].date).toBe(formatISODate(yesterday));
+            expect(inputs[0].time).toMatch(/^\d{2}:\d{2}/);
+            expect(inputs[1].date).toBe(yesterdayISO());
+            // Past days carry no time
+            expect(inputs[1].time).toBeNull();
         });
 
-        it("auto-guesses the category and stops once the user picks one", () => {
+        it("moves a whole day group from its heading", async () => {
+            const bulkAddSpy = vi
+                .spyOn(financeService, "bulkAddExpenses")
+                .mockResolvedValue([testExpense]);
             renderModal();
             fillRow(1, "10", "Lunch");
-            expect(
-                rowOf(1).getByRole("button", { name: /Category for row 1/ }),
-            ).toHaveTextContent("Food");
 
-            fireEvent.click(
-                rowOf(1).getByRole("button", { name: /Category for row 1/ }),
+            pickDate(/^Today: change day/, yesterdayISO());
+
+            expect(screen.queryByRole("region", { name: "Today" })).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
+            await waitFor(() =>
+                expect(bulkAddSpy).toHaveBeenCalledWith([
+                    expect.objectContaining({
+                        date: yesterdayISO(),
+                        time: null,
+                    }),
+                ]),
             );
+        });
+
+        it("folds the previous row into a line, with a hint when incomplete", () => {
+            renderModal();
+            fireEvent.change(screen.getByLabelText("Description for row 1"), {
+                target: { value: "Office teh" },
+            });
             fireEvent.click(
-                rowOf(1).getByRole("option", { name: "Transport" }),
+                screen.getByRole("button", { name: "Add to Today" }),
             );
-            expect(
-                rowOf(1).getByRole("button", { name: /Category for row 1/ }),
-            ).toHaveTextContent("Transport");
+
+            expect(screen.queryByLabelText("Amount for row 1")).toBeNull();
+            expect(rowOf(1).getByText("Office teh")).toBeInTheDocument();
+            expect(rowOf(1).getByText("Add amount")).toBeInTheDocument();
+            expect(screen.getByLabelText("Amount for row 2")).toHaveFocus();
+
+            // Tap the line to edit it again
+            fireEvent.click(
+                rowOf(1).getByRole("button", { name: "Edit row 1" }),
+            );
+            expect(screen.getByLabelText("Amount for row 1")).toHaveFocus();
+            expect(screen.queryByLabelText("Amount for row 2")).toBeNull();
+        });
+
+        it("auto-guesses the category and stops once the user picks one", async () => {
+            renderModal();
+            fillRow(1, "10", "Lunch");
+            expect(getSelectTrigger(/Category for row 1/)).toHaveTextContent(
+                "Food",
+            );
+
+            await selectOption(/Category for row 1/, "Transport");
+            expect(getSelectTrigger(/Category for row 1/)).toHaveTextContent(
+                "Transport",
+            );
 
             fireEvent.change(screen.getByLabelText("Description for row 1"), {
                 target: { value: "Lunch again" },
             });
-            expect(
-                rowOf(1).getByRole("button", { name: /Category for row 1/ }),
-            ).toHaveTextContent("Transport");
+            expect(getSelectTrigger(/Category for row 1/)).toHaveTextContent(
+                "Transport",
+            );
         });
 
         it("moves focus with Enter and adds a row after a valid last row", () => {
@@ -433,40 +487,52 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             expect(
                 screen.getAllByRole("group", { name: /^Row \d+$/ }),
             ).toHaveLength(1);
-            expect(screen.getByText("Enter amount")).toBeInTheDocument();
+            expect(screen.getByText("Add amount")).toBeInTheDocument();
         });
 
-        it("shows inline errors only after Save, and keeps Save enabled to give feedback", async () => {
+        it("shows inline errors only after Add, and opens the broken row", async () => {
             const bulkAddSpy = vi.spyOn(financeService, "bulkAddExpenses");
             renderModal();
             fireEvent.change(screen.getByLabelText("Amount for row 1"), {
                 target: { value: "8" },
             });
-            expect(screen.queryByText("Add description")).toBeNull();
+            fireEvent.click(
+                screen.getByRole("button", { name: "Add to Today" }),
+            );
+            fillRow(2, "3", "Lunch");
+            // The folded line hints at the problem; no inline error yet
+            expect(rowOf(1).getByText("Add description")).toBeInTheDocument();
+            expect(screen.queryByRole("alert")).toBeNull();
 
-            fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
-            expect(
-                await screen.findByText("Add description"),
-            ).toBeInTheDocument();
+            fireEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
+            expect(await screen.findByRole("alert")).toHaveTextContent(
+                "Add description",
+            );
             expect(bulkAddSpy).not.toHaveBeenCalled();
-            expect(
-                screen.getByLabelText("Description for row 1"),
-            ).toHaveFocus();
+            await waitFor(() =>
+                expect(
+                    screen.getByLabelText("Description for row 1"),
+                ).toHaveFocus(),
+            );
         });
 
-        it("ignores blank rows and labels Save with count and total", async () => {
+        it("ignores blank rows and labels Add with count and total", async () => {
             const bulkAddSpy = vi
                 .spyOn(financeService, "bulkAddExpenses")
                 .mockResolvedValue([testExpense]);
             const { onClose, onExpensesAdded } = renderModal();
 
             fillRow(1, "12.50", "Lunch");
-            fireEvent.click(screen.getByRole("button", { name: "+ Row" }));
+            fireEvent.click(
+                screen.getByRole("button", { name: "Add to Today" }),
+            );
             fillRow(2, "25", "Grab to Orchard");
-            fireEvent.click(screen.getByRole("button", { name: "+ Row" })); // blank row 3
+            fireEvent.click(
+                screen.getByRole("button", { name: "Add to Today" }),
+            ); // blank row 3
 
             const save = screen.getByRole("button", {
-                name: "Save 2 for S$37.50",
+                name: "Add 2 for S$37.50",
             });
             fireEvent.click(save);
 
@@ -497,14 +563,30 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             const { onClose } = renderModal();
             fillRow(1, "12.50", "Lunch");
 
-            fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+            fireEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
 
             expect(await screen.findByText("Network down")).toBeInTheDocument();
             expect(onClose).not.toHaveBeenCalled();
             expect(screen.getByLabelText("Amount for row 1")).toHaveValue(
                 "12.50",
             );
-            expect(screen.getByRole("button", { name: /^Save/ })).toBeEnabled();
+            expect(
+                screen.getByRole("button", { name: /^Add 1/ }),
+            ).toBeEnabled();
+        });
+
+        it("Cancel closes straight away when empty and asks first when not", () => {
+            const { onClose } = renderModal();
+            fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it("Cancel asks before discarding filled rows", () => {
+            const { onClose } = renderModal();
+            fillRow(1, "4", "Kaya toast");
+            fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+            expect(screen.getByText("Discard 1 row?")).toBeInTheDocument();
+            expect(onClose).not.toHaveBeenCalled();
         });
 
         it("saves solo rows with split_ratio 0 and shared rows with 0.5", async () => {
@@ -513,16 +595,19 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 .mockResolvedValue([testExpense]);
             renderModal({ defaultShared: true });
             fillRow(1, "10", "Lunch");
-            fireEvent.click(screen.getByRole("button", { name: "+ Row" }));
+            fireEvent.click(
+                screen.getByRole("button", { name: "Add to Today" }),
+            );
             fillRow(2, "20", "Grab");
             fireEvent.click(
-                rowOf(2).getByRole("button", { name: /More options/ }),
+                rowOf(2).getByRole("button", { name: "More for row 2" }),
             );
             fireEvent.click(
-                rowOf(2).getByRole("button", { name: /Split for row 2/ }),
+                screen.getByRole("button", { name: /Split for row 2/ }),
             );
+            fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
-            fireEvent.click(screen.getByRole("button", { name: /^Save 2/ }));
+            fireEvent.click(screen.getByRole("button", { name: /^Add 2/ }));
 
             await waitFor(() => expect(bulkAddSpy).toHaveBeenCalled());
             const [shared, solo] = bulkAddSpy.mock.calls[0][0];
@@ -539,10 +624,10 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 getSelectTrigger(/Payer for all expenses/i),
             ).toHaveTextContent(mockMembers[0].display_name);
             fireEvent.click(
-                rowOf(1).getByRole("button", { name: /More options/ }),
+                rowOf(1).getByRole("button", { name: "More for row 1" }),
             );
             expect(
-                rowOf(1).getByRole("button", { name: /Split for row 1/ }),
+                screen.getByRole("button", { name: /Split for row 1/ }),
             ).toHaveTextContent("50/50");
             unmount();
 
@@ -554,10 +639,10 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 getSelectTrigger(/Payer for all expenses/i),
             ).toHaveTextContent(mockMembers[1].display_name);
             fireEvent.click(
-                rowOf(1).getByRole("button", { name: /More options/ }),
+                rowOf(1).getByRole("button", { name: "More for row 1" }),
             );
             expect(
-                rowOf(1).getByRole("button", { name: /Split for row 1/ }),
+                screen.getByRole("button", { name: /Split for row 1/ }),
             ).toHaveTextContent("Solo");
         });
 
@@ -568,14 +653,9 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             renderModal();
             fillRow(1, "450", "Bridal Gown Rental");
 
-            fireEvent.click(
-                rowOf(1).getByRole("button", { name: /Category for row 1/ }),
-            );
-            fireEvent.click(
-                rowOf(1).getByRole("option", { name: /Wedding Banquet/ }),
-            );
+            await selectOption(/Category for row 1/, /Wedding Banquet/);
 
-            fireEvent.click(screen.getByRole("button", { name: /^Save 1/ }));
+            fireEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
 
             await waitFor(() =>
                 expect(bulkAddSpy).toHaveBeenCalledWith([
@@ -588,12 +668,13 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             );
         });
 
-        it("removing the last row clears it; removing another row offers undo", () => {
+        it("removing the last row starts fresh; removing a row offers undo", () => {
             renderModal();
             fillRow(1, "10", "Lunch");
             fireEvent.click(
-                screen.getByRole("button", { name: "Remove row 1" }),
+                rowOf(1).getByRole("button", { name: "More for row 1" }),
             );
+            fireEvent.click(screen.getByRole("button", { name: "Remove row" }));
             expect(
                 screen.getAllByRole("group", { name: /^Row \d+$/ }),
             ).toHaveLength(1);
@@ -602,10 +683,16 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             fireEvent.click(screen.getByRole("button", { name: "Undo" }));
             expect(screen.getByLabelText("Amount for row 1")).toHaveValue("10");
 
-            fireEvent.click(screen.getByRole("button", { name: "+ Row" }));
             fireEvent.click(
-                screen.getByRole("button", { name: "Remove row 1" }),
+                screen.getByRole("button", { name: "Add to Today" }),
             );
+            fireEvent.click(
+                rowOf(1).getByRole("button", { name: "Edit row 1" }),
+            );
+            fireEvent.click(
+                rowOf(1).getByRole("button", { name: "More for row 1" }),
+            );
+            fireEvent.click(screen.getByRole("button", { name: "Remove row" }));
             expect(
                 screen.getAllByRole("group", { name: /^Row \d+$/ }),
             ).toHaveLength(1);
@@ -619,17 +706,18 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             renderModal();
             fillRow(1, "1000", "Ramen lunch");
             fireEvent.click(
-                rowOf(1).getByRole("button", { name: /More options/ }),
+                rowOf(1).getByRole("button", { name: "More for row 1" }),
             );
             await selectOption("Currency for row 1", "JPY");
-            fireEvent.change(rowOf(1).getByLabelText("Exchange rate JPY"), {
+            fireEvent.change(screen.getByLabelText("Exchange rate JPY"), {
                 target: { value: "100" },
             });
+            fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
             expect(
-                screen.getByRole("button", { name: "Save 1 for S$10.00" }),
+                screen.getByRole("button", { name: "Add 1 for S$10.00" }),
             ).toBeInTheDocument();
-            fireEvent.click(screen.getByRole("button", { name: /^Save 1/ }));
+            fireEvent.click(screen.getByRole("button", { name: /^Add 1/ }));
 
             await waitFor(() =>
                 expect(bulkAddSpy).toHaveBeenCalledWith([

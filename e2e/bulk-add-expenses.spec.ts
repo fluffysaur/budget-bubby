@@ -15,50 +15,53 @@ async function openBulkAdd(page: Page) {
 }
 
 test.describe("Bulk Add Expenses", () => {
-    test("adds two rows with the keyboard, using the Yesterday chip", async ({
-        page,
-    }) => {
+    test("adds rows across two day groups", async ({ page }) => {
         // Mid-month, so yesterday stays inside the month the ledger shows
         await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+08:00"));
         const modal = await openBulkAdd(page);
 
-        // First amount is focused on open; Enter moves amount -> description -> next row
-        await expect(modal.getByLabel("Amount for row 1")).toBeFocused();
-        await page.keyboard.type("7.77");
-        await page.keyboard.press("Enter");
-        await expect(modal.getByLabel("Description for row 1")).toBeFocused();
-        await page.keyboard.type("E2E bulk lunch");
-        await page.keyboard.press("Enter");
+        await modal.getByLabel("Amount for row 1").fill("7.77");
+        await modal.getByLabel("Description for row 1").fill("E2E bulk lunch");
 
-        // Valid last row + Enter adds a row and focuses its amount
-        await expect(modal.getByLabel("Amount for row 2")).toBeFocused();
+        // "Another day" is a real button over the native date input
+        await modal
+            .getByRole("button", { name: "Another day" })
+            .locator("xpath=following-sibling::input")
+            .fill("2026-11-19");
+        await expect(
+            modal.getByRole("button", { name: "Yesterday: change day" }),
+        ).toBeVisible();
 
-        await modal.getByRole("radio", { name: "Yesterday" }).click();
-        await modal.getByRole("button", { name: "+ Row" }).click();
-        await expect(modal.getByLabel("Amount for row 3")).toBeFocused();
-        await page.keyboard.type("3.33");
-        await page.keyboard.press("Enter");
-        await page.keyboard.type("E2E bulk grab");
+        await modal.getByLabel("Amount for row 2").fill("3.33");
+        await modal.getByLabel("Description for row 2").fill("E2E bulk grab");
 
-        // Row 2 is an empty spare row and is ignored
-        await modal.getByRole("button", { name: /^Save 2/ }).click();
+        await modal.getByRole("button", { name: /^Add 2 for/ }).click();
 
         await expect(modal).not.toBeVisible();
         await expect(page.getByText("E2E bulk lunch").first()).toBeVisible();
         await expect(page.getByText("E2E bulk grab").first()).toBeVisible();
     });
 
-    test("shows inline errors only after Save", async ({ page }) => {
+    test("shows inline errors after Add", async ({ page }) => {
         const modal = await openBulkAdd(page);
+        await expect(modal.getByRole("alert")).toHaveCount(0);
         await modal.getByLabel("Amount for row 1").fill("5");
-        await expect(modal.getByText("Add description")).toHaveCount(0);
 
-        await modal.getByRole("button", { name: /^Save/ }).click();
+        await modal.getByRole("button", { name: "Add", exact: true }).click();
         await expect(modal.getByText("Add description")).toBeVisible();
         await expect(modal).toBeVisible();
     });
 
-    test("mobile layout keeps Save visible and inputs zoom-safe", async ({
+    test("Cancel asks before discarding filled rows", async ({ page }) => {
+        const modal = await openBulkAdd(page);
+        await modal.getByLabel("Amount for row 1").fill("5");
+        await modal.getByRole("button", { name: "Cancel" }).click();
+        await expect(page.getByText("Discard 1 row?")).toBeVisible();
+        await page.getByRole("button", { name: "Keep editing" }).click();
+        await expect(modal.getByLabel("Amount for row 1")).toHaveValue("5");
+    });
+
+    test("mobile layout keeps Add visible and inputs zoom-safe", async ({
         page,
         isMobile,
     }) => {
@@ -66,12 +69,14 @@ test.describe("Bulk Add Expenses", () => {
         const modal = await openBulkAdd(page);
 
         for (let i = 0; i < 5; i++) {
-            await modal.getByRole("button", { name: "+ Row" }).click();
+            await modal.getByRole("button", { name: "Add to Today" }).click();
         }
+        // Only the newest row is open; the rest fold into lines
         await expect(modal.getByLabel("Amount for row 6")).toBeVisible();
+        await expect(modal.getByLabel("Amount for row 1")).toHaveCount(0);
 
-        // Sticky Save bar stays inside the viewport
-        const save = modal.getByRole("button", { name: /^Save/ });
+        // Sticky Add bar stays inside the viewport
+        const save = modal.getByRole("button", { name: "Add", exact: true });
         const box = await save.boundingBox();
         const viewport = page.viewportSize();
         expect(box).not.toBeNull();
@@ -79,7 +84,7 @@ test.describe("Bulk Add Expenses", () => {
         expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
 
         // Decimal keypad and 16px font prevent iOS zoom on focus
-        const amount = modal.getByLabel("Amount for row 1");
+        const amount = modal.getByLabel("Amount for row 6");
         await expect(amount).toHaveAttribute("inputmode", "decimal");
         const fontSize = await amount.evaluate(
             (el) => getComputedStyle(el).fontSize,

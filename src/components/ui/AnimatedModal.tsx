@@ -55,6 +55,9 @@ export interface AnimatedModalProps {
     onClose: () => void;
     onDiscard?: () => void;
     isDirty?: boolean;
+    /** Discard confirm copy, e.g. "Discard 3 rows?". */
+    discardTitle?: string;
+    discardMessage?: string;
     children: React.ReactNode;
     maxWidth?: string;
     className?: string;
@@ -129,6 +132,8 @@ export function AnimatedModal({
     onClose,
     onDiscard,
     isDirty: isDirtyProp,
+    discardTitle = "Discard unsaved changes?",
+    discardMessage = "You have unsaved changes that will be lost.",
     children,
     maxWidth = "max-w-md",
     className = "",
@@ -1021,13 +1026,13 @@ export function AnimatedModal({
                                     id="discard-dialog-title"
                                     className="font-display font-black text-base text-(--text-ink) leading-tight"
                                 >
-                                    Discard unsaved changes?
+                                    {discardTitle}
                                 </h3>
                                 <p
                                     id="discard-dialog-desc"
                                     className="text-xs text-(--text-muted) mt-0.5"
                                 >
-                                    You have unsaved changes that will be lost.
+                                    {discardMessage}
                                 </p>
                             </div>
                         </div>
@@ -1057,6 +1062,19 @@ export function AnimatedModal({
     return typeof document !== "undefined"
         ? createPortal(modalNode, document.body)
         : modalNode;
+}
+
+/**
+ * Close the enclosing modal the way its X button does: dirty modals ask to
+ * discard first. Falls back to `fallback` outside a drawer-capable modal.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useModalRequestClose(fallback: () => void): () => void {
+    const dragContext = useContext(ModalDragContext);
+    return useCallback(() => {
+        if (dragContext?.onRequestClose) dragContext.onRequestClose();
+        else fallback();
+    }, [dragContext, fallback]);
 }
 
 export interface ModalHeaderProps {
@@ -1134,9 +1152,9 @@ export function ModalHeader({
                     type="button"
                     onClick={handleClose}
                     aria-label={closeAriaLabel}
-                    className="relative flex h-8 w-8 items-center justify-center rounded-lg after:absolute after:-inset-2 after:content-[''] border border-(--border-ink) text-(--text-ink) hover:bg-(--pastel-coral-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
+                    className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) text-(--text-ink) shadow-cute-sm after:absolute after:-inset-2 after:content-[''] hover:bg-(--bg-card) active:translate-x-0.5 active:translate-y-0.5 transition-press"
                 >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" strokeWidth={2.5} />
                 </button>
             </div>
         </div>

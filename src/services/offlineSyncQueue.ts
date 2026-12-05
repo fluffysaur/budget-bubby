@@ -365,7 +365,10 @@ function buildOptimisticExpense(
             ? (input.partner_category_id ?? null)
             : null,
         date: input.date,
-        time: input.time || getCurrentSingaporeTime(),
+        time:
+            input.time === null
+                ? null
+                : input.time || getCurrentSingaporeTime(),
         item: input.item,
         amount: Math.round(input.amount * 100) / 100,
         remarks: input.remarks || null,
@@ -520,10 +523,9 @@ export async function updateExpense(
     let optimistic: Expense | undefined;
     if (isMockBackendActive()) {
         try {
-            optimistic = await (await getBackendService()).updateExpense(
-                id,
-                updates,
-            );
+            optimistic = await (
+                await getBackendService()
+            ).updateExpense(id, updates);
         } catch {
             // Row may be a server-side row or only in TanStack Query cache
         }
@@ -636,11 +638,9 @@ export async function recordDailyCheckin(
     }
 
     const optimistic: DailyCheckin = isMockBackendActive()
-        ? await (await getBackendService()).recordDailyCheckin(
-              memberId,
-              date,
-              type,
-          )
+        ? await (
+              await getBackendService()
+          ).recordDailyCheckin(memberId, date, type)
         : {
               id: `chk-${Date.now()}`,
               household_id: "hh-offline",

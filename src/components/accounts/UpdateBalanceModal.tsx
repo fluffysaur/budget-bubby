@@ -9,13 +9,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import {
-    Search,
-    CheckCircle2,
-    Calendar,
-    Landmark,
-    Plus,
-} from "lucide-react";
+import { Search, CheckCircle2, Calendar, Landmark, Plus } from "lucide-react";
 import type { Account, BulkBalanceUpdateItem } from "../../types/finance";
 import {
     useUpdateAccountBalanceMutation,
@@ -34,6 +28,7 @@ import { Button } from "../ui/Button";
 import { CurrencyText } from "../ui/CurrencyText";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Input } from "../ui/Input";
+import { DateButton } from "../ui/DateButton";
 import { FilterChip } from "../ui/FilterChip";
 import { DeltaBadge } from "../ui/DeltaBadge";
 import { recordExercise } from "../../lib/bubby/activity";
@@ -148,14 +143,6 @@ export function UpdateBalanceModal({
 
     // The date input overlays the chip, so taps reach it natively (iOS opens
     // its picker); desktop browsers also get showPicker() where supported.
-    const openDatePicker = (e: React.MouseEvent<HTMLInputElement>) => {
-        try {
-            e.currentTarget.showPicker?.();
-        } catch {
-            // Native focus/picker behaviour still applies.
-        }
-    };
-
     // --- Handlers for Single Mode ---
     const handleSingleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -350,9 +337,7 @@ export function UpdateBalanceModal({
                                 label="Notes"
                                 type="text"
                                 value={singleNotes}
-                                onChange={(e) =>
-                                    setSingleNotes(e.target.value)
-                                }
+                                onChange={(e) => setSingleNotes(e.target.value)}
                                 placeholder="e.g. Salary credited"
                             />
                         </div>
@@ -419,23 +404,19 @@ export function UpdateBalanceModal({
                             }
                             containerClassName="flex-1"
                         />
-                        <label className="relative inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) px-2.5 text-xs font-bold text-(--text-ink) transition-press active:translate-x-0.5 active:translate-y-0.5 focus-within:ring-2 focus-within:ring-(--pastel-lilac)"
+                        <DateButton
+                            aria-label={`Balance date: ${formatChipDate(date)}`}
+                            max={getTodayDateString()}
+                            value={date}
+                            onChange={setDate}
+                            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) px-2.5 text-xs font-bold text-(--text-ink) transition-press active:translate-x-0.5 active:translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac)"
                         >
                             <Calendar
                                 className="h-3.5 w-3.5 shrink-0"
                                 strokeWidth={2.5}
                             />
                             <span>{formatChipDate(date)}</span>
-                            <input
-                                type="date"
-                                aria-label="Balance date"
-                                max={getTodayDateString()}
-                                value={date}
-                                onChange={(e) => setDate(e.target.value)}
-                                onClick={openDatePicker}
-                                className="absolute inset-0 h-full w-full cursor-pointer opacity-0 text-base"
-                            />
-                        </label>
+                        </DateButton>
                     </div>
 
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
@@ -528,7 +509,9 @@ export function UpdateBalanceModal({
                                             <CurrencyInput
                                                 aria-label={`Balance for ${acc.name}`}
                                                 sizeVariant="sm"
-                                                value={balancesMap[acc.id] ?? ""}
+                                                value={
+                                                    balancesMap[acc.id] ?? ""
+                                                }
                                                 onChange={(e) =>
                                                     setBalancesMap((prev) => ({
                                                         ...prev,

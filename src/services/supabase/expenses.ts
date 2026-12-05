@@ -134,7 +134,10 @@ export class ExpensesStore {
                 ? { partner_category_id: resolvedPartnerCategoryId }
                 : {}),
             date: input.date,
-            time: input.time || getCurrentSingaporeTime(),
+            time:
+                input.time === null
+                    ? null
+                    : input.time || getCurrentSingaporeTime(),
             item: input.item,
             amount: input.amount,
             remarks: input.remarks || null,
@@ -201,7 +204,10 @@ export class ExpensesStore {
                 category_id: resolvedCategoryId,
                 partner_category_id: resolvedPartnerCategoryId,
                 date: input.date,
-                time: input.time || getCurrentSingaporeTime(),
+                time:
+                    input.time === null
+                        ? null
+                        : input.time || getCurrentSingaporeTime(),
                 item: input.item,
                 amount: input.amount,
                 remarks: input.remarks || null,
