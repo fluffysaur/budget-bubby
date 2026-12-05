@@ -13,15 +13,18 @@ import {
     Bell,
     Bot,
     CalendarClock,
+    CalendarDays,
     ChevronsUpDown,
     Cookie,
     CreditCard,
     Hash,
     Home,
+    Inbox,
     LayoutGrid,
     ListFilter,
     Moon,
     PartyPopper,
+    PiggyBank,
     Plane,
     Receipt,
     RefreshCw,
@@ -39,6 +42,60 @@ import {
 import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+    {
+        version: "0.11.0",
+        date: "2026-12-05",
+        headline: "Piggy Banks",
+        items: [
+            {
+                icon: PiggyBank,
+                tag: "new",
+                text: "Save toward a goal in Piggy Bank jars: drop coins in, then smash the piggy when you reach it.",
+                to: "/plan",
+            },
+            {
+                icon: Receipt,
+                tag: "better",
+                text: "Bulk Add groups rows by day, with calmer rows and the extra details tucked into a sheet.",
+                to: "/expenses",
+            },
+            {
+                icon: CalendarDays,
+                tag: "better",
+                text: "Spend has one month picker shared by Expenses and Budget, so both tabs show the same month.",
+                to: "/spend",
+            },
+            {
+                icon: Inbox,
+                tag: "better",
+                text: "Sort auto-logged captures in a sheet over Spend, in place of a separate page.",
+                to: "/inbox",
+            },
+            {
+                icon: Zap,
+                tag: "better",
+                text: "Citi card alerts now show the real merchant in place of \"Citibank alert\".",
+                to: "/inbox",
+            },
+            {
+                icon: Smartphone,
+                tag: "better",
+                text: "The Add button now sits in a bump on the bottom bar, and Home alerts peek at the next card.",
+            },
+            {
+                icon: Wallet,
+                tag: "fixed",
+                text: "Going over a budget cap feels calmer now, with no lingering warning banner.",
+                to: "/budget",
+            },
+            {
+                icon: Inbox,
+                tag: "fixed",
+                text: "The inbox alert shows first on Home, and expense lists refresh after you sort captures.",
+                to: "/inbox",
+            },
+        ],
+    },
     {
         version: "0.10.0",
         date: "2026-12-02",
