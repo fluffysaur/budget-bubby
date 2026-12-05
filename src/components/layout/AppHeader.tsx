@@ -236,7 +236,7 @@ export function AppHeader({
             className={`sticky top-0 z-40 h-14 sm:h-16 w-full border-b-2 transition-colors duration-200 motion-reduce:transition-none ${
                 band
                     ? `bg-(--band-bg) ${bandPast ? "border-(--border-ink)" : "border-transparent"}`
-                    : `${showSpendDock ? "border-(--border-ink) max-md:border-b-transparent" : "border-(--border-ink)"} bg-(--bg-card)/95 backdrop-blur-md`
+                    : `${showSpendDock ? "border-(--border-ink) max-md:border-b-transparent max-md:bg-(--bg-card)" : "border-(--border-ink)"} bg-(--bg-card)/95 backdrop-blur-md`
             } ${className}`}
         >
             <div className="relative flex h-14 sm:h-16 w-full items-center justify-between px-4 sm:px-6">
@@ -447,25 +447,54 @@ export function AppHeader({
                             )}
                         </AnimatePresence>
                     </div>
-                </div>
 
-                {/* Center (Desktop md+): Docked Spend MonthPicker */}
-                <AnimatePresence>
-                    {showSpendDock && spendDock.onChangeMonth && (
-                        <m.div
-                            key="desktop-spend-month-dock"
-                            data-testid="header-month-dock"
-                            {...pop}
-                            className="absolute left-1/2 -translate-x-1/2 hidden md:flex items-center justify-center"
-                        >
-                            <MonthPicker
-                                compact
-                                selectedMonth={spendDock.selectedMonth}
-                                onChangeMonth={spendDock.onChangeMonth}
-                            />
-                        </m.div>
-                    )}
-                </AnimatePresence>
+                    {/* Desktop (md+): Spend month picker docks beside the perspective pill */}
+                    <AnimatePresence>
+                        {showSpendDock && spendDock.onChangeMonth && (
+                            <m.div
+                                key="desktop-spend-month-dock"
+                                data-testid="header-month-dock"
+                                initial={
+                                    reduceMotion
+                                        ? { opacity: 0 }
+                                        : { opacity: 0, y: 14 }
+                                }
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: {
+                                        duration: DURATION.base,
+                                        ease: EASE_OUT_SOFT,
+                                    },
+                                }}
+                                exit={
+                                    reduceMotion
+                                        ? {
+                                              opacity: 0,
+                                              transition: {
+                                                  duration: DURATION.fast,
+                                              },
+                                          }
+                                        : {
+                                              opacity: 0,
+                                              y: 14,
+                                              transition: {
+                                                  duration: DURATION.fast,
+                                                  ease: EASE_IN_FAST,
+                                              },
+                                          }
+                                }
+                                className="hidden md:flex items-center"
+                            >
+                                <MonthPicker
+                                    compact
+                                    selectedMonth={spendDock.selectedMonth}
+                                    onChangeMonth={spendDock.onChangeMonth}
+                                />
+                            </m.div>
+                        )}
+                    </AnimatePresence>
+                </div>
 
                 {/* Right: Badges, Quick Add & Desktop Settings */}
                 <div className="flex items-center gap-2 sm:gap-3">
@@ -546,7 +575,7 @@ export function AppHeader({
                 </div>
             </div>
 
-            {/* Mobile (< md): Out-of-flow GPU-slid bar anchored at header bottom (0px header height change) */}
+            {/* Mobile (< md): solid shelf joined to the header (one surface, one bottom line), slid down from under it */}
             <div className="pointer-events-none absolute inset-x-0 top-full z-30 overflow-hidden md:hidden">
                 <AnimatePresence>
                     {showSpendDock && spendDock.onChangeMonth && (
@@ -562,7 +591,7 @@ export function AppHeader({
                                 y: 0,
                                 opacity: 1,
                                 transition: {
-                                    duration: DURATION.enter,
+                                    duration: DURATION.base,
                                     ease: EASE_OUT_SOFT,
                                 },
                             }}
@@ -583,11 +612,12 @@ export function AppHeader({
                                           },
                                       }
                             }
-                            className="pointer-events-auto border-b-2 border-(--border-ink) bg-(--bg-card)/95 backdrop-blur-md px-4 py-1"
+                            className="pointer-events-auto border-b-2 border-(--border-ink) bg-(--bg-card) px-3 py-0.5"
                         >
                             <MonthPicker
                                 compact
                                 absorbed
+                                shortLabel={false}
                                 selectedMonth={spendDock.selectedMonth}
                                 onChangeMonth={spendDock.onChangeMonth}
                                 className="w-full"

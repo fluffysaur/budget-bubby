@@ -5,16 +5,24 @@
  * - Embeds ExpensesPage and BudgetPage seamlessly
  * - Eliminates duplicate navigation between desktop and mobile viewports
  * - Synchronizes active sub-tab with URL (?tab=expenses | ?tab=budget)
+ * - One month picker for both tabs, on the title row (above the tabs on
+ *   mobile). It docks into the header once it scrolls under it.
+ * - The open tab renders its actions into a slot beside the tabs
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Receipt, PieChart } from "lucide-react";
 import { m } from "motion/react";
 import { DURATION, EASE_OUT_SOFT } from "../lib/motion";
 import { getCurrentMonth } from "../lib/dateUtils";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
-import { setSpendMonthDockRegistration } from "../hooks/useSpendMonthDock";
+import {
+    setSpendMonthDockRegistration,
+    useObserveSpendMonthPicker,
+    useSpendMonthDockState,
+} from "../hooks/useSpendMonthDock";
+import { MonthPicker } from "../components/budget/MonthPicker";
 import { PageHeader, SegmentedTabs } from "../components/ui";
 import { ExpensesPage } from "./ExpensesPage";
 import { BudgetPage } from "./BudgetPage";
@@ -66,6 +74,16 @@ export function SpendPage({
         });
     }, [activeTab]);
 
+    // Inline picker: observed so it can dock into the header once scrolled away
+    const monthPickerRef = useRef<HTMLDivElement>(null);
+    useObserveSpendMonthPicker(monthPickerRef, true);
+    const { docked } = useSpendMonthDockState();
+
+    // Slot beside the tabs where the open tab renders its actions
+    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(
+        null,
+    );
+
     // Register shared month controls for AppHeader sticky-docking
     useEffect(() => {
         setSpendMonthDockRegistration({
@@ -98,11 +116,29 @@ export function SpendPage({
 
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
-            {/* Page Header */}
-            <PageHeader title="Spend" />
+            {/* Page Header: title + shared month picker (stacked on mobile) */}
+            <PageHeader
+                title="Spend"
+                actions={
+                    <div
+                        ref={monthPickerRef}
+                        data-testid="spend-month-picker"
+                        inert={docked}
+                        className={`w-full sm:w-auto transition-opacity duration-150 motion-reduce:transition-none ${
+                            docked ? "opacity-0" : "opacity-100"
+                        }`}
+                    >
+                        <MonthPicker
+                            selectedMonth={selectedMonth}
+                            onChangeMonth={setSelectedMonth}
+                        />
+                    </div>
+                }
+            />
 
-            {/* Segmented Sub-Tab Bar */}
-            <SegmentedTabs
+            {/* Sub-tabs, with the open tab's actions beside them (below on mobile) */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <SegmentedTabs
                 tabs={SUB_TABS.map((tab) => {
                     const Icon = tab.icon;
                     return {
@@ -114,7 +150,13 @@ export function SpendPage({
                 activeTab={activeTab}
                 accent="butter"
                 onChange={handleTabChange}
-            />
+                />
+                <div
+                    ref={setActionsSlot}
+                    data-testid="spend-tab-actions"
+                    className="flex items-center gap-2 empty:hidden max-sm:*:flex-1 sm:justify-end"
+                />
+            </div>
 
             {/* Embedded Sub-Tab Content: mounted once visited, animated cleanly on switch */}
             <div className="pt-1">
@@ -136,6 +178,7 @@ export function SpendPage({
                             selectedMonth={selectedMonth}
                             onChangeMonth={setSelectedMonth}
                             isActive={activeTab === "expenses"}
+                            actionsSlot={actionsSlot}
                         />
                     </m.div>
                 )}
@@ -156,6 +199,7 @@ export function SpendPage({
                             selectedMonth={selectedMonth}
                             onChangeMonth={setSelectedMonth}
                             isActive={activeTab === "budget"}
+                            actionsSlot={actionsSlot}
                         />
                     </m.div>
                 )}

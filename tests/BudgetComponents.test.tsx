@@ -12,6 +12,7 @@ import {
     screen,
     fireEvent,
     waitFor,
+    within,
     act,
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -1090,5 +1091,52 @@ describe("BudgetPage", () => {
         expect(
             screen.queryByRole("progressbar", { name: "Categories spent" }),
         ).not.toBeInTheDocument();
+    });
+});
+
+describe("MonthPicker on phones", () => {
+    const originalMatchMedia = window.matchMedia;
+
+    beforeEach(() => {
+        window.matchMedia = ((query: string) => ({
+            matches: query.includes("max-width: 639px"),
+            media: query,
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            addListener: () => {},
+            removeListener: () => {},
+            dispatchEvent: () => false,
+        })) as typeof window.matchMedia;
+        return () => {
+            window.matchMedia = originalMatchMedia;
+        };
+    });
+
+    it("opens a bottom sheet with big month cells and a This month button", async () => {
+        const onChange = vi.fn();
+        render(
+            <MonthPicker selectedMonth="2026-09" onChangeMonth={onChange} />,
+        );
+
+        fireEvent.click(
+            screen.getByRole("button", { name: /choose month: september 2026/i }),
+        );
+
+        const sheet = await screen.findByRole("dialog", {
+            name: "Choose month",
+        });
+        expect(
+            within(sheet).getByRole("button", { name: /jump to current month/i }),
+        ).toHaveTextContent("This month");
+
+        const nov = within(sheet).getByRole("button", {
+            name: "Select Nov 2026",
+        });
+        expect(nov.className).toContain("h-12");
+        // A real tap starts with mousedown; it must not dismiss the sheet first
+        fireEvent.mouseDown(nov);
+        fireEvent.click(nov);
+        expect(onChange).toHaveBeenCalledWith("2026-11");
     });
 });

@@ -1,15 +1,14 @@
 /**
- * Spend MonthPicker scroll handoff: when the inline MonthPicker on Spend
- * (Expenses or Budget) scrolls under the sticky header, it docks into the
- * header on desktop and fuses cleanly beneath the header on mobile.
+ * Spend MonthPicker scroll handoff: when Spend's shared MonthPicker (on the
+ * title row, used by both Expenses and Budget) scrolls under the sticky
+ * header, it docks beside the perspective pill on desktop and into a solid
+ * shelf joined to the header on mobile.
  *
  * Uses a tiny external store (same pattern as useHomeBubbyDock) so scroll
  * transitions only re-render the header dock and inline picker slot.
  */
 
 import { useEffect, useSyncExternalStore, type RefObject } from "react";
-
-export const SPEND_MONTH_LAYOUT_ID = "spend-month-picker";
 
 export interface SpendMonthDockState {
     active: boolean;
