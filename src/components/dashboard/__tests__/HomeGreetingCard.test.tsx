@@ -332,4 +332,82 @@ describe("HomeGreetingCard", () => {
             "Morning, Sam!",
         );
     });
+
+    it("keeps items fully visible at rest and fades faster once past the fade start point", () => {
+        const { container } = render(
+            <LazyMotion features={domAnimation} strict>
+                <main>
+                    <HomeGreetingCard />
+                </main>
+            </LazyMotion>,
+        );
+
+        const main = container.querySelector("main")!;
+        const text = screen.getByTestId("home-greeting-text");
+        const firstLine = text.children[0] as HTMLElement;
+        const secondLine = text.children[1] as HTMLElement;
+
+        let scrollTop = 0;
+        Object.defineProperty(main, "scrollTop", {
+            get: () => scrollTop,
+            configurable: true,
+        });
+        vi.spyOn(main, "getBoundingClientRect").mockReturnValue({
+            top: 64,
+            bottom: 800,
+            left: 0,
+            right: 390,
+            width: 390,
+            height: 736,
+            x: 0,
+            y: 64,
+            toJSON: () => {},
+        });
+        // Top line starts 12px below header (center at edge + 26); second line starts lower (center at edge + 60)
+        vi.spyOn(firstLine, "getBoundingClientRect").mockImplementation(() => {
+            const top = 64 + 12 - scrollTop;
+            return {
+                top,
+                bottom: top + 28,
+                left: 16,
+                right: 200,
+                width: 184,
+                height: 28,
+                x: 16,
+                y: top,
+                toJSON: () => {},
+            };
+        });
+        vi.spyOn(secondLine, "getBoundingClientRect").mockImplementation(
+            () => {
+                const top = 64 + 46 - scrollTop;
+                return {
+                    top,
+                    bottom: top + 28,
+                    left: 16,
+                    right: 200,
+                    width: 184,
+                    height: 28,
+                    x: 16,
+                    y: top,
+                    toJSON: () => {},
+                };
+            },
+        );
+
+        // At rest (scrollTop = 0), every item stays at full opacity
+        fireEvent.scroll(main);
+        expect(firstLine.style.opacity).toBe("");
+        expect(secondLine.style.opacity).toBe("");
+
+        // Scroll 16px: second line center is at edge + 44 (fade start threshold) -> still full opacity
+        scrollTop = 16;
+        fireEvent.scroll(main);
+        expect(secondLine.style.opacity).toBe("");
+
+        // Scroll 36px: second line is 20px past start (center at edge + 24, top still 10px below header) -> already opacity 0
+        scrollTop = 36;
+        fireEvent.scroll(main);
+        expect(secondLine.style.opacity).toBe("0");
+    });
 });

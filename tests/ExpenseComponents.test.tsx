@@ -331,7 +331,7 @@ describe("ExpenseFormModal", () => {
 });
 
 describe("ExpenseFilterBar", () => {
-    it("renders all filter controls: search, category, payer, shared status, and month", () => {
+    it("renders search, category, payer, and shared status filter controls without From/To month dropdowns", () => {
         const filter: ExpenseFilter = {
             search: "",
             categoryIds: undefined,
@@ -354,11 +354,11 @@ describe("ExpenseFilterBar", () => {
         expect(screen.getByLabelText(/payer/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/type|shared/i)).toBeInTheDocument();
         expect(
-            screen.getByRole("combobox", { name: "From" }),
-        ).toBeInTheDocument();
+            screen.queryByRole("combobox", { name: "From" }),
+        ).not.toBeInTheDocument();
         expect(
-            screen.getByRole("combobox", { name: "To" }),
-        ).toBeInTheDocument();
+            screen.queryByRole("combobox", { name: "To" }),
+        ).not.toBeInTheDocument();
     });
 
     it("fires onFilterChange when filters change", async () => {

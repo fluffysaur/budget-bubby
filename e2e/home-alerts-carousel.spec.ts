@@ -37,13 +37,16 @@ test.describe("Home alerts carousel", () => {
             const count = await settledSlideCount(region);
             expect(count).toBeGreaterThan(1);
 
-            // Same height, inside the viewport
+            // Same height, inside the viewport, with next card peeking in from the right edge
             const first = await slides.first().boundingBox();
+            const second = await slides.nth(1).boundingBox();
             const last = await slides.last().boundingBox();
             expect(first).not.toBeNull();
+            expect(second).not.toBeNull();
             expect(last).not.toBeNull();
             expect(first!.x).toBeGreaterThanOrEqual(0);
             expect(first!.x + first!.width).toBeLessThanOrEqual(width);
+            expect(second!.x).toBeLessThan(width);
             expect(Math.abs(first!.height - last!.height)).toBeLessThan(1);
 
             const noHScroll = await page.evaluate(

@@ -99,65 +99,84 @@ describe("BudgetPage month rollover", () => {
 });
 
 describe("ExpensesPage month rollover", () => {
-    function fromSelect() {
-        return screen.getByRole("combobox", { name: "From" });
-    }
-    function toSelect() {
-        return screen.getByRole("combobox", { name: "To" });
-    }
-
     async function renderExpensesPage() {
         const view = renderWithProviders(<ExpensesPage />);
         await waitFor(() => {
-            expect(fromSelect()).toBeInTheDocument();
+            expect(
+                screen.getByRole("button", {
+                    name: /Choose month: October 2026/i,
+                }),
+            ).toBeInTheDocument();
         });
         return view;
     }
 
     it("moves the month filter to the new month", async () => {
         await renderExpensesPage();
-        expect(fromSelect()).toHaveTextContent("Oct 2026");
-        expect(toSelect()).toHaveTextContent("Oct 2026");
+        expect(
+            screen.getByRole("button", { name: /Choose month: October 2026/i }),
+        ).toBeInTheDocument();
 
         rollOverToNovember();
 
         await waitFor(() => {
-            expect(fromSelect()).toHaveTextContent("Nov 2026");
-            expect(toSelect()).toHaveTextContent("Nov 2026");
+            expect(
+                screen.getByRole("button", {
+                    name: /Choose month: November 2026/i,
+                }),
+            ).toBeInTheDocument();
         });
     });
 
     it("keeps a month the user filtered to", async () => {
         await renderExpensesPage();
-        fireEvent.click(fromSelect());
-        fireEvent.click(screen.getByRole("option", { name: "Aug 2026" }));
+        fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
         await waitFor(() => {
-            expect(fromSelect()).toHaveTextContent("Aug 2026");
+            expect(
+                screen.getByRole("button", {
+                    name: /Choose month: September 2026/i,
+                }),
+            ).toBeInTheDocument();
         });
 
         rollOverToNovember();
 
         await waitFor(() => {
-            expect(fromSelect()).toHaveTextContent("Aug 2026");
+            expect(
+                screen.getByRole("button", {
+                    name: /Choose month: September 2026/i,
+                }),
+            ).toBeInTheDocument();
         });
     });
 
     it("resets the filter to the new current month", async () => {
         await renderExpensesPage();
-        fireEvent.click(fromSelect());
-        fireEvent.click(screen.getByRole("option", { name: "Aug 2026" }));
+        fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
         await waitFor(() => {
-            expect(fromSelect()).toHaveTextContent("Aug 2026");
+            expect(
+                screen.getByRole("button", {
+                    name: /Choose month: September 2026/i,
+                }),
+            ).toBeInTheDocument();
         });
 
         rollOverToNovember();
+        fireEvent.change(screen.getByPlaceholderText(/search/i), {
+            target: { value: "coffee" },
+        });
         fireEvent.click(
-            screen.getByRole("button", { name: "Clear all filters and sort" }),
+            await screen.findByRole("button", {
+                name: "Clear all filters and sort",
+            }),
         );
 
         await waitFor(() => {
-            expect(fromSelect()).toHaveTextContent("Nov 2026");
-            expect(toSelect()).toHaveTextContent("Nov 2026");
+            expect(
+                screen.getByRole("button", {
+                    name: /Choose month: November 2026/i,
+                }),
+            ).toBeInTheDocument();
         });
     });
 });

@@ -6,9 +6,12 @@
  * - Trend card above the ledger, settle-up history below it
  */
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Plus, Scale, CheckCircle2, ListPlus, PiggyBank } from "lucide-react";
 import { InboxShortcutButton } from "../components/inbox/InboxShortcutButton";
+import { MonthPicker } from "../components/budget/MonthPicker";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
@@ -66,6 +69,11 @@ import { CurrencyText } from "../components/ui/CurrencyText";
 export interface ExpensesPageProps {
     className?: string;
     embedded?: boolean;
+    selectedMonth?: string;
+    onChangeMonth?: (month: string) => void;
+    isActive?: boolean;
+    /** Spend's slot beside the tabs; when embedded, actions render there. */
+    actionsSlot?: HTMLElement | null;
 }
 
 const EMPTY_SETTLE_UPS: SettleUp[] = [];
@@ -73,6 +81,10 @@ const EMPTY_SETTLE_UPS: SettleUp[] = [];
 export function ExpensesPage({
     className = "",
     embedded = false,
+    selectedMonth: controlledMonth,
+    onChangeMonth,
+    isActive = true,
+    actionsSlot = null,
 }: ExpensesPageProps) {
     const {
         perspective,
@@ -105,33 +117,66 @@ export function ExpensesPage({
         [ctxMembers, isMockMode, mockMembers],
     );
 
+    // Shared month state (controlled by SpendPage when embedded, local fallback when standalone)
+    const [uncontrolledMonth, setUncontrolledMonth] =
+        useState<string>(getCurrentMonth);
+    const activeSelectedMonth = controlledMonth ?? uncontrolledMonth;
+
     // Filter State
-    const [filter, setFilter] = useState<ExpenseFilter>(() => {
-        const initialMonth = getCurrentMonth();
-        return {
-            startMonth: initialMonth,
-            endMonth: initialMonth,
-            search: "",
-            categoryIds: undefined,
-            payerId: undefined,
-            isShared: undefined,
-            tags: undefined,
-        };
-    });
+    const [filter, setFilter] = useState<ExpenseFilter>(() => ({
+        startMonth: activeSelectedMonth,
+        endMonth: activeSelectedMonth,
+        search: "",
+        categoryIds: undefined,
+        payerId: undefined,
+        isShared: undefined,
+        tags: undefined,
+    }));
     const autoClearedMonthForTagsRef = useRef(false);
 
-    // Keep the default month filter on the live calendar month across rollover
+    // Keep uncontrolled month on the live calendar month across rollover
     const currentMonth = useFollowCurrentMonth(
-        filter.startMonth && filter.startMonth === filter.endMonth
-            ? filter.startMonth
-            : undefined,
-        (month) =>
+        controlledMonth === undefined ? uncontrolledMonth : undefined,
+        setUncontrolledMonth,
+    );
+
+    // Sync filter month window whenever shared selectedMonth changes
+    useEffect(() => {
+        autoClearedMonthForTagsRef.current = false;
+        setFilter((prev) => {
+            if (
+                prev.startMonth === activeSelectedMonth &&
+                prev.endMonth === activeSelectedMonth
+            ) {
+                return prev;
+            }
+            return {
+                ...prev,
+                startMonth: activeSelectedMonth,
+                endMonth: activeSelectedMonth,
+                month: undefined,
+            };
+        });
+    }, [activeSelectedMonth]);
+
+    const handleMonthChange = useCallback(
+        (nextMonth: string) => {
+            autoClearedMonthForTagsRef.current = false;
+            if (onChangeMonth) {
+                onChangeMonth(nextMonth);
+            } else {
+                setUncontrolledMonth(nextMonth);
+            }
             setFilter((prev) => ({
                 ...prev,
-                startMonth: month,
-                endMonth: month,
-            })),
+                startMonth: nextMonth,
+                endMonth: nextMonth,
+                month: undefined,
+            }));
+        },
+        [onChangeMonth],
     );
+
 
     // Synchronize perspective filter if active member changes
     useEffect(() => {
@@ -147,7 +192,10 @@ export function ExpensesPage({
     // personal view's active member scopes it, as before. The ledger narrows
     // client-side (see listExpenses).
     const statsMonth =
-        filter.endMonth || filter.startMonth || filter.month || currentMonth;
+        filter.endMonth ||
+        filter.startMonth ||
+        filter.month ||
+        activeSelectedMonth;
     const statsPayerId = activeMember?.id;
     const monthFilter = useMemo<ExpenseFilter>(
         () => ({ month: statsMonth, payerId: statsPayerId }),
@@ -272,9 +320,14 @@ export function ExpensesPage({
         deleteExpenseMutation.mutate(id);
     };
 
-    // Reset all filters
+    // Reset all filters (resets month to currentMonth as well)
     const handleResetFilters = () => {
         autoClearedMonthForTagsRef.current = false;
+        if (onChangeMonth) {
+            onChangeMonth(currentMonth);
+        } else {
+            setUncontrolledMonth(currentMonth);
+        }
         setFilter({
             startMonth: currentMonth,
             endMonth: currentMonth,
@@ -358,25 +411,6 @@ export function ExpensesPage({
         [tagSourceExpenses, categories],
     );
 
-    const availableMonths = useMemo(() => {
-        const months = new Set<string>([currentMonth]);
-        let earliest = addMonths(currentMonth, -11);
-        let latest = currentMonth;
-        for (const exp of tagSourceExpenses) {
-            const m = exp.date.slice(0, 7);
-            if (m < earliest) earliest = m;
-            if (m > latest) latest = m;
-        }
-        let cursor = earliest;
-        let guard = 0;
-        while (cursor <= latest && guard < 240) {
-            months.add(cursor);
-            cursor = addMonths(cursor, 1);
-            guard += 1;
-        }
-        return Array.from(months).sort((a, b) => b.localeCompare(a));
-    }, [tagSourceExpenses, currentMonth]);
-
     const activeMonthRange = useMemo(
         () => getFilterMonthRange(filter),
         [filter],
@@ -397,10 +431,10 @@ export function ExpensesPage({
         } else if (
             prevTags.length === 0 &&
             nextTags.length > 0 &&
-            nextRange.startMonth === currentMonth &&
-            nextRange.endMonth === currentMonth
+            nextRange.startMonth === activeSelectedMonth &&
+            nextRange.endMonth === activeSelectedMonth
         ) {
-            // Tags often span multiple months: switch default current month to all-time
+            // Tags often span multiple months: switch single month to all-time
             autoClearedMonthForTagsRef.current = true;
             adjusted = {
                 ...next,
@@ -418,8 +452,8 @@ export function ExpensesPage({
             autoClearedMonthForTagsRef.current = false;
             adjusted = {
                 ...next,
-                startMonth: currentMonth,
-                endMonth: currentMonth,
+                startMonth: activeSelectedMonth,
+                endMonth: activeSelectedMonth,
                 month: undefined,
             };
         }
@@ -455,28 +489,20 @@ export function ExpensesPage({
             : `Up to ${formatShortMonth(endMonth!)}`;
     }, [activeMonthRange]);
 
-    // Historical Expense Trends Calculation (6-month rolling averages & category benchmarks)
-    const trendsSummary = useMemo(() => {
-        const trendsSource =
-            allExpenses && allExpenses.length > 0 ? allExpenses : expenses;
-        return calculateExpenseTrendsSummary(
-            trendsSource,
-            categories,
-            recurringItems,
-            perspective,
-            activeMember?.id,
-            statsMonth,
-            6,
-        );
-    }, [
-        allExpenses,
-        expenses,
-        categories,
-        recurringItems,
-        perspective,
-        activeMember,
-        statsMonth,
-    ]);
+    // Read-only: never auto-creates an empty past budget for the sweep check or trends
+    const lastMonth = useMemo(
+        () => addMonths(currentMonth, -1),
+        [currentMonth],
+    );
+    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
+    const { data: lastMonthHistory, isSuccess: lastMonthHistorySuccess } =
+        useBudgetHistoryQuery(lastMonthList);
+
+    const trendMonths = useMemo(
+        () => Array.from({ length: 6 }, (_, i) => addMonths(statsMonth, i - 5)),
+        [statsMonth],
+    );
+    const { data: trendBudgetHistory } = useBudgetHistoryQuery(trendMonths);
 
     // Spendable Budget Pacing Calculation (Dynamically adjusts daily pace & tracks monthly limits)
     // Same budget as Home and Budget, so the Spendable card matches them
@@ -491,14 +517,38 @@ export function ExpensesPage({
     const isSpendableLoading =
         isLoading || (pacingBudgetPending && !pacingBudget);
 
-    const lastMonth = useMemo(
-        () => addMonths(currentMonth, -1),
-        [currentMonth],
-    );
-    // Read-only: never auto-creates an empty past budget for the sweep check
-    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
-    const { data: lastMonthHistory, isSuccess: lastMonthHistorySuccess } =
-        useBudgetHistoryQuery(lastMonthList);
+    // Historical Expense Trends Calculation (6-month rolling averages & category benchmarks)
+    const trendsSummary = useMemo(() => {
+        const trendsSource =
+            allExpenses && allExpenses.length > 0 ? allExpenses : expenses;
+        return calculateExpenseTrendsSummary(
+            trendsSource,
+            categories,
+            recurringItems,
+            perspective,
+            activeMember?.id,
+            statsMonth,
+            6,
+            {
+                budgetHistory: trendBudgetHistory,
+                baseProfiles,
+                baseAllocations,
+                currentMonthBudget: pacingBudget,
+            },
+        );
+    }, [
+        allExpenses,
+        expenses,
+        categories,
+        recurringItems,
+        perspective,
+        activeMember,
+        statsMonth,
+        trendBudgetHistory,
+        baseProfiles,
+        baseAllocations,
+        pacingBudget,
+    ]);
 
     const spendablePacing = useMemo(() => {
         return calculateSpendablePacing({
@@ -563,6 +613,14 @@ export function ExpensesPage({
         dismissedSweepMonth !== unspentSurplusInfo.lastMonth &&
         statsMonth === currentMonth;
 
+    // Embedded in Spend: actions go beside the tabs (inline fallback if no slot)
+    const renderEmbeddedActions = (actions: ReactNode) =>
+        actionsSlot ? (
+            createPortal(actions, actionsSlot)
+        ) : (
+            <div className="flex items-center justify-end gap-2">{actions}</div>
+        );
+
     return (
         <div
             className={`space-y-5 ${!embedded ? "pb-20 md:pb-12" : ""} ${className}`.trim()}
@@ -572,70 +630,78 @@ export function ExpensesPage({
                 <PageHeader
                     title="Expenses"
                     actions={
-                        <div className="flex items-center gap-2 w-full sm:w-auto">
-                            <InboxShortcutButton />
-                            <Button
-                                variant="secondary"
-                                aria-label="+ Bulk Add"
-                                className="w-full sm:w-auto"
-                                leftIcon={
-                                    <ListPlus
-                                        className="h-4 w-4 text-emerald-600"
-                                        strokeWidth={2.5}
-                                    />
-                                }
-                                onClick={() => setIsBulkAddOpen(true)}
-                            >
-                                Bulk Add
-                            </Button>
-                            <Button
-                                variant="primary"
-                                aria-label="+ Add Expense"
-                                className="hidden md:inline-flex"
-                                leftIcon={
-                                    <Plus
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
-                                onClick={() => setIsModalOpen(true)}
-                            >
-                                Add Expense
-                            </Button>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+                            <MonthPicker
+                                selectedMonth={activeSelectedMonth}
+                                onChangeMonth={handleMonthChange}
+                            />
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
+                                <InboxShortcutButton />
+                                <Button
+                                    variant="secondary"
+                                    aria-label="+ Bulk Add"
+                                    className="w-full sm:w-auto"
+                                    leftIcon={
+                                        <ListPlus
+                                            className="h-4 w-4 text-emerald-600"
+                                            strokeWidth={2.5}
+                                        />
+                                    }
+                                    onClick={() => setIsBulkAddOpen(true)}
+                                >
+                                    Bulk Add
+                                </Button>
+                                <Button
+                                    variant="primary"
+                                    aria-label="+ Add Expense"
+                                    className="hidden md:inline-flex"
+                                    leftIcon={
+                                        <Plus
+                                            className="h-4 w-4"
+                                            strokeWidth={2.5}
+                                        />
+                                    }
+                                    onClick={() => setIsModalOpen(true)}
+                                >
+                                    Add Expense
+                                </Button>
+                            </div>
                         </div>
                     }
                 />
             ) : (
-                <div className="flex items-center justify-end gap-2">
-                    <InboxShortcutButton />
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-label="+ Bulk Add"
-                        className="w-full sm:w-auto"
-                        leftIcon={
-                            <ListPlus
-                                className="h-3.5 w-3.5 text-emerald-600"
-                                strokeWidth={2.5}
-                            />
-                        }
-                        onClick={() => setIsBulkAddOpen(true)}
-                    >
-                        Bulk Add
-                    </Button>
-                    <Button
-                        variant="primary"
-                        size="sm"
-                        aria-label="+ Add Expense"
-                        className="hidden md:inline-flex"
-                        leftIcon={
-                            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        }
-                        onClick={() => setIsModalOpen(true)}
-                    >
-                        Add Expense
-                    </Button>
-                </div>
+                isActive &&
+                renderEmbeddedActions(
+                    <>
+                        <InboxShortcutButton />
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            aria-label="+ Bulk Add"
+                            leftIcon={
+                                <ListPlus
+                                    className="h-3.5 w-3.5 text-emerald-600"
+                                    strokeWidth={2.5}
+                                />
+                            }
+                            onClick={() => setIsBulkAddOpen(true)}
+                        >
+                            Bulk Add
+                        </Button>
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            aria-label="+ Add Expense"
+                            className="hidden md:inline-flex"
+                            leftIcon={
+                                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            }
+                            onClick={() => setIsModalOpen(true)}
+                        >
+                            Add Expense
+                        </Button>
+                    </>,
+                )
             )}
 
             {/* Mutation Error Banners */}
@@ -856,7 +922,9 @@ export function ExpensesPage({
                                 <div className="space-y-1.5 mt-1">
                                     <p className="text-[11px] font-medium text-(--text-muted)">
                                         <CurrencyText amount={totalShared} />{" "}
-                                        shared this month
+                                        {statsMonth === currentMonth
+                                            ? "shared this month"
+                                            : `shared in ${formatShortMonth(statsMonth)}`}
                                     </p>
                                     {settlement.netBalance > 0 && (
                                         <Button
@@ -899,7 +967,11 @@ export function ExpensesPage({
                     Mark shared expenses settled?
                 </ConfirmModal>
 
-                <ExpenseTrendsCard trends={trendsSummary} />
+                {isActive ? (
+                    <ExpenseTrendsCard trends={trendsSummary} />
+                ) : (
+                    <div className="h-44" aria-hidden="true" />
+                )}
 
                 {/* Expense List Table (Ledger-First with integrated Search, Filter, Sort!) */}
                 <ExpenseListTable
@@ -916,7 +988,6 @@ export function ExpensesPage({
                     onExpenseSaved={handleExpenseAdded}
                     isLoading={isLoading}
                     tagAggregates={tagAggregates}
-                    availableMonths={availableMonths}
                     tagScopeLabel={tagScopeLabel}
                 />
 

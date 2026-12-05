@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickOption, toggleOptions } from "./helpers/select";
+import { toggleOptions } from "./helpers/select";
 
 // Mock data mode (see playwright.config.ts). The expense filter bar's
 // Category field is a MultiSelect.
@@ -11,13 +11,17 @@ test.describe("Multi-select category filter", () => {
     }) => {
         await page.goto("/expenses");
 
+        // Switch month to Oct 2026 where mock seed expenses live.
+        await page
+            .getByRole("button", { name: /^Choose month:/i })
+            .first()
+            .click();
+        await page.getByRole("button", { name: "Select Oct 2026" }).click();
+
         // Phones keep the filter controls in a collapsible drawer.
         if (isMobile) {
             await page.getByRole("button", { name: "Toggle filters" }).click();
         }
-
-        // Widen the range back to the mock seed expenses.
-        await pickOption(page, "From", "Oct 2026");
 
         const trigger = page.getByRole("combobox", {
             name: "Category",

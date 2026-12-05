@@ -96,7 +96,7 @@ const SpendPage = lazy(() => import("./pages/SpendPage"));
 const AccountsPage = lazy(() => import("./pages/AccountsPage"));
 const PlanPage = lazy(() => import("./pages/PlanPage"));
 const FastLogPage = lazy(() => import("./pages/FastLogPage"));
-const InboxPage = lazy(() => import("./pages/InboxPage"));
+const InboxSheet = lazy(() => import("./components/inbox/InboxSheet"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const OnboardingModal = lazy(
@@ -133,6 +133,13 @@ export function RouteSkeletonLoader() {
             )}
         </div>
     );
+}
+
+function InboxRouteOpener({ onOpen }: { onOpen: () => void }) {
+    useEffect(() => {
+        onOpen();
+    }, [onOpen]);
+    return <Navigate to="/spend" replace />;
 }
 
 function AppLayoutInner() {
@@ -199,7 +206,7 @@ function AppLayoutInner() {
             import("./pages/AccountsPage");
             import("./pages/PlanPage");
             import("./pages/FastLogPage");
-            import("./pages/InboxPage");
+            import("./components/inbox/InboxSheet");
             // So the first Bubby tap opens the sheet without a chunk fetch
             import("./components/bubby/BubbySheet");
         };
@@ -268,9 +275,19 @@ function AppLayoutInner() {
         emitAppEvent("bubby:react", { kind: "waddle" });
     }, [activeTab]);
 
+    const [isInboxOpen, setIsInboxOpen] = useState(false);
+    const handleOpenInbox = useCallback(() => setIsInboxOpen(true), []);
+
+    useEffect(
+        () => onAppEvent("inbox:open", handleOpenInbox),
+        [handleOpenInbox],
+    );
+
     const handleSelectTab = useCallback(
         (tabId: string) => {
-            if (tabId === "dashboard") {
+            if (tabId === "inbox") {
+                setIsInboxOpen(true);
+            } else if (tabId === "dashboard") {
                 navigate("/", { replace: true });
             } else if (tabId === "budget") {
                 navigate("/spend?tab=budget", { replace: true });
@@ -540,7 +557,11 @@ function AppLayoutInner() {
                                     />
                                     <Route
                                         path="/inbox"
-                                        element={<InboxPage />}
+                                        element={
+                                            <InboxRouteOpener
+                                                onOpen={handleOpenInbox}
+                                            />
+                                        }
                                     />
                                     <Route
                                         path="/accounts"
@@ -634,6 +655,14 @@ function AppLayoutInner() {
 
             {/* Bubby reactions, honest check-ins, milestones and the Bubby sheet */}
             <DelightHost />
+
+            {/* Global Inbox ("To sort") Sheet */}
+            <Suspense fallback={null}>
+                <InboxSheet
+                    isOpen={isInboxOpen}
+                    onClose={() => setIsInboxOpen(false)}
+                />
+            </Suspense>
 
             {/* Bubby AI conversational assistant drawer */}
             <Suspense fallback={null}>

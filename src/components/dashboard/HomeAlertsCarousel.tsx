@@ -217,13 +217,17 @@ function AlertSlide({
     onDismiss: (alert: HomeAlert) => void;
 }) {
     const { icon: Icon, variant, tile, label } = KIND_STYLE[alert.kind];
+    const widthClass =
+        total > 1
+            ? "w-[calc(100%-2.5rem)] sm:w-[calc(100%-4rem)] lg:w-[min(calc(100%-4rem),54rem)]"
+            : "w-full max-w-5xl";
     return (
         <m.div
             role="group"
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${total}`}
             data-testid={`home-alert-${alert.id}`}
-            className="flex w-full shrink-0 snap-center pr-1 pb-1"
+            className={`flex ${widthClass} shrink-0 snap-start pb-1`}
             exit={{
                 opacity: 0,
                 transition: { duration: DURATION.fast, ease: EASE_IN_FAST },
@@ -233,7 +237,7 @@ function AlertSlide({
                 variant={variant}
                 elevation="sm"
                 padding="none"
-                className="relative flex w-full flex-col gap-3 p-4"
+                className="relative flex h-full w-full flex-col gap-3 p-4"
             >
                 <Button
                     type="button"
@@ -457,15 +461,45 @@ export function HomeAlertsCarousel({
     const handleScroll = useCallback(() => {
         const el = scrollerRef.current;
         if (!el || el.clientWidth === 0) return;
-        const next = Math.round(el.scrollLeft / el.clientWidth);
-        setActive((prev) => (prev === next ? prev : next));
+        const slides = Array.from(
+            el.querySelectorAll<HTMLElement>('[role="group"]'),
+        );
+        if (slides.length === 0) return;
+        if (
+            el.scrollWidth > el.clientWidth &&
+            el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+        ) {
+            const last = slides.length - 1;
+            setActive((prev) => (prev === last ? prev : last));
+            return;
+        }
+        const baseOffset = slides[0].offsetLeft;
+        let closest = 0;
+        let minDiff = Infinity;
+        for (let i = 0; i < slides.length; i++) {
+            const diff = Math.abs(
+                slides[i].offsetLeft - baseOffset - el.scrollLeft,
+            );
+            if (diff < minDiff) {
+                minDiff = diff;
+                closest = i;
+            }
+        }
+        setActive((prev) => (prev === closest ? prev : closest));
     }, []);
 
     const goTo = useCallback((i: number) => {
         const el = scrollerRef.current;
         setActive(i);
         if (!el) return;
-        const left = i * el.clientWidth;
+        const slides = Array.from(
+            el.querySelectorAll<HTMLElement>('[role="group"]'),
+        );
+        const target = slides[i];
+        if (!target || slides.length === 0) return;
+        const rawLeft = target.offsetLeft - slides[0].offsetLeft;
+        const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+        const left = Math.min(Math.max(0, rawLeft), maxLeft);
         if (typeof el.scrollTo === "function") {
             el.scrollTo({
                 left,
@@ -544,7 +578,7 @@ export function HomeAlertsCarousel({
                         className={`outline-none ${className}`}
                         {...collapse}
                     >
-                        <div className="mb-1 flex min-h-11 items-center justify-between pl-1">
+                        <div className="mx-auto mb-1 flex min-h-11 w-full max-w-5xl items-center justify-between pl-1">
                             <h2 className="font-display text-base font-extrabold text-(--text-ink)">
                                 Alerts
                                 {visible.length > 1 && (
@@ -590,7 +624,7 @@ export function HomeAlertsCarousel({
                         <div
                             ref={scrollerRef}
                             onScroll={handleScroll}
-                            className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain no-scrollbar"
+                            className="-mx-4 sm:-mx-6 flex items-stretch gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar px-4 sm:px-6 lg:px-[max(1.5rem,calc((100%-64rem)/2))] scroll-pl-4 sm:scroll-pl-6 lg:scroll-pl-[max(1.5rem,calc((100%-64rem)/2))] pb-1"
                         >
                             <AnimatePresence initial={false}>
                                 {visible.map((alert, i) => (

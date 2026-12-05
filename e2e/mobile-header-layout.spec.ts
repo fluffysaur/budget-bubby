@@ -2,7 +2,7 @@ import { test, expect, type Locator } from "@playwright/test";
 
 /**
  * On mobile, the month picker takes a full row and the header action button
- * sits below it at full width with its label visible.
+ * sits below it (below the tabs on Spend) at full width with its label visible.
  */
 async function expectStackedBelow(
     top: Locator,
@@ -28,22 +28,24 @@ test.describe("Mobile header layout", () => {
         await page.setViewportSize({ width: 375, height: 812 });
     });
 
-    test("budget: month picker full width with Edit Budget below", async ({
+    test("spend: month picker above the tabs, Edit Budget full width below them", async ({
         page,
     }) => {
-        await page.goto("/budget");
+        await page.goto("/spend?tab=budget");
 
-        const actions = page.getByTestId("budget-header-actions");
-        await expect(actions).toBeVisible();
+        const picker = page.getByTestId("spend-month-picker");
+        const tabs = page
+            .getByRole("tab", { name: /Expenses/ })
+            .locator("..");
+        const actions = page.getByTestId("spend-tab-actions");
+        await expect(picker).toBeVisible();
 
         const editButton = actions.getByRole("button", { name: "Edit Budget" });
         await expect(editButton).toBeVisible();
         await expect(editButton).toHaveText(/Edit Budget/);
 
-        const picker = actions
-            .getByRole("button", { name: /Choose month/ })
-            .locator("..");
-        await expectStackedBelow(picker, editButton, actions);
+        await expectStackedBelow(picker, tabs, actions);
+        await expectStackedBelow(tabs, editButton, actions);
     });
 
     test("credit cards: month stepper full width with Add Card below", async ({

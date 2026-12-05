@@ -28,7 +28,7 @@ test.describe("Mobile Viewport & Bottom Navigation", () => {
         expect(box!.y).toBeGreaterThanOrEqual(0);
         expect(box!.y + box!.height).toBeLessThanOrEqual(844);
 
-        // Centered Quick Add FAB should be visible
+        // Centered Add FAB should be visible
         const quickAddFab = bottomNav.getByRole("button", {
             name: "Add",
         });

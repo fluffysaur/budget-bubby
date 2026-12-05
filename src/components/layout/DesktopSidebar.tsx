@@ -12,7 +12,7 @@ import {
     type ReactNode,
 } from "react";
 import {
-    LayoutDashboard,
+    House,
     Receipt,
     Landmark,
     Compass,
@@ -65,7 +65,7 @@ const NAV_ITEMS: NavItem[] = [
     {
         id: "dashboard",
         label: "Home",
-        icon: LayoutDashboard,
+        icon: House,
     },
     {
         id: "spend",

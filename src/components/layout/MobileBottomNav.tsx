@@ -10,7 +10,7 @@
  */
 
 import {
-    LayoutDashboard,
+    House,
     Plus,
     Receipt,
     Landmark,
@@ -80,7 +80,7 @@ export function MobileBottomNav({
                                 : ""
                         }`}
                     >
-                        <LayoutDashboard
+                        <House
                             className="h-5 w-5"
                             strokeWidth={2.5}
                         />

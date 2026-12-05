@@ -13,6 +13,8 @@
  */
 
 import { useState, useMemo } from "react";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Settings, DollarSign, Wallet, PiggyBank, Tag } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import {
@@ -64,12 +66,21 @@ export interface BudgetPageProps {
     className?: string;
     embedded?: boolean;
     onNavigateTab?: (tab: string) => void;
+    selectedMonth?: string;
+    onChangeMonth?: (month: string) => void;
+    isActive?: boolean;
+    /** Spend's slot beside the tabs; when embedded, actions render there. */
+    actionsSlot?: HTMLElement | null;
 }
 
 export function BudgetPage({
     className = "",
     embedded = false,
     onNavigateTab,
+    selectedMonth: controlledMonth,
+    onChangeMonth,
+    isActive = true,
+    actionsSlot = null,
 }: BudgetPageProps) {
     const {
         perspective,
@@ -81,9 +92,16 @@ export function BudgetPage({
     } = useHousehold();
     const { invalidateBudget, invalidateCategories } = useInvalidateFinance();
 
-    // State
-    const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonth);
-    useFollowCurrentMonth(selectedMonth, setSelectedMonth);
+    // State (supports controlled shared month from SpendPage)
+    const [uncontrolledMonth, setUncontrolledMonth] =
+        useState<string>(getCurrentMonth);
+    useFollowCurrentMonth(
+        controlledMonth === undefined ? uncontrolledMonth : undefined,
+        setUncontrolledMonth,
+    );
+    const selectedMonth = controlledMonth ?? uncontrolledMonth;
+    const setSelectedMonth = onChangeMonth ?? setUncontrolledMonth;
+
 
     // Cached Metadata Queries
     const { data: categoriesData } = useCategoriesQuery();
@@ -277,6 +295,14 @@ export function BudgetPage({
         [checkins, activeMember?.id, currentMember?.id],
     );
 
+    // Embedded in Spend: actions go beside the tabs (inline fallback if no slot)
+    const renderEmbeddedActions = (actions: ReactNode) =>
+        actionsSlot ? (
+            createPortal(actions, actionsSlot)
+        ) : (
+            <div className="flex items-center justify-end gap-2">{actions}</div>
+        );
+
     return (
         <div
             className={`space-y-5 ${!embedded ? "pb-20 md:pb-12" : ""} ${className}`.trim()}
@@ -314,17 +340,8 @@ export function BudgetPage({
                     }
                 />
             ) : (
-                <div
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                    data-testid="budget-header-actions"
-                >
-                    <div className="w-full sm:w-auto">
-                        <MonthPicker
-                            selectedMonth={selectedMonth}
-                            onChangeMonth={setSelectedMonth}
-                        />
-                    </div>
-
+                isActive &&
+                renderEmbeddedActions(
                     <Button
                         variant="secondary"
                         size="sm"
@@ -335,11 +352,11 @@ export function BudgetPage({
                             />
                         }
                         onClick={() => handleOpenEditor()}
-                        className="w-full sm:w-auto min-h-11 sm:min-h-0 shrink-0 justify-center"
+                        className="min-h-11 sm:min-h-0 shrink-0 justify-center"
                     >
                         Edit Budget
-                    </Button>
-                </div>
+                    </Button>,
+                )
             )}
 
             {/* Budget Query Error Banner */}
@@ -353,9 +370,11 @@ export function BudgetPage({
             {(!budgetError || Boolean(budgetDetailData)) && (
                 <>
                     {/* Over-cap toast and warning sound on expense logging */}
-                    <CategoryLimitToastHost
-                        categories={budgetDetail?.categories || []}
-                    />
+                    {isActive && (
+                        <CategoryLimitToastHost
+                            categories={budgetDetail?.categories || []}
+                        />
+                    )}
 
                     {/* High-Level Budget Hero Card */}
                     <div

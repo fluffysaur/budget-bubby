@@ -42,7 +42,14 @@ import {
     useHomeBandPast,
     useHomeBubbyDocked,
 } from "../../hooks/useHomeBubbyDock";
-import { pop } from "../../lib/motion";
+import {
+    DURATION,
+    EASE_IN_FAST,
+    EASE_OUT_SOFT,
+    pop,
+} from "../../lib/motion";
+import { MonthPicker } from "../budget/MonthPicker";
+import { useSpendMonthDockState } from "../../hooks/useSpendMonthDock";
 import type { BandKey } from "../../lib/bubby/greeting";
 
 export interface AppHeaderProps {
@@ -120,6 +127,12 @@ export function AppHeader({
 
     const docked = useHomeBubbyDocked();
     const bandPast = useHomeBandPast();
+    const spendDock = useSpendMonthDockState();
+    const showSpendDock =
+        spendDock.active &&
+        spendDock.docked &&
+        Boolean(spendDock.selectedMonth) &&
+        Boolean(spendDock.onChangeMonth);
     const reduceMotion = useReducedMotion();
     // Siblings glide when the Bubby slot opens or closes; instant if reduced
     const glide = reduceMotion ? false : "position";
@@ -223,10 +236,10 @@ export function AppHeader({
             className={`sticky top-0 z-40 h-14 sm:h-16 w-full border-b-2 transition-colors duration-200 motion-reduce:transition-none ${
                 band
                     ? `bg-(--band-bg) ${bandPast ? "border-(--border-ink)" : "border-transparent"}`
-                    : "border-(--border-ink) bg-(--bg-card)/95 backdrop-blur-md"
+                    : `${showSpendDock ? "border-(--border-ink) max-md:border-b-transparent max-md:bg-(--bg-card)" : "border-(--border-ink)"} bg-(--bg-card)/95 backdrop-blur-md`
             } ${className}`}
         >
-            <div className="flex h-full w-full items-center justify-between px-4 sm:px-6">
+            <div className="relative flex h-14 sm:h-16 w-full items-center justify-between px-4 sm:px-6">
                 {/* Left: Perspective Switcher (dropdown at every viewport) */}
                 <div className="flex items-center gap-3">
                     {/* Perspective Dropdown */}
@@ -434,6 +447,53 @@ export function AppHeader({
                             )}
                         </AnimatePresence>
                     </div>
+
+                    {/* Desktop (md+): Spend month picker docks beside the perspective pill */}
+                    <AnimatePresence>
+                        {showSpendDock && spendDock.onChangeMonth && (
+                            <m.div
+                                key="desktop-spend-month-dock"
+                                data-testid="header-month-dock"
+                                initial={
+                                    reduceMotion
+                                        ? { opacity: 0 }
+                                        : { opacity: 0, y: 14 }
+                                }
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: {
+                                        duration: DURATION.base,
+                                        ease: EASE_OUT_SOFT,
+                                    },
+                                }}
+                                exit={
+                                    reduceMotion
+                                        ? {
+                                              opacity: 0,
+                                              transition: {
+                                                  duration: DURATION.fast,
+                                              },
+                                          }
+                                        : {
+                                              opacity: 0,
+                                              y: 14,
+                                              transition: {
+                                                  duration: DURATION.fast,
+                                                  ease: EASE_IN_FAST,
+                                              },
+                                          }
+                                }
+                                className="hidden md:flex items-center"
+                            >
+                                <MonthPicker
+                                    compact
+                                    selectedMonth={spendDock.selectedMonth}
+                                    onChangeMonth={spendDock.onChangeMonth}
+                                />
+                            </m.div>
+                        )}
+                    </AnimatePresence>
                 </div>
 
                 {/* Right: Badges, Quick Add & Desktop Settings */}
@@ -445,7 +505,7 @@ export function AppHeader({
                                 variant="primary"
                                 size="sm"
                                 onClick={onOpenQuickAdd}
-                                aria-label="Quick Add"
+                                aria-label="Add Spend"
                                 className="hidden md:inline-flex"
                                 leftIcon={
                                     <Plus
@@ -454,7 +514,7 @@ export function AppHeader({
                                     />
                                 }
                             >
-                                Spend
+                                Add Spend
                             </Button>
                         </m.div>
                     )}
@@ -513,6 +573,58 @@ export function AppHeader({
                         />
                     </div>
                 </div>
+            </div>
+
+            {/* Mobile (< md): solid shelf joined to the header (one surface, one bottom line), slid down from under it */}
+            <div className="pointer-events-none absolute inset-x-0 top-full z-30 overflow-hidden md:hidden">
+                <AnimatePresence>
+                    {showSpendDock && spendDock.onChangeMonth && (
+                        <m.div
+                            key="mobile-spend-month-dock"
+                            data-testid="mobile-month-dock"
+                            initial={
+                                reduceMotion
+                                    ? { opacity: 0 }
+                                    : { y: "-100%", opacity: 0 }
+                            }
+                            animate={{
+                                y: 0,
+                                opacity: 1,
+                                transition: {
+                                    duration: DURATION.base,
+                                    ease: EASE_OUT_SOFT,
+                                },
+                            }}
+                            exit={
+                                reduceMotion
+                                    ? {
+                                          opacity: 0,
+                                          transition: {
+                                              duration: DURATION.fast,
+                                          },
+                                      }
+                                    : {
+                                          y: "-100%",
+                                          opacity: 0,
+                                          transition: {
+                                              duration: DURATION.fast,
+                                              ease: EASE_IN_FAST,
+                                          },
+                                      }
+                            }
+                            className="pointer-events-auto border-b-2 border-(--border-ink) bg-(--bg-card) px-3 py-0.5"
+                        >
+                            <MonthPicker
+                                compact
+                                absorbed
+                                shortLabel={false}
+                                selectedMonth={spendDock.selectedMonth}
+                                onChangeMonth={spendDock.onChangeMonth}
+                                className="w-full"
+                            />
+                        </m.div>
+                    )}
+                </AnimatePresence>
             </div>
 
             {/* Logout Confirmation Modal */}

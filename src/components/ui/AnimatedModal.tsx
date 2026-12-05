@@ -158,6 +158,7 @@ export function AnimatedModal({
 
     const drawerRef = useRef<HTMLDivElement>(null);
     const discardDialogRef = useRef<HTMLDivElement>(null);
+    const startedInsideModalRef = useRef(false);
     const modalIdRef = useRef<symbol>(Symbol("AnimatedModal"));
     const modalHistoryKey = useId();
     const closedByPopstateRef = useRef(false);
@@ -967,8 +968,20 @@ export function AnimatedModal({
             aria-modal="true"
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
+            onPointerDown={(e) => {
+                startedInsideModalRef.current = e.target !== e.currentTarget;
+            }}
+            onMouseDown={(e) => {
+                startedInsideModalRef.current = e.target !== e.currentTarget;
+            }}
             onClick={(e) => {
-                if (closeOnBackdropClick && e.target === e.currentTarget) {
+                const startedInside = startedInsideModalRef.current;
+                startedInsideModalRef.current = false;
+                if (
+                    closeOnBackdropClick &&
+                    !startedInside &&
+                    e.target === e.currentTarget
+                ) {
                     handleRequestClose();
                 }
             }}

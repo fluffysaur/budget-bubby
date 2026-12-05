@@ -6,33 +6,33 @@ import {
     within,
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { LazyMotion, domAnimation } from "motion/react";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "../src/lib/queryClient";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
-import { InboxPage } from "../src/pages/InboxPage";
+import { InboxSheet } from "../src/components/inbox/InboxSheet";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import { financeService } from "../src/services/financeService";
 import { onInboxEvent } from "../src/lib/inbox/inboxEvents";
 import { mockCategories } from "../src/data/mockSeedData";
 import type { InboxItem } from "../src/types/finance";
 
-function renderInbox() {
-    return render(
-        <QueryClientProvider client={queryClient}>
-            <HouseholdProvider>
-                <MemoryRouter initialEntries={["/inbox"]}>
-                    <Routes>
-                        <Route path="/inbox" element={<InboxPage />} />
-                        <Route
-                            path="/expenses"
-                            element={<div>Expenses Page</div>}
-                        />
-                    </Routes>
-                </MemoryRouter>
-            </HouseholdProvider>
-        </QueryClientProvider>,
-    );
+function renderInbox(onClose = vi.fn()) {
+    return {
+        onClose,
+        ...render(
+            <LazyMotion features={domAnimation} strict>
+                <QueryClientProvider client={queryClient}>
+                    <HouseholdProvider>
+                        <MemoryRouter initialEntries={["/spend"]}>
+                            <InboxSheet isOpen={true} onClose={onClose} />
+                        </MemoryRouter>
+                    </HouseholdProvider>
+                </QueryClientProvider>
+            </LazyMotion>,
+        ),
+    };
 }
 
 const transport = mockCategories.find((c) => c.name === "Transport")!;
@@ -437,12 +437,13 @@ describe("InboxPage", () => {
         );
     });
 
-    it("redirects away before the migration", async () => {
+    it("closes the sheet before the migration", async () => {
         vi.spyOn(financeService, "getInboxItems").mockResolvedValue({
             available: false,
             items: [],
         });
-        renderInbox();
-        expect(await screen.findByText("Expenses Page")).toBeInTheDocument();
+        const onClose = vi.fn();
+        renderInbox(onClose);
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
     });
 });

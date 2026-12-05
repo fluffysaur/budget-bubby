@@ -10,7 +10,13 @@
  * - Two-line rows in narrow containers, columns in wide ones, so it never clips
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, {
+    useState,
+    useEffect,
+    useCallback,
+    useMemo,
+    useRef,
+} from "react";
 import {
     Receipt,
     ChevronDown,
@@ -28,6 +34,7 @@ import { DeleteExpenseModal } from "./DeleteExpenseModal";
 import { ExpenseRowsSkeleton } from "../ui/PageSkeletons";
 import { Select, type SelectOption } from "../ui/dropdown";
 import { AnimatePresence } from "motion/react";
+import { prefersReducedMotion } from "../../lib/motion";
 import { ExpenseRow } from "./ExpenseRow";
 import { LEDGER_COLUMNS } from "./ledgerColumns";
 import { emitAppEvent } from "../../lib/appEvents";
@@ -108,7 +115,6 @@ export interface ExpenseListTableProps {
     onFilterChange?: (newFilter: ExpenseFilter) => void;
     onResetFilters?: () => void;
     tagAggregates?: TagAggregate[];
-    availableMonths?: string[];
     /** Date range the tag summary covers, e.g. "All time". */
     tagScopeLabel?: string;
 }
@@ -135,7 +141,6 @@ export function ExpenseListTable({
     onFilterChange,
     onResetFilters,
     tagAggregates,
-    availableMonths,
     tagScopeLabel,
 }: ExpenseListTableProps) {
     const isMock = isMockModeActive();
@@ -184,6 +189,7 @@ export function ExpenseListTable({
     const [internalCurrentPage, setInternalCurrentPage] = useState<number>(1);
     const [internalPageSize, setInternalPageSize] =
         useState<number>(readStoredPageSize);
+    const tableTopRef = useRef<HTMLDivElement>(null);
 
     // Active modal targets
     const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
@@ -235,12 +241,45 @@ export function ExpenseListTable({
         }
     };
 
+    const scrollToTableTopIfNeeded = useCallback(() => {
+        const el = tableTopRef.current;
+        if (!el) return;
+        const scroller = el.closest("main");
+        const header = document.querySelector("header");
+        const headerBottom = header ? header.getBoundingClientRect().bottom : 64;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < headerBottom) {
+            if (scroller) {
+                const targetTop = Math.max(
+                    0,
+                    scroller.scrollTop + (rect.top - headerBottom) - 12,
+                );
+                if (typeof scroller.scrollTo === "function") {
+                    scroller.scrollTo({
+                        top: targetTop,
+                        behavior: prefersReducedMotion()
+                            ? "instant"
+                            : "smooth",
+                    });
+                } else {
+                    scroller.scrollTop = targetTop;
+                }
+            } else if (typeof el.scrollIntoView === "function") {
+                el.scrollIntoView({
+                    behavior: prefersReducedMotion() ? "instant" : "smooth",
+                    block: "nearest",
+                });
+            }
+        }
+    }, []);
+
     const handlePageChange = (page: number) => {
         if (onPageChange) {
             onPageChange(page);
         } else {
             setInternalCurrentPage(page);
         }
+        scrollToTableTopIfNeeded();
     };
 
     const handlePageSizeChange = (newSize: number) => {
@@ -387,7 +426,7 @@ export function ExpenseListTable({
     };
 
     return (
-        <div className="space-y-4">
+        <div ref={tableTopRef} className="space-y-4">
             {/* Main Ledger Container */}
             <div className="overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute transition-colors">
                 {/* Unified Card Header: Filter, Search & Sort Toolbar */}
@@ -420,7 +459,6 @@ export function ExpenseListTable({
                             embeddedInCard
                             hidePayerFilter={isPersonalView}
                             tagAggregates={tagAggregates}
-                            availableMonths={availableMonths}
                         />
                     </div>
                 ) : (
@@ -550,7 +588,10 @@ export function ExpenseListTable({
                                     </div>
                                 </div>
 
-                                <div role="rowgroup">
+                                <div
+                                    key={`page-${validCurrentPage}-${activePageSize}`}
+                                    role="rowgroup"
+                                >
                                     <AnimatePresence initial={false}>
                                         {paginatedExpenses.map(
                                             (expense, index) => {
@@ -578,9 +619,7 @@ export function ExpenseListTable({
                                                         : undefined;
 
                                                 return (
-                                                    <React.Fragment
-                                                        key={expense.id}
-                                                    >
+                                                    <div key={expense.id}>
                                                         {startsDay && (
                                                             <div
                                                                 role="row"
@@ -623,7 +662,7 @@ export function ExpenseListTable({
                                                             }
                                                             onOpen={openEditor}
                                                         />
-                                                    </React.Fragment>
+                                                    </div>
                                                 );
                                             },
                                         )}

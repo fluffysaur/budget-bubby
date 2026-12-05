@@ -331,10 +331,10 @@ describe("Layout Components", () => {
             });
 
             const addExpenseBtn = screen.getByRole("button", {
-                name: /quick add/i,
+                name: /add spend/i,
             });
             expect(addExpenseBtn).toBeInTheDocument();
-            expect(addExpenseBtn).toHaveTextContent("Spend");
+            expect(addExpenseBtn).toHaveTextContent("Add Spend");
             expect(addExpenseBtn).toHaveClass("hidden");
             expect(addExpenseBtn).toHaveClass("md:inline-flex");
 

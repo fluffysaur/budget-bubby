@@ -855,10 +855,98 @@ export function calculateMonthlyBalanceTrends(
     return points;
 }
 
+export interface ExpenseTrendsBudgetOptions {
+    budgetHistory?: MonthlyBudgetHistoryRow[];
+    baseProfiles?: BaseBudgetProfile[];
+    baseAllocations?: BaseProfileAllocation[];
+    currentMonthBudget?: MonthlyBudgetDetail | null;
+}
+
+/**
+ * Resolves spendable category caps for a trend month from (1) currentMonthBudget
+ * when it matches the reference month, (2) saved MonthlyBudgetHistoryRow(s) for
+ * that month, or (3) baseProfiles + baseAllocations as fallback.
+ */
+function resolveMonthSpendableAllocations(
+    month: string,
+    refMonth: string,
+    perspective: Perspective,
+    memberId: string | undefined,
+    spendableCats: Category[],
+    budgetOptions?: ExpenseTrendsBudgetOptions,
+): Record<string, number> | null {
+    if (!budgetOptions) return null;
+    const allocatedByCatId: Record<string, number> = {};
+    const personal = isMemberPerspective(perspective, memberId);
+
+    if (
+        month === refMonth &&
+        budgetOptions.currentMonthBudget?.categories &&
+        budgetOptions.currentMonthBudget.categories.length > 0
+    ) {
+        for (const bc of budgetOptions.currentMonthBudget.categories) {
+            allocatedByCatId[bc.category_id] =
+                (allocatedByCatId[bc.category_id] || 0) +
+                (bc.allocated_amount || 0);
+        }
+        return allocatedByCatId;
+    }
+
+    const matchingRows = (budgetOptions.budgetHistory ?? []).filter((row) => {
+        if (row.budget.month !== month) return false;
+        if (personal) return row.budget.owner_id === memberId;
+        return true;
+    });
+
+    if (matchingRows.length > 0) {
+        for (const row of matchingRows) {
+            for (const bc of row.categories) {
+                allocatedByCatId[bc.category_id] =
+                    (allocatedByCatId[bc.category_id] || 0) +
+                    (bc.allocated_amount || 0);
+            }
+        }
+        return allocatedByCatId;
+    }
+
+    const baseProfiles = budgetOptions.baseProfiles ?? [];
+    const baseAllocations = budgetOptions.baseAllocations ?? [];
+    if (baseProfiles.length > 0 && baseAllocations.length > 0) {
+        const activeProfiles = personal
+            ? baseProfiles.filter(
+                  (p) => p.owner_id === memberId || p.id === memberId,
+              )
+            : baseProfiles;
+        const spendableIds = new Set(spendableCats.map((c) => c.id));
+        for (const prof of activeProfiles) {
+            const takeHome = Math.max(
+                0,
+                prof.gross_salary * (1 - (prof.cpf_employee_rate ?? 0.2)),
+            );
+            for (const alloc of baseAllocations) {
+                if (
+                    alloc.profile_id !== prof.id ||
+                    !spendableIds.has(alloc.category_id)
+                ) {
+                    continue;
+                }
+                allocatedByCatId[alloc.category_id] =
+                    (allocatedByCatId[alloc.category_id] || 0) +
+                    takeHome * (alloc.target_percentage || 0);
+            }
+        }
+        return allocatedByCatId;
+    }
+
+    return null;
+}
+
 /**
  * 10. Calculates Monthly Expense Trends, 3/6-month rolling averages, and Per-Category Monthly Averages.
  *     Averages use past months only (the current month is excluded).
  * Includes recurring subscription/bill/other spend under each item's own category.
+ * When `budgetOptions` is supplied, Buffer's monthly spend & average also include
+ * overages it absorbed from other spendable categories without double-counting totals.
  */
 export function calculateExpenseTrends(
     expenses: Expense[],
@@ -868,6 +956,7 @@ export function calculateExpenseTrends(
     memberId?: string,
     currentMonth?: string,
     monthsCount: number = 6,
+    budgetOptions?: ExpenseTrendsBudgetOptions,
 ): ExpenseTrendsSummary {
     const refMonth = currentMonth || getCurrentMonth();
     const months: string[] = [];
@@ -882,8 +971,11 @@ export function calculateExpenseTrends(
     );
     const spendableCats = visibleCats.filter((c) => isSpendableCategory(c));
     const spendableIds = new Set(spendableCats.map((c) => c.id));
+    const bufferCat = spendableCats.find((c) => isBufferCategory(c));
     const recurringOwnerId =
         perspective === "household" || !memberId ? undefined : memberId;
+
+    const bufferEffectiveByMonth: Record<string, number> = {};
 
     const monthlySeries: MonthlyExpenseTrendPoint[] = months.map((m) => {
         const byCategory: Record<string, number> = {};
@@ -964,6 +1056,38 @@ export function calculateExpenseTrends(
                     100,
             ) / 100;
 
+        if (bufferCat && budgetOptions) {
+            const allocatedByCatId = resolveMonthSpendableAllocations(
+                m,
+                refMonth,
+                perspective,
+                memberId,
+                spendableCats,
+                budgetOptions,
+            );
+            const hasPositiveCap =
+                allocatedByCatId !== null &&
+                Object.values(allocatedByCatId).some((v) => v > 0);
+            if (hasPositiveCap && allocatedByCatId) {
+                const absorption = computeBufferAbsorption(
+                    spendableCats.map((cat) => ({
+                        category: cat,
+                        category_id: cat.id,
+                        allocated_amount: allocatedByCatId[cat.id] ?? 0,
+                        actualSpent: byCategory[cat.id] ?? 0,
+                    })),
+                );
+                bufferEffectiveByMonth[m] =
+                    Math.round(
+                        ((byCategory[bufferCat.id] || 0) +
+                            absorption.totalAbsorbed) *
+                            100,
+                    ) / 100;
+            } else {
+                bufferEffectiveByMonth[m] = byCategory[bufferCat.id] || 0;
+            }
+        }
+
         return {
             month: m,
             label: formatShortMonth(m),
@@ -1006,12 +1130,24 @@ export function calculateExpenseTrends(
         Math.round((currentMonthTotal - rolling3MonthAvg) * 100) / 100;
 
     const categoryAverages = spendableCats.map((cat) => {
+        const useBufferEffective =
+            Boolean(bufferCat && cat.id === bufferCat.id && budgetOptions);
         const totalForCat = nonZeroSeries.reduce(
-            (sum, pt) => sum + (pt.byCategory[cat.id] || 0),
+            (sum, pt) =>
+                sum +
+                (useBufferEffective
+                    ? (bufferEffectiveByMonth[pt.month] ??
+                      (pt.byCategory[cat.id] || 0))
+                    : pt.byCategory[cat.id] || 0),
             0,
         );
         const avg = Math.round((totalForCat / denomAll) * 100) / 100;
-        const curr = currentPoint ? currentPoint.byCategory[cat.id] || 0 : 0;
+        const curr = currentPoint
+            ? useBufferEffective
+                ? (bufferEffectiveByMonth[currentPoint.month] ??
+                  (currentPoint.byCategory[cat.id] || 0))
+                : currentPoint.byCategory[cat.id] || 0
+            : 0;
 
         return {
             categoryId: cat.id,

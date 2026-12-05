@@ -66,7 +66,6 @@ describe("useQuestActions", () => {
     });
 
     it.each<[Quest["id"], string]>([
-        ["inbox", "/inbox"],
         ["balances", "/accounts"],
         ["cards", "/accounts"],
         ["sweep", "/expenses"],
@@ -79,6 +78,20 @@ describe("useQuestActions", () => {
         expect(onDone).toHaveBeenCalledTimes(1);
         // MemoryRouter's navigator pushes onto its history
         expect(result.current.loc.pathname).toBe(path);
+    });
+
+    it("opens the Inbox sheet for the inbox quest without navigating", () => {
+        const handler = vi.fn();
+        const off = onAppEvent("inbox:open", handler);
+        const onDone = vi.fn();
+        const { result } = renderActions(onDone);
+
+        act(() => result.current.select(quest("inbox")));
+
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(onDone).toHaveBeenCalledTimes(1);
+        expect(result.current.loc.pathname).toBe("/");
+        off();
     });
 
     it("goes Home and asks the carousel to open the recap sheet", () => {

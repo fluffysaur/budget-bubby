@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { pickOption } from "./helpers/select";
 
 /**
  * Navigates client-side and returns every inline transform the new route
@@ -88,25 +87,18 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
 
     test("deleting an expense row removes it from the table", async ({
         page,
-        isMobile,
     }) => {
         await page.goto("/spend?tab=expenses");
         await expect(
             page.getByRole("heading", { level: 1, name: /^Spend$/i }),
         ).toBeVisible();
 
-        // On mobile, expand filter bar drawer if hidden
-        if (isMobile) {
-            const filtersBtn = page.getByRole("button", {
-                name: "Toggle filters",
-            });
-            if (await filtersBtn.isVisible()) {
-                await filtersBtn.click();
-            }
-        }
-
-        // Widen the range back to where mock seed data is populated
-        await pickOption(page, "From", "Oct 2026");
+        // Switch month to Oct 2026 where mock seed data is populated
+        await page
+            .getByRole("button", { name: /^Choose month:/i })
+            .first()
+            .click();
+        await page.getByRole("button", { name: "Select Oct 2026" }).click();
 
         const rows = page.getByTestId("expense-row");
         await expect(rows.first()).toBeVisible();
