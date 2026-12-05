@@ -1,35 +1,17 @@
-import { memo, useCallback, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { memo, useCallback } from "react";
+import { MoreHorizontal } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { guessCategoryId } from "../../../lib/categoryGuess";
 import { validateRow, visibleErrors } from "../../../lib/bulkAddRows";
-import type {
-    BulkAction,
-    BulkRow,
-    RateOverrides,
-} from "../../../lib/bulkAddRows";
-import type { Category, SavingsGoal } from "../../../types/finance";
-import { CategoryChip } from "./CategoryChip";
-import { RowAmountInput, RowItemInput, type RegisterRef } from "./RowInputs";
-import { RowDateField } from "./RowDateField";
-import { RowMoreFields } from "./RowMoreFields";
+import { CategoryPicker } from "./CategoryPicker";
+import { RowAmountInput, RowItemInput } from "./RowInputs";
+import type { BulkRowViewProps } from "./types";
 
-export interface BulkRowViewProps {
-    row: BulkRow;
-    index: number;
-    categories: Category[];
-    goals: SavingsGoal[];
-    rateOverrides: RateOverrides;
-    showErrors: boolean;
-    dispatch: React.Dispatch<BulkAction>;
-    registerRef: RegisterRef;
-    onAmountEnter: (rowId: string) => void;
-    onItemEnter: (rowId: string) => void;
-    onRemove: (rowId: string) => void;
-    disabled?: boolean;
+interface BulkRowCardProps extends BulkRowViewProps {
+    onOpenDetails: (rowId: string) => void;
 }
 
-/** Mobile row: compact card with a "More" collapse. */
+/** Phone: the one row being typed in. Every other row is a BulkRowLine. */
 export const BulkRowCard = memo(function BulkRowCard({
     row,
     index,
@@ -39,19 +21,22 @@ export const BulkRowCard = memo(function BulkRowCard({
     showErrors,
     dispatch,
     registerRef,
-    onAmountEnter,
-    onItemEnter,
-    onRemove,
+    onEnter,
+    onOpenDetails,
     disabled,
-}: BulkRowViewProps) {
-    const [moreOpen, setMoreOpen] = useState(
-        row.tags.length > 0 || row.currency !== "SGD",
+}: BulkRowCardProps) {
+    const errors = visibleErrors(
+        row,
+        validateRow(row, { rateOverrides }),
+        showErrors,
     );
-    const allErrors = validateRow(row, { rateOverrides });
-    const errors = visibleErrors(row, allErrors, showErrors);
     const guess = useCallback(
         (text: string) => guessCategoryId(text, categories),
         [categories],
+    );
+    const registerCategory = useCallback(
+        (el: HTMLButtonElement | null) => registerRef(row.id, "category", el),
+        [registerRef, row.id],
     );
 
     return (
@@ -68,7 +53,7 @@ export const BulkRowCard = memo(function BulkRowCard({
                         error={errors.amount}
                         dispatch={dispatch}
                         registerRef={registerRef}
-                        onEnter={onAmountEnter}
+                        onEnter={onEnter}
                         disabled={disabled}
                     />
                 </div>
@@ -79,25 +64,15 @@ export const BulkRowCard = memo(function BulkRowCard({
                         error={errors.item}
                         dispatch={dispatch}
                         registerRef={registerRef}
-                        onEnter={onItemEnter}
+                        onEnter={onEnter}
                         disabled={disabled}
                         guess={guess}
                     />
                 </div>
-                <Button
-                    variant="ghost"
-                    size="icon-md"
-                    aria-label={`Remove row ${index + 1}`}
-                    className="min-h-11 min-w-11 shrink-0"
-                    disabled={disabled}
-                    onClick={() => onRemove(row.id)}
-                >
-                    <Trash2 className="h-4 w-4" strokeWidth={2.5} />
-                </Button>
             </div>
-
             <div className="flex items-center gap-2">
-                <CategoryChip
+                <CategoryPicker
+                    ref={registerCategory}
                     row={row}
                     index={index}
                     categories={categories}
@@ -107,41 +82,16 @@ export const BulkRowCard = memo(function BulkRowCard({
                     disabled={disabled}
                     className="flex-1"
                 />
-                <RowDateField
-                    row={row}
-                    index={index}
-                    dispatch={dispatch}
+                <Button
+                    variant="ghost"
+                    size="icon-md"
+                    aria-label={`More for row ${index + 1}`}
                     disabled={disabled}
-                />
-                <button
-                    type="button"
-                    aria-expanded={moreOpen}
-                    aria-label={`More options for row ${index + 1}`}
-                    onClick={() => setMoreOpen((v) => !v)}
-                    className="min-h-11 shrink-0 px-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink)"
+                    onClick={() => onOpenDetails(row.id)}
+                    className="shrink-0"
                 >
-                    {moreOpen ? "Less" : "More"}
-                </button>
-            </div>
-
-            <div
-                className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${
-                    moreOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                }`}
-            >
-                <div className="min-h-0 overflow-hidden">
-                    {moreOpen && (
-                        <div className="pt-1">
-                            <RowMoreFields
-                                row={row}
-                                index={index}
-                                rateOverrides={rateOverrides}
-                                dispatch={dispatch}
-                                disabled={disabled}
-                            />
-                        </div>
-                    )}
-                </div>
+                    <MoreHorizontal className="h-5 w-5" strokeWidth={2.5} />
+                </Button>
             </div>
         </li>
     );

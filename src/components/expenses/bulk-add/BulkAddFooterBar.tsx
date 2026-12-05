@@ -1,5 +1,4 @@
-import { Plus } from "lucide-react";
-import { ModalFooter } from "../../ui/AnimatedModal";
+import { ModalFooter, useModalRequestClose } from "../../ui/AnimatedModal";
 import { Button } from "../../ui/Button";
 import { formatSGD } from "../../../lib/currency";
 import type { BulkSummary } from "../../../lib/bulkAddRows";
@@ -7,59 +6,70 @@ import type { BulkSummary } from "../../../lib/bulkAddRows";
 interface BulkAddFooterBarProps {
     summary: BulkSummary;
     isSubmitting: boolean;
-    canAddRow: boolean;
-    onAddRow: () => void;
+    isDesktop: boolean;
+    onClose: () => void;
     onSave: () => void;
 }
 
-/** `+ Row` and `Save S$total (N)`. Lives in ModalFooter, so it never scrolls away. */
+/**
+ * Cancel (asks first when rows have content) and Add. Desktop shows the
+ * total beside "Add 3 expenses"; the phone fits both in one button.
+ */
 export function BulkAddFooterBar({
     summary,
     isSubmitting,
-    canAddRow,
-    onAddRow,
+    isDesktop,
+    onClose,
     onSave,
 }: BulkAddFooterBarProps) {
+    const requestClose = useModalRequestClose(onClose);
     const nothingToSave = summary.count === 0 && summary.invalidCount === 0;
     const hasRows = summary.count > 0;
     const total = formatSGD(summary.totalSGD);
+    const noun = summary.count === 1 ? "expense" : "expenses";
 
     return (
         <ModalFooter className="gap-2">
             <Button
-                variant="secondary"
+                variant="ghost"
                 size="md"
-                aria-label="+ Row"
-                className="min-h-11"
-                leftIcon={<Plus className="h-4 w-4" strokeWidth={2.5} />}
-                disabled={!canAddRow || isSubmitting}
-                onClick={onAddRow}
+                className="min-h-11 sm:mr-auto"
+                disabled={isSubmitting}
+                onClick={requestClose}
             >
-                Row
+                Cancel
             </Button>
+            {isDesktop && hasRows && (
+                <p className="text-sm text-(--text-muted)">
+                    Total{" "}
+                    <span className="font-mono-num font-black text-(--text-ink)">
+                        {total}
+                    </span>
+                </p>
+            )}
             <Button
                 variant="primary"
                 size="md"
                 className="min-h-11 flex-1 sm:flex-none"
                 aria-label={
-                    hasRows ? `Save ${summary.count} for ${total}` : undefined
+                    hasRows ? `Add ${summary.count} for ${total}` : undefined
                 }
                 isLoading={isSubmitting}
                 disabled={nothingToSave || isSubmitting}
                 onClick={onSave}
-                rightIcon={
-                    hasRows ? (
-                        <span
-                            aria-hidden="true"
-                            data-testid="bulk-save-count"
-                            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-(--border-ink) bg-(--bg-card) px-1.5 text-2xs font-black text-(--text-ink) font-mono-num"
-                        >
-                            {summary.count}
-                        </span>
-                    ) : undefined
-                }
             >
-                {hasRows ? `Save ${total}` : "Save"}
+                {!hasRows ? (
+                    "Add"
+                ) : isDesktop ? (
+                    `Add ${summary.count} ${noun}`
+                ) : (
+                    <span className="flex items-center gap-2">
+                        <span>Add {summary.count}</span>
+                        <span className="font-mono-num opacity-80">
+                            {total}
+                        </span>
+                    </span>
+                )}
             </Button>
         </ModalFooter>
     );

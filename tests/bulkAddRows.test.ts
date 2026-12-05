@@ -1,9 +1,15 @@
 import { describe, it, expect } from "vitest";
+import { getTodayDateString } from "../src/lib/dateUtils";
 import {
     MAX_BULK_ROWS,
     bulkReducer,
     createInitialState,
     createRow,
+    dayGroupLabel,
+    defaultTimeFor,
+    firstRowIssue,
+    formatRowAmount,
+    groupRowsByDay,
     isRowBlank,
     parseAmount,
     rowToCreateInput,
@@ -43,6 +49,56 @@ describe("bulkAddRows helpers", () => {
         expect(isRowBlank(r)).toBe(true);
     });
 
+    it("gives today's rows the current time and past rows no time", () => {
+        const today = getTodayDateString();
+        expect(createRow({ date: today, isShared: false }).time).toMatch(
+            /^\d{2}:\d{2}/,
+        );
+        expect(createRow({ date: "2020-01-01", isShared: false }).time).toBe(
+            null,
+        );
+        expect(defaultTimeFor("2026-11-04", "2026-11-05")).toBeNull();
+    });
+
+    it("sends a null time for past days", () => {
+        const input = rowToCreateInput(
+            base({ time: null, amount: "5", item: "x", categoryId: "c" }),
+            { payerId: "m1", rateOverrides: {} },
+        );
+        expect(input.time).toBeNull();
+    });
+
+    it("groups rows by day, newest first, keeping row order", () => {
+        const rows = [
+            base({ id: "a", date: "2026-11-03" }),
+            base({ id: "b", date: "2026-11-05" }),
+            base({ id: "c", date: "2026-11-03" }),
+        ];
+        const groups = groupRowsByDay(rows);
+        expect(groups.map((g) => g.date)).toEqual(["2026-11-05", "2026-11-03"]);
+        expect(groups[1].rows.map((r) => r.id)).toEqual(["a", "c"]);
+    });
+
+    it("labels day groups and formats row amounts", () => {
+        expect(dayGroupLabel("2026-11-05", "2026-11-05")).toBe("Today");
+        expect(dayGroupLabel("2026-11-04", "2026-11-05")).toBe("Yesterday");
+        expect(dayGroupLabel("2026-12-01", "2026-12-01")).toBe("Today");
+        expect(dayGroupLabel("2026-11-30", "2026-12-01")).toBe("Yesterday");
+        expect(dayGroupLabel("2026-11-03", "2026-11-05")).toBe("Tue 3 Nov");
+        expect(formatRowAmount(base({ amount: "13.5" }))).toBe("13.50");
+        expect(formatRowAmount(base({ amount: "1000", currency: "JPY" }))).toBe(
+            "JPY 1000",
+        );
+        expect(formatRowAmount(base({ amount: "" }))).toBe("");
+    });
+
+    it("names a row's first problem", () => {
+        expect(firstRowIssue({ item: "Add description" })).toBe(
+            "Add description",
+        );
+        expect(firstRowIssue({})).toBeNull();
+    });
+
     it("parses and sanitises amounts", () => {
         expect(parseAmount("12.5")).toBe(12.5);
         expect(parseAmount("12,5")).toBe(12.5);
@@ -68,7 +124,7 @@ describe("bulkAddRows helpers", () => {
             expect(
                 validateRow(base({ item: "Lunch", categoryId: "c" }), ctx),
             ).toEqual({
-                amount: "Enter amount",
+                amount: "Add amount",
             });
             expect(
                 validateRow(
@@ -76,7 +132,7 @@ describe("bulkAddRows helpers", () => {
                     ctx,
                 ),
             ).toEqual({
-                amount: "Enter amount",
+                amount: "Add amount",
             });
         });
 
@@ -230,47 +286,107 @@ describe("bulkReducer", () => {
         expect(initial().rows).toHaveLength(1);
     });
 
-    it("addRow uses the active date; setActiveDate does not mutate existing rows", () => {
+    it("addRow puts the row in the given day", () => {
         let s = initial();
-        s = bulkReducer(s, { type: "setActiveDate", date: "2026-11-04" });
-        expect(s.rows[0].date).toBe("2026-11-05");
-        s = bulkReducer(s, { type: "addRow", id: "r2", isShared: false });
+        s = bulkReducer(s, {
+            type: "addRow",
+            id: "r2",
+            date: "2026-11-04",
+            isShared: false,
+        });
         expect(s.rows[1].date).toBe("2026-11-04");
         expect(s.rows[1].isShared).toBe(false);
         expect(s.rows[0].date).toBe("2026-11-05");
     });
 
+    it("moveDay moves a whole group, merging into an existing day", () => {
+        let s = initial(); // r1 on 11-05
+        s = bulkReducer(s, {
+            type: "addRow",
+            id: "r2",
+            date: "2026-11-04",
+            isShared: true,
+        });
+        s = bulkReducer(s, {
+            type: "updateRow",
+            id: "r2",
+            patch: { time: "09:15", timeTouched: true },
+        });
+        s = bulkReducer(s, {
+            type: "moveDay",
+            from: "2026-11-05",
+            to: "2026-11-04",
+            today: "2026-11-05",
+        });
+        expect(s.rows.map((r) => r.date)).toEqual(["2026-11-04", "2026-11-04"]);
+        // Moved to a past day: no time, unless the user set one
+        expect(s.rows[0].time).toBeNull();
+        s = bulkReducer(s, {
+            type: "moveDay",
+            from: "2026-11-04",
+            to: "2026-11-05",
+            today: "2026-11-05",
+        });
+        expect(s.rows[0].time).toMatch(/^\d{2}:\d{2}/);
+        expect(s.rows[1].time).toBe("09:15");
+    });
+
     it("caps the number of rows", () => {
         let s = initial();
         for (let i = 0; i < MAX_BULK_ROWS + 5; i++) {
-            s = bulkReducer(s, { type: "addRow", isShared: true });
+            s = bulkReducer(s, {
+                type: "addRow",
+                date: "2026-11-05",
+                isShared: true,
+            });
         }
         expect(s.rows).toHaveLength(MAX_BULK_ROWS);
     });
 
-    it("never removes below one row; clears the last row instead", () => {
+    it("never removes below one row; starts a fresh Today row instead", () => {
         let s = initial();
         s = bulkReducer(s, {
             type: "updateRow",
             id: "r1",
             patch: { amount: "5", item: "x" },
         });
-        s = bulkReducer(s, { type: "removeRow", id: "r1", isShared: true });
+        s = bulkReducer(s, {
+            type: "removeRow",
+            id: "r1",
+            isShared: true,
+            today: "2026-11-06",
+        });
         expect(s.rows).toHaveLength(1);
         expect(isRowBlank(s.rows[0])).toBe(true);
+        expect(s.rows[0].date).toBe("2026-11-06");
         expect(s.removed?.row.item).toBe("x");
     });
 
     it("removes and restores a non-blank row at its index", () => {
         let s = initial();
-        s = bulkReducer(s, { type: "addRow", id: "r2", isShared: true });
-        s = bulkReducer(s, { type: "addRow", id: "r3", isShared: true });
+        s = bulkReducer(s, {
+            type: "addRow",
+            id: "r2",
+            date: "2026-11-05",
+            isShared: true,
+        });
+        s = bulkReducer(s, {
+            type: "addRow",
+            id: "r3",
+            date: "2026-11-05",
+            isShared: true,
+        });
         s = bulkReducer(s, {
             type: "updateRow",
             id: "r2",
             patch: { item: "keep" },
         });
-        s = bulkReducer(s, { type: "removeRow", id: "r2", isShared: true });
+        s = bulkReducer(s, {
+            type: "removeRow",
+            id: "r2",
+            isShared: true,
+            today: "2026-11-06",
+        });
         expect(s.rows.map((r) => r.id)).toEqual(["r1", "r3"]);
         s = bulkReducer(s, { type: "undoRemove" });
         expect(s.rows.map((r) => r.id)).toEqual(["r1", "r2", "r3"]);
@@ -279,8 +395,18 @@ describe("bulkReducer", () => {
 
     it("blank rows leave no undo entry", () => {
         let s = initial();
-        s = bulkReducer(s, { type: "addRow", id: "r2", isShared: true });
-        s = bulkReducer(s, { type: "removeRow", id: "r2", isShared: true });
+        s = bulkReducer(s, {
+            type: "addRow",
+            id: "r2",
+            date: "2026-11-05",
+            isShared: true,
+        });
+        s = bulkReducer(s, {
+            type: "removeRow",
+            id: "r2",
+            isShared: true,
+            today: "2026-11-06",
+        });
         expect(s.removed).toBeNull();
     });
 

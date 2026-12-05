@@ -11,17 +11,24 @@ import {
     isZeroDecimalCurrency,
 } from "./currencyConverter";
 import { generateUuid } from "./uuid";
-import { getCurrentSingaporeTime } from "./dateUtils";
+import {
+    formatDayHeading,
+    formatISODate,
+    getCurrentSingaporeTime,
+    getTodayDateString,
+} from "./dateUtils";
 import { normalizeExpenseTags } from "./expenseFormDraft";
 
 export const MAX_BULK_ROWS = 30;
 
 export interface BulkRow {
     id: string;
-    /** YYYY-MM-DD, copied from the active day chip at creation. */
+    /** YYYY-MM-DD: the day group the row sits in. */
     date: string;
-    /** HH:mm, set once at row creation. */
-    time: string;
+    /** HH:mm. Now for today's rows, null (no time) for past days. */
+    time: string | null;
+    /** User set the time: moving the row to another day keeps it. */
+    timeTouched: boolean;
     /** Raw text, parsed on validate/submit. */
     amount: string;
     item: string;
@@ -40,8 +47,6 @@ export type RateOverrides = Record<string, number | undefined>;
 
 export interface BulkState {
     rows: BulkRow[];
-    /** Day chip selection; applied to NEW rows only. */
-    activeDate: string;
     payerId: string;
     rateOverrides: RateOverrides;
     /** Set after a failed Save attempt. */
@@ -59,17 +64,29 @@ export interface RowErrors {
     rate?: string;
 }
 
+/** Now for today, no time for a past day. */
+export function defaultTimeFor(
+    date: string,
+    today: string = getTodayDateString(),
+): string | null {
+    return date === today ? getCurrentSingaporeTime() : null;
+}
+
 export function createRow(options: {
     date: string;
     isShared: boolean;
     id?: string;
-    time?: string;
+    time?: string | null;
     currency?: string;
 }): BulkRow {
     return {
         id: options.id ?? generateUuid(),
         date: options.date,
-        time: options.time ?? getCurrentSingaporeTime(),
+        time:
+            options.time !== undefined
+                ? options.time
+                : defaultTimeFor(options.date),
+        timeTouched: false,
         amount: "",
         item: "",
         categoryId: "",
@@ -126,7 +143,7 @@ export function validateRow(
 ): RowErrors {
     if (isRowBlank(row)) return {};
     const errors: RowErrors = {};
-    if (parseAmount(row.amount) <= 0) errors.amount = "Enter amount";
+    if (parseAmount(row.amount) <= 0) errors.amount = "Add amount";
     if (!row.item.trim()) errors.item = "Add description";
     if (!row.goalId && !row.categoryId) errors.category = "Pick category";
     if (row.currency !== "SGD") {
@@ -135,6 +152,52 @@ export function validateRow(
         if (!rate || rate <= 0) errors.rate = "Set rate";
     }
     return errors;
+}
+
+/** The first problem with a row, as a short hint, or null when it's fine. */
+export function firstRowIssue(errors: RowErrors): string | null {
+    return (
+        errors.amount ?? errors.item ?? errors.category ?? errors.rate ?? null
+    );
+}
+
+/** Row amount for display, e.g. "13.50" or "JPY 1000". "" when unset. */
+export function formatRowAmount(row: BulkRow): string {
+    const n = parseAmount(row.amount);
+    if (n <= 0) return "";
+    const text = n.toFixed(isZeroDecimalCurrency(row.currency) ? 0 : 2);
+    return row.currency === "SGD" ? text : `${row.currency} ${text}`;
+}
+
+/** The day before `today`, YYYY-MM-DD. */
+export function previousDay(today: string): string {
+    const [y, m, d] = today.split("-").map(Number);
+    return formatISODate(new Date(y, m - 1, d - 1));
+}
+
+/** Day group heading: "Today", "Yesterday" or "Thu 3 Dec". */
+export function dayGroupLabel(date: string, today: string): string {
+    if (date === today) return "Today";
+    if (date === previousDay(today)) return "Yesterday";
+    return formatDayHeading(date, today);
+}
+
+export interface DayGroup {
+    date: string;
+    rows: BulkRow[];
+}
+
+/** Rows grouped by day, newest day first; rows keep their order. */
+export function groupRowsByDay(rows: readonly BulkRow[]): DayGroup[] {
+    const byDate = new Map<string, BulkRow[]>();
+    for (const row of rows) {
+        const list = byDate.get(row.date);
+        if (list) list.push(row);
+        else byDate.set(row.date, [row]);
+    }
+    return Array.from(byDate, ([date, list]) => ({ date, rows: list })).sort(
+        (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0),
+    );
 }
 
 export function hasErrors(errors: RowErrors): boolean {
@@ -252,8 +315,16 @@ export type BulkAction =
           isShared: boolean;
           rowId?: string;
       }
-    | { type: "addRow"; id?: string; isShared: boolean }
-    | { type: "removeRow"; id: string; isShared: boolean }
+    | { type: "addRow"; id?: string; date: string; isShared: boolean }
+    | {
+          type: "removeRow";
+          id: string;
+          isShared: boolean;
+          /** The fresh row that replaces the last one is dated today. */
+          today: string;
+      }
+    /** Moves every row of a day group to another day, merging groups. */
+    | { type: "moveDay"; from: string; to: string; today: string }
     | { type: "undoRemove" }
     | { type: "dismissUndo" }
     | { type: "updateRow"; id: string; patch: Partial<BulkRow> }
@@ -267,7 +338,6 @@ export type BulkAction =
     | { type: "setCategory"; id: string; categoryId: string }
     | { type: "setGoal"; id: string; goalId: string }
     | { type: "touch"; id: string; field: "amount" | "item" }
-    | { type: "setActiveDate"; date: string }
     | { type: "setPayer"; payerId: string }
     | { type: "setRate"; currency: string; rate: number | undefined }
     | { type: "setShowErrors"; value: boolean };
@@ -286,7 +356,6 @@ export function createInitialState(options: {
                 id: options.rowId,
             }),
         ],
-        activeDate: options.date,
         payerId: options.payerId,
         rateOverrides: {},
         showErrors: false,
@@ -316,7 +385,7 @@ export function bulkReducer(state: BulkState, action: BulkAction): BulkState {
                 rows: [
                     ...state.rows,
                     createRow({
-                        date: state.activeDate,
+                        date: action.date,
                         isShared: action.isShared,
                         id: action.id,
                     }),
@@ -329,12 +398,12 @@ export function bulkReducer(state: BulkState, action: BulkAction): BulkState {
             const row = state.rows[index];
             const removed = isRowBlank(row) ? null : { row, index };
             if (state.rows.length === 1) {
-                // Never below one row: clear it instead.
+                // Never below one row: start a fresh Today row instead.
                 return {
                     ...state,
                     rows: [
                         createRow({
-                            date: state.activeDate,
+                            date: action.today,
                             isShared: action.isShared,
                             id: row.id,
                         }),
@@ -359,6 +428,23 @@ export function bulkReducer(state: BulkState, action: BulkAction): BulkState {
             const rows = [...base];
             rows.splice(Math.min(index, rows.length), 0, row);
             return { ...state, rows, removed: null };
+        }
+        case "moveDay": {
+            if (action.from === action.to) return state;
+            return {
+                ...state,
+                rows: state.rows.map((r) =>
+                    r.date !== action.from
+                        ? r
+                        : {
+                              ...r,
+                              date: action.to,
+                              time: r.timeTouched
+                                  ? r.time
+                                  : defaultTimeFor(action.to, action.today),
+                          },
+                ),
+            };
         }
         case "dismissUndo":
             return state.removed ? { ...state, removed: null } : state;
@@ -393,8 +479,6 @@ export function bulkReducer(state: BulkState, action: BulkAction): BulkState {
                     ? r
                     : { ...r, touched: { ...r.touched, [action.field]: true } },
             );
-        case "setActiveDate":
-            return { ...state, activeDate: action.date };
         case "setPayer":
             return { ...state, payerId: action.payerId };
         case "setRate":

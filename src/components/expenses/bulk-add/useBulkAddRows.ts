@@ -2,11 +2,14 @@ import { useEffect, useMemo, useReducer, useRef } from "react";
 import {
     bulkReducer,
     createInitialState,
+    groupRowsByDay,
     isRowBlank,
     summarise,
     type BulkState,
     type BulkAction,
+    type BulkRow,
     type BulkSummary,
+    type DayGroup,
 } from "../../../lib/bulkAddRows";
 import { getTodayDateString } from "../../../lib/dateUtils";
 
@@ -22,6 +25,12 @@ export interface UseBulkAddRows {
     state: BulkState;
     dispatch: React.Dispatch<BulkAction>;
     summary: BulkSummary;
+    /** Rows by day, newest first. */
+    groups: DayGroup[];
+    /** Rows in display order (group by group). */
+    orderedRows: BulkRow[];
+    /** Rows with content: what Cancel would discard. */
+    filledCount: number;
     isDirty: boolean;
     foreignCurrencies: string[];
 }
@@ -76,15 +85,20 @@ export function useBulkAddRows({
         state.payerId,
     ]);
 
+    const groups = useMemo(() => groupRowsByDay(state.rows), [state.rows]);
+    const orderedRows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
+
+    // Display order, so "first invalid" is the first one on screen
     const summary = useMemo(
-        () => summarise(state.rows, state.rateOverrides),
-        [state.rows, state.rateOverrides],
+        () => summarise(orderedRows, state.rateOverrides),
+        [orderedRows, state.rateOverrides],
     );
 
-    const isDirty = useMemo(
-        () => state.rows.some((r) => !isRowBlank(r)),
+    const filledCount = useMemo(
+        () => state.rows.filter((r) => !isRowBlank(r)).length,
         [state.rows],
     );
+    const isDirty = filledCount > 0;
 
     const foreignCurrencies = useMemo(
         () =>
@@ -98,5 +112,14 @@ export function useBulkAddRows({
         [state.rows],
     );
 
-    return { state, dispatch, summary, isDirty, foreignCurrencies };
+    return {
+        state,
+        dispatch,
+        summary,
+        groups,
+        orderedRows,
+        filledCount,
+        isDirty,
+        foreignCurrencies,
+    };
 }

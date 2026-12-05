@@ -1,14 +1,16 @@
 /**
  * Bulk Add Expense Modal
  * Catch up on a few days of missed expenses:
- * - Day chips set the date for new rows (each row keeps its own date)
+ * - Rows sit in day groups, newest first. Tap a heading to move the group
+ *   to another day; "Another day" starts a new group.
  * - Rows: amount, description, auto-guessed category (tap to change)
- * - "More" per row: split, foreign currency, tags
- * - Mobile cards with a sticky Save bar, desktop table
+ * - ⋯ per row: time, split, foreign currency, tags
+ * - Phone: only the row being typed in has inputs; the rest fold into
+ *   lines. Desktop: a borderless table with day subtotals.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ListPlus, Undo2 } from "lucide-react";
+import { CalendarPlus, ListPlus, Plus, Undo2 } from "lucide-react";
 import { AnimatedModal, ModalHeader, ModalBody } from "../ui/AnimatedModal";
 import { Alert } from "../ui/Alert";
 import { Select, memberToSelectOption } from "../ui/dropdown";
@@ -23,9 +25,14 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useLazyMockDefaults } from "../../hooks/useLazyMockDefaults";
 import {
     MAX_BULK_ROWS,
+    dayGroupLabel,
     parseAmount,
+    summarise,
     type BulkSummary,
 } from "../../lib/bulkAddRows";
+import { getTodayDateString } from "../../lib/dateUtils";
+import { formatSGD } from "../../lib/currency";
+import { DateButton } from "../ui/DateButton";
 import { generateUuid } from "../../lib/uuid";
 import type {
     Expense,
@@ -33,9 +40,12 @@ import type {
     HouseholdMember,
     SavingsGoal,
 } from "../../types/finance";
-import { DayChips } from "./bulk-add/DayChips";
 import { BulkRowCard } from "./bulk-add/BulkRowCard";
+import { BulkRowLine } from "./bulk-add/BulkRowLine";
 import { BulkRowTableRow } from "./bulk-add/BulkRowTableRow";
+import { DayGroupHeading } from "./bulk-add/DayGroupHeading";
+import { RowDetailsSheet } from "./bulk-add/RowDetailsSheet";
+import type { RowField } from "./bulk-add/RowInputs";
 import { BulkAddFooterBar } from "./bulk-add/BulkAddFooterBar";
 import { useBulkAddRows } from "./bulk-add/useBulkAddRows";
 import { useBulkAddSubmit } from "./bulk-add/useBulkAddSubmit";
@@ -53,7 +63,14 @@ export interface BulkAddExpenseModalProps {
     defaultShared?: boolean;
 }
 
-type RowField = "amount" | "item";
+type TextField = "amount" | "item";
+
+// Phones type the amount first; the desktop table reads left to right.
+const PHONE_ORDER: readonly TextField[] = ["amount", "item"];
+const DESKTOP_ORDER: readonly TextField[] = ["item", "amount"];
+
+const ADD_LINK =
+    "flex min-h-11 items-center gap-1 rounded-xl px-1 text-sm font-bold text-(--text-muted) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:opacity-50";
 
 export function BulkAddExpenseModal({
     isOpen,
@@ -144,24 +161,47 @@ export function BulkAddExpenseModal({
         };
     }, [propGoals, isOpen]);
 
-    const { state, dispatch, summary, isDirty, foreignCurrencies } =
-        useBulkAddRows({
-            isOpen,
-            resolvedPayerId: resolvedDefaultPayerId,
-            isSharedDefault,
-            defaultPayerId,
-            defaultShared,
-        });
+    const {
+        state,
+        dispatch,
+        summary,
+        groups,
+        orderedRows,
+        filledCount,
+        isDirty,
+        foreignCurrencies,
+    } = useBulkAddRows({
+        isOpen,
+        resolvedPayerId: resolvedDefaultPayerId,
+        isSharedDefault,
+        defaultPayerId,
+        defaultShared,
+    });
     useFxRates(foreignCurrencies.length > 0);
 
     const isDesktop = useMediaQuery("(min-width: 640px)");
-    const showDateColumn = useMediaQuery("(min-width: 768px)");
+    const fieldOrder = isDesktop ? DESKTOP_ORDER : PHONE_ORDER;
+    const today = getTodayDateString();
 
     const [localError, setLocalError] = useState<string | null>(null);
+    // Phone: the one row with inputs. Falls back to the first row.
+    const [activeRowId, setActiveRowId] = useState<string | null>(null);
+    // ⋯ details: a sheet on phones, an inline panel on desktop
+    const [detailsRowId, setDetailsRowId] = useState<string | null>(null);
+
+    const activeId =
+        activeRowId && state.rows.some((r) => r.id === activeRowId)
+            ? activeRowId
+            : (orderedRows[0]?.id ?? null);
+    const indexById = useMemo(
+        () => new Map(orderedRows.map((r, i) => [r.id, i])),
+        [orderedRows],
+    );
+    const detailsRow = orderedRows.find((r) => r.id === detailsRowId) ?? null;
 
     /* ---------------- focus management ---------------- */
     const inputRefs = useRef(
-        new Map<string, Partial<Record<RowField, HTMLInputElement | null>>>(),
+        new Map<string, Partial<Record<RowField, HTMLElement | null>>>(),
     );
     const pendingFocusRef = useRef<{
         rowId: string;
@@ -173,7 +213,7 @@ export function BulkAddExpenseModal({
     }, [state.rows]);
 
     const registerRef = useCallback(
-        (rowId: string, field: RowField, el: HTMLInputElement | null) => {
+        (rowId: string, field: RowField, el: HTMLElement | null) => {
             const entry = inputRefs.current.get(rowId) ?? {};
             entry[field] = el;
             inputRefs.current.set(rowId, entry);
@@ -181,9 +221,9 @@ export function BulkAddExpenseModal({
         [],
     );
 
-    const focusField = useCallback((rowId: string, field: RowField) => {
+    const tryFocus = useCallback((rowId: string, field: RowField) => {
         const el = inputRefs.current.get(rowId)?.[field];
-        if (!el) return false;
+        if (!el || !el.isConnected) return false;
         el.focus({ preventScroll: true });
         window.requestAnimationFrame(() =>
             el.scrollIntoView?.({ block: "nearest" }),
@@ -191,65 +231,111 @@ export function BulkAddExpenseModal({
         return true;
     }, []);
 
-    // Open: focus the first row's amount once the fresh rows have mounted
+    /** Focus a field, opening its row first if it is folded (phone). */
+    const focusField = useCallback(
+        (rowId: string, field: RowField) => {
+            setActiveRowId(rowId);
+            if (!tryFocus(rowId, field)) {
+                pendingFocusRef.current = { rowId, field };
+            }
+        },
+        [tryFocus],
+    );
+
+    // Open: focus the first row's first field once fresh rows have mounted
     const firstRowId = state.rows[0]?.id;
     useEffect(() => {
         if (isOpen && firstRowId) {
-            pendingFocusRef.current = { rowId: firstRowId, field: "amount" };
+            setActiveRowId(firstRowId);
+            setDetailsRowId(null);
+            pendingFocusRef.current = {
+                rowId: firstRowId,
+                field: fieldOrder[0],
+            };
         }
+        // fieldOrder only matters at open time
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, firstRowId]);
 
     useEffect(() => {
         const pending = pendingFocusRef.current;
-        if (pending && focusField(pending.rowId, pending.field)) {
+        if (pending && tryFocus(pending.rowId, pending.field)) {
             pendingFocusRef.current = null;
         }
-    }, [state.rows, isDesktop, focusField]);
+    }, [state.rows, activeId, isDesktop, tryFocus]);
 
     /* ---------------- row actions ---------------- */
-    const addRow = useCallback(() => {
-        if (rowsRef.current.length >= MAX_BULK_ROWS) return;
-        const id = generateUuid();
-        pendingFocusRef.current = { rowId: id, field: "amount" };
-        setLocalError(null);
-        dispatch({ type: "addRow", id, isShared: isSharedDefault });
-    }, [dispatch, isSharedDefault]);
-
-    const onAmountEnter = useCallback(
-        (rowId: string) => {
-            focusField(rowId, "item");
+    const addRow = useCallback(
+        (date: string) => {
+            if (rowsRef.current.length >= MAX_BULK_ROWS) return;
+            const id = generateUuid();
+            pendingFocusRef.current = { rowId: id, field: fieldOrder[0] };
+            setActiveRowId(id);
+            setLocalError(null);
+            dispatch({ type: "addRow", id, date, isShared: isSharedDefault });
         },
-        [focusField],
+        [dispatch, isSharedDefault, fieldOrder],
     );
 
-    const onItemEnter = useCallback(
-        (rowId: string) => {
-            const rows = rowsRef.current;
-            const idx = rows.findIndex((r) => r.id === rowId);
-            if (idx === -1) return;
-            if (idx < rows.length - 1) {
-                focusField(rows[idx + 1].id, "amount");
+    const onEnter = useCallback(
+        (rowId: string, field: TextField) => {
+            const next = fieldOrder[fieldOrder.indexOf(field) + 1];
+            if (next) {
+                focusField(rowId, next);
                 return;
             }
-            const row = rows[idx];
+            const rows = rowsRef.current;
+            const row = rows.find((r) => r.id === rowId);
+            if (!row) return;
+            const sameDay = rows.filter((r) => r.date === row.date);
+            const idx = sameDay.findIndex((r) => r.id === rowId);
+            if (idx < sameDay.length - 1) {
+                focusField(sameDay[idx + 1].id, fieldOrder[0]);
+                return;
+            }
             if (parseAmount(row.amount) > 0 && row.item.trim()) {
-                addRow();
+                addRow(row.date);
             } else {
                 dispatch({ type: "touch", id: rowId, field: "amount" });
                 dispatch({ type: "touch", id: rowId, field: "item" });
             }
         },
-        [addRow, dispatch, focusField],
+        [addRow, dispatch, focusField, fieldOrder],
     );
 
     const onRemove = useCallback(
-        (rowId: string) =>
+        (rowId: string) => {
+            setDetailsRowId(null);
             dispatch({
                 type: "removeRow",
                 id: rowId,
                 isShared: isSharedDefault,
-            }),
+                today: getTodayDateString(),
+            });
+        },
         [dispatch, isSharedDefault],
+    );
+
+    const onMoveDay = useCallback(
+        (from: string, to: string) =>
+            dispatch({
+                type: "moveDay",
+                from,
+                to,
+                today: getTodayDateString(),
+            }),
+        [dispatch],
+    );
+
+    const onToggleDetails = useCallback(
+        (rowId: string) =>
+            setDetailsRowId((open) => (open === rowId ? null : rowId)),
+        [],
+    );
+    const closeDetails = useCallback(() => setDetailsRowId(null), []);
+    const activateRow = useCallback(
+        (rowId: string) => focusField(rowId, fieldOrder[0]),
+        [focusField, fieldOrder],
     );
 
     // Undo strip lasts 4 seconds
@@ -278,10 +364,12 @@ export function BulkAddExpenseModal({
                 return;
             }
             setLocalError(null);
-            focusField(
-                target.rowId,
-                target.field === "amount" ? "amount" : "item",
-            );
+            if (target.field === "rate") {
+                setActiveRowId(target.rowId);
+                setDetailsRowId(target.rowId);
+                return;
+            }
+            focusField(target.rowId, target.field);
         },
         [focusField],
     );
@@ -314,8 +402,19 @@ export function BulkAddExpenseModal({
         [members],
     );
 
+    const subtotals = useMemo(
+        () =>
+            new Map(
+                groups.map((g) => [
+                    g.date,
+                    summarise(g.rows, state.rateOverrides).totalSGD,
+                ]),
+            ),
+        [groups, state.rateOverrides],
+    );
+
     const alertMessage = errorMessage ?? localError;
-    const columnCount = showDateColumn ? 6 : 5;
+    const canAddRow = state.rows.length < MAX_BULK_ROWS && !isSubmitting;
 
     const rowProps = {
         categories,
@@ -324,10 +423,38 @@ export function BulkAddExpenseModal({
         showErrors: state.showErrors,
         dispatch,
         registerRef,
-        onAmountEnter,
-        onItemEnter,
-        onRemove,
+        onEnter,
         disabled: isSubmitting,
+    };
+
+    const addLink = (date: string) => (
+        <button
+            type="button"
+            disabled={!canAddRow}
+            onClick={() => addRow(date)}
+            aria-label={`Add to ${dayGroupLabel(date, today)}`}
+            className={ADD_LINK}
+        >
+            <Plus className="h-4 w-4" strokeWidth={2.5} />
+            Add
+        </button>
+    );
+
+    const heading = (date: string, withSubtotal: boolean) => {
+        const subtotal = subtotals.get(date) ?? 0;
+        return (
+            <DayGroupHeading
+                date={date}
+                today={today}
+                onMove={(to) => onMoveDay(date, to)}
+                subtotal={
+                    withSubtotal && subtotal > 0
+                        ? formatSGD(subtotal)
+                        : undefined
+                }
+                disabled={isSubmitting}
+            />
+        );
     };
 
     return (
@@ -337,6 +464,8 @@ export function BulkAddExpenseModal({
             maxWidth="max-w-4xl"
             isDrawerOnMobile
             isDirty={isDirty}
+            discardTitle={`Discard ${filledCount} ${filledCount === 1 ? "row" : "rows"}?`}
+            discardMessage="They haven't been added yet."
         >
             <div
                 className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -349,24 +478,16 @@ export function BulkAddExpenseModal({
                     }
                     iconBgColor="bg-(--pastel-lilac-light)"
                     onClose={onClose}
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--border-subtle) bg-(--bg-card) px-4 py-2.5 sm:px-6">
-                    <DayChips
-                        value={state.activeDate}
-                        onChange={(date) =>
-                            dispatch({ type: "setActiveDate", date })
-                        }
-                        disabled={isSubmitting}
-                    />
-                    {members.length > 1 && (
-                        <div className="w-40 min-w-0">
+                    actions={
+                        members.length > 1 ? (
                             <Select
                                 aria-label="Payer for all expenses"
                                 value={state.payerId}
                                 options={memberOptions}
+                                variant="pill"
                                 sizeVariant="sm"
-                                className="min-h-11 text-base! sm:text-xs!"
+                                containerClassName="max-w-36 sm:max-w-48"
+                                className="min-h-11"
                                 disabled={isSubmitting}
                                 onValueChange={(v) =>
                                     dispatch({
@@ -375,11 +496,11 @@ export function BulkAddExpenseModal({
                                     })
                                 }
                             />
-                        </div>
-                    )}
-                </div>
+                        ) : undefined
+                    }
+                />
 
-                <ModalBody className="space-y-3">
+                <ModalBody className="space-y-4">
                     {alertMessage && (
                         <Alert variant="danger">{alertMessage}</Alert>
                     )}
@@ -387,54 +508,104 @@ export function BulkAddExpenseModal({
                     {isDesktop ? (
                         <table className="w-full table-fixed text-sm">
                             <colgroup>
-                                {showDateColumn && <col className="w-32" />}
-                                <col className="w-28" />
+                                <col className="w-60" />
                                 <col />
-                                <col className="w-44" />
-                                <col className="w-20" />
-                                <col className="w-14" />
+                                <col className="w-32" />
+                                <col className="w-12" />
                             </colgroup>
-                            <thead>
-                                <tr className="text-left text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                    {showDateColumn && (
-                                        <th className="px-1.5 pb-1">Date</th>
-                                    )}
-                                    <th className="px-1.5 pb-1">Amount</th>
-                                    <th className="px-1.5 pb-1">Description</th>
-                                    <th className="px-1.5 pb-1">Category</th>
-                                    <th className="px-1.5 pb-1">
-                                        <span className="sr-only">More</span>
-                                    </th>
-                                    <th className="px-1.5 pb-1">
-                                        <span className="sr-only">Remove</span>
-                                    </th>
+                            <thead className="sr-only">
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th>Amount</th>
+                                    <th>More</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                {state.rows.map((row, index) => (
-                                    <BulkRowTableRow
-                                        key={row.id}
-                                        row={row}
-                                        index={index}
-                                        showDateColumn={showDateColumn}
-                                        columnCount={columnCount}
-                                        {...rowProps}
-                                    />
-                                ))}
-                            </tbody>
+                            {groups.map((group) => (
+                                <tbody key={group.date}>
+                                    <tr>
+                                        <th
+                                            colSpan={4}
+                                            scope="rowgroup"
+                                            className="pb-1 pt-3 text-left font-normal"
+                                        >
+                                            {heading(group.date, true)}
+                                        </th>
+                                    </tr>
+                                    {group.rows.map((row) => (
+                                        <BulkRowTableRow
+                                            key={row.id}
+                                            row={row}
+                                            index={indexById.get(row.id) ?? 0}
+                                            detailsOpen={
+                                                detailsRowId === row.id
+                                            }
+                                            onToggleDetails={onToggleDetails}
+                                            onRemove={onRemove}
+                                            {...rowProps}
+                                        />
+                                    ))}
+                                    <tr>
+                                        <td colSpan={4}>
+                                            {addLink(group.date)}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            ))}
                         </table>
                     ) : (
-                        <ol className="space-y-3">
-                            {state.rows.map((row, index) => (
-                                <BulkRowCard
-                                    key={row.id}
-                                    row={row}
-                                    index={index}
-                                    {...rowProps}
-                                />
-                            ))}
-                        </ol>
+                        groups.map((group) => (
+                            <section
+                                key={group.date}
+                                aria-label={dayGroupLabel(group.date, today)}
+                            >
+                                {heading(group.date, false)}
+                                <ol className="mt-1 space-y-1">
+                                    {group.rows.map((row) =>
+                                        row.id === activeId ? (
+                                            <BulkRowCard
+                                                key={row.id}
+                                                row={row}
+                                                index={
+                                                    indexById.get(row.id) ?? 0
+                                                }
+                                                onOpenDetails={setDetailsRowId}
+                                                {...rowProps}
+                                            />
+                                        ) : (
+                                            <BulkRowLine
+                                                key={row.id}
+                                                row={row}
+                                                index={
+                                                    indexById.get(row.id) ?? 0
+                                                }
+                                                categories={categories}
+                                                goals={activeGoals}
+                                                rateOverrides={
+                                                    state.rateOverrides
+                                                }
+                                                onActivate={activateRow}
+                                                disabled={isSubmitting}
+                                            />
+                                        ),
+                                    )}
+                                </ol>
+                                {addLink(group.date)}
+                            </section>
+                        ))
                     )}
+
+                    <DateButton
+                        value=""
+                        max={today}
+                        onChange={addRow}
+                        disabled={!canAddRow}
+                        aria-label="Another day"
+                        className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-dashed border-(--border-subtle) px-3 text-sm font-bold text-(--text-muted) hover:border-(--border-ink) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:opacity-50"
+                    >
+                        <CalendarPlus className="h-4 w-4" strokeWidth={2.5} />
+                        Another day
+                    </DateButton>
 
                     {state.removed && (
                         <div
@@ -457,11 +628,24 @@ export function BulkAddExpenseModal({
                 <BulkAddFooterBar
                     summary={summary}
                     isSubmitting={isSubmitting}
-                    canAddRow={state.rows.length < MAX_BULK_ROWS}
-                    onAddRow={addRow}
+                    isDesktop={isDesktop}
+                    onClose={onClose}
                     onSave={handleSave}
                 />
             </div>
+
+            {!isDesktop && (
+                <RowDetailsSheet
+                    row={detailsRow}
+                    index={detailsRow ? (indexById.get(detailsRow.id) ?? 0) : 0}
+                    categories={categories}
+                    goals={activeGoals}
+                    rateOverrides={state.rateOverrides}
+                    dispatch={dispatch}
+                    onRemove={onRemove}
+                    onClose={closeDetails}
+                />
+            )}
         </AnimatedModal>
     );
 }

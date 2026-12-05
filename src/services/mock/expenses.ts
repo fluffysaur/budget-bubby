@@ -139,7 +139,10 @@ export class ExpensesStore {
                 ? (input.partner_category_id ?? null)
                 : null,
             date: input.date,
-            time: input.time || getCurrentSingaporeTime(),
+            time:
+                input.time === null
+                    ? null
+                    : input.time || getCurrentSingaporeTime(),
             item: input.item,
             amount: Math.round(input.amount * 100) / 100,
             remarks: input.remarks || null,
