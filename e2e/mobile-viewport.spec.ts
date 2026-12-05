@@ -30,7 +30,7 @@ test.describe("Mobile Viewport & Bottom Navigation", () => {
 
         // Centered Quick Add FAB should be visible
         const quickAddFab = bottomNav.getByRole("button", {
-            name: "Quick Add",
+            name: "Add",
         });
         await expect(quickAddFab).toBeVisible();
 

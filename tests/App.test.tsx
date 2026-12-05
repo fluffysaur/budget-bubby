@@ -211,7 +211,7 @@ describe("App Integration & Routing", () => {
             name: /Mobile Navigation/i,
         });
         const fabButton = within(mobileNav).getByRole("button", {
-            name: "Quick Add",
+            name: "Add",
         });
         expect(fabButton).toBeInTheDocument();
 

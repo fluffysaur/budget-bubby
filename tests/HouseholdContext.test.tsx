@@ -464,9 +464,9 @@ describe("Layout Components", () => {
             );
 
             expect(
-                screen.getByRole("button", { name: /quick add/i }),
+                screen.getByRole("button", { name: /^add$/i }),
             ).toBeInTheDocument();
-            fireEvent.click(screen.getByRole("button", { name: /quick add/i }));
+            fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
             expect(onQuickAdd).toHaveBeenCalled();
 
             // Click on Spend tab
