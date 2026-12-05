@@ -46,7 +46,7 @@ const DECLINED =
 const INCOMING =
     /\b(?:received|credited|incoming|deposited|refund(?:ed)?|cashback|salary|reversed|reversal)\b/i;
 const OUTBOUND =
-    /\b(?:used|charged|spent|spend|transaction|purchase|paid|payment|debited|deducted|transfer(?:red)?|sent|withdrawn|withdrawal)\b|\bamount\s*:/i;
+    /\b(?:used|charged|charge of|spent|spend|transaction|purchase|paid|payment|debited|deducted|transfer(?:red)?|sent|withdrawn|withdrawal)\b|\bamount\s*:/i;
 
 const BANKS: readonly [RegExp, string][] = [
     [/\bposb\b/i, "POSB"],
@@ -135,7 +135,34 @@ function detectBank(text: string): string | null {
     return null;
 }
 
+// Citi: "a charge of SGD4.50 on your Card ending 1234 by Sample Cafe* 00123456789-AB1C
+// Singapore SGP on 11/11/26 14:32." The merchant follows "by", and Citi adds a
+// reference number and "city + country code" to it.
+const CITI_MERCHANT =
+    /\b(?:charge|transaction) of\b(?:[^.]|\.\d)*?\bby\s+(.+?)(?=\s+on\s+\d|\.(?:\s|$)|$)/i;
+const CITI_REFERENCE = /^\d{6,}(?:-[a-z0-9]+)?$/i;
+const CITI_LOCATION = /\s+(?:singapore|sg|sgp|sin)(?:\s+(?:sg|sgp))?$/i;
+
+function findCitiMerchant(text: string): string | null {
+    const raw = text.match(CITI_MERCHANT)?.[1];
+    if (!raw) return null;
+    const words = raw
+        .replace(CITI_LOCATION, "")
+        .split(" ")
+        .filter((word) => !CITI_REFERENCE.test(word));
+    // "Sample Cafe*" -> "Sample Cafe"
+    const name = words
+        .join(" ")
+        .replace(/[\s*]+$/, "")
+        .trim();
+    return name || null;
+}
+
 function findMerchant(text: string): string | null {
+    return findAtOrToMerchant(text) ?? findCitiMerchant(text);
+}
+
+function findAtOrToMerchant(text: string): string | null {
     for (const start of text.matchAll(MERCHANT_START)) {
         const rest = text.slice((start.index ?? 0) + start[0].length);
         const end = rest.search(MERCHANT_END);
