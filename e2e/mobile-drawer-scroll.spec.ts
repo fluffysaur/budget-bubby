@@ -83,8 +83,8 @@ test.describe("Mobile Drawer Scrolling & Viewport Layout", () => {
         await page.goto("/expenses");
 
         const quickAddBtn = page
-            .getByRole("button", { name: /Quick Add/i })
-            .first();
+            .getByRole("navigation", { name: "Mobile Navigation" })
+            .getByRole("button", { name: "Add" });
         await quickAddBtn.click();
 
         const dialog = page.getByRole("dialog");

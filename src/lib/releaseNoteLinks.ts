@@ -11,7 +11,7 @@ import {
     Compass,
     Inbox,
     Landmark,
-    LayoutDashboard,
+    House,
     PieChart,
     Receipt,
     Settings,
@@ -25,8 +25,8 @@ export interface ReleaseNoteLink {
 }
 
 export const RELEASE_NOTE_LINKS: Record<string, ReleaseNoteLink> = {
-    "/": { label: "Home", icon: LayoutDashboard },
-    "/dashboard": { label: "Home", icon: LayoutDashboard },
+    "/": { label: "Home", icon: House },
+    "/dashboard": { label: "Home", icon: House },
     "/spend": { label: "Spend", icon: Receipt },
     "/expenses": { label: "Expenses", icon: Receipt },
     "/budget": { label: "Budget", icon: PieChart },

@@ -10,7 +10,7 @@ import type { Quest } from "../lib/bubby/quests";
 import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
 import { toSgtDateString } from "../lib/bubby/dates";
-import { requestHomeRecap } from "../lib/appEvents";
+import { emitAppEvent, requestHomeRecap } from "../lib/appEvents";
 
 /**
  * Whether a pending quest can be acted on right now. The recap quest needs the
@@ -38,7 +38,7 @@ export function useQuestActions(onDone?: () => void) {
                     pet();
                     return;
                 case "inbox":
-                    navigate?.("/inbox");
+                    emitAppEvent("inbox:open", {});
                     break;
                 case "balances":
                     navigate?.("/accounts");

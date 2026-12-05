@@ -54,7 +54,7 @@ const STEPS: readonly TourStep[] = [
         id: "spend",
         label: "Spend",
         title: "Spend & Sorting",
-        body: "Log expenses fast with Quick Add or sort auto-logged items.",
+        body: "Log expenses fast with Add or sort auto-logged items.",
         accent: "bg-(--pastel-butter-light)",
     },
     {

@@ -32,6 +32,7 @@ import { pop } from "../../lib/motion";
 import {
     addMonths,
     formatDisplayMonth,
+    formatShortMonth,
     MONTH_NAMES_SHORT as MONTH_NAMES,
 } from "../../lib/dateUtils";
 import { useCurrentMonth } from "../../hooks/useCurrentMonth";
@@ -39,12 +40,16 @@ import { useCurrentMonth } from "../../hooks/useCurrentMonth";
 export interface MonthPickerProps {
     selectedMonth: string; // 'YYYY-MM'
     onChangeMonth: (month: string) => void;
+    compact?: boolean;
+    absorbed?: boolean;
     className?: string;
 }
 
 export function MonthPicker({
     selectedMonth,
     onChangeMonth,
+    compact = false,
+    absorbed = false,
     className = "",
 }: MonthPickerProps) {
     const currentMonth = useCurrentMonth();
@@ -121,16 +126,30 @@ export function MonthPicker({
         setIsOpen(false);
     };
 
+    const displayLabel = compact
+        ? formatShortMonth(selectedMonth)
+        : formatDisplayMonth(selectedMonth);
+
     return (
         <div
-            className={`inline-flex items-center justify-between gap-1.5 sm:gap-2 p-1.5 bg-(--bg-card) border-2 border-(--border-ink) rounded-2xl shadow-cute-sm transition-colors w-full sm:w-auto ${className}`}
+            className={`inline-flex items-center justify-between border-2 rounded-2xl transition-[background-color,border-color,box-shadow] duration-150 ${
+                absorbed
+                    ? "border-transparent bg-transparent shadow-none"
+                    : "bg-(--bg-card) border-(--border-ink) shadow-cute-sm"
+            } ${
+                compact
+                    ? "gap-1 p-1"
+                    : "gap-1.5 sm:gap-2 p-1.5 w-full sm:w-auto"
+            } ${className}`}
         >
             {/* Previous Month Button */}
             <button
                 type="button"
                 onClick={handlePrevMonth}
                 aria-label="Previous month"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl after:absolute after:-inset-1.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer shrink-0"
+                className={`relative flex items-center justify-center rounded-xl after:absolute after:-inset-1.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer shrink-0 ${
+                    compact ? "h-7 w-7" : "h-9 w-9"
+                }`}
             >
                 <ChevronLeft className="h-4 w-4" />
             </button>
@@ -142,18 +161,28 @@ export function MonthPicker({
                 onClick={() => setIsOpen((prev) => !prev)}
                 aria-label={`Choose month: ${formatDisplayMonth(selectedMonth)}`}
                 aria-expanded={isOpen}
-                className={`h-9 flex-1 sm:flex-initial flex items-center justify-center sm:justify-start gap-2 px-3 rounded-xl border transition-press cursor-pointer select-none active:translate-x-0.5 active:translate-y-0.5 ${
+                className={`flex items-center justify-center rounded-xl border transition-press cursor-pointer select-none active:translate-x-0.5 active:translate-y-0.5 ${
+                    compact
+                        ? "h-7 gap-1.5 px-2"
+                        : "h-9 flex-1 sm:flex-initial sm:justify-start gap-2 px-3"
+                } ${
                     isOpen
                         ? "bg-(--bg-cream) border-(--border-ink)"
                         : "border-(--border-subtle) hover:border-(--border-ink) hover:bg-(--bg-cream)"
                 }`}
                 {...getReferenceProps()}
             >
-                <div className="flex h-6 w-6 items-center justify-center rounded-lg border border-(--border-ink) bg-(--pastel-lilac-light) text-(--text-ink) shrink-0">
-                    <Calendar className="h-3.5 w-3.5" />
-                </div>
-                <span className="font-display font-black text-sm tracking-tight text-(--text-ink)">
-                    {formatDisplayMonth(selectedMonth)}
+                {!compact && (
+                    <div className="flex h-6 w-6 items-center justify-center rounded-lg border border-(--border-ink) bg-(--pastel-lilac-light) text-(--text-ink) shrink-0">
+                        <Calendar className="h-3.5 w-3.5" />
+                    </div>
+                )}
+                <span
+                    className={`font-display font-black tracking-tight text-(--text-ink) whitespace-nowrap ${
+                        compact ? "text-xs" : "text-sm"
+                    }`}
+                >
+                    {displayLabel}
                 </span>
             </button>
 
@@ -162,7 +191,9 @@ export function MonthPicker({
                 type="button"
                 onClick={handleNextMonth}
                 aria-label="Next month"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl after:absolute after:-inset-1.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer shrink-0"
+                className={`relative flex items-center justify-center rounded-xl after:absolute after:-inset-1.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer shrink-0 ${
+                    compact ? "h-7 w-7" : "h-9 w-9"
+                }`}
             >
                 <ChevronRight className="h-4 w-4" />
             </button>

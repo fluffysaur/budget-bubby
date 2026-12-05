@@ -262,6 +262,40 @@ export function DashboardPage({
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
             <HomeGreetingCard />
+            {/* Alerts: caps, card bills, Inbox, recap (full-bleed scroller) */}
+            {!isLoading && (!budgetError || Boolean(budgetData)) && (
+                <div
+                    className={
+                        budgetPlaceholder
+                            ? "opacity-60 transition-opacity"
+                            : "transition-opacity"
+                    }
+                >
+                    <HomeAlertsCarousel
+                        categories={categoriesList}
+                        cards={billsReady ? creditCards : NO_CARDS}
+                        statements={
+                            billsReady ? creditCardStatements : NO_STATEMENTS
+                        }
+                        memberId={cardMemberId}
+                        month={currentMonth}
+                        perspectiveKey={perspective}
+                        ready={alertsReady}
+                        warningPct={notificationPrefs.budget_warning_pct}
+                        inboxPending={inboxCount}
+                        recapWeek={recapWeek}
+                        weeklyBudget={weeklyBudget}
+                        onNavigateCategory={handleNavigateBudget}
+                        onOpenInbox={handleOpenInbox}
+                        onOpenPiggy={handleNavigatePiggy}
+                        onSeeSpend={handleNavigateExpenses}
+                        onPaid={invalidateCreditCards}
+                        piggies={piggyData?.piggies ?? NO_PIGGIES}
+                        piggyCoins={piggyData?.coins ?? NO_PIGGY_COINS}
+                        currentMemberId={me?.id ?? null}
+                    />
+                </div>
+            )}
             <div className="mx-auto w-full max-w-5xl space-y-5">
                 {/* Single mount per page: toast + sound on expenseAdded, even when no alert slide exists */}
                 <CategoryLimitToastHost categories={categoriesList} />
@@ -284,35 +318,6 @@ export function DashboardPage({
                                     : "space-y-5 transition-opacity"
                             }
                         >
-                            {/* Alerts: caps, card bills, Inbox, recap */}
-                            <HomeAlertsCarousel
-                                categories={categoriesList}
-                                cards={billsReady ? creditCards : NO_CARDS}
-                                statements={
-                                    billsReady
-                                        ? creditCardStatements
-                                        : NO_STATEMENTS
-                                }
-                                memberId={cardMemberId}
-                                month={currentMonth}
-                                perspectiveKey={perspective}
-                                ready={alertsReady}
-                                warningPct={
-                                    notificationPrefs.budget_warning_pct
-                                }
-                                inboxPending={inboxCount}
-                                recapWeek={recapWeek}
-                                weeklyBudget={weeklyBudget}
-                                onNavigateCategory={handleNavigateBudget}
-                                onOpenInbox={handleOpenInbox}
-                                onOpenPiggy={handleNavigatePiggy}
-                                onSeeSpend={handleNavigateExpenses}
-                                onPaid={invalidateCreditCards}
-                                piggies={piggyData?.piggies ?? NO_PIGGIES}
-                                piggyCoins={piggyData?.coins ?? NO_PIGGY_COINS}
-                                currentMemberId={me?.id ?? null}
-                            />
-
                             {/* Left to Spend hero */}
                             <LeftToSpendHero
                                 summary={spendableSummary}

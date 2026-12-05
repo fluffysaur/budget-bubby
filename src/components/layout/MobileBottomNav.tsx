@@ -1,6 +1,7 @@
 /**
  * Mobile Bottom Navigation Bar
- * Fixed 4-tab navigation bar for mobile viewports with centered Quick Add floating action button (FAB):
+ * Fixed 4-tab navigation bar for mobile viewports with a centered Quick Add button
+ * that sits in an upward bump of the bar's top border:
  * 1. Home (Dashboard)
  * 2. Spend (Expenses & Budget)
  * +  Quick Add Expense (FAB)
@@ -9,7 +10,7 @@
  */
 
 import {
-    LayoutDashboard,
+    House,
     Plus,
     Receipt,
     Landmark,
@@ -79,7 +80,7 @@ export function MobileBottomNav({
                                 : ""
                         }`}
                     >
-                        <LayoutDashboard
+                        <House
                             className="h-5 w-5"
                             strokeWidth={2.5}
                         />
@@ -127,23 +128,36 @@ export function MobileBottomNav({
                     </span>
                 </button>
 
-                {/* Center Floating Quick Add Action (FAB) */}
-                <div className="flex flex-col items-center justify-end h-full pb-1.5 relative group">
-                    <button
-                        type="button"
-                        onClick={() => {
-                            feedback.routine("fab");
-                            onQuickAdd?.();
-                        }}
-                        aria-label="Quick Add"
-                        className="absolute bottom-5.5 flex items-center justify-center w-12 h-12 rounded-2xl bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute group-hover:scale-105 active:scale-96 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press cursor-pointer focus:outline-none"
+                {/* Center Quick Add: a round button sitting in an upward bump of the bar's ink line */}
+                <button
+                    type="button"
+                    onClick={() => {
+                        feedback.routine("fab");
+                        onQuickAdd?.();
+                    }}
+                    aria-label="Add"
+                    className="group relative flex flex-col items-center justify-end h-full pb-1.5 text-(--text-muted) hover:text-(--text-ink) cursor-pointer focus:outline-none focus-visible:[&>.fab-face]:ring-2 focus-visible:[&>.fab-face]:ring-(--border-ink) focus-visible:[&>.fab-face]:ring-offset-2 focus-visible:[&>.fab-face]:ring-offset-(--bg-card)"
+                >
+                    {/* Bump: a ring whose top arc continues the bar's top border */}
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-5.5 left-1/2 -translate-x-1/2 h-19 w-19 rounded-full border-2 border-(--border-ink) bg-(--bg-card) transition-colors duration-200"
+                    />
+                    {/* Cover: hides the ring's lower half inside the bar */}
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-20 bg-(--bg-card) transition-colors duration-200"
+                    />
+                    <span
+                        aria-hidden="true"
+                        className="fab-face absolute -top-3.5 left-1/2 -ml-6.25 flex items-center justify-center h-12.5 w-12.5 rounded-full bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute group-hover:scale-105 group-active:scale-96 group-active:translate-x-0.5 group-active:translate-y-0.5 group-active:shadow-none transition-press"
                     >
-                        <Plus className="h-6 w-6 stroke-3" />
-                    </button>
-                    <span className="text-2xs font-bold leading-tight text-(--text-muted) group-hover:text-(--text-ink) transition-colors pointer-events-none">
-                        Quick Add
+                        <Plus className="h-6.5 w-6.5 stroke-3" />
                     </span>
-                </div>
+                    <span className="relative text-2xs font-bold leading-tight transition-colors">
+                        Add
+                    </span>
+                </button>
 
                 {/* Tab 3: Accounts & Net Worth */}
                 <button

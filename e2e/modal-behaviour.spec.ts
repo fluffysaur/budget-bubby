@@ -5,10 +5,10 @@ async function openAddExpense(page: Page, isMobile: boolean) {
     if (isMobile) {
         await page
             .getByRole("navigation", { name: "Mobile Navigation" })
-            .getByRole("button", { name: "Quick Add" })
+            .getByRole("button", { name: "Add" })
             .click();
     } else {
-        await page.getByRole("button", { name: "Quick Add" }).click();
+        await page.getByRole("button", { name: "Add Spend" }).click();
     }
     const panel = page.getByRole("dialog").locator("> div").first();
     await expect(panel).toBeVisible();

@@ -91,7 +91,7 @@ describe("Motion Foundation & Touch Ergonomics", () => {
         expect(nav.className).toContain("bg-(--bg-card)");
         expect(nav.className).not.toContain("backdrop-blur-lg");
 
-        const fab = screen.getByRole("button", { name: "Quick Add" });
+        const fab = screen.getByRole("button", { name: "Add" });
         fireEvent.click(fab);
         expect(onQuickAdd).toHaveBeenCalledTimes(1);
     });

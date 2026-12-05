@@ -12,9 +12,13 @@
  * - Base profile editor modal
  */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Settings, DollarSign, Wallet, PiggyBank, Tag } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
+import {
+    useObserveSpendMonthPicker,
+    useSpendMonthDockState,
+} from "../hooks/useSpendMonthDock";
 import {
     PageHeader,
     Button,
@@ -64,12 +68,18 @@ export interface BudgetPageProps {
     className?: string;
     embedded?: boolean;
     onNavigateTab?: (tab: string) => void;
+    selectedMonth?: string;
+    onChangeMonth?: (month: string) => void;
+    isActive?: boolean;
 }
 
 export function BudgetPage({
     className = "",
     embedded = false,
     onNavigateTab,
+    selectedMonth: controlledMonth,
+    onChangeMonth,
+    isActive = true,
 }: BudgetPageProps) {
     const {
         perspective,
@@ -81,9 +91,21 @@ export function BudgetPage({
     } = useHousehold();
     const { invalidateBudget, invalidateCategories } = useInvalidateFinance();
 
-    // State
-    const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonth);
-    useFollowCurrentMonth(selectedMonth, setSelectedMonth);
+    // State (supports controlled shared month from SpendPage)
+    const [uncontrolledMonth, setUncontrolledMonth] =
+        useState<string>(getCurrentMonth);
+    useFollowCurrentMonth(
+        controlledMonth === undefined ? uncontrolledMonth : undefined,
+        setUncontrolledMonth,
+    );
+    const selectedMonth = controlledMonth ?? uncontrolledMonth;
+    const setSelectedMonth = onChangeMonth ?? setUncontrolledMonth;
+
+    const monthPickerRef = useRef<HTMLDivElement>(null);
+    useObserveSpendMonthPicker(monthPickerRef, embedded && isActive);
+    const spendDock = useSpendMonthDockState();
+    const isDocked =
+        embedded && isActive && spendDock.active && spendDock.docked;
 
     // Cached Metadata Queries
     const { data: categoriesData } = useCategoriesQuery();
@@ -318,7 +340,14 @@ export function BudgetPage({
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     data-testid="budget-header-actions"
                 >
-                    <div className="w-full sm:w-auto">
+                    <div
+                        ref={monthPickerRef}
+                        className={`w-full sm:w-auto transition-opacity duration-150 ${
+                            isDocked
+                                ? "opacity-0 pointer-events-none"
+                                : "opacity-100"
+                        }`}
+                    >
                         <MonthPicker
                             selectedMonth={selectedMonth}
                             onChangeMonth={setSelectedMonth}
@@ -353,9 +382,11 @@ export function BudgetPage({
             {(!budgetError || Boolean(budgetDetailData)) && (
                 <>
                     {/* Over-cap toast and warning sound on expense logging */}
-                    <CategoryLimitToastHost
-                        categories={budgetDetail?.categories || []}
-                    />
+                    {isActive && (
+                        <CategoryLimitToastHost
+                            categories={budgetDetail?.categories || []}
+                        />
+                    )}
 
                     {/* High-Level Budget Hero Card */}
                     <div

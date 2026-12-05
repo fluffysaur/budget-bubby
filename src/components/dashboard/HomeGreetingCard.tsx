@@ -53,8 +53,10 @@ function NightZzz() {
     );
 }
 
-/** Max distance (px) over which an item fades while nearing the top edge. */
+/** Max distance (px) from the top edge where items start fading out. */
 const FADE_ZONE = 44;
+/** Fraction of the remaining travel over which an item completes its fade. */
+const FADE_SPEED = 0.45;
 
 /** Greeting items that fade independently (headline lines count separately). */
 function getFadeItems(content: HTMLElement): HTMLElement[] {
@@ -74,10 +76,10 @@ function getFadeItems(content: HTMLElement): HTMLElement[] {
 /**
  * Fades each greeting item out progressively as it approaches the top of the
  * scroller (under the header), instead of letting the header edge slice
- * through it. Every item is fully visible at rest, then fades as its centre
- * nears the edge, over at most FADE_ZONE px (less for items that start close
- * to the edge). Items lower in the band stay solid until they get there. The
- * band background stays solid so header and band remain seamless.
+ * through it. Every item stays fully visible at rest and starts fading at
+ * the same point as its centre nears FADE_ZONE, then completes the fade
+ * faster over FADE_SPEED of that span so it finishes before overlapping the
+ * header bar.
  */
 function useFadeOnScroll(
     bandRef: RefObject<HTMLElement | null>,
@@ -93,8 +95,13 @@ function useFadeOnScroll(
                 const rect = item.getBoundingClientRect();
                 const distance = rect.top + rect.height / 2 - edge;
                 const restDistance = distance + scroller.scrollTop;
-                const zone = Math.max(1, Math.min(FADE_ZONE, restDistance));
-                const opacity = Math.min(Math.max(distance / zone, 0), 1);
+                const start = Math.max(1, Math.min(FADE_ZONE, restDistance));
+                const fadeSpan = Math.max(1, start * FADE_SPEED);
+                const traveled = Math.max(0, start - distance);
+                const opacity = Math.min(
+                    Math.max(1 - traveled / fadeSpan, 0),
+                    1,
+                );
                 item.style.opacity = opacity < 1 ? String(opacity) : "";
             });
         };

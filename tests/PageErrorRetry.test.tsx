@@ -11,7 +11,7 @@ import { CreditCardTrackerSection } from "../src/components/accounts/CreditCardT
 import { GoalsPage } from "../src/pages/GoalsPage";
 import { RecurringPage } from "../src/pages/RecurringPage";
 import { BonusLogPanel } from "../src/components/bonus/BonusLogPanel";
-import { InboxPage } from "../src/pages/InboxPage";
+import { InboxSheet } from "../src/components/inbox/InboxSheet";
 import { queryClient } from "../src/lib/queryClient";
 import { financeService } from "../src/services/financeService";
 import { mockMembers } from "../src/data/mockSeedData";
@@ -385,7 +385,7 @@ describe("Page Query Error Alerts with Retry", () => {
             });
         });
 
-        it("InboxPage shows Alert with Retry when getInboxItems fails and hides false empty state", async () => {
+        it("InboxSheet shows Alert with Retry when getInboxItems fails and hides false empty state", async () => {
             let shouldFail = true;
             vi.spyOn(financeService, "getInboxItems").mockImplementation(() => {
                 if (shouldFail) {
@@ -394,7 +394,7 @@ describe("Page Query Error Alerts with Retry", () => {
                 return Promise.resolve({ available: true, items: [] });
             });
 
-            renderWithProviders(<InboxPage />);
+            renderWithProviders(<InboxSheet isOpen={true} onClose={vi.fn()} />);
 
             await waitFor(() => {
                 expect(screen.getByText("Couldn't load")).toBeInTheDocument();

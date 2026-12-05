@@ -301,60 +301,21 @@ describe("ExpenseFilterBar tags MultiSelect and month range", () => {
         );
     });
 
-    it("formats From/To months as short labels, auto-adjusts invalid ranges, and renders range chip", () => {
-        const onFilterChange = vi.fn();
-        const { rerender } = render(
+    it("does not render From/To month selectors inside the filter bar", () => {
+        render(
             <ExpenseFilterBar
-                filter={{ startMonth: "2026-09", endMonth: "2026-10" }}
-                onFilterChange={onFilterChange}
+                filter={{ startMonth: "2026-09", endMonth: "2026-09" }}
+                onFilterChange={vi.fn()}
                 categories={CATEGORIES}
                 members={[]}
-                availableMonths={["2026-11", "2026-10", "2026-09"]}
             />,
         );
 
-        const fromSelect = screen.getByRole("combobox", { name: "From" });
-        const toSelect = screen.getByRole("combobox", { name: "To" });
-        expect(fromSelect).toHaveTextContent("Sept 2026");
-        expect(toSelect).toHaveTextContent("Oct 2026");
         expect(
-            screen.getByRole("button", {
-                name: "Remove filter Sept 2026 – Oct 2026",
-            }),
-        ).toBeInTheDocument();
-
-        // Setting From to Nov 2026 (past To=Oct 2026) auto-adjusts To to Nov 2026
-        fireEvent.click(fromSelect);
-        fireEvent.click(screen.getByRole("option", { name: "Nov 2026" }));
-        expect(onFilterChange).toHaveBeenCalledWith(
-            expect.objectContaining({
-                startMonth: "2026-11",
-                endMonth: "2026-11",
-                month: undefined,
-            }),
-        );
-
-        // Removing the month chip clears both bounds
-        rerender(
-            <ExpenseFilterBar
-                filter={{ startMonth: "2026-09", endMonth: "2026-10" }}
-                onFilterChange={onFilterChange}
-                categories={CATEGORIES}
-                members={[]}
-                availableMonths={["2026-11", "2026-10", "2026-09"]}
-            />,
-        );
-        fireEvent.click(
-            screen.getByRole("button", {
-                name: "Remove filter Sept 2026 – Oct 2026",
-            }),
-        );
-        expect(onFilterChange).toHaveBeenCalledWith(
-            expect.objectContaining({
-                startMonth: undefined,
-                endMonth: undefined,
-                month: undefined,
-            }),
-        );
+            screen.queryByRole("combobox", { name: "From" }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole("combobox", { name: "To" }),
+        ).not.toBeInTheDocument();
     });
 });

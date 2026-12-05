@@ -71,6 +71,8 @@ export interface AppEventMap {
     /** A reaction for one member's penguin, or every penguin if no memberId. */
     "bubby:react": { kind: BubbyReaction; memberId?: string };
     "bubby:open-sheet": Record<string, never>;
+    /** Open the Inbox ("To sort") sheet globally over the current page. */
+    "inbox:open": Record<string, never>;
     /** Open the Last Week recap sheet on Home (needs a recap week to exist). */
     "home:open-recap": Record<string, never>;
     /** Open the onboarding guide modal on demand. */

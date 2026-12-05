@@ -331,10 +331,10 @@ describe("Layout Components", () => {
             });
 
             const addExpenseBtn = screen.getByRole("button", {
-                name: /quick add/i,
+                name: /add spend/i,
             });
             expect(addExpenseBtn).toBeInTheDocument();
-            expect(addExpenseBtn).toHaveTextContent("Spend");
+            expect(addExpenseBtn).toHaveTextContent("Add Spend");
             expect(addExpenseBtn).toHaveClass("hidden");
             expect(addExpenseBtn).toHaveClass("md:inline-flex");
 
@@ -464,9 +464,9 @@ describe("Layout Components", () => {
             );
 
             expect(
-                screen.getByRole("button", { name: /quick add/i }),
+                screen.getByRole("button", { name: /^add$/i }),
             ).toBeInTheDocument();
-            fireEvent.click(screen.getByRole("button", { name: /quick add/i }));
+            fireEvent.click(screen.getByRole("button", { name: /^add$/i }));
             expect(onQuickAdd).toHaveBeenCalled();
 
             // Click on Spend tab

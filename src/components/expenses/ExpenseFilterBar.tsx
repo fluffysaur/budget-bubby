@@ -43,15 +43,12 @@ import {
 } from "../ui/dropdown";
 import {
     getFilterCategoryIds,
-    getFilterMonthRange,
     getFilterTags,
 } from "../../lib/expenseFilter";
 import type { TagAggregate } from "../../lib/spendTags";
 import { CurrencyText } from "../ui/CurrencyText";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
-import { addMonths, formatShortMonth } from "../../lib/dateUtils";
-import { useCurrentMonth } from "../../hooks/useCurrentMonth";
 
 export const EXPENSE_SEARCH_DEBOUNCE_MS = 250;
 
@@ -87,8 +84,6 @@ export interface ExpenseFilterBarProps {
     hidePayerFilter?: boolean;
     /** Aggregated tag totals for the Tags MultiSelect. */
     tagAggregates?: TagAggregate[];
-    /** Available 'YYYY-MM' months (newest first) for From/To selectors. */
-    availableMonths?: string[];
 }
 
 export function ExpenseFilterBar({
@@ -105,7 +100,6 @@ export function ExpenseFilterBar({
     embeddedInCard = false,
     hidePayerFilter = false,
     tagAggregates = [],
-    availableMonths,
 }: ExpenseFilterBarProps) {
     const isMock = isMockModeActive();
     const { categories: mockCategories, members: mockMembers } =
@@ -139,10 +133,6 @@ export function ExpenseFilterBar({
         [filter],
     );
     const selectedTags = useMemo(() => getFilterTags(filter), [filter]);
-    const { startMonth, endMonth } = useMemo(
-        () => getFilterMonthRange(filter),
-        [filter],
-    );
     const tagOptions = useMemo<SelectOption[]>(
         () =>
             tagAggregates.map((item) => ({
@@ -160,26 +150,6 @@ export function ExpenseFilterBar({
         [tagAggregates],
     );
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-    const currentMonth = useCurrentMonth();
-
-    const monthOptions = useMemo<SelectOption[]>(() => {
-        const set = new Set<string>();
-        if (availableMonths && availableMonths.length > 0) {
-            for (const m of availableMonths) set.add(m);
-        } else {
-            for (let i = 0; i < 24; i++) {
-                set.add(addMonths(currentMonth, -i));
-            }
-        }
-        if (startMonth) set.add(startMonth);
-        if (endMonth) set.add(endMonth);
-        return Array.from(set)
-            .sort((a, b) => b.localeCompare(a))
-            .map((m) => ({
-                value: m,
-                label: formatShortMonth(m),
-            }));
-    }, [availableMonths, currentMonth, startMonth, endMonth]);
 
     const [searchText, setSearchText] = useState<string>(filter.search || "");
     const [prevPropSearch, setPrevPropSearch] = useState<string>(
@@ -269,40 +239,6 @@ export function ExpenseFilterBar({
         [filter, onFilterChange],
     );
 
-    const handleStartMonthChange = useCallback(
-        (value: string) => {
-            const nextStart = value || undefined;
-            const nextEnd =
-                nextStart && endMonth && nextStart > endMonth
-                    ? nextStart
-                    : endMonth;
-            onFilterChange({
-                ...filter,
-                startMonth: nextStart,
-                endMonth: nextEnd,
-                month: undefined,
-            });
-        },
-        [filter, endMonth, onFilterChange],
-    );
-
-    const handleEndMonthChange = useCallback(
-        (value: string) => {
-            const nextEnd = value || undefined;
-            const nextStart =
-                nextEnd && startMonth && nextEnd < startMonth
-                    ? nextEnd
-                    : startMonth;
-            onFilterChange({
-                ...filter,
-                startMonth: nextStart,
-                endMonth: nextEnd,
-                month: undefined,
-            });
-        },
-        [filter, startMonth, onFilterChange],
-    );
-
     const handleResetClick = () => {
         setSearchText("");
         if (isSortActive) {
@@ -313,14 +249,12 @@ export function ExpenseFilterBar({
             onReset();
         } else {
             onFilterChange({
+                ...filter,
                 search: "",
                 categoryIds: undefined,
                 categoryId: undefined,
                 payerId: hidePayerFilter ? filter.payerId : undefined,
                 isShared: undefined,
-                startMonth: undefined,
-                endMonth: undefined,
-                month: undefined,
                 tags: undefined,
                 tag: undefined,
             });
@@ -332,13 +266,6 @@ export function ExpenseFilterBar({
         sortBy && !(sortBy === "date" && sortOrder === "desc"),
     );
 
-    const hasCustomMonthRange = Boolean(
-        (startMonth && startMonth !== currentMonth) ||
-        (endMonth && endMonth !== currentMonth) ||
-        (startMonth && !endMonth) ||
-        (!startMonth && endMonth),
-    );
-
     // Calculate active filter count for the badge
     const activeFilterCount = useMemo(() => {
         let count = 0;
@@ -347,7 +274,6 @@ export function ExpenseFilterBar({
         if (selectedTags.length > 0) count++;
         if (!hidePayerFilter && filter.payerId) count++;
         if (filter.isShared !== undefined) count++;
-        if (hasCustomMonthRange) count++;
         return count;
     }, [
         filter.search,
@@ -355,7 +281,6 @@ export function ExpenseFilterBar({
         filter.isShared,
         selectedCategoryIds.length,
         selectedTags.length,
-        hasCustomMonthRange,
         hidePayerFilter,
     ]);
 
@@ -364,8 +289,7 @@ export function ExpenseFilterBar({
         selectedCategoryIds.length > 0 ||
         selectedTags.length > 0 ||
         (!hidePayerFilter && filter.payerId) ||
-        filter.isShared !== undefined ||
-        hasCustomMonthRange,
+        filter.isShared !== undefined,
     );
 
     const showClearAll =
@@ -418,28 +342,6 @@ export function ExpenseFilterBar({
             });
         }
 
-        if (hasCustomMonthRange) {
-            const monthLabel =
-                startMonth && endMonth
-                    ? startMonth === endMonth
-                        ? formatShortMonth(startMonth)
-                        : `${formatShortMonth(startMonth)} – ${formatShortMonth(endMonth)}`
-                    : startMonth
-                      ? `From ${formatShortMonth(startMonth)}`
-                      : `Up to ${formatShortMonth(endMonth!)}`;
-            chips.push({
-                id: "month",
-                label: monthLabel,
-                onRemove: () =>
-                    onFilterChange({
-                        ...filter,
-                        startMonth: undefined,
-                        endMonth: undefined,
-                        month: undefined,
-                    }),
-            });
-        }
-
         for (const tag of selectedTags) {
             chips.push({
                 id: `tag-${tag}`,
@@ -471,9 +373,6 @@ export function ExpenseFilterBar({
         handleCategoryChange,
         selectedTags,
         handleTagsChange,
-        hasCustomMonthRange,
-        startMonth,
-        endMonth,
         categories,
         members,
         onFilterChange,
@@ -658,34 +557,6 @@ export function ExpenseFilterBar({
                                 }
                                 onValueChange={handleSharedChange}
                                 options={SHARED_OPTIONS}
-                                sizeVariant="sm"
-                            />
-                        </div>
-
-                        {/* Start Month Select */}
-                        <div className="min-w-0">
-                            <Select
-                                id="filter-start-month"
-                                label="From"
-                                value={startMonth || ""}
-                                onValueChange={handleStartMonthChange}
-                                options={monthOptions}
-                                placeholder="Any"
-                                clearable
-                                sizeVariant="sm"
-                            />
-                        </div>
-
-                        {/* End Month Select */}
-                        <div className="min-w-0">
-                            <Select
-                                id="filter-end-month"
-                                label="To"
-                                value={endMonth || ""}
-                                onValueChange={handleEndMonthChange}
-                                options={monthOptions}
-                                placeholder="Any"
-                                clearable
                                 sizeVariant="sm"
                             />
                         </div>

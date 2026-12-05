@@ -7,11 +7,14 @@
  * - Synchronizes active sub-tab with URL (?tab=expenses | ?tab=budget)
  */
 
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Receipt, PieChart } from "lucide-react";
 import { m } from "motion/react";
-import { getFadeRise } from "../lib/motion";
+import { DURATION, EASE_OUT_SOFT } from "../lib/motion";
+import { getCurrentMonth } from "../lib/dateUtils";
+import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
+import { setSpendMonthDockRegistration } from "../hooks/useSpendMonthDock";
 import { PageHeader, SegmentedTabs } from "../components/ui";
 import { ExpensesPage } from "./ExpensesPage";
 import { BudgetPage } from "./BudgetPage";
@@ -42,6 +45,45 @@ export function SpendPage({
 
     // Derived directly from URL searchParams to eliminate state-sync ping-pong
     const activeTab: SpendSubTab = validTab ?? initialTab;
+
+    // Shared month state synced between Expenses and Budget
+    const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonth);
+    useFollowCurrentMonth(selectedMonth, setSelectedMonth);
+
+    // Keep visited sub-tabs mounted so switching Expenses <-> Budget is instant and preserves scroll/filter state
+    const [visitedTabs, setVisitedTabs] = useState<{
+        expenses: boolean;
+        budget: boolean;
+    }>(() => ({
+        expenses: activeTab === "expenses",
+        budget: activeTab === "budget",
+    }));
+
+    useEffect(() => {
+        setVisitedTabs((prev) => {
+            if (prev[activeTab]) return prev;
+            return { ...prev, [activeTab]: true };
+        });
+    }, [activeTab]);
+
+    // Register shared month controls for AppHeader sticky-docking
+    useEffect(() => {
+        setSpendMonthDockRegistration({
+            active: true,
+            selectedMonth,
+            onChangeMonth: setSelectedMonth,
+        });
+    }, [selectedMonth]);
+
+    useEffect(() => {
+        return () => {
+            setSpendMonthDockRegistration({
+                active: false,
+                docked: false,
+                onChangeMonth: null,
+            });
+        };
+    }, []);
 
     const handleTabChange = useCallback(
         (tabId: string) => {
@@ -74,13 +116,50 @@ export function SpendPage({
                 onChange={handleTabChange}
             />
 
-            {/* Embedded Sub-Tab Content with fadeRise animation */}
-            <m.div key={activeTab} {...getFadeRise()} className="pt-1">
-                {activeTab === "expenses" && <ExpensesPage embedded={true} />}
-                {activeTab === "budget" && (
-                    <BudgetPage embedded={true} onNavigateTab={onNavigateTab} />
+            {/* Embedded Sub-Tab Content: mounted once visited, animated cleanly on switch */}
+            <div className="pt-1">
+                {visitedTabs.expenses && (
+                    <m.div
+                        initial={false}
+                        animate={{ opacity: activeTab === "expenses" ? 1 : 0 }}
+                        transition={{
+                            duration: DURATION.enter,
+                            ease: EASE_OUT_SOFT,
+                        }}
+                        className={
+                            activeTab === "expenses" ? "block" : "hidden"
+                        }
+                        aria-hidden={activeTab !== "expenses"}
+                    >
+                        <ExpensesPage
+                            embedded={true}
+                            selectedMonth={selectedMonth}
+                            onChangeMonth={setSelectedMonth}
+                            isActive={activeTab === "expenses"}
+                        />
+                    </m.div>
                 )}
-            </m.div>
+                {visitedTabs.budget && (
+                    <m.div
+                        initial={false}
+                        animate={{ opacity: activeTab === "budget" ? 1 : 0 }}
+                        transition={{
+                            duration: DURATION.enter,
+                            ease: EASE_OUT_SOFT,
+                        }}
+                        className={activeTab === "budget" ? "block" : "hidden"}
+                        aria-hidden={activeTab !== "budget"}
+                    >
+                        <BudgetPage
+                            embedded={true}
+                            onNavigateTab={onNavigateTab}
+                            selectedMonth={selectedMonth}
+                            onChangeMonth={setSelectedMonth}
+                            isActive={activeTab === "budget"}
+                        />
+                    </m.div>
+                )}
+            </div>
         </div>
     );
 }

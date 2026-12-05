@@ -190,7 +190,8 @@ export function ExpenseTrendsCard({
                             </li>
                             <li>
                                 Counts spendable categories plus subscriptions.
-                                Personal view uses your share.
+                                Buffer includes overages it covered from other
+                                categories. Personal view uses your share.
                             </li>
                         </ul>
                     </TooltipPopover>

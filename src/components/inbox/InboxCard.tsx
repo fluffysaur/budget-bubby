@@ -87,19 +87,19 @@ export function InboxCard({
                 <div
                     ref={confirmTintRef}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-center justify-start bg-(--pastel-mint-light) pl-5 opacity-0"
+                    className="pointer-events-none absolute inset-0 z-10 flex items-center justify-start bg-(--pastel-mint-light)/85 pl-5 opacity-0"
                 >
-                    <span className="text-xs font-black uppercase tracking-wider text-(--text-ink)">
-                        Confirm
+                    <span className="rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-1 text-xs font-black uppercase tracking-wider text-(--text-ink) shadow-cute-sm">
+                        ✓ Confirm
                     </span>
                 </div>
                 <div
                     ref={discardTintRef}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-center justify-end bg-(--pastel-coral-light) pr-5 opacity-0"
+                    className="pointer-events-none absolute inset-0 z-10 flex items-center justify-end bg-(--pastel-coral-light)/85 pr-5 opacity-0"
                 >
-                    <span className="text-xs font-black uppercase tracking-wider text-(--text-ink)">
-                        Discard
+                    <span className="rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-1 text-xs font-black uppercase tracking-wider text-(--text-ink) shadow-cute-sm">
+                        ✕ Discard
                     </span>
                 </div>
 

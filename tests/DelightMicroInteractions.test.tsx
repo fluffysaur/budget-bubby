@@ -18,7 +18,7 @@ describe("delight micro-interactions", () => {
             <MobileBottomNav activeTab="dashboard" onQuickAdd={onQuickAdd} />,
         );
 
-        fireEvent.click(screen.getByRole("button", { name: "Quick Add" }));
+        fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
         expect(tick).toHaveBeenCalledTimes(1);
         expect(onQuickAdd).toHaveBeenCalledTimes(1);
