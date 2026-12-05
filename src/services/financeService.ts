@@ -8,6 +8,7 @@ import type {
     CreateAccountInput,
     UpdateAccountInput,
     AccountSnapshot,
+    AccountSnapshotUpdate,
     BaseBudgetProfile,
     BaseProfileAllocation,
     BulkBalanceUpdateItem,
@@ -97,6 +98,13 @@ export interface FinanceService extends InboxService {
         updates: BulkBalanceUpdateItem[],
         snapshotDate: string,
     ): Promise<Account[]>;
+    /** Edits one snapshot; moves `accounts.balance` if the newest snapshot changed. */
+    updateAccountSnapshot(
+        snapshotId: string,
+        updates: AccountSnapshotUpdate,
+    ): Promise<AccountSnapshot>;
+    /** Deletes one snapshot; refuses the last one, and re-syncs the live balance. */
+    deleteAccountSnapshot(snapshotId: string): Promise<void>;
     getAccountSnapshots(accountId: string): Promise<AccountSnapshot[]>;
     getAllAccountSnapshots(
         perspective?: Perspective,
@@ -382,6 +390,17 @@ export const financeService: FinanceService = {
         ).bulkUpdateAccountBalances(updates, snapshotDate);
         invalidateFinanceCache();
         return res;
+    },
+    updateAccountSnapshot: async (snapshotId, updates) => {
+        const res = await (
+            await getActiveService()
+        ).updateAccountSnapshot(snapshotId, updates);
+        invalidateFinanceCache();
+        return res;
+    },
+    deleteAccountSnapshot: async (snapshotId) => {
+        await (await getActiveService()).deleteAccountSnapshot(snapshotId);
+        invalidateFinanceCache();
     },
     getAccountSnapshots: async (accountId) =>
         (await getActiveService()).getAccountSnapshots(accountId),

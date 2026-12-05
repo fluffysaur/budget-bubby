@@ -10,11 +10,17 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Search, CheckCircle2, Calendar, Landmark, Plus } from "lucide-react";
-import type { Account, BulkBalanceUpdateItem } from "../../types/finance";
+import type {
+    Account,
+    AccountSnapshot,
+    BulkBalanceUpdateItem,
+} from "../../types/finance";
 import {
+    useAccountSnapshotsQuery,
     useUpdateAccountBalanceMutation,
     useBulkUpdateAccountBalancesMutation,
 } from "../../hooks/finance/accounts";
+import { historyNewestFirst, isBackdated } from "../../lib/accountSnapshots";
 import { getTodayDateString, MONTH_NAMES_SHORT } from "../../lib/dateUtils";
 import {
     AnimatedModal,
@@ -31,6 +37,8 @@ import { Input } from "../ui/Input";
 import { DateButton } from "../ui/DateButton";
 import { FilterChip } from "../ui/FilterChip";
 import { DeltaBadge } from "../ui/DeltaBadge";
+import { SegmentedTabs } from "../ui/SegmentedTabs";
+import { SnapshotHistoryList } from "./SnapshotHistoryList";
 import { recordExercise } from "../../lib/bubby/activity";
 import { feedback } from "../../lib/delight/feedback";
 
@@ -45,6 +53,13 @@ export interface UpdateBalanceModalProps {
 }
 
 const TYPE_FILTERS = ["All", "Cash", "Investment", "CPF"] as const;
+
+type SingleTab = "update" | "history";
+const SINGLE_TABS: { id: SingleTab; label: string }[] = [
+    { id: "update", label: "Update" },
+    { id: "history", label: "History" },
+];
+const NO_SNAPSHOTS: AccountSnapshot[] = [];
 
 /** "Today" for the current date, else a short "25 Nov" label. */
 function formatChipDate(dateStr: string): string {
@@ -67,6 +82,8 @@ export function UpdateBalanceModal({
     const updateBalanceMutation = useUpdateAccountBalanceMutation();
     const bulkUpdateBalancesMutation = useBulkUpdateAccountBalancesMutation();
     const accountsList = useMemo(() => accounts || [], [accounts]);
+    const snapshotsQuery = useAccountSnapshotsQuery();
+    const allSnapshots = snapshotsQuery.data ?? NO_SNAPSHOTS;
 
     // Common states
     const [date, setDate] = useState<string>(getTodayDateString());
@@ -74,6 +91,7 @@ export function UpdateBalanceModal({
     const [error, setError] = useState<string | null>(null);
 
     // Single-account state
+    const [singleTab, setSingleTab] = useState<SingleTab>("update");
     const [singleBalance, setSingleBalance] = useState<string>("");
     const [singleNotes, setSingleNotes] = useState<string>("");
 
@@ -112,6 +130,12 @@ export function UpdateBalanceModal({
         }
     }, [isOpen, account, accountsList]);
 
+    // Open on Update; a refetched account (after a history edit) keeps the tab.
+    const accountId = account?.id;
+    useEffect(() => {
+        if (isOpen) setSingleTab("update");
+    }, [isOpen, accountId]);
+
     // Filtered accounts for multi-mode (Search + Type Filter)
     const filteredAccounts = useMemo(() => {
         return accountsList.filter((a) => {
@@ -141,12 +165,35 @@ export function UpdateBalanceModal({
         });
     }, [accountsList, balancesMap, notesMap]);
 
+    // One account's history, newest first (single mode).
+    const singleHistory = useMemo(
+        () => (account ? historyNewestFirst(allSnapshots, account.id) : []),
+        [account, allSnapshots],
+    );
+    const singleBackdated = isBackdated(date, singleHistory);
+
+    // Bulk mode: does the picked date fall before any account's newest entry?
+    const bulkBackdated = useMemo(() => {
+        if (account) return false;
+        const latestByAccount = new Map<string, string>();
+        for (const snap of allSnapshots) {
+            const prev = latestByAccount.get(snap.account_id);
+            if (!prev || snap.snapshot_date > prev) {
+                latestByAccount.set(snap.account_id, snap.snapshot_date);
+            }
+        }
+        return accountsList.some((a) => {
+            const latest = latestByAccount.get(a.id);
+            return !!latest && date < latest;
+        });
+    }, [account, accountsList, allSnapshots, date]);
+
     // The date input overlays the chip, so taps reach it natively (iOS opens
     // its picker); desktop browsers also get showPicker() where supported.
     // --- Handlers for Single Mode ---
     const handleSingleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!account) return;
+        if (!account || singleTab !== "update") return;
 
         const parsedBalance = parseFloat(singleBalance);
         if (isNaN(parsedBalance)) {
@@ -301,71 +348,121 @@ export function UpdateBalanceModal({
                         onClose={onClose}
                     />
 
+                    <div className="shrink-0 border-b border-(--border-subtle) bg-(--bg-card) px-4 py-2.5 sm:px-5">
+                        <SegmentedTabs
+                            tabs={SINGLE_TABS}
+                            activeTab={singleTab}
+                            onChange={setSingleTab}
+                            size="sm"
+                            className="w-full"
+                            ariaLabel="Update or history"
+                        />
+                    </div>
+
                     <ModalBody>
-                        {error && <Alert variant="danger">{error}</Alert>}
+                        {singleTab === "history" ? (
+                            <SnapshotHistoryList
+                                accountName={account.name}
+                                snapshots={singleHistory}
+                                isLoading={snapshotsQuery.isLoading}
+                            />
+                        ) : (
+                            <>
+                                {error && (
+                                    <Alert variant="danger">{error}</Alert>
+                                )}
 
-                        <div className="space-y-1.5">
-                            <CurrencyInput
-                                id="single-balance-input"
-                                ref={singleBalanceRef}
-                                label="Balance"
-                                value={singleBalance}
-                                onChange={(e) =>
-                                    setSingleBalance(e.target.value)
-                                }
-                                required
-                            />
-                            <p className="text-xs text-(--text-muted)">
-                                Previous:{" "}
-                                <span className="text-(--text-ink)">
-                                    <CurrencyText amount={account.balance} />
-                                </span>
-                            </p>
-                        </div>
+                                <div className="space-y-1.5">
+                                    <CurrencyInput
+                                        id="single-balance-input"
+                                        ref={singleBalanceRef}
+                                        label="Balance"
+                                        value={singleBalance}
+                                        onChange={(e) =>
+                                            setSingleBalance(e.target.value)
+                                        }
+                                        required
+                                    />
+                                    <p className="text-xs text-(--text-muted)">
+                                        Previous:{" "}
+                                        <span className="text-(--text-ink)">
+                                            <CurrencyText
+                                                amount={account.balance}
+                                            />
+                                        </span>
+                                    </p>
+                                </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <Input
-                                id="single-date-input"
-                                label="Snapshot Date"
-                                type="date"
-                                max={getTodayDateString()}
-                                value={date}
-                                onChange={(e) => setDate(e.target.value)}
-                            />
-                            <Input
-                                id="single-notes-input"
-                                label="Notes"
-                                type="text"
-                                value={singleNotes}
-                                onChange={(e) => setSingleNotes(e.target.value)}
-                                placeholder="e.g. Salary credited"
-                            />
-                        </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <Input
+                                        id="single-date-input"
+                                        label="Snapshot Date"
+                                        type="date"
+                                        max={getTodayDateString()}
+                                        value={date}
+                                        onChange={(e) =>
+                                            setDate(e.target.value)
+                                        }
+                                    />
+                                    <Input
+                                        id="single-notes-input"
+                                        label="Notes"
+                                        type="text"
+                                        value={singleNotes}
+                                        onChange={(e) =>
+                                            setSingleNotes(e.target.value)
+                                        }
+                                        placeholder="e.g. Salary credited"
+                                    />
+                                </div>
+
+                                {singleBackdated && (
+                                    <Alert variant="info">
+                                        Past date. Saves to history only; live
+                                        balance stays{" "}
+                                        <CurrencyText
+                                            amount={account.balance}
+                                        />
+                                        .
+                                    </Alert>
+                                )}
+                            </>
+                        )}
                     </ModalBody>
 
-                    <ModalFooter>
-                        <Button
-                            variant="ghost"
-                            onClick={onClose}
-                            disabled={isSubmitting}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            isLoading={isSubmitting}
-                            disabled={isSubmitting}
-                            leftIcon={
-                                <CheckCircle2
-                                    className="h-4 w-4"
-                                    strokeWidth={2.5}
-                                />
-                            }
-                        >
-                            Save Balance
-                        </Button>
-                    </ModalFooter>
+                    {singleTab === "history" ? (
+                        <ModalFooter>
+                            <Button variant="ghost" onClick={onClose}>
+                                Close
+                            </Button>
+                        </ModalFooter>
+                    ) : (
+                        <ModalFooter>
+                            <Button
+                                variant="ghost"
+                                onClick={onClose}
+                                disabled={isSubmitting}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                isLoading={isSubmitting}
+                                disabled={isSubmitting}
+                                leftIcon={
+                                    <CheckCircle2
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                }
+                            >
+                                {singleBackdated
+                                    ? "Save to History"
+                                    : "Save Balance"}
+                            </Button>
+                        </ModalFooter>
+                    )}
                 </form>
             </AnimatedModal>
         );
@@ -431,6 +528,13 @@ export function UpdateBalanceModal({
                             </FilterChip>
                         ))}
                     </div>
+
+                    {bulkBackdated && (
+                        <Alert variant="info">
+                            Past date. Newer balances stay live; this fills in
+                            history.
+                        </Alert>
+                    )}
                 </div>
 
                 {/* Accounts List */}
