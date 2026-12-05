@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/fluffysaur/budget-bubby/compare/v0.10.0...v0.11.0) (2026-12-05)
+
+
+### Features
+
+* **capture:** read merchant from Citi "charge ... by" alerts ([#380](https://github.com/fluffysaur/budget-bubby/issues/380)) ([1292765](https://github.com/fluffysaur/budget-bubby/commit/12927653f6096365d5e0ce757e0dbb8c08b45e40))
+* **expenses:** regroup Bulk Add by day with calmer rows ([#376](https://github.com/fluffysaur/budget-bubby/issues/376)) ([f338ece](https://github.com/fluffysaur/budget-bubby/commit/f338ece43510ab090af2a2e37e5f3c363d321523))
+* **nav:** sit the Add button in a bump of the bottom bar ([#377](https://github.com/fluffysaur/budget-bubby/issues/377)) ([f2be28a](https://github.com/fluffysaur/budget-bubby/commit/f2be28afcc8d413fac81c5682eb11fb478668d6c))
+* **piggy:** add Piggy Bank savings jars ([#375](https://github.com/fluffysaur/budget-bubby/issues/375)) ([d71f110](https://github.com/fluffysaur/budget-bubby/commit/d71f1106971c3361dab039508a931931aa70b3ef))
+* **spend:** shared month picker, Inbox sheet and Home polish ([#378](https://github.com/fluffysaur/budget-bubby/issues/378)) ([b0821e6](https://github.com/fluffysaur/budget-bubby/commit/b0821e6c02e5e8ac5a0211e1f16979d4716a4523))
+
+
+### Bug Fixes
+
+* **budget:** calm over-cap framing and remove persistent warning banner ([#373](https://github.com/fluffysaur/budget-bubby/issues/373)) ([b43fd25](https://github.com/fluffysaur/budget-bubby/commit/b43fd25d879727a96e5191384e3b13babb1827ef))
+* **inbox:** prioritize inbox alert and refresh expense lists after sorting ([#372](https://github.com/fluffysaur/budget-bubby/issues/372)) ([1284626](https://github.com/fluffysaur/budget-bubby/commit/1284626828d3aa8fd8d0d549dceeabf638a834a6))
+
 ## [0.10.0](https://github.com/fluffysaur/budget-bubby/compare/v0.9.0...v0.10.0) (2026-12-01)
 
 
