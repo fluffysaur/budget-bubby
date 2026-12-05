@@ -144,6 +144,12 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     bulkUpdateAccountBalances: FinanceService["bulkUpdateAccountBalances"] = (
         ...args
     ) => this.accounts.bulkUpdateAccountBalances(...args);
+    updateAccountSnapshot: FinanceService["updateAccountSnapshot"] = (
+        ...args
+    ) => this.accounts.updateAccountSnapshot(...args);
+    deleteAccountSnapshot: FinanceService["deleteAccountSnapshot"] = (
+        ...args
+    ) => this.accounts.deleteAccountSnapshot(...args);
     getAccountSnapshots: FinanceService["getAccountSnapshots"] = (...args) =>
         this.accounts.getAccountSnapshots(...args);
     getAllAccountSnapshots: FinanceService["getAllAccountSnapshots"] = (
