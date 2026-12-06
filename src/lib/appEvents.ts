@@ -66,6 +66,11 @@ export interface ErrorToastDetail {
     subtitle?: string;
 }
 
+export interface NoticeToastDetail {
+    title: string;
+    subtitle?: string;
+}
+
 export interface AppEventMap {
     expenseAdded: ExpenseAddedDetail;
     /** A reaction for one member's penguin, or every penguin if no memberId. */
@@ -84,6 +89,8 @@ export interface AppEventMap {
     "delight:milestone": MilestoneDetail;
     /** Surface a failed save, delete, or background load to the user. */
     "app:error": ErrorToastDetail;
+    /** A short, neutral heads-up (e.g. a spend moved off a goal). */
+    "app:notice": NoticeToastDetail;
     "inbox:items-arrived": { newCount: number; pendingCount: number };
     "inbox:item-confirmed": {
         itemId: string;

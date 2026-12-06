@@ -5,7 +5,7 @@
  * - Status from the Roadmap (Covered, On track, Short, Paid for?, Done)
  * - ProgressRing of how much the pool covers today, paired with what's left
  * - Collapsible breakdown (target, goal spend, covered today, pace)
- * - Linked goal-tagged spends
+ * - Linked goal-tagged spends (tap one to edit or delete it)
  * - Spend, Mark done / Reopen and Edit actions
  */
 
@@ -17,6 +17,7 @@ import {
     Plus,
     Receipt,
     ChevronDown,
+    ChevronRight,
     ChevronUp,
     CheckCircle2,
     RotateCcw,
@@ -50,6 +51,8 @@ export interface GoalCardProps {
     linkedExpenses?: Expense[];
     onEdit?: (goal: SavingsGoal) => void;
     onSpendFromGoal?: (goal: SavingsGoal) => void;
+    /** Tap a Spends row: open that expense to edit or delete it. */
+    onEditSpend?: (expense: Expense) => void;
     onMarkDone?: (goal: SavingsGoal) => void;
     onReopen?: (goal: SavingsGoal) => void;
     onMatchTargetToSpend?: (
@@ -81,6 +84,7 @@ export function GoalCard({
     linkedExpenses = [],
     onEdit,
     onSpendFromGoal,
+    onEditSpend,
     onMarkDone,
     onReopen,
     onMatchTargetToSpend,
@@ -456,30 +460,64 @@ export function GoalCard({
                         </button>
 
                         {showExpenses && (
-                            <div
-                                className="space-y-1.5 max-h-36 overflow-y-auto pr-1"
+                            <ul
+                                className="space-y-1.5 max-h-44 overflow-y-auto pr-1"
                                 data-testid={`linked-expenses-${goal.id}`}
                             >
-                                {linkedExpenses.map((exp) => (
-                                    <div
-                                        key={exp.id}
-                                        data-testid={`linked-expense-item-${exp.id}`}
-                                        className="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60"
-                                    >
-                                        <div className="flex flex-col min-w-0 pr-2">
-                                            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                                {exp.item}
+                                {linkedExpenses.map((exp) => {
+                                    const content = (
+                                        <>
+                                            <span className="flex flex-col min-w-0 flex-1 text-left">
+                                                <TruncatedText
+                                                    text={exp.item}
+                                                    clickThrough={Boolean(
+                                                        onEditSpend,
+                                                    )}
+                                                    className="font-semibold text-slate-800 dark:text-slate-200"
+                                                />
+                                                <span className="text-2xs text-(--text-faint)">
+                                                    {formatDisplayDate(
+                                                        exp.date,
+                                                    )}
+                                                </span>
                                             </span>
-                                            <span className="text-2xs text-(--text-faint)">
-                                                {formatDisplayDate(exp.date)}
+                                            <span className="text-purple-700 dark:text-purple-300 shrink-0">
+                                                <CurrencyText
+                                                    amount={exp.amount}
+                                                />
                                             </span>
-                                        </div>
-                                        <span className="text-purple-700 dark:text-purple-300 shrink-0">
-                                            <CurrencyText amount={exp.amount} />
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
+                                        </>
+                                    );
+                                    return (
+                                        <li
+                                            key={exp.id}
+                                            data-testid={`linked-expense-item-${exp.id}`}
+                                        >
+                                            {onEditSpend ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        onEditSpend(exp)
+                                                    }
+                                                    aria-label={`Edit ${exp.item}`}
+                                                    className="flex w-full min-h-11 items-center gap-2 text-xs px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 hover:bg-(--pastel-lilac-light) active:translate-y-px transition-press cursor-pointer"
+                                                >
+                                                    {content}
+                                                    <ChevronRight
+                                                        aria-hidden="true"
+                                                        className="h-4 w-4 shrink-0 text-(--text-faint)"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                </button>
+                                            ) : (
+                                                <div className="flex items-center gap-2 text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                                                    {content}
+                                                </div>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
                         )}
                     </div>
                 )}

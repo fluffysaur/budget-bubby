@@ -418,7 +418,7 @@ export function DelightHost() {
         return () => offs.forEach((off) => off());
     }, []);
 
-    // Milestone confetti and toasts (plus global app-error toasts)
+    // Milestone confetti and toasts (plus global app-error and notice toasts)
     useEffect(() => {
         const enqueueToast = (toast: Omit<QueuedToast, "id">) => {
             toastSeq.current += 1;
@@ -447,9 +447,19 @@ export function DelightHost() {
                 });
             }
         });
+        const offNotice = onAppEvent("app:notice", (detail) => {
+            if (detail.title) {
+                enqueueToast({
+                    variant: "info",
+                    title: detail.title,
+                    subtitle: detail.subtitle,
+                });
+            }
+        });
         return () => {
             offMilestone();
             offError();
+            offNotice();
         };
     }, []);
 
@@ -500,9 +510,9 @@ export function DelightHost() {
                                 : undefined
                         }
                         onAcknowledge={
-                            current.variant === "error"
-                                ? shiftToast
-                                : acknowledge
+                            current.variant === "milestone"
+                                ? acknowledge
+                                : shiftToast
                         }
                         onTimeout={shiftToast}
                     />

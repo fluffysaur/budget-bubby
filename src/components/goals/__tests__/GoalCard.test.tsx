@@ -153,3 +153,36 @@ describe("GoalCard Match Spend", () => {
         ).not.toBeInTheDocument();
     });
 });
+
+describe("GoalCard Spends list", () => {
+    it("opens a spend for editing when its row is tapped (Done goal)", () => {
+        const onEditSpend = vi.fn();
+        const exp = makeExpense("exp-1", 3200);
+        renderCard(
+            <GoalCard
+                goal={baseGoal}
+                linkedExpenses={[exp]}
+                onEditSpend={onEditSpend}
+            />,
+        );
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Edit Booking exp-1" }),
+        );
+        expect(onEditSpend).toHaveBeenCalledWith(exp);
+    });
+
+    it("keeps rows read-only without an edit handler", () => {
+        renderCard(
+            <GoalCard
+                goal={baseGoal}
+                linkedExpenses={[makeExpense("exp-1", 3200)]}
+            />,
+        );
+
+        expect(
+            screen.queryByRole("button", { name: "Edit Booking exp-1" }),
+        ).not.toBeInTheDocument();
+        expect(screen.getByText("Booking exp-1")).toBeInTheDocument();
+    });
+});
