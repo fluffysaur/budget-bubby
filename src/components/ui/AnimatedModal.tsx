@@ -54,6 +54,7 @@ export interface AnimatedModalProps {
     isOpen: boolean;
     onClose: () => void;
     onDiscard?: () => void;
+    onCancelDiscard?: () => void;
     isDirty?: boolean;
     /** Discard confirm copy, e.g. "Discard 3 rows?". */
     discardTitle?: string;
@@ -131,6 +132,7 @@ export function AnimatedModal({
     isOpen,
     onClose,
     onDiscard,
+    onCancelDiscard,
     isDirty: isDirtyProp,
     discardTitle = "Discard unsaved changes?",
     discardMessage = "You have unsaved changes that will be lost.",
@@ -1054,7 +1056,10 @@ export function AnimatedModal({
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                onClick={() => setShowDiscardConfirm(false)}
+                                onClick={() => {
+                                    setShowDiscardConfirm(false);
+                                    onCancelDiscard?.();
+                                }}
                             >
                                 Keep editing
                             </Button>

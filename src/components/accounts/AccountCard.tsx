@@ -2,13 +2,13 @@
  * AccountCard Component
  * Displays individual account details:
  * - Institution logo avatar with the stale-balance dot
- * - Tap balance or pencil to update balance
+ * - Tap anywhere on card to update balance
  * - 6-month balance sparkline with the change beneath
- * - Edit mode: drag handle and settings; trend and pencil hidden
+ * - Edit mode: drag handle and settings; trend and chevron hidden
  */
 
 import type { ReactNode } from "react";
-import { Pencil, Clock, Settings } from "lucide-react";
+import { ChevronRight, Clock, Settings } from "lucide-react";
 import type { Account, AccountType } from "../../types/finance";
 import { formatDisplayDate } from "../../lib/dateUtils";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -67,7 +67,11 @@ export function AccountCard({
     return (
         <div
             data-testid="account-card"
-            className={`flex h-full flex-col justify-between rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3.5 sm:p-4 shadow-cute-sm hover:shadow-cute transition-press ${className}`}
+            className={`relative flex h-full flex-col justify-between rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3.5 sm:p-4 shadow-cute-sm hover:shadow-cute transition-press ${
+                !editing && onUpdateBalance
+                    ? "cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+                    : ""
+            } ${className}`}
         >
             <div>
                 {/* Header: avatar, name and badges */}
@@ -121,21 +125,23 @@ export function AccountCard({
                                 type="button"
                                 onClick={() => onUpdateBalance?.(account)}
                                 aria-label={`Update balance for ${account.name}`}
-                                className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 text-left"
+                                className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 text-left after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-(--pastel-lilac)"
                             >
                                 {balance}
-                                <Pencil
-                                    className="h-3.5 w-3.5 shrink-0 text-(--text-muted)"
+                            </button>
+                            <div className="flex shrink-0 items-center gap-2">
+                                <AccountTrendSpark
+                                    trend={trend}
+                                    variant="card"
+                                    accountName={account.name}
+                                    changeMode={changeMode}
+                                />
+                                <ChevronRight
+                                    className="h-4 w-4 shrink-0 text-(--text-muted)"
                                     strokeWidth={2.5}
                                     aria-hidden="true"
                                 />
-                            </button>
-                            <AccountTrendSpark
-                                trend={trend}
-                                variant="card"
-                                accountName={account.name}
-                                changeMode={changeMode}
-                            />
+                            </div>
                         </>
                     )}
                 </div>
