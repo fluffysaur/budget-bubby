@@ -250,7 +250,11 @@ export interface FinanceService extends InboxService {
     deletePiggyBank(id: string): Promise<void>;
     addPiggyCoin(input: AddPiggyCoinInput): Promise<PiggyCoin>;
     deletePiggyCoin(id: string): Promise<void>;
-    smashPiggyBank(id: string, smashedBy: string | null): Promise<PiggyBank>;
+    smashPiggyBank(
+        id: string,
+        smashedBy: string | null,
+        month?: string,
+    ): Promise<PiggyBank>;
 }
 
 export function isDemoModeActive(): boolean {
@@ -771,10 +775,10 @@ export const financeService: FinanceService = {
         await (await getActiveService()).deletePiggyCoin(id);
         invalidateFinanceCache();
     },
-    smashPiggyBank: async (id, smashedBy) => {
+    smashPiggyBank: async (id, smashedBy, month) => {
         const res = await (
             await getActiveService()
-        ).smashPiggyBank(id, smashedBy);
+        ).smashPiggyBank(id, smashedBy, month);
         invalidateFinanceCache();
         return res;
     },

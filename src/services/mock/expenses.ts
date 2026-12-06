@@ -151,6 +151,7 @@ export class ExpensesStore {
             settled: false,
             tags: normalizeExpenseTags(input.tags),
             goal_id: input.goal_id || null,
+            piggy_id: input.piggy_id || null,
             original_amount:
                 input.original_amount !== undefined
                     ? input.original_amount
@@ -191,6 +192,14 @@ export class ExpensesStore {
         if (!expense.is_shared) {
             expense.partner_category_id = null;
         }
+        if (updates.amount !== undefined && this.ctx.state.piggyCoins) {
+            for (const coin of this.ctx.state.piggyCoins) {
+                if (coin.expense_id === id) {
+                    coin.amount =
+                        coin.amount < 0 ? -expense.amount : expense.amount;
+                }
+            }
+        }
         this.ctx.persist();
         return cloneDeep(expense);
     }
@@ -212,6 +221,11 @@ export class ExpensesStore {
         this.ctx.state.expenses = this.ctx.state.expenses.filter(
             (e) => e.id !== id,
         );
+        if (this.ctx.state.piggyCoins) {
+            this.ctx.state.piggyCoins = this.ctx.state.piggyCoins.filter(
+                (c) => c.expense_id !== id,
+            );
+        }
         this.ctx.persist();
     }
 }

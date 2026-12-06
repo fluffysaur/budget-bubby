@@ -5,8 +5,10 @@ import {
     findFullCrossingCoin,
     pickHomePiggy,
     piggyProgress,
+    piggySavedTotal,
     piggyTotal,
 } from "../piggyBank";
+import { buildExpenseInputFromDraft } from "../expenseFormDraft";
 
 function makePiggy(overrides: Partial<PiggyBank> = {}): PiggyBank {
     return {
@@ -140,5 +142,49 @@ describe("piggyBank domain helpers", () => {
         );
 
         expect(pickHomePiggy([smashed], null, "m1")).toBeNull();
+    });
+
+    it("tracks current balance vs total saved across withdrawals", () => {
+        const coins: PiggyCoin[] = [
+            makeCoin({ id: "c1", piggy_id: "p1", amount: 50 }),
+            makeCoin({ id: "c2", piggy_id: "p1", amount: 30 }),
+            makeCoin({ id: "c3", piggy_id: "p1", amount: -25 }),
+        ];
+        expect(piggyTotal(coins, "p1")).toBe(55);
+        expect(piggySavedTotal(coins, "p1")).toBe(80);
+
+        const overdrawn = [
+            ...coins,
+            makeCoin({ id: "c4", piggy_id: "p1", amount: -60 }),
+        ];
+        expect(piggyTotal(overdrawn, "p1")).toBe(0);
+        expect(piggySavedTotal(overdrawn, "p1")).toBe(80);
+    });
+
+    it("builds piggy-funded expense input without category or goal", () => {
+        const input = buildExpenseInputFromDraft({
+            amount: 24.5,
+            currencyCode: "SGD",
+            item: "Matcha",
+            categoryId: "cat-food",
+            categoryManuallySelected: false,
+            isGoalSpend: false,
+            selectedGoalId: "",
+            isPiggySpend: true,
+            selectedPiggyId: "p1",
+            payerId: "m1",
+            isShared: false,
+            splitRatio: 0.5,
+            date: "2026-12-07",
+            time: "10:00",
+            remarks: "",
+            tags: [],
+        });
+
+        expect(input.piggy_id).toBe("p1");
+        expect(input.goal_id).toBeNull();
+        expect(input.category_id).toBeNull();
+        expect(input.partner_category_id).toBeNull();
+        expect(input.amount).toBe(24.5);
     });
 });

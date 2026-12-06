@@ -87,8 +87,8 @@ export function spendBetween(
 ): number {
     let total = 0;
     for (const e of expenses) {
-        // Goal-funded spend comes out of savings, not the budget
-        if (e.goal_id || !inRange(e.date, start, end)) continue;
+        // Goal-funded and piggy-funded spend comes out of savings, not the budget
+        if (e.goal_id || e.piggy_id || !inRange(e.date, start, end)) continue;
         total += e.amount || 0;
     }
     return Math.round(total * 100) / 100;
@@ -112,6 +112,7 @@ export function buildWeeklyRecap(inputs: RecapInputs): WeeklyRecap {
     for (const e of expenses) {
         if (
             e.goal_id ||
+            e.piggy_id ||
             !e.category_id ||
             !inRange(e.date, week.start, week.end)
         )

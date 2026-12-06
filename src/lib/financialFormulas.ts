@@ -983,9 +983,9 @@ export function calculateExpenseTrends(
             byCategory[cat.id] = 0;
         }
 
-        // Exclude goal-funded expenses from regular monthly trends
+        // Exclude goal-funded and piggy-funded expenses from regular monthly trends
         const monthExpenses = expenses.filter(
-            (e) => e.date.startsWith(m) && !e.goal_id,
+            (e) => e.date.startsWith(m) && !e.goal_id && !e.piggy_id,
         );
         const addToTrendCategory = (
             catId: string | null | undefined,
@@ -1531,8 +1531,8 @@ export function calculateSpendablePacing({
     );
     let spent = 0;
     for (const exp of monthExpenses) {
-        // Skip goal-funded expenses
-        if (exp.goal_id) continue;
+        // Skip goal-funded and piggy-funded expenses
+        if (exp.goal_id || exp.piggy_id) continue;
 
         if (
             (perspective === "household" || !memberId) &&

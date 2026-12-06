@@ -58,13 +58,16 @@ export function ExpenseRow({
     onOpen,
 }: ExpenseRowProps) {
     const isGoalSpend = Boolean(expense.goal_id);
+    const isPiggySpend = Boolean(expense.piggy_id);
     const categoryLabel = isGoalSpend
         ? goal?.title || "Goal Spend"
-        : category
-          ? partnerCategory
-              ? `${category.name} / ${partnerCategory.name}`
-              : category.name
-          : "Uncategorized";
+        : isPiggySpend
+          ? "Piggy Spend"
+          : category
+            ? partnerCategory
+                ? `${category.name} / ${partnerCategory.name}`
+                : category.name
+            : "Uncategorized";
 
     const tags = normalizeExpenseTags(expense.tags);
     const shownTag =
@@ -86,7 +89,11 @@ export function ExpenseRow({
         expense.time ||
         (expense.created_at ? extractTimeFromISO(expense.created_at) : "");
 
-    const tint = isGoalSpend ? "var(--pastel-lilac)" : category?.color;
+    const tint = isGoalSpend
+        ? "var(--pastel-lilac)"
+        : isPiggySpend
+          ? "var(--pastel-pink)"
+          : category?.color;
     const categoryIcon = React.createElement(
         category ? getCategoryIconComponent(category.icon) : Tag,
         { className: "h-4 w-4 text-(--text-ink)", "aria-hidden": true },
@@ -118,6 +125,14 @@ export function ExpenseRow({
                             className="text-base"
                         >
                             {goal?.emoji || "🎯"}
+                        </span>
+                    ) : isPiggySpend ? (
+                        <span
+                            role="img"
+                            aria-label="Piggy Bank"
+                            className="text-base"
+                        >
+                            🐷
                         </span>
                     ) : (
                         categoryIcon

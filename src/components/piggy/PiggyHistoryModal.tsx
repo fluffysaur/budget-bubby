@@ -121,7 +121,15 @@ export function PiggyHistoryModal({
                                 >
                                     <div className="min-w-0 flex-1 space-y-0.5">
                                         <p className="text-sm font-black text-(--text-ink)">
-                                            <CurrencyText amount={coin.amount} />
+                                            {coin.amount > 0 ? "+" : ""}
+                                            <CurrencyText
+                                                amount={coin.amount}
+                                                tone={
+                                                    coin.amount < 0
+                                                        ? "negative"
+                                                        : "positive"
+                                                }
+                                            />
                                         </p>
                                         {coin.note && (
                                             <p className="text-xs text-(--text-ink)">

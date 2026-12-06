@@ -9,11 +9,17 @@ import type {
     UpdatePiggyBankInput,
 } from "../../types/finance";
 import { generateUuid } from "../../lib/uuid";
+import { getCurrentMonth } from "../../lib/dateUtils";
+import { piggyTotal } from "../../lib/piggyBank";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
+import type { BudgetStore } from "./budget";
 
 export class PiggyStore {
-    constructor(private readonly ctx: MockContext) {}
+    constructor(
+        private readonly ctx: MockContext,
+        private readonly getBudget?: () => BudgetStore,
+    ) {}
 
     private ensurePiggies(): PiggyBank[] {
         return (this.ctx.state.piggyBanks ??= []);
@@ -87,12 +93,17 @@ export class PiggyStore {
 
     async addPiggyCoin(input: AddPiggyCoinInput): Promise<PiggyCoin> {
         const coins = this.ensureCoins();
+        const rawAmount = Math.round((Number(input.amount) || 0) * 100) / 100;
+        if (rawAmount === 0) {
+            throw new Error("Piggy coin amount cannot be zero");
+        }
         const coin: PiggyCoin = {
             id: generateUuid(),
             household_id: input.household_id || this.ctx.state.household.id,
             piggy_id: input.piggy_id,
             member_id: input.member_id ?? null,
-            amount: Math.max(0.01, Number(input.amount) || 0),
+            expense_id: input.expense_id ?? null,
+            amount: rawAmount,
             note: input.note?.trim().slice(0, 80) || null,
             created_at: new Date().toISOString(),
         };
@@ -103,19 +114,52 @@ export class PiggyStore {
 
     async deletePiggyCoin(id: string): Promise<void> {
         const coins = this.ensureCoins();
+        const target = coins.find((c) => c.id === id);
         this.ctx.state.piggyCoins = coins.filter((c) => c.id !== id);
+        if (target?.expense_id) {
+            this.ctx.state.expenses = this.ctx.state.expenses.filter(
+                (e) => e.id !== target.expense_id,
+            );
+        }
         this.ctx.persist();
     }
 
     async smashPiggyBank(
         id: string,
         smashedBy: string | null,
+        month?: string,
     ): Promise<PiggyBank> {
         const piggies = this.ensurePiggies();
         const idx = piggies.findIndex((p) => p.id === id);
         if (idx === -1) throw new Error("Piggy bank not found");
+        const piggy = piggies[idx];
+        const coins = this.ensureCoins();
+        const remainder = piggyTotal(coins, id);
+
+        if (remainder > 0) {
+            const targetMonth = month || getCurrentMonth();
+            const targetMemberId = piggy.owner_id ?? smashedBy;
+            if (targetMemberId && this.getBudget) {
+                await this.getBudget().addToMonthlyBuffer(
+                    targetMonth,
+                    targetMemberId,
+                    remainder,
+                );
+            }
+            coins.unshift({
+                id: generateUuid(),
+                household_id: piggy.household_id,
+                piggy_id: id,
+                member_id: smashedBy,
+                expense_id: null,
+                amount: -remainder,
+                note: `Moved to Buffer (${targetMonth})`,
+                created_at: new Date().toISOString(),
+            });
+        }
+
         const updated: PiggyBank = {
-            ...piggies[idx],
+            ...piggy,
             smashed_at: new Date().toISOString(),
             smashed_by: smashedBy,
         };

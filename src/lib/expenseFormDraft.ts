@@ -6,7 +6,7 @@ import { buildExpenseFxFields } from "./currencyConverter";
 import { getCurrentSingaporeTime, getTodayDateString } from "./dateUtils";
 import type { CreateExpenseInput } from "../types/finance";
 
-export type FundingSource = "budget" | "goal";
+export type FundingSource = "budget" | "goal" | "piggy";
 
 export interface ExpenseFormDraft {
     amount: number;
@@ -18,6 +18,8 @@ export interface ExpenseFormDraft {
     categoryManuallySelected: boolean;
     isGoalSpend: boolean;
     selectedGoalId: string;
+    isPiggySpend?: boolean;
+    selectedPiggyId?: string;
     payerId: string;
     isShared: boolean;
     splitRatio: number;
@@ -98,12 +100,13 @@ export function buildExpenseInputFromDraft(
     draft: ExpenseFormDraft,
     householdId?: string,
 ): CreateExpenseInput {
+    const isSpecialFunding = Boolean(draft.isGoalSpend || draft.isPiggySpend);
     return {
         ...(householdId ? { household_id: householdId } : {}),
         payer_id: draft.payerId,
-        category_id: draft.isGoalSpend ? null : draft.categoryId || null,
+        category_id: isSpecialFunding ? null : draft.categoryId || null,
         partner_category_id:
-            draft.isGoalSpend || !draft.isShared
+            isSpecialFunding || !draft.isShared
                 ? null
                 : draft.partnerCategoryId || null,
         date: draft.date || getTodayDateString(),
@@ -118,6 +121,7 @@ export function buildExpenseInputFromDraft(
         is_shared: draft.isShared,
         split_ratio: draft.isShared ? draft.splitRatio : 0.0,
         goal_id: draft.isGoalSpend ? draft.selectedGoalId || null : null,
+        piggy_id: draft.isPiggySpend ? draft.selectedPiggyId || null : null,
         tags: (() => {
             const normalized = normalizeExpenseTags(draft.tags);
             return normalized.length > 0 ? normalized : undefined;

@@ -7,11 +7,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "../supabaseClient";
 import type { FinanceService } from "../financeService";
 import type { BonusStore } from "./bonus";
+import type { BudgetStore } from "./budget";
 
 export interface StorePeers {
     /** The assembled service, for calls that cross domains. */
     service: FinanceService;
     bonus: BonusStore;
+    budget: BudgetStore;
 }
 
 export class SupabaseContext {

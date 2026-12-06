@@ -16,6 +16,7 @@ import {
     calculateMemberRecurringDeductions,
     getExpenseCategoryForMember,
     getMemberExpenseShare,
+    isBufferCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import { calculateRecurringCategorySpend } from "../../lib/recurringItems";
@@ -582,7 +583,9 @@ export class BudgetStore {
                 .filter(
                     (e) =>
                         getExpenseCategoryForMember(e, budget.owner_id) ===
-                            row.category_id && !e.goal_id,
+                            row.category_id &&
+                        !e.goal_id &&
+                        !e.piggy_id,
                 )
                 .reduce(
                     (sum, e) =>
@@ -726,5 +729,30 @@ export class BudgetStore {
             .update(writable)
             .eq("id", budgetUpdates.id);
         if (error) throw error;
+    }
+
+    async addToMonthlyBuffer(
+        month: string,
+        memberId: string,
+        amount: number,
+    ): Promise<boolean> {
+        const safeAmount = Math.round((Number(amount) || 0) * 100) / 100;
+        if (safeAmount <= 0) return false;
+        const detail = await this.getMonthlyBudget(month, memberId);
+        const bufferAlloc = detail.categories.find((c) =>
+            isBufferCategory(c.category),
+        );
+        if (!bufferAlloc || !isValidUuid(bufferAlloc.id)) return false;
+        const nextAllocated =
+            Math.round(
+                (Number(bufferAlloc.allocated_amount) + safeAmount) * 100,
+            ) / 100;
+        const { error } = await this.ctx
+            .getClient()
+            .from("monthly_budget_categories")
+            .update({ allocated_amount: nextAllocated })
+            .eq("id", bufferAlloc.id);
+        if (error) throw error;
+        return true;
     }
 }

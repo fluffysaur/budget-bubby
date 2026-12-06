@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus, ShoppingBag, Sparkles } from "lucide-react";
 import { AnimatedModal } from "../ui/AnimatedModal";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -30,6 +30,7 @@ export interface PiggySmashStageProps {
     total: number;
     mode: "full" | "early";
     onConfirmSmash: () => Promise<void>;
+    onSpendFirst?: () => void;
     onStartNew: () => void;
     onClose: () => void;
 }
@@ -40,6 +41,7 @@ export function PiggySmashStage({
     total,
     mode,
     onConfirmSmash,
+    onSpendFirst,
     onStartNew,
     onClose,
 }: PiggySmashStageProps) {
@@ -134,6 +136,16 @@ export function PiggySmashStage({
                             <p className="text-sm font-bold text-white/80">
                                 <TruncatedText text={piggyName} />
                             </p>
+                            {total > 0 && (
+                                <p className="text-xs font-semibold text-white/75">
+                                    Moves{" "}
+                                    <CurrencyText
+                                        amount={total}
+                                        className="font-black text-white"
+                                    />{" "}
+                                    to this month&apos;s Buffer
+                                </p>
+                            )}
                         </div>
 
                         {error && (
@@ -142,14 +154,29 @@ export function PiggySmashStage({
                             </Alert>
                         )}
 
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={onClose}
-                            className="text-white/80 hover:text-white hover:bg-white/10"
-                        >
-                            Cancel
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            {total > 0 && onSpendFirst && (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    leftIcon={
+                                        <ShoppingBag className="h-3.5 w-3.5" />
+                                    }
+                                    onClick={onSpendFirst}
+                                    data-testid="smash-spend-first-btn"
+                                >
+                                    Spend First
+                                </Button>
+                            )}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={onClose}
+                                className="text-white/80 hover:text-white hover:bg-white/10"
+                            >
+                                Cancel
+                            </Button>
+                        </div>
                     </>
                 ) : (
                     <>
@@ -171,6 +198,11 @@ export function PiggySmashStage({
                             <p className="text-sm font-bold text-white/80">
                                 <TruncatedText text={piggyName} />
                             </p>
+                            {total > 0 && (
+                                <p className="text-xs font-semibold text-white/75">
+                                    Moved to this month&apos;s Buffer
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex w-full flex-col gap-2.5 sm:flex-row">
