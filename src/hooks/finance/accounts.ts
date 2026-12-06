@@ -7,9 +7,25 @@ import type {
     Perspective,
     Account,
     AccountSnapshot,
+    AccountSnapshotUpdate,
 } from "../../types/finance";
 import { useSafeQueryClient, useInvalidateFinance } from "./shared";
 import { applySubsetOrder } from "../../lib/accountOrder";
+import { isBackdated } from "../../lib/accountSnapshots";
+import type { QueryClient } from "@tanstack/react-query";
+
+/** Cached snapshots for one account, from any loaded snapshots query. */
+function cachedSnapshotsFor(
+    queryClient: QueryClient,
+    accountId: string,
+): AccountSnapshot[] {
+    for (const [, data] of queryClient.getQueriesData<AccountSnapshot[]>({
+        queryKey: keys.accounts.snapshotsAll,
+    })) {
+        if (data) return data.filter((s) => s.account_id === accountId);
+    }
+    return [];
+}
 
 export function useAccountsQuery(perspective?: Perspective) {
     return useQuery<Account[]>({
@@ -21,12 +37,18 @@ export function useAccountsQuery(perspective?: Perspective) {
 
 /** Balance snapshots for every account visible in the perspective (net-worth history). */
 export function useAccountSnapshotsQuery(perspective?: Perspective) {
-    return useQuery<AccountSnapshot[]>({
-        queryKey: keys.accounts.snapshots(perspective),
-        queryFn: () =>
-            financeService.getAllAccountSnapshots(perspective || "household"),
-        placeholderData: keepPreviousData,
-    });
+    const queryClient = useSafeQueryClient();
+    return useQuery<AccountSnapshot[]>(
+        {
+            queryKey: keys.accounts.snapshots(perspective),
+            queryFn: () =>
+                financeService.getAllAccountSnapshots(
+                    perspective || "household",
+                ),
+            placeholderData: keepPreviousData,
+        },
+        queryClient,
+    );
 }
 
 /**
@@ -61,7 +83,7 @@ export function useUpdateAccountBalanceMutation() {
                     notes,
                     snapshotDate,
                 ),
-            onMutate: async ({ accountId, newBalance }) => {
+            onMutate: async ({ accountId, newBalance, snapshotDate }) => {
                 await queryClient.cancelQueries({
                     queryKey: keys.accounts.all,
                 });
@@ -70,6 +92,16 @@ export function useUpdateAccountBalanceMutation() {
                 >({
                     queryKey: keys.accounts.all,
                 });
+                // A past-date entry leaves the live balance alone.
+                if (
+                    snapshotDate &&
+                    isBackdated(
+                        snapshotDate,
+                        cachedSnapshotsFor(queryClient, accountId),
+                    )
+                ) {
+                    return { previousAccountQueries };
+                }
                 const nowIso = new Date().toISOString();
                 for (const [key] of previousAccountQueries) {
                     queryClient.setQueryData<Account[]>(key, (old) =>
@@ -148,7 +180,7 @@ export function useBulkUpdateAccountBalancesMutation() {
                     })),
                     snapshotDate ?? new Date().toISOString().slice(0, 10),
                 ),
-            onMutate: async ({ updates }) => {
+            onMutate: async ({ updates, snapshotDate }) => {
                 await queryClient.cancelQueries({
                     queryKey: keys.accounts.all,
                 });
@@ -158,10 +190,26 @@ export function useBulkUpdateAccountBalancesMutation() {
                     queryKey: keys.accounts.all,
                 });
                 const balanceMap = new Map(
-                    updates.map((u) => [
-                        u.accountId ?? u.id ?? "",
-                        u.newBalance ?? u.balance ?? u.current_balance ?? 0,
-                    ]),
+                    updates
+                        .map(
+                            (u) =>
+                                [
+                                    u.accountId ?? u.id ?? "",
+                                    u.newBalance ??
+                                        u.balance ??
+                                        u.current_balance ??
+                                        0,
+                                ] as const,
+                        )
+                        // A past-date entry leaves the live balance alone.
+                        .filter(
+                            ([id]) =>
+                                !snapshotDate ||
+                                !isBackdated(
+                                    snapshotDate,
+                                    cachedSnapshotsFor(queryClient, id),
+                                ),
+                        ),
                 );
                 const nowIso = new Date().toISOString();
                 for (const [key] of previousAccountQueries) {
@@ -386,6 +434,44 @@ export function useReorderAccountsMutation() {
                     queryClient.setQueryData(key, oldData);
                 }
             },
+            onSettled: () => {
+                invalidateAccounts();
+            },
+        },
+        queryClient,
+    );
+}
+
+/** Edits one balance snapshot (date and/or balance). */
+export function useUpdateAccountSnapshotMutation() {
+    const queryClient = useSafeQueryClient();
+    const { invalidateAccounts } = useInvalidateFinance();
+    return useMutation<
+        AccountSnapshot,
+        Error,
+        { snapshotId: string; updates: AccountSnapshotUpdate }
+    >(
+        {
+            networkMode: "always",
+            mutationFn: ({ snapshotId, updates }) =>
+                financeService.updateAccountSnapshot(snapshotId, updates),
+            onSettled: () => {
+                invalidateAccounts();
+            },
+        },
+        queryClient,
+    );
+}
+
+/** Deletes one balance snapshot. */
+export function useDeleteAccountSnapshotMutation() {
+    const queryClient = useSafeQueryClient();
+    const { invalidateAccounts } = useInvalidateFinance();
+    return useMutation<void, Error, string>(
+        {
+            networkMode: "always",
+            mutationFn: (snapshotId) =>
+                financeService.deleteAccountSnapshot(snapshotId),
             onSettled: () => {
                 invalidateAccounts();
             },

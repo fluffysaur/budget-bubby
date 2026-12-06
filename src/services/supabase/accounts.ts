@@ -5,6 +5,7 @@ import type {
     CreateAccountInput,
     UpdateAccountInput,
     AccountSnapshot,
+    AccountSnapshotUpdate,
     BulkBalanceUpdateItem,
     Perspective,
 } from "../../types/finance";
@@ -15,6 +16,13 @@ import {
     nextSortOrder,
     sortAccounts,
 } from "../../lib/accountOrder";
+import {
+    assertDateFree,
+    assertNotOnlySnapshot,
+    isBackdated,
+    liveBalanceAfterChange,
+    normaliseSnapshotUpdate,
+} from "../../lib/accountSnapshots";
 import { fetchAllPages, type PaginatableQuery } from "./shared";
 import type { SupabaseContext } from "./context";
 
@@ -178,40 +186,155 @@ export class AccountsStore {
     ): Promise<Account> {
         const client = this.ctx.getClient();
         const rounded = Math.round(newBalance * 100) / 100;
+        const snapDate = date || getTodayDateString();
 
-        const updates: Record<string, unknown> = {
-            balance: rounded,
-            updated_at: new Date().toISOString(),
-        };
+        // A date before the newest snapshot only fills in history; the live
+        // balance belongs to the newest snapshot.
+        const history = await this.getAccountSnapshots(accountId);
+        const backdated = isBackdated(snapDate, history);
+
+        const updates: Record<string, unknown> = {};
+        if (!backdated) {
+            updates.balance = rounded;
+            updates.updated_at = new Date().toISOString();
+        }
         if (notes !== undefined) {
             updates.notes = notes || null;
         }
 
-        // Update account balance
-        const { data, error } = await client
-            .from("accounts")
-            .update(updates)
-            .eq("id", accountId)
-            .select()
-            .single();
+        const { data, error } =
+            Object.keys(updates).length > 0
+                ? await client
+                      .from("accounts")
+                      .update(updates)
+                      .eq("id", accountId)
+                      .select()
+                      .single()
+                : await client
+                      .from("accounts")
+                      .select()
+                      .eq("id", accountId)
+                      .single();
         if (error) throw error;
 
         const updatedAccount = data as Account;
 
-        // Create snapshot
-        const { error: snapError } = await client
-            .from("account_snapshots")
-            .insert({
-                account_id: accountId,
-                household_id: updatedAccount.household_id,
-                balance: rounded,
-                snapshot_date: date || getTodayDateString(),
-            });
-        if (snapError) {
-            console.warn("Failed to insert account snapshot:", snapError);
+        try {
+            await this.upsertSnapshot(
+                accountId,
+                updatedAccount.household_id,
+                rounded,
+                snapDate,
+            );
+        } catch (snapError) {
+            // A backdated save is only a snapshot, so its failure is the
+            // save's failure. A live save already moved the balance.
+            if (backdated) throw snapError;
+            console.warn("Failed to save account snapshot:", snapError);
         }
 
         return updatedAccount;
+    }
+
+    /** One snapshot per account per day: update that day's row, else insert. */
+    private async upsertSnapshot(
+        accountId: string,
+        householdId: string,
+        balance: number,
+        snapshotDate: string,
+    ): Promise<void> {
+        const client = this.ctx.getClient();
+        const { data, error } = await client
+            .from("account_snapshots")
+            .update({ balance })
+            .eq("account_id", accountId)
+            .eq("snapshot_date", snapshotDate)
+            .select("id");
+        if (error) throw error;
+        if (data && data.length > 0) return;
+
+        const { error: insertError } = await client
+            .from("account_snapshots")
+            .insert({
+                account_id: accountId,
+                household_id: householdId,
+                balance,
+                snapshot_date: snapshotDate,
+            });
+        if (insertError) throw insertError;
+    }
+
+    private async getSnapshot(snapshotId: string): Promise<AccountSnapshot> {
+        const client = this.ctx.getClient();
+        const { data, error } = await client
+            .from("account_snapshots")
+            .select("*")
+            .eq("id", snapshotId)
+            .single();
+        if (error) throw error;
+        return data as AccountSnapshot;
+    }
+
+    /** Moves `accounts.balance` when the newest snapshot changed. */
+    private async syncLiveBalance(
+        accountId: string,
+        before: AccountSnapshot[],
+        after: AccountSnapshot[],
+    ): Promise<void> {
+        const balance = liveBalanceAfterChange(before, after);
+        if (balance === null) return;
+        const { error } = await this.ctx
+            .getClient()
+            .from("accounts")
+            .update({ balance })
+            .eq("id", accountId);
+        if (error) throw error;
+    }
+
+    async updateAccountSnapshot(
+        snapshotId: string,
+        updates: AccountSnapshotUpdate,
+    ): Promise<AccountSnapshot> {
+        const client = this.ctx.getClient();
+        const current = await this.getSnapshot(snapshotId);
+        const history = await this.getAccountSnapshots(current.account_id);
+        const patch = normaliseSnapshotUpdate(updates);
+        assertDateFree(history, snapshotId, patch.snapshot_date);
+
+        const { data, error } = await client
+            .from("account_snapshots")
+            .update(patch)
+            .eq("id", snapshotId)
+            .select()
+            .single();
+        if (error) throw error;
+        const updated = data as AccountSnapshot;
+
+        await this.syncLiveBalance(
+            current.account_id,
+            history,
+            history.map((s) => (s.id === snapshotId ? updated : s)),
+        );
+        return updated;
+    }
+
+    async deleteAccountSnapshot(snapshotId: string): Promise<void> {
+        const client = this.ctx.getClient();
+        const current = await this.getSnapshot(snapshotId);
+        const history = await this.getAccountSnapshots(current.account_id);
+        assertNotOnlySnapshot(history);
+
+        const { error } = await client
+            .from("account_snapshots")
+            .delete()
+            .eq("id", snapshotId);
+        if (error) throw error;
+
+        await this.syncLiveBalance(
+            current.account_id,
+            history,
+            history.filter((s) => s.id !== snapshotId),
+        );
     }
 
     async bulkUpdateAccountBalances(

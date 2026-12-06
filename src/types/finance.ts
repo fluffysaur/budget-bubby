@@ -97,6 +97,10 @@ export interface AccountSnapshot {
     snapshot_date: string;
 }
 
+export type AccountSnapshotUpdate = Partial<
+    Pick<AccountSnapshot, "balance" | "snapshot_date">
+>;
+
 export interface BaseBudgetProfile {
     id: string;
     household_id: string;
