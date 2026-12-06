@@ -5,7 +5,7 @@
  */
 
 import React from "react";
-import { Pencil, Tag } from "lucide-react";
+import { ChevronRight, Tag } from "lucide-react";
 import { m } from "motion/react";
 import { AvatarDot } from "../ui/AvatarDot";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -209,7 +209,7 @@ export function ExpenseRow({
                     aria-label={`Edit ${expense.item}`}
                     className="relative flex h-8 w-4 cursor-pointer items-center justify-center rounded-md text-(--text-muted) transition-colors group-hover:text-(--text-ink) after:absolute after:-inset-y-1.5 after:-right-3 after:-left-4 after:content-['']"
                 >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
             </div>
         </m.div>
