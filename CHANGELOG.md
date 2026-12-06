@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/fluffysaur/budget-bubby/compare/v0.11.0...v0.12.0) (2026-12-06)
+
+
+### Features
+
+* **accounts:** snapshot history editor and safe backdated balance saves ([#382](https://github.com/fluffysaur/budget-bubby/issues/382)) ([e6e4461](https://github.com/fluffysaur/budget-bubby/commit/e6e446130a225cb9ad5ae0da8c5381ea5d5234a3)), closes [#381](https://github.com/fluffysaur/budget-bubby/issues/381)
+
+
+### Bug Fixes
+
+* **accounts:** prevent filter chip shadow clipping in UpdateBalanceModal ([#384](https://github.com/fluffysaur/budget-bubby/issues/384)) ([3019073](https://github.com/fluffysaur/budget-bubby/commit/3019073b81d5fe7f7f3883bb883cc5f9ce0b33b4))
+
 ## [0.11.0](https://github.com/fluffysaur/budget-bubby/compare/v0.10.0...v0.11.0) (2026-12-05)
 
 
