@@ -92,4 +92,32 @@ test.describe("Home alerts carousel", () => {
             page.getByRole("region", { name: "Alerts" }).getByRole("group"),
         ).toHaveCount(count - 1);
     });
+    test("desktop shows two slides inside the column", async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto("/");
+
+        const region = page.getByRole("region", { name: "Alerts" });
+        await expect(region).toBeVisible({ timeout: 20_000 });
+        const count = await settledSlideCount(region);
+        test.skip(count < 2, "needs two or more demo alerts");
+
+        const slides = region.getByRole("group");
+        const heading = await region
+            .getByRole("heading", { name: "Alerts" })
+            .boundingBox();
+        const first = await slides.nth(0).boundingBox();
+        const second = await slides.nth(1).boundingBox();
+        expect(first && second && heading).toBeTruthy();
+        // Both sit in one row, flush with the column's left edge
+        expect(Math.abs(first!.y - second!.y)).toBeLessThan(2);
+        expect(second!.x).toBeLessThan(first!.x + first!.width + 24);
+        expect(Math.abs(first!.x - heading!.x)).toBeLessThan(16);
+
+        const counter = page.getByTestId("home-alerts-count");
+        if (count === 2) {
+            await expect(counter).toHaveCount(0);
+        } else {
+            await expect(counter).toHaveText(`1-2/${count}`);
+        }
+    });
 });

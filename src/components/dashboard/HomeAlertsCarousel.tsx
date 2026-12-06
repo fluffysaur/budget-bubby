@@ -1,8 +1,10 @@
 /**
  * HomeAlertsCarousel: one swipeable strip of compact alerts at the top of
  * Home (category caps, card bills, Inbox captures, weekly recap). Native CSS
- * scroll-snap, no auto-advance. Each slide has one line, one figure, one
- * action and a dismiss that lasts until the slide's content changes.
+ * scroll-snap, no auto-advance. Desktop shows two slides inside the Home
+ * column (controls hide when both fit); tablet and mobile show one with a
+ * peek of the next. Each slide has one line, one figure, one action and a
+ * dismiss that lasts until the slide's content changes.
  *
  * Nothing renders until every source is ready (`ready`, plus the recap
  * spend while a recap is due), so slides never pop in or reorder under the
@@ -42,6 +44,7 @@ import {
     prefersReducedMotion,
 } from "../../lib/motion";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
     clearHomeRecapRequest,
     hasPendingHomeRecap,
@@ -219,8 +222,8 @@ function AlertSlide({
     const { icon: Icon, variant, tile, label } = KIND_STYLE[alert.kind];
     const widthClass =
         total > 1
-            ? "w-[calc(100%-2.5rem)] sm:w-[calc(100%-4rem)] lg:w-[min(calc(100%-4rem),54rem)]"
-            : "w-full max-w-5xl";
+            ? "w-[calc(100%-2.5rem)] sm:w-[calc(100%-4rem)] lg:w-[calc((100%-0.75rem)/2)]"
+            : "w-full";
     return (
         <m.div
             role="group"
@@ -433,8 +436,11 @@ export function HomeAlertsCarousel({
         });
     }, [recapWeek]);
 
+    // Two slides sit side by side on desktop, so the last start is one earlier
+    const perView = useMediaQuery("(min-width: 1024px)") ? 2 : 1;
+    const fits = visible.length <= perView && perView > 1;
     // Keep the active index inside the slides that remain
-    const maxIndex = Math.max(0, visible.length - 1);
+    const maxIndex = Math.max(0, visible.length - perView);
     if (active > maxIndex) setActive(maxIndex);
     const index = Math.min(active, maxIndex);
 
@@ -469,7 +475,7 @@ export function HomeAlertsCarousel({
             el.scrollWidth > el.clientWidth &&
             el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
         ) {
-            const last = slides.length - 1;
+            const last = Math.max(0, slides.length - perView);
             setActive((prev) => (prev === last ? prev : last));
             return;
         }
@@ -486,11 +492,11 @@ export function HomeAlertsCarousel({
             }
         }
         setActive((prev) => (prev === closest ? prev : closest));
-    }, []);
+    }, [perView]);
 
     const goTo = useCallback((i: number) => {
         const el = scrollerRef.current;
-        setActive(i);
+        setActive(Math.max(0, i));
         if (!el) return;
         const slides = Array.from(
             el.querySelectorAll<HTMLElement>('[role="group"]'),
@@ -581,16 +587,19 @@ export function HomeAlertsCarousel({
                         <div className="mx-auto mb-1 flex min-h-11 w-full max-w-5xl items-center justify-between pl-1">
                             <h2 className="font-display text-base font-extrabold text-(--text-ink)">
                                 Alerts
-                                {visible.length > 1 && (
+                                {visible.length > 1 && !fits && (
                                     <span
                                         data-testid="home-alerts-count"
                                         className="ml-1.5 font-mono-num text-xs font-bold text-(--text-muted)"
                                     >
-                                        {index + 1}/{visible.length}
+                                        {perView > 1
+                                            ? `${index + 1}-${Math.min(index + perView, visible.length)}`
+                                            : index + 1}
+                                        /{visible.length}
                                     </span>
                                 )}
                             </h2>
-                            {visible.length > 1 && (
+                            {visible.length > 1 && !fits && (
                                 <div className="flex items-center">
                                     <Button
                                         type="button"
@@ -610,7 +619,7 @@ export function HomeAlertsCarousel({
                                         variant="ghost"
                                         size="icon-md"
                                         aria-label="Next alert"
-                                        disabled={index === visible.length - 1}
+                                        disabled={index >= maxIndex}
                                         onClick={() => goTo(index + 1)}
                                     >
                                         <ChevronRight
@@ -624,7 +633,7 @@ export function HomeAlertsCarousel({
                         <div
                             ref={scrollerRef}
                             onScroll={handleScroll}
-                            className="-mx-4 sm:-mx-6 flex items-stretch gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar px-4 sm:px-6 lg:px-[max(1.5rem,calc((100%-64rem)/2))] scroll-pl-4 sm:scroll-pl-6 lg:scroll-pl-[max(1.5rem,calc((100%-64rem)/2))] pb-1"
+                            className="-mx-4 sm:-mx-6 flex items-stretch gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar px-4 sm:px-6 lg:mx-auto lg:max-w-5xl lg:px-0 scroll-pl-4 sm:scroll-pl-6 lg:scroll-pl-0 pb-1"
                         >
                             <AnimatePresence initial={false}>
                                 {visible.map((alert, i) => (
