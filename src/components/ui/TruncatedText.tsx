@@ -177,7 +177,7 @@ export function TruncatedText({
                     type="button"
                     onClick={handleClick}
                     aria-label={`Show full name: ${text}`}
-                    className="relative ml-1 inline-flex shrink-0 cursor-pointer text-(--text-muted) after:absolute after:-inset-4 after:content-['']"
+                    className="relative z-10 ml-1 inline-flex shrink-0 cursor-pointer text-(--text-muted) after:absolute after:-inset-4 after:content-['']"
                 >
                     <Info className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

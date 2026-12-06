@@ -23,7 +23,7 @@ export function StaleBalanceTooltip({
                 <button
                     type="button"
                     {...props}
-                    className={`relative cursor-pointer after:absolute after:content-[''] ${
+                    className={`relative z-10 cursor-pointer after:absolute after:content-[''] ${
                         trigger === "dot"
                             ? "block h-2.5 w-2.5 rounded-full border border-(--border-ink) bg-amber-500 after:-inset-4.5"
                             : "inline-flex after:-inset-4"

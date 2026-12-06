@@ -161,4 +161,29 @@ test.describe("Account rows", () => {
         await expect(page.getByRole("tooltip")).toBeVisible();
         await expect(page.getByRole("dialog")).toHaveCount(0);
     });
+
+    test("tapping a row opens Update Balance and header gear switches to Edit Account", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.goto("/accounts");
+
+        const firstRow = page.getByTestId("account-row").first();
+        await firstRow.scrollIntoViewIfNeeded();
+        await expect(firstRow).toBeVisible();
+        // Tap the sparkline area of the row (not just the balance)
+        const box = (await firstRow.boundingBox())!;
+        await page.mouse.click(box.x + box.width * 0.6, box.y + box.height / 2);
+
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toBeVisible();
+        await expect(
+            dialog.getByRole("heading", { name: "Update Account Balance" }),
+        ).toBeVisible();
+
+        await dialog.getByRole("button", { name: "Account settings" }).click();
+        await expect(
+            page.getByRole("heading", { name: "Edit Account" }),
+        ).toBeVisible();
+    });
 });

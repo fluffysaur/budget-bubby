@@ -8,8 +8,8 @@
  * - Smooth entry/exit animations via AnimatedModal
  */
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Search, CheckCircle2, Calendar, Landmark, Plus } from "lucide-react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { Search, CheckCircle2, Calendar, Landmark, Plus, Settings } from "lucide-react";
 import type {
     Account,
     AccountSnapshot,
@@ -27,6 +27,7 @@ import {
     ModalHeader,
     ModalBody,
     ModalFooter,
+    useModalRequestClose,
 } from "../ui/AnimatedModal";
 import { TruncatedText } from "../ui/TruncatedText";
 import { Alert } from "../ui/Alert";
@@ -50,6 +51,7 @@ export interface UpdateBalanceModalProps {
     onBalanceUpdated?: (updatedAccount: Account) => void;
     onBalancesUpdated?: (updatedAccounts: Account[]) => void;
     onOpenAddAccount?: () => void;
+    onEditAccount?: (account: Account) => void;
 }
 
 const TYPE_FILTERS = ["All", "Cash", "Investment", "CPF"] as const;
@@ -70,6 +72,30 @@ function formatChipDate(dateStr: string): string {
     return `${parseInt(day, 10)} ${monthName}`;
 }
 
+function EditAccountHeaderAction({
+    onBeforeRequest,
+    fallbackClose,
+}: {
+    onBeforeRequest: () => void;
+    fallbackClose: () => void;
+}) {
+    const requestClose = useModalRequestClose(fallbackClose);
+    return (
+        <button
+            type="button"
+            onClick={() => {
+                onBeforeRequest();
+                requestClose();
+            }}
+            aria-label="Account settings"
+            title="Edit account"
+            className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) text-(--text-ink) shadow-cute-sm after:absolute after:-inset-2 after:content-[''] hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac)"
+        >
+            <Settings className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+        </button>
+    );
+}
+
 export function UpdateBalanceModal({
     isOpen,
     onClose,
@@ -78,6 +104,7 @@ export function UpdateBalanceModal({
     onBalanceUpdated,
     onBalancesUpdated,
     onOpenAddAccount,
+    onEditAccount,
 }: UpdateBalanceModalProps) {
     const updateBalanceMutation = useUpdateAccountBalanceMutation();
     const bulkUpdateBalancesMutation = useBulkUpdateAccountBalancesMutation();
@@ -104,12 +131,28 @@ export function UpdateBalanceModal({
     >("All");
 
     const singleBalanceRef = useRef<HTMLInputElement>(null);
+    const pendingSwitchToEditRef = useRef(false);
     const isMultiMode = !account;
+
+    const handleSingleModalClose = useCallback(() => {
+        const shouldSwitch = pendingSwitchToEditRef.current;
+        pendingSwitchToEditRef.current = false;
+        if (shouldSwitch && account && onEditAccount) {
+            onEditAccount(account);
+        } else {
+            onClose();
+        }
+    }, [account, onEditAccount, onClose]);
+
+    const handleCancelDiscard = useCallback(() => {
+        pendingSwitchToEditRef.current = false;
+    }, []);
 
     // Initialize state when modal opens or target changes
     useEffect(() => {
         if (!isOpen) return;
 
+        pendingSwitchToEditRef.current = false;
         setDate(getTodayDateString());
         setError(null);
         setIsSubmitting(false);
@@ -326,7 +369,8 @@ export function UpdateBalanceModal({
         return (
             <AnimatedModal
                 isOpen={isOpen}
-                onClose={onClose}
+                onClose={handleSingleModalClose}
+                onCancelDiscard={handleCancelDiscard}
                 maxWidth="max-w-md"
                 initialFocusRef={singleBalanceRef}
             >
@@ -345,7 +389,17 @@ export function UpdateBalanceModal({
                             />
                         }
                         iconBgColor="bg-(--pastel-butter-light)"
-                        onClose={onClose}
+                        onClose={handleSingleModalClose}
+                        actions={
+                            onEditAccount ? (
+                                <EditAccountHeaderAction
+                                    onBeforeRequest={() => {
+                                        pendingSwitchToEditRef.current = true;
+                                    }}
+                                    fallbackClose={handleSingleModalClose}
+                                />
+                            ) : undefined
+                        }
                     />
 
                     <div className="shrink-0 border-b border-(--border-subtle) bg-(--bg-card) px-4 py-2.5 sm:px-5">

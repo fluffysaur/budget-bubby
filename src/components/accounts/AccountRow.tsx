@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from "react";
-import { Pencil, Settings } from "lucide-react";
+import { ChevronRight, Settings } from "lucide-react";
 import type { Account } from "../../types/finance";
 import type { AmountSize, ChangeMode } from "../../lib/accountChange";
 import type { AccountTrend } from "../../lib/accountTrend";
@@ -57,7 +57,7 @@ export function AccountRow({
         // The mono font sits on the grid so the `ch` tracks match the figures.
         <div
             data-testid="account-row"
-            className={`grid min-h-14 items-center gap-x-1.5 px-3 py-2 font-mono-num sm:gap-x-3 sm:px-3.5 ${AMOUNT_TEXT[amountSize]} ${editing ? EDIT_COLUMNS : NORMAL_COLUMNS}`}
+            className={`relative grid min-h-14 items-center gap-x-1.5 px-3 py-2 font-mono-num sm:gap-x-3 sm:px-3.5 ${AMOUNT_TEXT[amountSize]} ${editing ? EDIT_COLUMNS : NORMAL_COLUMNS}`}
         >
             {editing && <span className="flex">{dragHandle}</span>}
             <AccountAvatar account={account} />
@@ -112,24 +112,22 @@ export function AccountRow({
                         type="button"
                         onClick={() => onUpdateBalance?.(account)}
                         aria-label={`Update balance for ${account.name}`}
-                        title="Update balance"
-                        className="flex min-h-11 min-w-0 cursor-pointer flex-col items-end justify-center text-(--text-ink) transition-colors hover:text-emerald-600 dark:hover:text-emerald-400"
+                        className="flex min-h-11 min-w-0 cursor-pointer items-center justify-end gap-1.5 text-(--text-ink) transition-colors hover:text-emerald-600 dark:hover:text-emerald-400 after:absolute after:inset-0 after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-(--pastel-lilac)"
                     >
-                        <span className="flex items-center gap-1">
+                        <span className="flex min-w-0 flex-col items-end">
                             {balance}
-                            <Pencil
-                                className="h-3.5 w-3.5 shrink-0 text-(--text-muted)"
-                                strokeWidth={2.5}
-                                aria-hidden="true"
-                            />
+                            {trend && (
+                                <AccountChangeText
+                                    trend={trend}
+                                    mode={changeMode}
+                                />
+                            )}
                         </span>
-                        {trend && (
-                            <AccountChangeText
-                                trend={trend}
-                                mode={changeMode}
-                                className="pr-4.5"
-                            />
-                        )}
+                        <ChevronRight
+                            className="h-4 w-4 shrink-0 text-(--text-muted)"
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                        />
                     </button>
                 </>
             )}

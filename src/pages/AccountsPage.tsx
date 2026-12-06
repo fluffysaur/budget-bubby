@@ -378,6 +378,11 @@ export function AccountsPage({
                 onBalanceUpdated={handleBalanceUpdated}
                 onBalancesUpdated={handleBalanceUpdated}
                 onOpenAddAccount={() => setIsAddModalOpen(true)}
+                onEditAccount={(acc) => {
+                    handleCloseModal();
+                    setAccountToEdit(acc);
+                    setIsEditModalOpen(true);
+                }}
             />
 
             {/* Add Account Modal */}
