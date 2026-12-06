@@ -5,6 +5,7 @@ import { WhatsNewHost } from "../WhatsNewHost";
 import { RELEASE_NOTES } from "../../../data/releaseNotes";
 import {
     WHATS_NEW_STORAGE_KEY,
+    getSeenMarker,
     getVisibleReleaseNotes,
 } from "../../../lib/releaseNotes";
 
@@ -38,7 +39,7 @@ describe("WhatsNewHost", () => {
         fireEvent.click(screen.getByRole("button", { name: "Got it" }));
         await waitFor(() =>
             expect(localStorage.getItem(WHATS_NEW_STORAGE_KEY)).toBe(
-                latest.version,
+                getSeenMarker(RELEASE_NOTES),
             ),
         );
     });
