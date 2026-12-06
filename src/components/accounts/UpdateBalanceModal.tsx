@@ -516,7 +516,7 @@ export function UpdateBalanceModal({
                         </DateButton>
                     </div>
 
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x pb-1 -mb-1">
                         {TYPE_FILTERS.map((cat) => (
                             <FilterChip
                                 key={cat}
