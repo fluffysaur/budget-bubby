@@ -417,9 +417,7 @@ export function AddEditGoalModal({
                         </div>
                     ) : (
                         <div>
-                            <span className={`${FIELD_LABEL_CLASS} mb-1.5`}>
-                                Tags
-                            </span>
+                            <span className={`${FIELD_LABEL_CLASS} mb-1.5`}>Tags</span>
                             <div
                                 role="group"
                                 aria-label="Suggested tags"
