@@ -6,6 +6,7 @@
  * - Filter tabs: Active, Done, All
  * - Responsive grid of GoalCards reading the same Roadmap result
  * - AddEditGoalModal for creating/updating goals; Mark done / Reopen
+ * - Tap a goal spend to edit, move or delete it
  */
 
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -33,11 +34,13 @@ import { applyTrimTradeOff } from "../lib/roadmap";
 import { sortGoalsByDate } from "../lib/roadmap/goalSettings";
 import { addMonths } from "../lib/dateUtils";
 import { feedback } from "../lib/delight/feedback";
+import { emitAppEvent } from "../lib/appEvents";
 import { GoalCard } from "../components/goals/GoalCard";
 import { AddEditGoalModal } from "../components/goals/AddEditGoalModal";
 import { RoadmapCard } from "../components/roadmap/RoadmapCard";
 import { ProjectionCard } from "../components/roadmap/ProjectionCard";
 import { ExpenseFormModal } from "../components/expenses/ExpenseFormModal";
+import { DeleteExpenseModal } from "../components/expenses/DeleteExpenseModal";
 import type { SavingsGoal, Expense } from "../types/finance";
 import { m, AnimatePresence } from "motion/react";
 import { listItem } from "../lib/motion";
@@ -102,6 +105,8 @@ export function GoalsPage({
     const [matchSpendOnDone, setMatchSpendOnDone] = useState<boolean>(false);
     const [isSpendOpen, setIsSpendOpen] = useState<boolean>(false);
     const [spendGoal, setSpendGoal] = useState<SavingsGoal | null>(null);
+    const [editingSpend, setEditingSpend] = useState<Expense | null>(null);
+    const [deletingSpend, setDeletingSpend] = useState<Expense | null>(null);
 
     // Map expenses linked to each goal
     const goalExpensesMap = useMemo(() => {
@@ -124,9 +129,9 @@ export function GoalsPage({
 
     const canMatchDoneGoalSpend = Boolean(
         doneGoal &&
-            doneGoalSpend > 0 &&
-            doneGoalSpend <
-                Math.round(Math.max(0, doneGoal.target_amount) * 100) / 100,
+        doneGoalSpend > 0 &&
+        doneGoalSpend <
+            Math.round(Math.max(0, doneGoal.target_amount) * 100) / 100,
     );
 
     // Perspective-filtered goals if applicable, sorted by target_date (earliest first)
@@ -366,6 +371,30 @@ export function GoalsPage({
         invalidateExpenses();
     };
 
+    const handleSpendUpdated = (updated: Expense) => {
+        const fromGoalId = editingSpend?.goal_id ?? null;
+        const toGoalId = updated.goal_id ?? null;
+        if (fromGoalId && toGoalId !== fromGoalId) {
+            const toGoal = toGoalId
+                ? goals.find((g) => g.id === toGoalId)
+                : undefined;
+            emitAppEvent("app:notice", {
+                title: toGoal ? `Moved to ${toGoal.title}` : "Moved to budget",
+                subtitle: updated.item,
+            });
+        }
+        setEditingSpend(null);
+        invalidateGoals();
+        invalidateExpenses();
+    };
+
+    const handleSpendDeleted = () => {
+        setDeletingSpend(null);
+        setEditingSpend(null);
+        invalidateGoals();
+        invalidateExpenses();
+    };
+
     return (
         <div
             className={`space-y-5 ${!embedded ? "pb-20 md:pb-12" : ""} ${className}`.trim()}
@@ -517,6 +546,7 @@ export function GoalsPage({
                                             onSpendFromGoal={
                                                 handleOpenSpendModal
                                             }
+                                            onEditSpend={setEditingSpend}
                                             isHighlighted={
                                                 highlightedGoalId === goal.id
                                             }
@@ -596,6 +626,32 @@ export function GoalsPage({
                 defaultPayerId={activeMember?.id}
                 onExpenseAdded={handleSpendSaved}
             />
+
+            {/* Edit a goal spend: full edit, incl. moving it off the goal */}
+            {editingSpend && (
+                <ExpenseFormModal
+                    isOpen={Boolean(editingSpend)}
+                    onClose={() => setEditingSpend(null)}
+                    expense={editingSpend}
+                    onDelete={setDeletingSpend}
+                    categories={categories}
+                    members={overview?.members || ctxMembers}
+                    goals={goals}
+                    onExpenseUpdated={handleSpendUpdated}
+                />
+            )}
+
+            {/* Delete a goal spend */}
+            {deletingSpend && (
+                <DeleteExpenseModal
+                    isOpen={Boolean(deletingSpend)}
+                    onClose={() => setDeletingSpend(null)}
+                    expense={deletingSpend}
+                    categories={categories}
+                    members={overview?.members || ctxMembers}
+                    onDeleted={handleSpendDeleted}
+                />
+            )}
         </div>
     );
 }
