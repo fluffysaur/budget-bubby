@@ -100,6 +100,77 @@ describe("parseBankAlert: outbound card charges", () => {
             "There was a charge of SGD12.00 on your Card ending 1234 by FAKE CAFE Singapore SGP on 11/11/26 09:00.",
         );
         expect(res.merchant).toBe("FAKE CAFE");
+        expect(res.cardLast4).toBe("1234");
+    });
+
+    it("strips attached Citi reference numbers, trims trailing &, and detects CitibankSG sender", () => {
+        const refRes = parseBankAlert(
+            "There was a charge of SGD10.00 on your Card ending 1234 by SIMBATELECOM*132767545 Singapore SGP on 11/11/26 10:15.",
+            NOW,
+            { sender: "CitibankSG" },
+        );
+        expect(refRes).toMatchObject({
+            kind: "charge",
+            bank: "Citibank",
+            amount: 10,
+            merchant: "SIMBATELECOM",
+            cardLast4: "1234",
+        });
+
+        const ampRes = parseBankAlert(
+            "There was a charge of SGD18.50 on your Card ending 1234 by SAMPLE BAKERY & Singapore SGP on 11/11/26 11:00.",
+            NOW,
+            { sender: "CitibankSG" },
+        );
+        expect(ampRes).toMatchObject({
+            kind: "charge",
+            bank: "Citibank",
+            merchant: "SAMPLE BAKERY",
+            cardLast4: "1234",
+        });
+    });
+
+    it("does not treat an amount after 'to' as an HSBC merchant name", () => {
+        const noMerchant = charge(
+            "HSBC: A card transaction amounting to SGD1.00 was charged on your card ending 1234 on 11/11/26.",
+        );
+        expect(noMerchant).toMatchObject({
+            bank: "HSBC",
+            amount: 1,
+            merchant: null,
+            cardLast4: "1234",
+        });
+
+        const withMerchant = charge(
+            "HSBC: A card transaction amounting to SGD1.00 at SAMPLE COFFEE on your card ending 1234 on 11/11/26.",
+        );
+        expect(withMerchant).toMatchObject({
+            bank: "HSBC",
+            amount: 1,
+            merchant: "SAMPLE COFFEE",
+            cardLast4: "1234",
+        });
+    });
+
+    it("parses Google Wallet notifications (title = merchant, body '$X with <card> ••1234')", () => {
+        const res = parseBankAlert(
+            "$12.50 with Citi Rewards ••1234",
+            NOW,
+            {
+                title: "SAMPLE CAFE",
+                app: "Google Wallet",
+            },
+        );
+        expect(res).toMatchObject({
+            kind: "charge",
+            amount: 12.5,
+            currency: "SGD",
+            rawAmount: "$12.50",
+            merchant: "SAMPLE CAFE",
+            bank: "Citibank",
+            cardName: "Citi Rewards",
+            cardLast4: "1234",
+        });
     });
 
     it("reads foreign currency charges", () => {

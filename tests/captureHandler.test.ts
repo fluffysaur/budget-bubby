@@ -4,8 +4,11 @@ import {
     handleCapture,
     createSupabaseCaptureDeps,
     resolveCapturedAt,
+    deriveChannel,
+    shouldReplaceMerchant,
     type CaptureDeps,
     type CaptureRequest,
+    type RecentCaptureRow,
 } from "../src/server/captureExpense";
 import { generateCaptureToken } from "../src/lib/capture/token";
 
@@ -27,9 +30,10 @@ function makeDeps(overrides: Partial<CaptureDeps> = {}) {
         countRecentByToken: vi.fn(async () => 0),
         findRule: vi.fn(async () => null),
         findLikelyDuplicate: vi.fn(async () => null),
-        findRecentCapture: vi.fn(async (): Promise<string | null> => null),
+        findRecentCaptures: vi.fn(async (): Promise<RecentCaptureRow[]> => []),
+        updateCapturedItem: vi.fn(async () => {}),
         insertItem: vi.fn(async () => ({ id: "item-1" })),
-        findByIdempotencyKey: vi.fn(async () => ({ id: "item-0" })),
+        findByIdempotencyKey: vi.fn(async () => null),
         countPending: vi.fn(async () => 3),
         touchToken: vi.fn(async () => {}),
         now: () => NOW,
@@ -221,7 +225,10 @@ describe("handleCapture", () => {
     });
 
     it("returns duplicate when the idempotent insert conflicts", async () => {
-        const deps = makeDeps({ insertItem: vi.fn(async () => null) });
+        const deps = makeDeps({
+            insertItem: vi.fn(async () => null),
+            findByIdempotencyKey: vi.fn(async () => ({ id: "item-0" })),
+        });
         expect(await handleCapture(deps, req(valid))).toEqual({
             status: 200,
             body: { status: "duplicate", id: "item-0" },
@@ -271,7 +278,7 @@ describe("handleCapture with raw_text", () => {
             amount: 12.5,
             currency: "SGD",
             raw_amount: "SGD12.50",
-            card_name: "DBS",
+            card_name: "DBS ••1234",
             captured_at: "2026-11-05T03:58:00.000Z",
         });
     });
@@ -330,28 +337,252 @@ describe("handleCapture with raw_text", () => {
         expect(res.body).toEqual({ status: "ignored", reason: "not_a_charge" });
     });
 
-    it("returns duplicate when another source already captured the purchase", async () => {
+    it("merges cross-channel alerts 1-to-1 when amount and card last-4 match within 2 min", async () => {
         const deps = makeDeps({
-            findRecentCapture: vi.fn(async () => "item-wallet"),
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-wallet",
+                    source: "wallet",
+                    merchant: "Citibank alert",
+                    card_name: "Citi Rewards ••1234",
+                    status: "pending",
+                },
+            ]),
         });
+        const citiSms =
+            "There was a charge of SGD12.50 on your Card ending 1234 by SAMPLE CAFE*132767545 Singapore SGP on 05/11/26 11:58.";
         const res = await handleCapture(
             deps,
-            req({ raw_text: sms, source: "sms" }),
+            req({
+                raw_text: citiSms,
+                app: "Google Messages",
+                sender: "CitibankSG",
+                source: "android",
+            }),
         );
         expect(res).toEqual({
             status: 200,
             body: { status: "duplicate", id: "item-wallet" },
         });
-        expect(deps.findRecentCapture).toHaveBeenCalledWith({
+        expect(deps.findRecentCaptures).toHaveBeenCalledWith({
             memberId: "m1",
             amount: 12.5,
             currency: "SGD",
             fromIso: "2026-11-05T03:56:00.000Z",
             toIso: "2026-11-05T04:00:00.000Z",
-            excludeSource: "sms",
         });
+        expect(deps.updateCapturedItem).toHaveBeenCalledWith(
+            "item-wallet",
+            "m1",
+            {
+                source: "messages_wallet",
+                merchant: "Sample Cafe",
+                merchant_key: "sample cafe",
+            },
+        );
         expect(deps.insertItem).not.toHaveBeenCalled();
         expect(deps.touchToken).toHaveBeenCalled();
+    });
+
+    it("derives channel from app (wallet / messages / bank), ignoring source", async () => {
+        expect(deriveChannel("Google Wallet", "", "android")).toBe("wallet");
+        expect(
+            deriveChannel("com.google.android.apps.walletnfcrel", "", "api"),
+        ).toBe("wallet");
+        expect(deriveChannel("Google Messages", "", "android")).toBe(
+            "messages",
+        );
+        expect(deriveChannel("Citibank SG", "", "android")).toBe("bank");
+        expect(deriveChannel("", "CitibankSG", "android")).toBe("messages");
+        expect(deriveChannel("", "", "Wallet")).toBe("wallet");
+
+        const deps = makeDeps();
+        const res = await handleCapture(
+            deps,
+            req({
+                raw_text: "$12.50 with Citi Rewards ••1234",
+                title: "SAMPLE CAFE",
+                app: "Google Wallet",
+                source: "macro",
+            }),
+        );
+        expect(res.status).toBe(201);
+        expect(vi.mocked(deps.insertItem).mock.calls[0][0]).toMatchObject({
+            source: "wallet",
+            merchant: "Sample Cafe",
+            amount: 12.5,
+            currency: "SGD",
+            card_name: "Citi Rewards ••1234",
+        });
+    });
+
+    it("never merges same-channel alerts except a byte-identical repeat of raw_text", async () => {
+        const uobSms1 =
+            "A transaction of SGD 12.50 was made with your UOB Card ending 1234 on 05/11/26 at DEMO CAFE. Ref 111.";
+        const uobSms2 =
+            "A transaction of SGD 12.50 was made with your UOB Card ending 1234 on 05/11/26 at DEMO CAFE. Ref 222.";
+
+        // Different wording on same channel -> kept as separate item even though
+        // a recent messages capture with same amount & card last-4 exists
+        const depsDifferent = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-sms-1",
+                    source: "messages",
+                    merchant: "Demo Cafe",
+                    card_name: "UOB ••1234",
+                    status: "pending",
+                },
+            ]),
+        });
+        const res2 = await handleCapture(
+            depsDifferent,
+            req({ raw_text: uobSms2, app: "Messages", source: "macro" }),
+        );
+        expect(res2.status).toBe(201);
+        expect(depsDifferent.insertItem).toHaveBeenCalledTimes(1);
+
+        // Byte-identical repeat on same channel -> deduped via idempotency_key
+        const depsRepeat = makeDeps({
+            findByIdempotencyKey: vi.fn(async () => ({ id: "item-sms-1" })),
+        });
+        const resRepeat = await handleCapture(
+            depsRepeat,
+            req({ raw_text: uobSms1, app: "Messages", source: "macro" }),
+        );
+        expect(resRepeat).toEqual({
+            status: 200,
+            body: { status: "duplicate", id: "item-sms-1" },
+        });
+        expect(depsRepeat.insertItem).not.toHaveBeenCalled();
+    });
+
+    it("enforces at most one merge per channel (second alert on an already-merged channel is kept)", async () => {
+        const deps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-merged",
+                    source: "bank_wallet",
+                    merchant: "Sample Cafe",
+                    card_name: "Citi Rewards ••1234",
+                    status: "pending",
+                },
+            ]),
+        });
+        const citiApp2 =
+            "There was a charge of SGD12.50 on your Card ending 1234 by SAMPLE CAFE Singapore SGP on 05/11/26 11:59.";
+        const res = await handleCapture(
+            deps,
+            req({
+                raw_text: citiApp2,
+                app: "Citibank SG",
+                source: "macro",
+            }),
+        );
+        expect(res.status).toBe(201);
+        expect(deps.insertItem).toHaveBeenCalledTimes(1);
+        expect(deps.updateCapturedItem).not.toHaveBeenCalled();
+    });
+
+    it("keeps alerts with no card digits and flags them as possible duplicates", async () => {
+        const deps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-wallet",
+                    source: "wallet",
+                    merchant: "Sample Cafe",
+                    card_name: "DBS ••1234",
+                    status: "pending",
+                },
+            ]),
+        });
+        const res = await handleCapture(
+            deps,
+            req({
+                raw_text: "DBS: SGD 12.50 was debited from your account.",
+                app: "digibank",
+                source: "macro",
+            }),
+        );
+        expect(res).toEqual({
+            status: 201,
+            body: {
+                status: "captured",
+                id: "item-1",
+                inboxCount: 3,
+                possibleDuplicateOf: "item-wallet",
+            },
+        });
+        expect(deps.insertItem).toHaveBeenCalledTimes(1);
+        expect(deps.updateCapturedItem).not.toHaveBeenCalled();
+    });
+
+    it("applies best-name-wins only on pending items and never modifies confirmed items", async () => {
+        expect(shouldReplaceMerchant("Citibank alert", "Sample Cafe")).toBe(
+            true,
+        );
+        expect(shouldReplaceMerchant("Sample", "Sample Cafe")).toBe(true);
+        expect(shouldReplaceMerchant("Sample Cafe", "Sample")).toBe(false);
+        expect(shouldReplaceMerchant("Sample Cafe", "Other Place")).toBe(false);
+        expect(shouldReplaceMerchant("Sample Cafe", "Citibank alert")).toBe(
+            false,
+        );
+
+        // Longer prefix replaces pending merchant
+        const pendingDeps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-1",
+                    source: "wallet",
+                    merchant: "Sample",
+                    card_name: "Citi Rewards ••1234",
+                    status: "pending",
+                },
+            ]),
+        });
+        await handleCapture(
+            pendingDeps,
+            req({
+                raw_text:
+                    "There was a charge of SGD12.50 on your Card ending 1234 by SAMPLE CAFE Singapore SGP on 05/11/26 11:58.",
+                app: "Citibank SG",
+            }),
+        );
+        expect(pendingDeps.updateCapturedItem).toHaveBeenCalledWith(
+            "item-1",
+            "m1",
+            {
+                source: "bank_wallet",
+                merchant: "Sample Cafe",
+                merchant_key: "sample cafe",
+            },
+        );
+
+        // Confirmed item is never updated
+        const confirmedDeps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-confirmed",
+                    source: "wallet",
+                    merchant: "Citibank alert",
+                    card_name: "Citi Rewards ••1234",
+                    status: "confirmed",
+                },
+            ]),
+        });
+        const confirmedRes = await handleCapture(
+            confirmedDeps,
+            req({
+                raw_text:
+                    "There was a charge of SGD12.50 on your Card ending 1234 by SAMPLE CAFE Singapore SGP on 05/11/26 11:58.",
+                app: "Citibank SG",
+            }),
+        );
+        expect(confirmedRes).toEqual({
+            status: 200,
+            body: { status: "duplicate", id: "item-confirmed" },
+        });
+        expect(confirmedDeps.updateCapturedItem).not.toHaveBeenCalled();
     });
 
     it("accepts multi-line MacroDroid JSON and uses title/app/sender context", async () => {
@@ -421,12 +652,13 @@ describe("createSupabaseCaptureDeps", () => {
                 "countRecentByToken",
                 "findByIdempotencyKey",
                 "findLikelyDuplicate",
-                "findRecentCapture",
+                "findRecentCaptures",
                 "findRule",
                 "findToken",
                 "insertItem",
                 "now",
                 "touchToken",
+                "updateCapturedItem",
             ].sort(),
         );
 
@@ -440,14 +672,14 @@ describe("createSupabaseCaptureDeps", () => {
             dateFrom: "a",
             dateTo: "b",
         });
-        await deps.findRecentCapture({
+        await deps.findRecentCaptures({
             memberId: "m",
             amount: 1,
             currency: "SGD",
             fromIso: "a",
             toIso: "b",
-            excludeSource: "sms",
         });
+        await deps.updateCapturedItem("id-1", "m", { source: "bank_wallet" });
         await deps.insertItem({} as never);
         await deps.findByIdempotencyKey("m", "k");
         await deps.countPending("m");
