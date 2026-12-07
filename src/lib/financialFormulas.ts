@@ -1531,7 +1531,7 @@ export function calculateSpendablePacing({
     );
     let spent = 0;
     for (const exp of monthExpenses) {
-        // Skip goal-funded expenses
+        // Skip goal-funded expenses (they come out of accumulated savings, not monthly budget)
         if (exp.goal_id) continue;
 
         if (

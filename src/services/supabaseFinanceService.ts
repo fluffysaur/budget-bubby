@@ -68,6 +68,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         const peers = (): StorePeers => ({
             service: this,
             bonus: this.bonus,
+            budget: this.budget,
         });
         this.inbox = new SupabaseInboxStore(
             () => this.ctx.getClient(),
@@ -87,7 +88,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.bubby = new BubbyStore(this.ctx);
         this.bonus = new BonusStore(this.ctx);
         this.miles = new MilesStore(this.ctx);
-        this.piggy = new PiggyStore(this.ctx);
+        this.piggy = new PiggyStore(this.ctx, peers);
     }
 
     /** Test hook: forget what we learned about the bonus log tables. */

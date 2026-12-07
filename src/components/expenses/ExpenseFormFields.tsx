@@ -6,7 +6,13 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
-import { Plus, Hash, Target, ChevronDown, ChevronUp } from "lucide-react";
+import {
+    Plus,
+    Hash,
+    Target,
+    ChevronDown,
+    ChevronUp,
+} from "lucide-react";
 import { useSgtClock } from "../../hooks/useBubby";
 import { useOptionalBubby } from "../../context/BubbyContext";
 import { BubbyPair, MemberBubby } from "../bubby/MemberBubby";
@@ -68,6 +74,8 @@ export interface ExpenseFormFieldsProps {
     resetKey?: string | number;
     isEditMode?: boolean;
     activeMemberId?: string | null;
+    hideGoalFunding?: boolean;
+    hideSharedSplit?: boolean;
 }
 
 export function ExpenseFormFields({
@@ -83,6 +91,8 @@ export function ExpenseFormFields({
     resetKey,
     isEditMode = false,
     activeMemberId = null,
+    hideGoalFunding = false,
+    hideSharedSplit = false,
 }: ExpenseFormFieldsProps) {
     const bubby = useOptionalBubby();
     const personalMember = useMemo(
@@ -142,10 +152,11 @@ export function ExpenseFormFields({
         () => partnerLoggableCategories.map(categoryToSelectOption),
         [partnerLoggableCategories],
     );
+    const isSpecialFunding = Boolean(draft.isGoalSpend);
     const isNonPayingPartnerEdit = Boolean(
         isEditMode &&
         draft.isShared &&
-        !draft.isGoalSpend &&
+        !isSpecialFunding &&
         activeMemberId &&
         draft.payerId &&
         activeMemberId !== draft.payerId,
@@ -231,7 +242,7 @@ export function ExpenseFormFields({
         (draft.tags.length > 0 ? 1 : 0) +
         (draft.currencyCode !== "SGD" ? 1 : 0) +
         (hasCustomSplit ? 1 : 0) +
-        (draft.isShared && !draft.isGoalSpend && draft.partnerCategoryId
+        (draft.isShared && !isSpecialFunding && draft.partnerCategoryId
             ? 1
             : 0);
 
@@ -241,7 +252,8 @@ export function ExpenseFormFields({
         draft.customExchangeRate,
     ).amountInSGD;
 
-    const showFundingSwitch = goals.length > 0 || draft.isGoalSpend;
+    const showGoalFunding = goals.length > 0 || draft.isGoalSpend;
+    const showFundingSwitch = !hideGoalFunding && showGoalFunding;
 
     const visibleGoals = useMemo(() => {
         if (showMoreGoals || goals.length <= GOAL_CHIP_LIMIT) return goals;
@@ -252,9 +264,15 @@ export function ExpenseFormFields({
             : firstGoals;
     }, [goals, showMoreGoals, draft.selectedGoalId]);
 
+    const activeFundingSource: FundingSource = draft.isGoalSpend
+        ? "goal"
+        : "budget";
+
     const handleFundingChange = (source: FundingSource) => {
         const toGoal = source === "goal";
-        const patch: Partial<ExpenseFormDraft> = { isGoalSpend: toGoal };
+        const patch: Partial<ExpenseFormDraft> = {
+            isGoalSpend: toGoal,
+        };
         if (toGoal && !draft.selectedGoalId && goals.length === 1) {
             patch.selectedGoalId = goals[0].id;
         }
@@ -342,9 +360,7 @@ export function ExpenseFormFields({
                             <SegmentedTabs<FundingSource>
                                 size="sm"
                                 ariaLabel="Funding Source"
-                                activeTab={
-                                    draft.isGoalSpend ? "goal" : "budget"
-                                }
+                                activeTab={activeFundingSource}
                                 onChange={handleFundingChange}
                                 tabs={[
                                     { id: "budget", label: "Budget" },
@@ -393,7 +409,9 @@ export function ExpenseFormFields({
                                   <button
                                       type="button"
                                       onClick={() =>
-                                          setShowMoreCategories((prev) => !prev)
+                                          setShowMoreCategories(
+                                              (prev) => !prev,
+                                          )
                                       }
                                       className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
                                   >
@@ -535,6 +553,7 @@ export function ExpenseFormFields({
             />
 
             {/* 2-Button Segmented Personal / Shared Toggle */}
+            {!hideSharedSplit && (
             <div>
                 <input
                     id={sharedToggleId}
@@ -588,6 +607,7 @@ export function ExpenseFormFields({
                     </button>
                 </div>
             </div>
+            )}
 
             {/* "More": secondary fields with their defaults summarised */}
             <div className="border-t border-(--border-subtle) pt-2">
@@ -799,7 +819,7 @@ export function ExpenseFormFields({
 
                             {draft.isShared &&
                                 !isNonPayingPartnerEdit &&
-                                !draft.isGoalSpend && (
+                                !isSpecialFunding && (
                                     <div className="pt-1">
                                         <Select
                                             id={`${idPrefix}-partner-category`}

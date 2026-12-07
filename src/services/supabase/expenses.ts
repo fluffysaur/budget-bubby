@@ -275,6 +275,19 @@ export class ExpensesStore {
         }
 
         if (error) throw error;
+        if (updates.amount !== undefined && this.ctx.piggyTablesAvailable !== false) {
+            const { error: coinError } = await client
+                .from("piggy_coins")
+                .update({ amount: Math.max(0.01, Number(updates.amount) || 0) })
+                .eq("expense_id", id);
+            if (coinError && !isMissingColumnError(coinError)) {
+                // Ignore if piggy tables/column aren't migrated yet
+                const code = (coinError as { code?: string }).code;
+                if (code !== "42P01" && code !== "PGRST205") {
+                    throw coinError;
+                }
+            }
+        }
         return data as Expense;
     }
 

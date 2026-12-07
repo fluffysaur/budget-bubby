@@ -110,11 +110,7 @@ export function buildWeeklyRecap(inputs: RecapInputs): WeeklyRecap {
 
     const byCategory = new Map<string, number>();
     for (const e of expenses) {
-        if (
-            e.goal_id ||
-            !e.category_id ||
-            !inRange(e.date, week.start, week.end)
-        )
+        if (e.goal_id || !e.category_id || !inRange(e.date, week.start, week.end))
             continue;
         byCategory.set(
             e.category_id,

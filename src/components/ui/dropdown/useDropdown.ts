@@ -175,6 +175,13 @@ export function useDropdown({
               ],
     });
 
+    const setTriggerRef = useCallback(
+        (node: HTMLElement | null) => {
+            refs.setReference(node);
+        },
+        [refs],
+    );
+
     const setSurfaceRef = useCallback(
         (node: HTMLDivElement | null) => {
             surfaceRef.current = node;
@@ -435,6 +442,7 @@ export function useDropdown({
         ariaLabel,
         floating: { refs, floatingStyles, context },
         refs: { searchRef, listboxRef, surfaceRef },
+        setTriggerRef,
         setSurfaceRef,
         /** Desktop focuses search; mobile keeps the keyboard down. */
         initialFocusRef: showSearch && !isMobile ? searchRef : listboxRef,

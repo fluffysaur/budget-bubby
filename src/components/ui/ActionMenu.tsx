@@ -66,11 +66,12 @@ export function ActionMenu({
     });
 
     const triggerProps = dropdown.getTriggerProps();
-    const { activeIndex, ids } = dropdown;
+    const { activeIndex, ids, setTriggerRef } = dropdown;
 
     return (
         <>
             <button
+                ref={setTriggerRef}
                 {...triggerProps}
                 type="button"
                 role={undefined}

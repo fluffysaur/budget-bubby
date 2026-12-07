@@ -262,6 +262,31 @@ function PiggyBody({ clipId, fill, mood }: PiggyBodyProps) {
     );
 }
 
+function CoinSticker() {
+    return (
+        <svg viewBox="0 0 32 32" className="h-6 w-6">
+            <circle
+                cx="16"
+                cy="16"
+                r="13"
+                fill={BUTTER}
+                stroke={INK}
+                strokeWidth="3"
+            />
+            <text
+                x="16"
+                y="20.5"
+                textAnchor="middle"
+                fontSize="14"
+                fontWeight="900"
+                fill={INK}
+            >
+                $
+            </text>
+        </svg>
+    );
+}
+
 export function PiggyArt({
     mood = "idle",
     size = "md",
@@ -295,26 +320,7 @@ export function PiggyArt({
                     key={`coin-${dropKey}`}
                     className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 animate-coin-drop"
                 >
-                    <svg viewBox="0 0 32 32" className="h-6 w-6">
-                        <circle
-                            cx="16"
-                            cy="16"
-                            r="13"
-                            fill={BUTTER}
-                            stroke={INK}
-                            strokeWidth="3"
-                        />
-                        <text
-                            x="16"
-                            y="20.5"
-                            textAnchor="middle"
-                            fontSize="14"
-                            fontWeight="900"
-                            fill={INK}
-                        >
-                            $
-                        </text>
-                    </svg>
+                    <CoinSticker />
                 </span>
             )}
 

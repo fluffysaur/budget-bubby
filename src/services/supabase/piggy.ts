@@ -6,11 +6,15 @@ import type {
     PiggyBank,
     PiggyBanksResult,
     PiggyCoin,
+    SavingsGoal,
+    SmashPiggyResult,
     UpdatePiggyBankInput,
 } from "../../types/finance";
 import { isMissingRelationError } from "../../lib/supabaseErrors";
+import { getTodayDateString } from "../../lib/dateUtils";
+import { piggyTotal } from "../../lib/piggyBank";
 import { isValidUuid } from "../../lib/uuid";
-import type { SupabaseContext } from "./context";
+import type { StorePeers, SupabaseContext } from "./context";
 
 interface PiggyBankRow {
     id: string;
@@ -28,6 +32,7 @@ interface PiggyCoinRow {
     household_id: string;
     piggy_id: string;
     member_id: string | null;
+    expense_id?: string | null;
     amount: number | string;
     note: string | null;
     created_at: string;
@@ -52,6 +57,7 @@ function mapCoinRow(row: PiggyCoinRow): PiggyCoin {
         household_id: row.household_id,
         piggy_id: row.piggy_id,
         member_id: row.member_id,
+        expense_id: row.expense_id ?? null,
         amount: Number(row.amount) || 0,
         note: row.note,
         created_at: row.created_at,
@@ -59,7 +65,10 @@ function mapCoinRow(row: PiggyCoinRow): PiggyCoin {
 }
 
 export class PiggyStore {
-    constructor(private readonly ctx: SupabaseContext) {}
+    constructor(
+        private readonly ctx: SupabaseContext,
+        private readonly peers?: () => StorePeers,
+    ) {}
 
     async getPiggyBanks(): Promise<PiggyBanksResult> {
         if (this.ctx.piggyTablesAvailable === false) {
@@ -161,7 +170,10 @@ export class PiggyStore {
         const householdId = isValidUuid(input.household_id)
             ? input.household_id
             : await this.ctx.getHouseholdId();
-        const amount = Math.max(0.01, Number(input.amount) || 0);
+        const amount = Math.round((Number(input.amount) || 0) * 100) / 100;
+        if (amount <= 0) {
+            throw new Error("Piggy coin amount must be positive");
+        }
         const trimmedNote = input.note?.trim().slice(0, 80) || null;
         const { data, error } = await client
             .from("piggy_coins")
@@ -169,6 +181,7 @@ export class PiggyStore {
                 household_id: householdId,
                 piggy_id: input.piggy_id,
                 member_id: input.member_id ?? null,
+                ...(input.expense_id ? { expense_id: input.expense_id } : {}),
                 amount,
                 note: trimmedNote,
             })
@@ -179,17 +192,57 @@ export class PiggyStore {
     }
 
     async deletePiggyCoin(id: string): Promise<void> {
-        const { error } = await this.ctx
-            .getClient()
+        const client = this.ctx.getClient();
+        const { data, error } = await client
             .from("piggy_coins")
             .delete()
-            .eq("id", id);
+            .eq("id", id)
+            .select("expense_id")
+            .maybeSingle();
         if (error) throw error;
+        const expenseId = (data as { expense_id?: string | null } | null)
+            ?.expense_id;
+        if (expenseId) {
+            const { error: expenseError } = await client
+                .from("expenses")
+                .delete()
+                .eq("id", expenseId);
+            if (expenseError) throw expenseError;
+        }
     }
 
-    async smashPiggyBank(id: string, smashedBy: string | null): Promise<PiggyBank> {
-        const { data, error } = await this.ctx
-            .getClient()
+    async smashPiggyBank(
+        id: string,
+        smashedBy: string | null,
+    ): Promise<SmashPiggyResult> {
+        const client = this.ctx.getClient();
+        const [
+            { data: piggyData, error: piggyError },
+            { data: coinRows, error: coinsError },
+        ] = await Promise.all([
+            client.from("piggy_banks").select("*").eq("id", id).single(),
+            client.from("piggy_coins").select("*").eq("piggy_id", id),
+        ]);
+        if (piggyError) throw piggyError;
+        if (coinsError) throw coinsError;
+
+        const piggy = mapPiggyRow(piggyData as PiggyBankRow);
+        const coins = ((coinRows ?? []) as PiggyCoinRow[]).map(mapCoinRow);
+        const total = piggyTotal(coins, id);
+
+        let goal: SavingsGoal | null = null;
+        if (total > 0 && this.peers) {
+            goal = await this.peers().service.addGoal({
+                household_id: piggy.household_id,
+                owner_id: piggy.owner_id,
+                title: piggy.name,
+                target_amount: total,
+                target_date: getTodayDateString(),
+                emoji: "🐷",
+            });
+        }
+
+        const { data, error } = await client
             .from("piggy_banks")
             .update({
                 smashed_at: new Date().toISOString(),
@@ -199,6 +252,9 @@ export class PiggyStore {
             .select()
             .single();
         if (error) throw error;
-        return mapPiggyRow(data as PiggyBankRow);
+        return {
+            piggy: mapPiggyRow(data as PiggyBankRow),
+            goal,
+        };
     }
 }

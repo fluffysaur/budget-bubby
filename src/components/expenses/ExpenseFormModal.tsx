@@ -22,7 +22,14 @@ import {
     useRef,
     type FormEvent,
 } from "react";
-import { Plus, Save, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import {
+    Plus,
+    Save,
+    Trash2,
+    ChevronDown,
+    ChevronUp,
+    Coins,
+} from "lucide-react";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import {
@@ -79,6 +86,7 @@ import {
     type ExpenseFormDraft,
 } from "../../lib/expenseFormDraft";
 import { ExpenseFormFields } from "./ExpenseFormFields";
+import { PiggyArt } from "../piggy/PiggyArt";
 
 const EMPTY_GOALS: SavingsGoal[] = [];
 const EMPTY_INBOX_ITEMS: InboxItem[] = [];
@@ -90,11 +98,13 @@ export interface ExpenseFormModalProps {
     expense?: Expense | null;
     /** Add mode: open with Goal funding on and this goal picked. */
     initialGoalId?: string;
+    /** Add mode: drop a coin into this piggy bank funded from a budget category. */
+    piggyTarget?: { id: string; name: string; isFull?: boolean } | null;
     /** Add mode: prefill fields (deep link, inbox item). */
     initialValues?: ExpenseFormInitialValues;
     /** Add mode: saving confirms this inbox item instead of adding. */
     inboxItemId?: string;
-    onExpenseAdded?: (expense: Expense) => void;
+    onExpenseAdded?: (expense: Expense) => Promise<void> | void;
     onExpenseUpdated?: (expense: Expense) => void;
     /** Edit mode: shows a Delete button that asks the caller to confirm. */
     onDelete?: (expense: Expense) => void;
@@ -127,6 +137,7 @@ export function ExpenseFormModal({
     onClose,
     expense,
     initialGoalId,
+    piggyTarget,
     initialValues,
     inboxItemId,
     onExpenseAdded,
@@ -150,6 +161,7 @@ export function ExpenseFormModal({
     const perspective = household?.perspective ?? "household";
     const isMockMode = household?.isMockMode ?? isMockModeActive();
     const isEditMode = Boolean(expense);
+    const isPiggyMode = Boolean(piggyTarget && !isEditMode);
     const needsMockFallback =
         isMockMode &&
         ((!(propMembers && propMembers.length > 0) &&
@@ -230,7 +242,11 @@ export function ExpenseFormModal({
 
     // Inbox: the item this save confirms, and newest items offered as chips
     const [linkedInboxId, setLinkedInboxId] = useState<string | null>(null);
-    const wantsInboxChips = isOpen && !isEditMode && !inboxItemId;
+    const wantsInboxChips =
+        isOpen &&
+        !isEditMode &&
+        !inboxItemId &&
+        !isPiggyMode;
     const inboxQuery = useInboxQuery({ enabled: wantsInboxChips });
     const inboxData = inboxQuery.data;
     const inboxItems = useMemo(
@@ -313,7 +329,7 @@ export function ExpenseFormModal({
     // Reset form once per open session. Members and categories can load or
     // refetch after opening (new identities), which must not wipe the draft.
     const sessionKey = isOpen
-        ? `${expense?.id ?? "new"}|${inboxItemId ?? ""}|${initialGoalId ?? ""}`
+        ? `${expense?.id ?? "new"}|${inboxItemId ?? ""}|${initialGoalId ?? ""}|${piggyTarget?.id ?? ""}`
         : null;
     const lastSessionRef = useRef<{
         key: string | null;
@@ -370,7 +386,7 @@ export function ExpenseFormModal({
                 amount: 0,
                 currencyCode: "SGD",
                 customExchangeRate: undefined,
-                item: "",
+                item: piggyTarget ? `Piggy: ${piggyTarget.name}` : "",
                 categoryId:
                     spendableCategories[0]?.id ||
                     loggableCategories[0]?.id ||
@@ -378,17 +394,18 @@ export function ExpenseFormModal({
                 partnerCategoryId: "",
                 categoryManuallySelected: false,
                 payerId: defaultPayerId || activeMember?.id || me?.id || "",
-                isShared:
-                    defaultShared ??
-                    getStoredLastSplit() ??
-                    perspective === "household",
+                isShared: piggyTarget
+                    ? false
+                    : (defaultShared ??
+                      getStoredLastSplit() ??
+                      perspective === "household"),
                 splitRatio: 0.5,
                 date: getTodayDateString(),
                 time: getCurrentSingaporeTime(),
                 remarks: "",
                 tags: [],
-                selectedGoalId: initialGoalId || "",
-                isGoalSpend: Boolean(initialGoalId),
+                selectedGoalId: piggyTarget ? "" : initialGoalId || "",
+                isGoalSpend: piggyTarget ? false : Boolean(initialGoalId),
             };
             setDraft(
                 initialValues ? applyPrefillToDraft(base, initialValues) : base,
@@ -403,6 +420,7 @@ export function ExpenseFormModal({
         isOpen,
         expense,
         initialGoalId,
+        piggyTarget,
         initialValues,
         inboxItemId,
         applyPrefillToDraft,
@@ -483,7 +501,6 @@ export function ExpenseFormModal({
             );
             return;
         }
-
         // A budget expense needs a category. Old uncategorised expenses can
         // still be edited, unless they're being moved off a goal.
         if (
@@ -544,7 +561,9 @@ export function ExpenseFormModal({
                 return;
             }
 
-            storeLastSplit(draft.isShared);
+            if (!isPiggyMode) {
+                storeLastSplit(draft.isShared);
+            }
 
             // Persist tags globally for recent quick suggestions
             if (draft.tags.length > 0) {
@@ -561,13 +580,14 @@ export function ExpenseFormModal({
                         }),
                     );
                 }
-                onExpenseAdded?.(created);
+                await onExpenseAdded?.(created);
             } catch (err) {
                 setErrorMessage(
                     err instanceof Error
                         ? err.message
                         : "Failed to save expense",
                 );
+                return;
             }
 
             onClose();
@@ -588,16 +608,24 @@ export function ExpenseFormModal({
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
-                    title={isEditMode ? "Edit Expense" : "Add Expense"}
+                    title={
+                        isEditMode
+                            ? "Edit Expense"
+                            : isPiggyMode
+                              ? "Deposit"
+                              : "Add Expense"
+                    }
                     icon={
                         isEditMode ? (
                             <Save className="h-4.5 w-4.5" strokeWidth={2.5} />
+                        ) : isPiggyMode ? (
+                            <Coins className="h-4.5 w-4.5" strokeWidth={2.5} />
                         ) : (
                             <Plus className="h-4.5 w-4.5" strokeWidth={2.5} />
                         )
                     }
                     iconBgColor={
-                        isEditMode
+                        isEditMode || isPiggyMode
                             ? "bg-(--pastel-butter-light)"
                             : "bg-(--pastel-lilac-light)"
                     }
@@ -605,6 +633,24 @@ export function ExpenseFormModal({
                 />
 
                 <ModalBody>
+                    {isPiggyMode && piggyTarget && (
+                        <div className="flex items-center gap-3 rounded-2xl bg-(--bg-cream) px-3 py-2">
+                            <PiggyArt
+                                mood={piggyTarget.isFull ? "full" : "idle"}
+                                size="sm"
+                                className="h-12 w-12 shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-bold text-(--text-muted)">
+                                    Deposit into
+                                </p>
+                                <p className="text-sm font-black font-display text-(--text-ink)">
+                                    <TruncatedText text={piggyTarget.name} />
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Error Alert */}
                     {errorMessage && (
                         <Alert variant="danger">{errorMessage}</Alert>
@@ -700,9 +746,11 @@ export function ExpenseFormModal({
                         onNavigateToGoals={onClose}
                         autoFocusAmount
                         initialShowMoreCategories={initialShowMoreCategories}
-                        resetKey={`${isOpen}-${expense?.id ?? "new"}-${inboxItemId ?? ""}`}
+                        resetKey={`${isOpen}-${expense?.id ?? "new"}-${inboxItemId ?? ""}-${piggyTarget?.id ?? ""}`}
                         isEditMode={isEditMode}
                         activeMemberId={activeMember?.id ?? null}
+                        hideGoalFunding={isPiggyMode}
+                        hideSharedSplit={isPiggyMode}
                     />
                 </ModalBody>
 
@@ -730,21 +778,30 @@ export function ExpenseFormModal({
                         type="submit"
                         disabled={isSubmitting}
                         isLoading={isSubmitting}
+                        data-testid={
+                            isPiggyMode ? "confirm-drop-coin-btn" : undefined
+                        }
                         leftIcon={
                             isEditMode ? (
                                 <Save className="h-4 w-4" strokeWidth={2.5} />
+                            ) : isPiggyMode ? (
+                                <Coins className="h-4 w-4" strokeWidth={2.5} />
                             ) : (
                                 <Plus className="h-4 w-4" strokeWidth={2.5} />
                             )
                         }
                     >
                         {isSubmitting
-                            ? "Saving..."
+                            ? isPiggyMode
+                                ? "Depositing..."
+                                : "Saving..."
                             : isEditMode
                               ? "Save"
-                              : linkedInboxId
-                                ? "Confirm"
-                                : "Add"}
+                              : isPiggyMode
+                                ? "Deposit"
+                                : linkedInboxId
+                                  ? "Confirm"
+                                  : "Add"}
                     </Button>
                 </ModalFooter>
             </form>

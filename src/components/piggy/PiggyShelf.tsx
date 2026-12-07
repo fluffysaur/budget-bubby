@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Pin, Plus } from "lucide-react";
 import type { PiggyBank } from "../../types/finance";
 import { PiggyArt } from "./PiggyArt";
 
@@ -13,6 +13,7 @@ export interface PiggyShelfItem {
     piggy: PiggyBank;
     fill: number;
     isFull: boolean;
+    isPinned?: boolean;
 }
 
 export interface PiggyShelfProps {
@@ -67,7 +68,7 @@ export function PiggyShelf({
                 onScroll={checkMore}
                 className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto pt-2 pr-12 pl-0.5"
             >
-                {items.map(({ piggy, fill, isFull }) => {
+                {items.map(({ piggy, fill, isFull, isPinned }) => {
                     const selected = piggy.id === selectedId;
                     return (
                         <button
@@ -82,12 +83,26 @@ export function PiggyShelf({
                                 selected ? "-translate-y-1.5" : ""
                             }`}
                         >
-                            <PiggyArt
-                                mood={isFull ? "full" : "idle"}
-                                fill={fill}
-                                size="sm"
-                                className="h-14 w-14"
-                            />
+                            <span className="relative inline-flex">
+                                <PiggyArt
+                                    mood={isFull ? "full" : "idle"}
+                                    fill={fill}
+                                    size="sm"
+                                    className="h-14 w-14"
+                                />
+                                {isPinned && (
+                                    <span
+                                        aria-label="Pinned to Home"
+                                        data-testid={`piggy-shelf-pin-${piggy.id}`}
+                                        className="absolute -top-0.5 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm"
+                                    >
+                                        <Pin
+                                            className="h-2.5 w-2.5"
+                                            strokeWidth={2.5}
+                                        />
+                                    </span>
+                                )}
+                            </span>
                             <span
                                 className={`max-w-full truncate rounded-full px-1.5 text-xs font-bold ${
                                     selected

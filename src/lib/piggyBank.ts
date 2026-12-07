@@ -13,7 +13,7 @@ function round2(n: number): number {
     return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-/** Sum all coins belonging to a piggy, rounded to 2 decimal places. */
+/** Sum of all coins deposited into a piggy, rounded to 2 decimals. */
 export function piggyTotal(coins: readonly PiggyCoin[], piggyId: string): number {
     let sum = 0;
     for (const c of coins) {

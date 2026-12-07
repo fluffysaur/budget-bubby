@@ -582,7 +582,8 @@ export class BudgetStore {
                 .filter(
                     (e) =>
                         getExpenseCategoryForMember(e, budget.owner_id) ===
-                            row.category_id && !e.goal_id,
+                            row.category_id &&
+                        !e.goal_id,
                 )
                 .reduce(
                     (sum, e) =>

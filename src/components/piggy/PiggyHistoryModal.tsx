@@ -18,6 +18,7 @@ import {
     ModalHeader,
 } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
+import { ConfirmModal } from "../ui/ConfirmModal";
 import { CurrencyText } from "../ui/CurrencyText";
 import { MetaList } from "../ui/MetaList";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -41,6 +42,7 @@ export function PiggyHistoryModal({
     canDeleteCoins,
     onDeleteCoin,
 }: PiggyHistoryModalProps) {
+    const [confirmCoin, setConfirmCoin] = useState<PiggyCoin | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +62,10 @@ export function PiggyHistoryModal({
             .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
     }, [coins, piggy]);
 
-    const handleDelete = async (coinId: string) => {
+    const handleConfirmDelete = async () => {
+        if (!confirmCoin) return;
+        const coinId = confirmCoin.id;
+        setConfirmCoin(null);
         setDeletingId(coinId);
         setError(null);
         try {
@@ -77,6 +82,7 @@ export function PiggyHistoryModal({
     const allowDelete = canDeleteCoins && Boolean(piggy && !piggy.smashed_at);
 
     return (
+        <>
         <AnimatedModal
             isOpen={isOpen && Boolean(piggy)}
             onClose={onClose}
@@ -121,7 +127,10 @@ export function PiggyHistoryModal({
                                 >
                                     <div className="min-w-0 flex-1 space-y-0.5">
                                         <p className="text-sm font-black text-(--text-ink)">
-                                            <CurrencyText amount={coin.amount} />
+                                            <CurrencyText
+                                                amount={coin.amount}
+                                                tone="positive"
+                                            />
                                         </p>
                                         {coin.note && (
                                             <p className="text-xs text-(--text-ink)">
@@ -140,7 +149,7 @@ export function PiggyHistoryModal({
                                             aria-label="Delete coin entry"
                                             isLoading={deletingId === coin.id}
                                             onClick={() =>
-                                                void handleDelete(coin.id)
+                                                setConfirmCoin(coin)
                                             }
                                             className="shrink-0 text-(--text-muted) hover:text-rose-600"
                                         >
@@ -159,5 +168,24 @@ export function PiggyHistoryModal({
                 </Button>
             </ModalFooter>
         </AnimatedModal>
+        <ConfirmModal
+            isOpen={Boolean(confirmCoin)}
+            onClose={() => setConfirmCoin(null)}
+            onConfirm={handleConfirmDelete}
+            title="Delete Coin"
+            confirmLabel="Delete"
+            variant="danger"
+        >
+            {confirmCoin && (
+                <p className="text-sm text-(--text-muted)">
+                    Remove this{" "}
+                    <span className="font-bold text-(--text-ink)">
+                        <CurrencyText amount={confirmCoin.amount} />
+                    </span>{" "}
+                    deposit from coin history?
+                </p>
+            )}
+        </ConfirmModal>
+        </>
     );
 }

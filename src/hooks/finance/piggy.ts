@@ -68,12 +68,15 @@ export function useDeletePiggyMutation() {
 
 export function useAddPiggyCoinMutation() {
     const queryClient = useSafeQueryClient();
-    const { invalidatePiggy } = useInvalidateFinance();
+    const { invalidatePiggy, invalidateExpenses } = useInvalidateFinance();
     return useMutation(
         {
             mutationFn: (input: AddPiggyCoinInput) =>
                 financeService.addPiggyCoin(input),
-            onSuccess: () => invalidatePiggy(),
+            onSuccess: () => {
+                invalidatePiggy();
+                invalidateExpenses();
+            },
         },
         queryClient,
     );
@@ -81,11 +84,14 @@ export function useAddPiggyCoinMutation() {
 
 export function useDeletePiggyCoinMutation() {
     const queryClient = useSafeQueryClient();
-    const { invalidatePiggy } = useInvalidateFinance();
+    const { invalidatePiggy, invalidateExpenses } = useInvalidateFinance();
     return useMutation(
         {
             mutationFn: (id: string) => financeService.deletePiggyCoin(id),
-            onSuccess: () => invalidatePiggy(),
+            onSuccess: () => {
+                invalidatePiggy();
+                invalidateExpenses();
+            },
         },
         queryClient,
     );
@@ -93,7 +99,7 @@ export function useDeletePiggyCoinMutation() {
 
 export function useSmashPiggyMutation() {
     const queryClient = useSafeQueryClient();
-    const { invalidatePiggy } = useInvalidateFinance();
+    const { invalidatePiggy, invalidateGoals } = useInvalidateFinance();
     return useMutation(
         {
             mutationFn: ({
@@ -103,7 +109,10 @@ export function useSmashPiggyMutation() {
                 id: string;
                 smashedBy: string | null;
             }) => financeService.smashPiggyBank(id, smashedBy),
-            onSuccess: () => invalidatePiggy(),
+            onSuccess: () => {
+                invalidatePiggy();
+                invalidateGoals();
+            },
         },
         queryClient,
     );

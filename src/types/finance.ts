@@ -999,6 +999,7 @@ export interface PiggyCoin {
     household_id: string;
     piggy_id: string;
     member_id: string | null;
+    expense_id?: string | null;
     amount: number;
     note?: string | null;
     created_at: string;
@@ -1026,6 +1027,12 @@ export interface AddPiggyCoinInput {
     household_id?: string;
     piggy_id: string;
     member_id?: string | null;
+    expense_id?: string | null;
     amount: number;
     note?: string | null;
+}
+
+export interface SmashPiggyResult {
+    piggy: PiggyBank;
+    goal: SavingsGoal | null;
 }

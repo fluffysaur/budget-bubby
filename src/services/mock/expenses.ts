@@ -191,6 +191,13 @@ export class ExpensesStore {
         if (!expense.is_shared) {
             expense.partner_category_id = null;
         }
+        if (updates.amount !== undefined && this.ctx.state.piggyCoins) {
+            for (const coin of this.ctx.state.piggyCoins) {
+                if (coin.expense_id === id) {
+                    coin.amount = expense.amount;
+                }
+            }
+        }
         this.ctx.persist();
         return cloneDeep(expense);
     }
@@ -212,6 +219,11 @@ export class ExpensesStore {
         this.ctx.state.expenses = this.ctx.state.expenses.filter(
             (e) => e.id !== id,
         );
+        if (this.ctx.state.piggyCoins) {
+            this.ctx.state.piggyCoins = this.ctx.state.piggyCoins.filter(
+                (c) => c.expense_id !== id,
+            );
+        }
         this.ctx.persist();
     }
 }

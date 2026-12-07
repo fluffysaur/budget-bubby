@@ -221,7 +221,8 @@ export function useAddExpenseMutation() {
  */
 export function useDeleteExpenseMutation() {
     const queryClient = useSafeQueryClient();
-    const { invalidateExpenses, invalidateGoals } = useInvalidateFinance();
+    const { invalidateExpenses, invalidateGoals, invalidatePiggy } =
+        useInvalidateFinance();
 
     return useMutation<
         void,
@@ -307,6 +308,7 @@ export function useDeleteExpenseMutation() {
             onSettled: (_data, _error, _id, context) => {
                 if (isOnline()) {
                     invalidateExpenses();
+                    invalidatePiggy();
                     if (context?.deletedExpense?.goal_id) {
                         invalidateGoals();
                     }
