@@ -1,11 +1,11 @@
 /**
  * Horizontal shelf of active piggies. Tapping one puts it on the stage below.
- * Swipes sideways with no visible scrollbar; a round chevron button appears
- * on the right while more piggies are off-screen, and tapping it scrolls.
+ * Swipes sideways with no visible scrollbar; round left/right chevron buttons
+ * appear while piggies are off-screen in that direction, and tapping them scrolls.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight, Pin, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pin, Plus } from "lucide-react";
 import type { PiggyBank } from "../../types/finance";
 import { PiggyArt } from "./PiggyArt";
 
@@ -30,31 +30,34 @@ export function PiggyShelf({
     onCreate,
 }: PiggyShelfProps) {
     const scrollerRef = useRef<HTMLDivElement>(null);
-    const [hasMore, setHasMore] = useState(false);
+    const [canScrollPrev, setCanScrollPrev] = useState(false);
+    const [canScrollNext, setCanScrollNext] = useState(false);
+    const hasCreate = Boolean(onCreate);
 
-    const checkMore = useCallback(() => {
+    const updateScrollState = useCallback(() => {
         const el = scrollerRef.current;
         if (!el) return;
-        setHasMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+        setCanScrollPrev(el.scrollLeft > 4);
+        setCanScrollNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
     }, []);
 
     useEffect(() => {
-        checkMore();
+        updateScrollState();
         const el = scrollerRef.current;
         if (!el || typeof ResizeObserver === "undefined") return;
-        const observer = new ResizeObserver(checkMore);
+        const observer = new ResizeObserver(updateScrollState);
         observer.observe(el);
         return () => observer.disconnect();
-    }, [checkMore, items.length]);
+    }, [updateScrollState, items.length, hasCreate]);
 
-    const scrollNext = () => {
+    const scrollByDirection = (direction: -1 | 1) => {
         const el = scrollerRef.current;
         if (!el) return;
         const reduce = window.matchMedia?.(
             "(prefers-reduced-motion: reduce)",
         ).matches;
         el.scrollBy({
-            left: el.clientWidth * 0.75,
+            left: direction * el.clientWidth * 0.75,
             behavior: reduce ? "auto" : "smooth",
         });
     };
@@ -65,8 +68,8 @@ export function PiggyShelf({
                 ref={scrollerRef}
                 role="tablist"
                 aria-label="Piggies"
-                onScroll={checkMore}
-                className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto pt-2 pr-12 pl-0.5"
+                onScroll={updateScrollState}
+                className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pt-2 pr-12 pl-0.5"
             >
                 {items.map(({ piggy, fill, isFull, isPinned }) => {
                     const selected = piggy.id === selectedId;
@@ -129,13 +132,24 @@ export function PiggyShelf({
                     </button>
                 )}
             </div>
-            {hasMore && (
+            {canScrollPrev && (
                 <button
                     type="button"
-                    onClick={scrollNext}
+                    onClick={() => scrollByDirection(-1)}
+                    aria-label="Previous piggies"
+                    data-testid="piggy-shelf-prev"
+                    className="absolute top-6 left-0 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-transform duration-150 active:scale-95"
+                >
+                    <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
+                </button>
+            )}
+            {canScrollNext && (
+                <button
+                    type="button"
+                    onClick={() => scrollByDirection(1)}
                     aria-label="More piggies"
                     data-testid="piggy-shelf-more"
-                    className="absolute top-6 right-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-transform duration-150 active:scale-95"
+                    className="absolute top-6 right-0 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-transform duration-150 active:scale-95"
                 >
                     <ChevronRight className="h-5 w-5" strokeWidth={2.5} />
                 </button>
