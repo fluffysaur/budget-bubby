@@ -43,6 +43,49 @@ import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
     {
+        version: "0.13.0",
+        date: "2026-12-07",
+        headline: "Piggy & Capture",
+        items: [
+            {
+                icon: PiggyBank,
+                tag: "new",
+                text: "Smash a piggy bank straight into a goal, browse inline coin history, and scroll the shelf with arrows.",
+                to: "/plan",
+            },
+            {
+                icon: Smartphone,
+                tag: "new",
+                text: "Set up auto-logging in Settings with a step-by-step wizard and ready-to-copy iOS Shortcuts steps.",
+                to: "/settings",
+            },
+            {
+                icon: Target,
+                tag: "better",
+                text: "Tap any spend on a Goal card to edit, move, or delete it right from the Goals tab.",
+                to: "/goals",
+            },
+            {
+                icon: Wallet,
+                tag: "better",
+                text: "Tap anywhere on an account card or row to update its balance.",
+                to: "/accounts",
+            },
+            {
+                icon: Inbox,
+                tag: "fixed",
+                text: "Auto-logging now reads Citi and Wallet alerts and merges duplicate notifications.",
+                to: "/inbox",
+            },
+            {
+                icon: Home,
+                tag: "fixed",
+                text: "Home alert cards now line up cleanly and show two side by side on desktop.",
+                to: "/",
+            },
+        ],
+    },
+    {
         version: "0.12.0",
         date: "2026-12-06",
         items: [],

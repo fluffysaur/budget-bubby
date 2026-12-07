@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.13.0](https://github.com/fluffysaur/budget-bubby/compare/v0.12.0...v0.13.0) (2026-12-07)
+
+
+### Features
+
+* **accounts:** tap whole account card or row to update balance ([#393](https://github.com/fluffysaur/budget-bubby/issues/393)) ([2092a3b](https://github.com/fluffysaur/budget-bubby/commit/2092a3b6349bec823fd6025305041383564d0626))
+* **capture:** step-by-step setup wizard with single macro and iOS 27 AI prompt ([#400](https://github.com/fluffysaur/budget-bubby/issues/400)) ([faa00de](https://github.com/fluffysaur/budget-bubby/commit/faa00defaa131e0fb34df1af366b743be27a991b))
+* **goals:** edit and delete goal spends from the Goals tab ([#392](https://github.com/fluffysaur/budget-bubby/issues/392)) ([d154249](https://github.com/fluffysaur/budget-bubby/commit/d1542494dc472d37f14e7494a3a6df0abb149c3e))
+* **piggy:** add left/right scroll chevrons to PiggyShelf ([#401](https://github.com/fluffysaur/budget-bubby/issues/401)) ([ea222ab](https://github.com/fluffysaur/budget-bubby/commit/ea222ab2916c81cc281931c04c8a4943c66307c6))
+* **piggy:** smash-to-goal flow, inline coin history, and ActionMenu fix ([#394](https://github.com/fluffysaur/budget-bubby/issues/394)) ([743a973](https://github.com/fluffysaur/budget-bubby/commit/743a97370742b37b7f2c03e143b34329c80a23b5))
+
+
+### Bug Fixes
+
+* **capture:** parse Citi and Wallet alerts, merge duplicates across channels ([#399](https://github.com/fluffysaur/budget-bubby/issues/399)) ([cc24dc6](https://github.com/fluffysaur/budget-bubby/commit/cc24dc68d94329d147c02dd26b14ab0d7e93a763))
+* **home:** align alerts to column and show two on desktop ([#385](https://github.com/fluffysaur/budget-bubby/issues/385)) ([0579f8e](https://github.com/fluffysaur/budget-bubby/commit/0579f8e399f49d1a21949062c3421909ec591ce5))
+
 ## [0.12.0](https://github.com/fluffysaur/budget-bubby/compare/v0.11.0...v0.12.0) (2026-12-06)
 
 
