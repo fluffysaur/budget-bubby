@@ -99,21 +99,19 @@ export function useDeletePiggyCoinMutation() {
 
 export function useSmashPiggyMutation() {
     const queryClient = useSafeQueryClient();
-    const { invalidatePiggy, invalidateBudget } = useInvalidateFinance();
+    const { invalidatePiggy, invalidateGoals } = useInvalidateFinance();
     return useMutation(
         {
             mutationFn: ({
                 id,
                 smashedBy,
-                month,
             }: {
                 id: string;
                 smashedBy: string | null;
-                month?: string;
-            }) => financeService.smashPiggyBank(id, smashedBy, month),
+            }) => financeService.smashPiggyBank(id, smashedBy),
             onSuccess: () => {
                 invalidatePiggy();
-                invalidateBudget();
+                invalidateGoals();
             },
         },
         queryClient,

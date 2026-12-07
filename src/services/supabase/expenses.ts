@@ -146,7 +146,6 @@ export class ExpensesStore {
             settled: false,
             tags: normalizeExpenseTags(input.tags),
             goal_id: input.goal_id || null,
-            piggy_id: input.piggy_id || null,
             original_amount:
                 input.original_amount !== undefined
                     ? input.original_amount
@@ -217,7 +216,6 @@ export class ExpensesStore {
                 settled: false,
                 tags: normalizeExpenseTags(input.tags),
                 goal_id: input.goal_id || null,
-            piggy_id: input.piggy_id || null,
                 original_amount:
                     input.original_amount !== undefined
                         ? input.original_amount

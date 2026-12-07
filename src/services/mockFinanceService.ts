@@ -47,7 +47,7 @@ class MockFinanceServiceImpl implements FinanceService {
     private readonly bubby = new BubbyStore(this.ctx);
     private readonly bonus = new BonusStore(this.ctx);
     private readonly miles = new MilesStore(this.ctx);
-    private readonly piggy = new PiggyStore(this.ctx, () => this.budget);
+    private readonly piggy = new PiggyStore(this.ctx, () => this.goals);
 
     // Capture Inbox (demo data in ./inbox/mockInboxStore)
     public readonly inbox = new MockInboxStore((input) =>

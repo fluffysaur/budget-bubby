@@ -116,4 +116,67 @@ describe("piggy coin & expense two-way link", () => {
         const expenses = await svc.getExpenses();
         expect(expenses.find((e) => e.id === expense.id)).toBeDefined();
     });
+
+    it("rejects non-positive piggy coin amounts", async () => {
+        const householdId = mockSeedData.household.id;
+        const memberId = mockSeedData.members[0].id;
+        const piggy = await svc.createPiggyBank({
+            household_id: householdId,
+            owner_id: memberId,
+            name: "No Withdrawals",
+            target_amount: 100,
+        });
+
+        await expect(
+            svc.addPiggyCoin({
+                household_id: householdId,
+                piggy_id: piggy.id,
+                member_id: memberId,
+                amount: -10,
+            }),
+        ).rejects.toThrow("Piggy coin amount must be positive");
+    });
+
+    it("converts a smashed piggy with balance > $0 into a SavingsGoal", async () => {
+        const householdId = mockSeedData.household.id;
+        const memberId = mockSeedData.members[0].id;
+        const piggy = await svc.createPiggyBank({
+            household_id: householdId,
+            owner_id: memberId,
+            name: "Kyoto Matcha",
+            target_amount: 200,
+        });
+        await svc.addPiggyCoin({
+            household_id: householdId,
+            piggy_id: piggy.id,
+            member_id: memberId,
+            amount: 85,
+        });
+
+        const res = await svc.smashPiggyBank(piggy.id, memberId);
+        expect(res.piggy.smashed_at).toBeTruthy();
+        expect(res.goal).not.toBeNull();
+        expect(res.goal?.title).toBe("Kyoto Matcha");
+        expect(res.goal?.target_amount).toBe(85);
+        expect(res.goal?.owner_id).toBe(memberId);
+        expect(res.goal?.emoji).toBe("🐷");
+
+        const goals = await svc.getGoals();
+        expect(goals.find((g) => g.id === res.goal?.id)).toBeDefined();
+    });
+
+    it("retires a $0 smashed piggy without creating a goal", async () => {
+        const householdId = mockSeedData.household.id;
+        const memberId = mockSeedData.members[0].id;
+        const piggy = await svc.createPiggyBank({
+            household_id: householdId,
+            owner_id: null,
+            name: "Empty Jar",
+            target_amount: 100,
+        });
+
+        const res = await svc.smashPiggyBank(piggy.id, memberId);
+        expect(res.piggy.smashed_at).toBeTruthy();
+        expect(res.goal).toBeNull();
+    });
 });

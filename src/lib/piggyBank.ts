@@ -13,27 +13,12 @@ function round2(n: number): number {
     return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-/** Current balance of a piggy (deposits minus withdrawals), rounded to 2 decimals. */
+/** Sum of all coins deposited into a piggy, rounded to 2 decimals. */
 export function piggyTotal(coins: readonly PiggyCoin[], piggyId: string): number {
     let sum = 0;
     for (const c of coins) {
         if (c.piggy_id === piggyId) {
             sum += Number(c.amount) || 0;
-        }
-    }
-    return Math.max(0, round2(sum));
-}
-
-/** Total deposits saved into a piggy (ignoring withdrawals), for Trophy Shelf display. */
-export function piggySavedTotal(
-    coins: readonly PiggyCoin[],
-    piggyId: string,
-): number {
-    let sum = 0;
-    for (const c of coins) {
-        if (c.piggy_id === piggyId) {
-            const amt = Number(c.amount) || 0;
-            if (amt > 0) sum += amt;
         }
     }
     return round2(sum);

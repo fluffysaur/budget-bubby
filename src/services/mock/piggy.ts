@@ -6,19 +6,21 @@ import type {
     PiggyBank,
     PiggyBanksResult,
     PiggyCoin,
+    SavingsGoal,
+    SmashPiggyResult,
     UpdatePiggyBankInput,
 } from "../../types/finance";
 import { generateUuid } from "../../lib/uuid";
-import { getCurrentMonth } from "../../lib/dateUtils";
+import { getTodayDateString } from "../../lib/dateUtils";
 import { piggyTotal } from "../../lib/piggyBank";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
-import type { BudgetStore } from "./budget";
+import type { GoalsStore } from "./goals";
 
 export class PiggyStore {
     constructor(
         private readonly ctx: MockContext,
-        private readonly getBudget?: () => BudgetStore,
+        private readonly getGoals?: () => GoalsStore,
     ) {}
 
     private ensurePiggies(): PiggyBank[] {
@@ -94,8 +96,8 @@ export class PiggyStore {
     async addPiggyCoin(input: AddPiggyCoinInput): Promise<PiggyCoin> {
         const coins = this.ensureCoins();
         const rawAmount = Math.round((Number(input.amount) || 0) * 100) / 100;
-        if (rawAmount === 0) {
-            throw new Error("Piggy coin amount cannot be zero");
+        if (rawAmount <= 0) {
+            throw new Error("Piggy coin amount must be positive");
         }
         const coin: PiggyCoin = {
             id: generateUuid(),
@@ -127,34 +129,23 @@ export class PiggyStore {
     async smashPiggyBank(
         id: string,
         smashedBy: string | null,
-        month?: string,
-    ): Promise<PiggyBank> {
+    ): Promise<SmashPiggyResult> {
         const piggies = this.ensurePiggies();
         const idx = piggies.findIndex((p) => p.id === id);
         if (idx === -1) throw new Error("Piggy bank not found");
         const piggy = piggies[idx];
         const coins = this.ensureCoins();
-        const remainder = piggyTotal(coins, id);
+        const total = piggyTotal(coins, id);
 
-        if (remainder > 0) {
-            const targetMonth = month || getCurrentMonth();
-            const targetMemberId = piggy.owner_id ?? smashedBy;
-            if (targetMemberId && this.getBudget) {
-                await this.getBudget().addToMonthlyBuffer(
-                    targetMonth,
-                    targetMemberId,
-                    remainder,
-                );
-            }
-            coins.unshift({
-                id: generateUuid(),
+        let goal: SavingsGoal | null = null;
+        if (total > 0 && this.getGoals) {
+            goal = await this.getGoals().addGoal({
                 household_id: piggy.household_id,
-                piggy_id: id,
-                member_id: smashedBy,
-                expense_id: null,
-                amount: -remainder,
-                note: `Moved to Buffer (${targetMonth})`,
-                created_at: new Date().toISOString(),
+                owner_id: piggy.owner_id,
+                title: piggy.name,
+                target_amount: total,
+                target_date: getTodayDateString(),
+                emoji: "🐷",
             });
         }
 
@@ -165,6 +156,9 @@ export class PiggyStore {
         };
         piggies[idx] = updated;
         this.ctx.persist();
-        return cloneDeep(updated);
+        return {
+            piggy: cloneDeep(updated),
+            goal: goal ? cloneDeep(goal) : null,
+        };
     }
 }

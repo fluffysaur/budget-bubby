@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
     Hammer,
     History,
@@ -16,7 +17,6 @@ import {
     PiggyBank as PiggyIcon,
     Pin,
     Plus,
-    ShoppingBag,
     Trash2,
     Trophy,
 } from "lucide-react";
@@ -37,7 +37,6 @@ import {
     hasSeenFullCelebration,
     markFullCelebrationSeen,
     piggyProgress,
-    piggySavedTotal,
     piggyTotal,
     readPinnedPiggyId,
     writePinnedPiggyId,
@@ -47,11 +46,15 @@ import { formatSGDTarget } from "../lib/currency";
 import { formatDisplayDate } from "../lib/dateUtils";
 import {
     playCoinClinkSound,
-    playPiggyPoopSound,
     playSuccessSound,
 } from "../lib/soundEffects";
 import { useDeleteExpenseMutation } from "../hooks/finance/expenses";
-import type { Expense, PiggyBank, PiggyCoin } from "../types/finance";
+import type {
+    Expense,
+    PiggyBank,
+    PiggyCoin,
+    SavingsGoal,
+} from "../types/finance";
 import {
     ActionMenu,
     Alert,
@@ -76,6 +79,7 @@ import {
     type DroppedCoinToastData,
 } from "../components/piggy/CoinUndoToast";
 import { PiggyArt } from "../components/piggy/PiggyArt";
+import { PiggyCoinHistorySection } from "../components/piggy/PiggyCoinHistorySection";
 import { PiggyHistoryModal } from "../components/piggy/PiggyHistoryModal";
 import { PiggyShelf } from "../components/piggy/PiggyShelf";
 import { PiggySmashStage } from "../components/piggy/PiggySmashStage";
@@ -92,6 +96,7 @@ export function PiggyBankPage({
     embedded = false,
     className = "",
 }: PiggyBankPageProps) {
+    const navigate = useNavigate();
     const { isMockMode, members: ctxMembers } = useHousehold();
     const { members: mockMembers } = useLazyMockDefaults(
         isMockMode && !(ctxMembers && ctxMembers.length > 0),
@@ -115,7 +120,6 @@ export function PiggyBankPage({
     );
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [dropCounts, setDropCounts] = useState<Record<string, number>>({});
-    const [poopCounts, setPoopCounts] = useState<Record<string, number>>({});
     const [bouncingId, setBouncingId] = useState<string | null>(null);
     const [showConfetti, setShowConfetti] = useState(false);
     const [undoToast, setUndoToast] = useState<DroppedCoinToastData | null>(
@@ -125,7 +129,6 @@ export function PiggyBankPage({
     const [modalOpen, setModalOpen] = useState(false);
     const [editingPiggy, setEditingPiggy] = useState<PiggyBank | null>(null);
     const [dropPiggy, setDropPiggy] = useState<PiggyBank | null>(null);
-    const [spendPiggy, setSpendPiggy] = useState<PiggyBank | null>(null);
     const [historyPiggy, setHistoryPiggy] = useState<PiggyBank | null>(null);
     const [deletingPiggy, setDeletingPiggy] = useState<PiggyBank | null>(null);
     const [earlyConfirmPiggy, setEarlyConfirmPiggy] =
@@ -183,9 +186,10 @@ export function PiggyBankPage({
                     piggy,
                     fill: progress.pct / 100,
                     isFull: progress.isFull,
+                    isPinned: pinnedId === piggy.id,
                 };
             }),
-        [activePiggies, coins],
+        [activePiggies, coins, pinnedId],
     );
 
     const stage = useMemo(() => {
@@ -212,12 +216,6 @@ export function PiggyBankPage({
                 label: isPinned ? "Remove from Home" : "Show on Home",
                 icon: <Pin className="h-4 w-4" />,
                 onSelect: () => handleTogglePin(piggy.id),
-            },
-            {
-                id: "history",
-                label: "History",
-                icon: <History className="h-4 w-4" />,
-                onSelect: () => setHistoryPiggy(piggy),
             },
         ];
         if (manageable) {
@@ -247,7 +245,7 @@ export function PiggyBankPage({
             });
         }
 
-        return { piggy, progress, manageable, ownerLabel, menuItems };
+        return { piggy, progress, manageable, isPinned, ownerLabel, menuItems };
     }, [
         activePiggies,
         selectedId,
@@ -273,10 +271,6 @@ export function PiggyBankPage({
                 setDropCounts((prev) => ({
                     ...prev,
                     [piggy.id]: (prev[piggy.id] ?? 0) + 1,
-                }));
-                setPoopCounts((prev) => ({
-                    ...prev,
-                    [piggy.id]: 0,
                 }));
                 try {
                     playCoinClinkSound();
@@ -343,9 +337,9 @@ export function PiggyBankPage({
         setModalOpen(true);
     }, []);
 
-    const handleConfirmSmash = useCallback(async () => {
-        if (!smashTarget) return;
-        await smashMutation.mutateAsync({
+    const handleConfirmSmash = useCallback(async (): Promise<SavingsGoal | null> => {
+        if (!smashTarget) return null;
+        const res = await smashMutation.mutateAsync({
             id: smashTarget.piggy.id,
             smashedBy: currentMemberId,
         });
@@ -353,6 +347,7 @@ export function PiggyBankPage({
             setPinnedId(null);
             writePinnedPiggyId(null);
         }
+        return res.goal;
     }, [smashTarget, smashMutation, currentMemberId, pinnedId]);
 
     const handleConfirmDelete = useCallback(async () => {
@@ -504,13 +499,31 @@ export function PiggyBankPage({
                                 className="flex flex-col items-center gap-2 rounded-3xl text-center"
                             >
                                 <div className="flex w-full items-center justify-between gap-2">
-                                    <Badge
-                                        variant="blush"
-                                        size="sm"
-                                        className="shrink-0"
-                                    >
-                                        {stage.ownerLabel}
-                                    </Badge>
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                        <Badge
+                                            variant="blush"
+                                            size="sm"
+                                            className="shrink-0"
+                                        >
+                                            {stage.ownerLabel}
+                                        </Badge>
+                                        {stage.isPinned && (
+                                            <Badge
+                                                variant="butter"
+                                                size="sm"
+                                                icon={
+                                                    <Pin
+                                                        className="h-3 w-3"
+                                                        strokeWidth={2.5}
+                                                    />
+                                                }
+                                                data-testid={`piggy-pinned-badge-${stage.piggy.id}`}
+                                                className="shrink-0"
+                                            >
+                                                Pinned
+                                            </Badge>
+                                        )}
+                                    </div>
                                     <ActionMenu
                                         ariaLabel={`Actions for ${stage.piggy.name}`}
                                         data-testid={`piggy-menu-${stage.piggy.id}`}
@@ -525,7 +538,6 @@ export function PiggyBankPage({
                                     fill={stage.progress.pct / 100}
                                     size="lg"
                                     dropKey={dropCounts[stage.piggy.id] ?? 0}
-                                    poopKey={poopCounts[stage.piggy.id] ?? 0}
                                     bouncing={bouncingId === stage.piggy.id}
                                 />
 
@@ -568,27 +580,13 @@ export function PiggyBankPage({
                                                 variant="secondary"
                                                 size="icon-md"
                                                 className="min-h-11 min-w-11 shrink-0 rounded-2xl"
-                                                aria-label={`Add coin to ${stage.piggy.name}`}
+                                                aria-label={`Deposit to ${stage.piggy.name}`}
                                                 data-testid={`add-coin-btn-${stage.piggy.id}`}
                                                 onClick={() =>
                                                     setDropPiggy(stage.piggy)
                                                 }
                                             >
                                                 <Plus className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                variant="secondary"
-                                                size="md"
-                                                className="min-h-11 rounded-2xl"
-                                                leftIcon={
-                                                    <ShoppingBag className="h-4 w-4" />
-                                                }
-                                                data-testid={`spend-piggy-btn-${stage.piggy.id}`}
-                                                onClick={() =>
-                                                    setSpendPiggy(stage.piggy)
-                                                }
-                                            >
-                                                Spend
                                             </Button>
                                             <Button
                                                 variant="primary"
@@ -611,41 +609,33 @@ export function PiggyBankPage({
                                             </Button>
                                         </div>
                                     ) : (
-                                        <div className="flex w-full items-center gap-2">
-                                            <Button
-                                                variant="primary"
-                                                size="md"
-                                                className="min-h-11 flex-1 rounded-2xl bg-(--pastel-butter) text-(--text-on-pastel) hover:bg-(--accent-butter) hover:text-(--text-on-pastel)"
-                                                leftIcon={
-                                                    <Plus className="h-4 w-4" />
-                                                }
-                                                data-testid={`add-coin-btn-${stage.piggy.id}`}
-                                                onClick={() =>
-                                                    setDropPiggy(stage.piggy)
-                                                }
-                                            >
-                                                Add Coin
-                                            </Button>
-                                            {stage.progress.total > 0 && (
-                                                <Button
-                                                    variant="secondary"
-                                                    size="md"
-                                                    className="min-h-11 rounded-2xl"
-                                                    leftIcon={
-                                                        <ShoppingBag className="h-4 w-4" />
-                                                    }
-                                                    data-testid={`spend-piggy-btn-${stage.piggy.id}`}
-                                                    onClick={() =>
-                                                        setSpendPiggy(
-                                                            stage.piggy,
-                                                        )
-                                                    }
-                                                >
-                                                    Spend
-                                                </Button>
-                                            )}
-                                        </div>
+                                        <Button
+                                            variant="primary"
+                                            size="md"
+                                            className="min-h-11 w-full rounded-2xl bg-(--pastel-butter) text-(--text-on-pastel) hover:bg-(--accent-butter) hover:text-(--text-on-pastel)"
+                                            leftIcon={
+                                                <Plus className="h-4 w-4" />
+                                            }
+                                            data-testid={`add-coin-btn-${stage.piggy.id}`}
+                                            onClick={() =>
+                                                setDropPiggy(stage.piggy)
+                                            }
+                                        >
+                                            Deposit
+                                        </Button>
                                     ))}
+
+                                <PiggyCoinHistorySection
+                                    piggyId={stage.piggy.id}
+                                    coins={coins}
+                                    members={members}
+                                    canDeleteCoins={stage.manageable}
+                                    onDeleteCoin={async (coinId) => {
+                                        await deleteCoinMutation.mutateAsync(
+                                            coinId,
+                                        );
+                                    }}
+                                />
                             </Card>
                         </div>
                     )}
@@ -667,9 +657,10 @@ export function PiggyBankPage({
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {smashedPiggies.map((piggy) => {
-                                    const total = piggySavedTotal(
-                                        coins,
-                                        piggy.id,
+                                    const total = piggyTotal(coins, piggy.id);
+                                    const manageable = canManagePiggy(
+                                        piggy,
+                                        currentMemberId,
                                     );
                                     const smashedDate = piggy.smashed_at
                                         ? formatDisplayDate(piggy.smashed_at)
@@ -713,17 +704,34 @@ export function PiggyBankPage({
                                                     className="text-2xs text-(--text-muted)"
                                                 />
                                             </div>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                aria-label={`View history for ${piggy.name}`}
-                                                onClick={() =>
-                                                    setHistoryPiggy(piggy)
-                                                }
-                                                className="shrink-0"
-                                            >
-                                                <History className="h-4 w-4" />
-                                            </Button>
+                                            <div className="flex shrink-0 items-center gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    aria-label={`View history for ${piggy.name}`}
+                                                    onClick={() =>
+                                                        setHistoryPiggy(piggy)
+                                                    }
+                                                >
+                                                    <History className="h-4 w-4" />
+                                                </Button>
+                                                {manageable && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon-sm"
+                                                        aria-label={`Delete ${piggy.name}`}
+                                                        data-testid={`delete-trophy-btn-${piggy.id}`}
+                                                        onClick={() =>
+                                                            setDeletingPiggy(
+                                                                piggy,
+                                                            )
+                                                        }
+                                                        className="text-(--accent-coral-ink)"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                )}
+                                            </div>
                                         </Card>
                                     );
                                 })}
@@ -767,14 +775,19 @@ export function PiggyBankPage({
                 onClose={() => setDeletingPiggy(null)}
                 onConfirm={handleConfirmDelete}
                 title="Delete Piggy"
-                subtitle={
-                    deletingPiggy
-                        ? `Remove "${deletingPiggy.name}" and its coin history?`
-                        : undefined
-                }
                 confirmLabel="Delete"
                 variant="danger"
-            />
+            >
+                {deletingPiggy && (
+                    <p className="text-sm text-(--text-muted)">
+                        Remove{" "}
+                        <span className="font-bold text-(--text-ink)">
+                            {deletingPiggy.name}
+                        </span>{" "}
+                        and its coin history?
+                    </p>
+                )}
+            </ConfirmModal>
 
             <ConfirmModal
                 isOpen={Boolean(earlyConfirmPiggy)}
@@ -791,14 +804,18 @@ export function PiggyBankPage({
                     });
                 }}
                 title="Crack Open Early?"
-                subtitle={
-                    earlyConfirmPiggy
-                        ? `"${earlyConfirmPiggy.name}" isn't full yet. Crack it open anyway?`
-                        : undefined
-                }
                 confirmLabel="Crack open"
                 variant="warning"
-            />
+            >
+                {earlyConfirmPiggy && (
+                    <p className="text-sm text-(--text-muted)">
+                        <span className="font-bold text-(--text-ink)">
+                            {earlyConfirmPiggy.name}
+                        </span>{" "}
+                        isn&apos;t full yet. Crack it open anyway?
+                    </p>
+                )}
+            </ConfirmModal>
 
             <PiggySmashStage
                 isOpen={Boolean(smashTarget)}
@@ -806,12 +823,7 @@ export function PiggyBankPage({
                 total={smashTarget?.total ?? 0}
                 mode={smashTarget?.mode ?? "full"}
                 onConfirmSmash={handleConfirmSmash}
-                onSpendFirst={() => {
-                    if (!smashTarget) return;
-                    const target = smashTarget.piggy;
-                    setSmashTarget(null);
-                    setSpendPiggy(target);
-                }}
+                onSeeGoal={(goal) => navigate(`/goals?goalId=${goal.id}`)}
                 onStartNew={handleOpenCreate}
                 onClose={() => setSmashTarget(null)}
             />
@@ -834,42 +846,6 @@ export function PiggyBankPage({
                 onExpenseAdded={async (created) => {
                     if (!dropPiggy) return;
                     await handleDropCoin(dropPiggy, created);
-                }}
-            />
-
-            <ExpenseFormModal
-                isOpen={Boolean(spendPiggy)}
-                piggySpendTarget={
-                    spendPiggy
-                        ? {
-                              id: spendPiggy.id,
-                              name: spendPiggy.name,
-                              balance: piggyTotal(coins, spendPiggy.id),
-                              isShared: spendPiggy.owner_id === null,
-                              isFull: piggyProgress(
-                                  piggyTotal(coins, spendPiggy.id),
-                                  spendPiggy.target_amount,
-                              ).isFull,
-                          }
-                        : null
-                }
-                onClose={() => setSpendPiggy(null)}
-                onExpenseAdded={() => {
-                    if (!spendPiggy) return;
-                    const pid = spendPiggy.id;
-                    setPoopCounts((prev) => ({
-                        ...prev,
-                        [pid]: (prev[pid] ?? 0) + 1,
-                    }));
-                    setDropCounts((prev) => ({
-                        ...prev,
-                        [pid]: 0,
-                    }));
-                    try {
-                        playPiggyPoopSound();
-                    } catch {
-                        // Audio optional
-                    }
                 }}
             />
 

@@ -13,7 +13,6 @@ import {
     calculateMemberRecurringDeductions,
     getExpenseCategoryForMember,
     getMemberExpenseShare,
-    isBufferCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import { calculateRecurringCategorySpend } from "../../lib/recurringItems";
@@ -253,8 +252,7 @@ export class BudgetStore {
                             getExpenseCategoryForMember(e, budget!.owner_id) ===
                                 bc.category_id &&
                             e.date.startsWith(month) &&
-                            !e.goal_id &&
-                            !e.piggy_id,
+                            !e.goal_id,
                     )
                     .reduce(
                         (sum, e) =>
@@ -388,27 +386,5 @@ export class BudgetStore {
         }
 
         this.ctx.persist();
-    }
-
-    async addToMonthlyBuffer(
-        month: string,
-        memberId: string,
-        amount: number,
-    ): Promise<boolean> {
-        const safeAmount = Math.round((Number(amount) || 0) * 100) / 100;
-        if (safeAmount <= 0) return false;
-        const detail = await this.getMonthlyBudget(month, memberId);
-        const bufferAlloc = detail.categories.find((c) =>
-            isBufferCategory(c.category),
-        );
-        if (!bufferAlloc) return false;
-        const row = this.ctx.state.monthlyBudgetCategories.find(
-            (bc) => bc.id === bufferAlloc.id,
-        );
-        if (!row) return false;
-        row.allocated_amount =
-            Math.round((Number(row.allocated_amount) + safeAmount) * 100) / 100;
-        this.ctx.persist();
-        return true;
     }
 }

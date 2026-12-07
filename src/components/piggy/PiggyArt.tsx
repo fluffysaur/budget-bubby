@@ -15,8 +15,6 @@ export interface PiggyArtProps {
     fill?: number;
     /** Incrementing counter that triggers a falling coin + happy hop. */
     dropKey?: number;
-    /** Incrementing counter that triggers a cute "pooped coin" pop-out animation. */
-    poopKey?: number;
     /** Triggers a bigger celebration hop (e.g. when reaching target). */
     bouncing?: boolean;
     className?: string;
@@ -294,7 +292,6 @@ export function PiggyArt({
     size = "md",
     fill,
     dropKey = 0,
-    poopKey = 0,
     bouncing = false,
     className = "",
 }: PiggyArtProps) {
@@ -309,11 +306,9 @@ export function PiggyArt({
             ? "animate-piggy-crack"
             : bouncing
               ? "animate-piggy-bounce"
-              : poopKey > 0
-                ? "animate-piggy-squish"
-                : dropKey > 0
-                  ? "animate-piggy-hop"
-                  : "";
+              : dropKey > 0
+                ? "animate-piggy-hop"
+                : "";
 
     return (
         <div
@@ -329,23 +324,8 @@ export function PiggyArt({
                 </span>
             )}
 
-            {poopKey > 0 && mood !== "smashed" && (
-                <span
-                    key={`poop-${poopKey}`}
-                    className="pointer-events-none absolute right-2 bottom-2 z-10 animate-piggy-poop"
-                >
-                    <CoinSticker />
-                </span>
-            )}
-
             <svg
-                key={
-                    poopKey > 0
-                        ? `piggy-poop-${poopKey}`
-                        : dropKey > 0
-                          ? `piggy-${dropKey}`
-                          : "piggy-base"
-                }
+                key={dropKey > 0 ? `piggy-${dropKey}` : "piggy-base"}
                 viewBox="0 0 200 200"
                 className={`h-full w-full overflow-visible ${bodyAnim}`}
             >

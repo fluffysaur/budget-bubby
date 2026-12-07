@@ -124,7 +124,7 @@ function spendableSpendFor(
     };
     let spent = 0;
     for (const e of expenses) {
-        if (!e.date?.startsWith(month) || e.goal_id || e.piggy_id) continue;
+        if (!e.date?.startsWith(month) || e.goal_id) continue;
         if (spendable(e.category_id)) spent += Number(e.amount) || 0;
     }
     // The helper skips OA-paid items (a mortgage): they come out of CPF, not cash.
@@ -160,7 +160,7 @@ function spendableSpendByCategoryFor(
 ): Map<string, number> {
     const map = new Map<string, number>();
     for (const e of expenses) {
-        if (!e.date?.startsWith(month) || e.goal_id || e.piggy_id || !e.category_id) continue;
+        if (!e.date?.startsWith(month) || e.goal_id || !e.category_id) continue;
         const cat = categoryById.get(e.category_id);
         if (!cat || !isSpendableCategory(cat)) continue;
         map.set(

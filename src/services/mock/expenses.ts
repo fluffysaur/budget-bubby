@@ -151,7 +151,6 @@ export class ExpensesStore {
             settled: false,
             tags: normalizeExpenseTags(input.tags),
             goal_id: input.goal_id || null,
-            piggy_id: input.piggy_id || null,
             original_amount:
                 input.original_amount !== undefined
                     ? input.original_amount
@@ -195,8 +194,7 @@ export class ExpensesStore {
         if (updates.amount !== undefined && this.ctx.state.piggyCoins) {
             for (const coin of this.ctx.state.piggyCoins) {
                 if (coin.expense_id === id) {
-                    coin.amount =
-                        coin.amount < 0 ? -expense.amount : expense.amount;
+                    coin.amount = expense.amount;
                 }
             }
         }

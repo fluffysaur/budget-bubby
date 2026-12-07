@@ -67,6 +67,7 @@ import type {
     CreatePiggyBankInput,
     UpdatePiggyBankInput,
     AddPiggyCoinInput,
+    SmashPiggyResult,
 } from "../types/finance";
 import { isSupabaseConfigured } from "./supabaseClient";
 import { supabaseFinanceService } from "./supabaseFinanceService";
@@ -253,8 +254,7 @@ export interface FinanceService extends InboxService {
     smashPiggyBank(
         id: string,
         smashedBy: string | null,
-        month?: string,
-    ): Promise<PiggyBank>;
+    ): Promise<SmashPiggyResult>;
 }
 
 export function isDemoModeActive(): boolean {
@@ -775,10 +775,10 @@ export const financeService: FinanceService = {
         await (await getActiveService()).deletePiggyCoin(id);
         invalidateFinanceCache();
     },
-    smashPiggyBank: async (id, smashedBy, month) => {
+    smashPiggyBank: async (id, smashedBy) => {
         const res = await (
             await getActiveService()
-        ).smashPiggyBank(id, smashedBy, month);
+        ).smashPiggyBank(id, smashedBy);
         invalidateFinanceCache();
         return res;
     },

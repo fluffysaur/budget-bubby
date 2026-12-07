@@ -222,7 +222,6 @@ export interface Expense {
     settled: boolean;
     tags?: string[];
     goal_id?: string | null;
-    piggy_id?: string | null;
     original_amount?: number | null;
     original_currency?: string | null;
     exchange_rate?: number | null;
@@ -269,7 +268,6 @@ export interface CreateExpenseInput {
     split_ratio?: number;
     tags?: string[];
     goal_id?: string | null;
-    piggy_id?: string | null;
     original_amount?: number | null;
     original_currency?: string | null;
     exchange_rate?: number | null;
@@ -289,7 +287,6 @@ export interface UpdateExpenseInput {
     settled?: boolean;
     tags?: string[];
     goal_id?: string | null;
-    piggy_id?: string | null;
     original_amount?: number | null;
     original_currency?: string | null;
     exchange_rate?: number | null;
@@ -1033,4 +1030,9 @@ export interface AddPiggyCoinInput {
     expense_id?: string | null;
     amount: number;
     note?: string | null;
+}
+
+export interface SmashPiggyResult {
+    piggy: PiggyBank;
+    goal: SavingsGoal | null;
 }

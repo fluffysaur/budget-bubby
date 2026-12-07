@@ -6,10 +6,12 @@ import type {
     PiggyBank,
     PiggyBanksResult,
     PiggyCoin,
+    SavingsGoal,
+    SmashPiggyResult,
     UpdatePiggyBankInput,
 } from "../../types/finance";
 import { isMissingRelationError } from "../../lib/supabaseErrors";
-import { getCurrentMonth } from "../../lib/dateUtils";
+import { getTodayDateString } from "../../lib/dateUtils";
 import { piggyTotal } from "../../lib/piggyBank";
 import { isValidUuid } from "../../lib/uuid";
 import type { StorePeers, SupabaseContext } from "./context";
@@ -169,8 +171,8 @@ export class PiggyStore {
             ? input.household_id
             : await this.ctx.getHouseholdId();
         const amount = Math.round((Number(input.amount) || 0) * 100) / 100;
-        if (amount === 0) {
-            throw new Error("Piggy coin amount cannot be zero");
+        if (amount <= 0) {
+            throw new Error("Piggy coin amount must be positive");
         }
         const trimmedNote = input.note?.trim().slice(0, 80) || null;
         const { data, error } = await client
@@ -212,41 +214,32 @@ export class PiggyStore {
     async smashPiggyBank(
         id: string,
         smashedBy: string | null,
-        month?: string,
-    ): Promise<PiggyBank> {
+    ): Promise<SmashPiggyResult> {
         const client = this.ctx.getClient();
-        const [{ data: piggyData, error: piggyError }, { data: coinRows, error: coinsError }] =
-            await Promise.all([
-                client.from("piggy_banks").select("*").eq("id", id).single(),
-                client.from("piggy_coins").select("*").eq("piggy_id", id),
-            ]);
+        const [
+            { data: piggyData, error: piggyError },
+            { data: coinRows, error: coinsError },
+        ] = await Promise.all([
+            client.from("piggy_banks").select("*").eq("id", id).single(),
+            client.from("piggy_coins").select("*").eq("piggy_id", id),
+        ]);
         if (piggyError) throw piggyError;
         if (coinsError) throw coinsError;
 
         const piggy = mapPiggyRow(piggyData as PiggyBankRow);
         const coins = ((coinRows ?? []) as PiggyCoinRow[]).map(mapCoinRow);
-        const remainder = piggyTotal(coins, id);
+        const total = piggyTotal(coins, id);
 
-        if (remainder > 0) {
-            const targetMonth = month || getCurrentMonth();
-            const targetMemberId = piggy.owner_id ?? smashedBy;
-            if (targetMemberId && this.peers) {
-                await this.peers().budget.addToMonthlyBuffer(
-                    targetMonth,
-                    targetMemberId,
-                    remainder,
-                );
-            }
-            const { error: insertCoinError } = await client
-                .from("piggy_coins")
-                .insert({
-                    household_id: piggy.household_id,
-                    piggy_id: id,
-                    member_id: smashedBy,
-                    amount: -remainder,
-                    note: `Moved to Buffer (${targetMonth})`,
-                });
-            if (insertCoinError) throw insertCoinError;
+        let goal: SavingsGoal | null = null;
+        if (total > 0 && this.peers) {
+            goal = await this.peers().service.addGoal({
+                household_id: piggy.household_id,
+                owner_id: piggy.owner_id,
+                title: piggy.name,
+                target_amount: total,
+                target_date: getTodayDateString(),
+                emoji: "🐷",
+            });
         }
 
         const { data, error } = await client
@@ -259,6 +252,9 @@ export class PiggyStore {
             .select()
             .single();
         if (error) throw error;
-        return mapPiggyRow(data as PiggyBankRow);
+        return {
+            piggy: mapPiggyRow(data as PiggyBankRow),
+            goal,
+        };
     }
 }

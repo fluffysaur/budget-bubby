@@ -471,37 +471,6 @@ export function playCoinClinkSound(): void {
 }
 
 /**
- * Play a cute bouncy "bloop-pop!" when a piggy bank poops out a coin spend.
- */
-export function playPiggyPoopSound(): void {
-    if (!isSoundEffectsEnabled()) return;
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    try {
-        if (ctx.state === "suspended") {
-            ctx.resume().catch(() => {});
-        }
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(320, now);
-        osc.frequency.exponentialRampToValueAtTime(640, now + 0.08);
-        osc.frequency.exponentialRampToValueAtTime(420, now + 0.16);
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.16, now + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.2);
-    } catch (err) {
-        console.debug("Piggy poop sound skipped:", err);
-    }
-}
-
-/**
  * Play a subtle ceramic crack sound for an early piggy smash (no fanfare).
  */
 export function playPiggyCrackSound(): void {

@@ -377,7 +377,6 @@ function buildOptimisticExpense(
         settled: false,
         tags: normalizeExpenseTags(input.tags),
         goal_id: input.goal_id || null,
-        piggy_id: input.piggy_id || null,
         original_amount:
             input.original_amount !== undefined ? input.original_amount : null,
         original_currency: input.original_currency || "SGD",
@@ -551,7 +550,6 @@ export async function updateExpense(
                 settled: updates.settled ?? false,
                 tags: normalizeExpenseTags(updates.tags),
                 goal_id: updates.goal_id ?? null,
-                piggy_id: updates.piggy_id ?? null,
             };
         optimistic = { ...base, ...updates };
     }

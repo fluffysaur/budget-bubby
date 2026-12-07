@@ -5,7 +5,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, ShoppingBag, Sparkles } from "lucide-react";
+import { Plus, Sparkles, Target } from "lucide-react";
+import type { SavingsGoal } from "../../types/finance";
 import { AnimatedModal } from "../ui/AnimatedModal";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
@@ -29,8 +30,8 @@ export interface PiggySmashStageProps {
     piggyName: string;
     total: number;
     mode: "full" | "early";
-    onConfirmSmash: () => Promise<void>;
-    onSpendFirst?: () => void;
+    onConfirmSmash: () => Promise<SavingsGoal | null>;
+    onSeeGoal?: (goal: SavingsGoal) => void;
     onStartNew: () => void;
     onClose: () => void;
 }
@@ -41,11 +42,12 @@ export function PiggySmashStage({
     total,
     mode,
     onConfirmSmash,
-    onSpendFirst,
+    onSeeGoal,
     onStartNew,
     onClose,
 }: PiggySmashStageProps) {
     const [smashed, setSmashed] = useState(false);
+    const [createdGoal, setCreatedGoal] = useState<SavingsGoal | null>(null);
     const [isSmashing, setIsSmashing] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function PiggySmashStage({
     useEffect(() => {
         if (!isOpen) {
             setSmashed(false);
+            setCreatedGoal(null);
             setIsSmashing(false);
             setShowConfetti(false);
             setError(null);
@@ -71,7 +74,8 @@ export function PiggySmashStage({
         setIsSmashing(true);
         setError(null);
         try {
-            await onConfirmSmash();
+            const goal = await onConfirmSmash();
+            setCreatedGoal(goal);
             setSmashed(true);
             try {
                 if (mode === "full") {
@@ -136,14 +140,18 @@ export function PiggySmashStage({
                             <p className="text-sm font-bold text-white/80">
                                 <TruncatedText text={piggyName} />
                             </p>
-                            {total > 0 && (
+                            {total > 0 ? (
                                 <p className="text-xs font-semibold text-white/75">
-                                    Moves{" "}
+                                    Converts{" "}
                                     <CurrencyText
                                         amount={total}
                                         className="font-black text-white"
                                     />{" "}
-                                    to this month&apos;s Buffer
+                                    into a Goal
+                                </p>
+                            ) : (
+                                <p className="text-xs font-semibold text-white/75">
+                                    Retires to Trophy Shelf
                                 </p>
                             )}
                         </div>
@@ -155,19 +163,6 @@ export function PiggySmashStage({
                         )}
 
                         <div className="flex items-center gap-2">
-                            {total > 0 && onSpendFirst && (
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    leftIcon={
-                                        <ShoppingBag className="h-3.5 w-3.5" />
-                                    }
-                                    onClick={onSpendFirst}
-                                    data-testid="smash-spend-first-btn"
-                                >
-                                    Spend First
-                                </Button>
-                            )}
                             <Button
                                 variant="ghost"
                                 size="sm"
@@ -198,9 +193,13 @@ export function PiggySmashStage({
                             <p className="text-sm font-bold text-white/80">
                                 <TruncatedText text={piggyName} />
                             </p>
-                            {total > 0 && (
+                            {createdGoal ? (
                                 <p className="text-xs font-semibold text-white/75">
-                                    Moved to this month&apos;s Buffer
+                                    Converted to Goal
+                                </p>
+                            ) : (
+                                <p className="text-xs font-semibold text-white/75">
+                                    Retired to Trophy Shelf
                                 </p>
                             )}
                         </div>
@@ -215,18 +214,36 @@ export function PiggySmashStage({
                             >
                                 Done
                             </Button>
-                            <Button
-                                variant="primary"
-                                size="md"
-                                leftIcon={<Plus className="h-4 w-4" />}
-                                onClick={() => {
-                                    onClose();
-                                    onStartNew();
-                                }}
-                                className="flex-1"
-                            >
-                                New Piggy
-                            </Button>
+                            {createdGoal && onSeeGoal ? (
+                                <Button
+                                    variant="primary"
+                                    size="md"
+                                    leftIcon={
+                                        <Target className="h-4 w-4" />
+                                    }
+                                    onClick={() => {
+                                        onClose();
+                                        onSeeGoal(createdGoal);
+                                    }}
+                                    data-testid="smash-see-goal-btn"
+                                    className="flex-1"
+                                >
+                                    See goal
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="primary"
+                                    size="md"
+                                    leftIcon={<Plus className="h-4 w-4" />}
+                                    onClick={() => {
+                                        onClose();
+                                        onStartNew();
+                                    }}
+                                    className="flex-1"
+                                >
+                                    New Piggy
+                                </Button>
+                            )}
                         </div>
                     </>
                 )}

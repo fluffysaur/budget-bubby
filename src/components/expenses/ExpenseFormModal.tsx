@@ -29,7 +29,6 @@ import {
     ChevronDown,
     ChevronUp,
     Coins,
-    PiggyBank as PiggyBankIcon,
 } from "lucide-react";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
@@ -49,8 +48,6 @@ import {
 } from "../../lib/financialFormulas";
 import { useLazyMockDefaults } from "../../hooks/useLazyMockDefaults";
 import { formatForeignAmount } from "../../lib/currencyConverter";
-import { formatSGDTarget } from "../../lib/currency";
-import { canManagePiggy, piggyTotal } from "../../lib/piggyBank";
 import type {
     Category,
     HouseholdMember,
@@ -76,15 +73,8 @@ import {
 } from "../../lib/capture/inboxExpense";
 import { normalizeMerchant } from "../../lib/capture/merchant";
 import { TruncatedText } from "../ui/TruncatedText";
-import {
-    useAddExpenseMutation,
-    useDeleteExpenseMutation,
-} from "../../hooks/finance/expenses";
+import { useAddExpenseMutation } from "../../hooks/finance/expenses";
 import { useGoalsQuery } from "../../hooks/finance/goals";
-import {
-    useAddPiggyCoinMutation,
-    usePiggyBanksQuery,
-} from "../../hooks/finance/piggy";
 import {
     useConfirmInboxItemMutation,
     useInboxQuery,
@@ -95,12 +85,8 @@ import {
     storeRecentTags,
     type ExpenseFormDraft,
 } from "../../lib/expenseFormDraft";
-import {
-    ExpenseFormFields,
-    type PiggyFundingOption,
-} from "./ExpenseFormFields";
+import { ExpenseFormFields } from "./ExpenseFormFields";
 import { PiggyArt } from "../piggy/PiggyArt";
-import { CurrencyText } from "../ui/CurrencyText";
 
 const EMPTY_GOALS: SavingsGoal[] = [];
 const EMPTY_INBOX_ITEMS: InboxItem[] = [];
@@ -114,14 +100,6 @@ export interface ExpenseFormModalProps {
     initialGoalId?: string;
     /** Add mode: drop a coin into this piggy bank funded from a budget category. */
     piggyTarget?: { id: string; name: string; isFull?: boolean } | null;
-    /** Add mode: spend/withdraw from this piggy bank without breaking it. */
-    piggySpendTarget?: {
-        id: string;
-        name: string;
-        balance: number;
-        isShared: boolean;
-        isFull?: boolean;
-    } | null;
     /** Add mode: prefill fields (deep link, inbox item). */
     initialValues?: ExpenseFormInitialValues;
     /** Add mode: saving confirms this inbox item instead of adding. */
@@ -160,7 +138,6 @@ export function ExpenseFormModal({
     expense,
     initialGoalId,
     piggyTarget,
-    piggySpendTarget,
     initialValues,
     inboxItemId,
     onExpenseAdded,
@@ -176,8 +153,6 @@ export function ExpenseFormModal({
     const defaultAddMutation = useAddExpenseMutation();
     const addExpenseMutation = propAddMutation ?? defaultAddMutation;
     const confirmInboxMutation = useConfirmInboxItemMutation();
-    const addPiggyCoinMutation = useAddPiggyCoinMutation();
-    const deleteExpenseMutation = useDeleteExpenseMutation();
 
     // Optional so the form also works outside a HouseholdProvider (e.g. edit from a bare list)
     const household = useOptionalHousehold();
@@ -187,7 +162,6 @@ export function ExpenseFormModal({
     const isMockMode = household?.isMockMode ?? isMockModeActive();
     const isEditMode = Boolean(expense);
     const isPiggyMode = Boolean(piggyTarget && !isEditMode);
-    const isPiggySpendMode = Boolean(piggySpendTarget && !isEditMode);
     const needsMockFallback =
         isMockMode &&
         ((!(propMembers && propMembers.length > 0) &&
@@ -262,37 +236,6 @@ export function ExpenseFormModal({
     );
     const goalsError = goalsQuery.error;
 
-    const piggyQuery = usePiggyBanksQuery();
-    const piggyFundingOptions = useMemo<PiggyFundingOption[]>(() => {
-        const piggies = piggyQuery.data?.piggies ?? [];
-        const coins = piggyQuery.data?.coins ?? [];
-        const options: PiggyFundingOption[] = [];
-        for (const p of piggies) {
-            if (p.smashed_at) continue;
-            if (!canManagePiggy(p, me?.id ?? null)) continue;
-            const balance = piggyTotal(coins, p.id);
-            if (balance <= 0) continue;
-            options.push({
-                id: p.id,
-                name: p.name,
-                balance,
-                isShared: p.owner_id === null,
-            });
-        }
-        if (
-            piggySpendTarget &&
-            !options.some((o) => o.id === piggySpendTarget.id)
-        ) {
-            options.unshift({
-                id: piggySpendTarget.id,
-                name: piggySpendTarget.name,
-                balance: piggySpendTarget.balance,
-                isShared: piggySpendTarget.isShared,
-            });
-        }
-        return options;
-    }, [piggyQuery.data, me?.id, piggySpendTarget]);
-
     // Submission State
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -303,8 +246,7 @@ export function ExpenseFormModal({
         isOpen &&
         !isEditMode &&
         !inboxItemId &&
-        !isPiggyMode &&
-        !isPiggySpendMode;
+        !isPiggyMode;
     const inboxQuery = useInboxQuery({ enabled: wantsInboxChips });
     const inboxData = inboxQuery.data;
     const inboxItems = useMemo(
@@ -387,7 +329,7 @@ export function ExpenseFormModal({
     // Reset form once per open session. Members and categories can load or
     // refetch after opening (new identities), which must not wipe the draft.
     const sessionKey = isOpen
-        ? `${expense?.id ?? "new"}|${inboxItemId ?? ""}|${initialGoalId ?? ""}|${piggyTarget?.id ?? ""}|${piggySpendTarget?.id ?? ""}`
+        ? `${expense?.id ?? "new"}|${inboxItemId ?? ""}|${initialGoalId ?? ""}|${piggyTarget?.id ?? ""}`
         : null;
     const lastSessionRef = useRef<{
         key: string | null;
@@ -435,15 +377,13 @@ export function ExpenseFormModal({
                 tags: normalizeExpenseTags(expense.tags),
                 selectedGoalId: expense.goal_id || "",
                 isGoalSpend: Boolean(expense.goal_id),
-                selectedPiggyId: expense.piggy_id || "",
-                isPiggySpend: Boolean(expense.piggy_id),
             });
             setErrorMessage(null);
             setIsSubmitting(false);
         } else if (isOpen) {
             setInitialShowMoreCategories(false);
             const base: ExpenseFormDraft = {
-                amount: piggySpendTarget ? piggySpendTarget.balance : 0,
+                amount: 0,
                 currencyCode: "SGD",
                 customExchangeRate: undefined,
                 item: piggyTarget ? `Piggy: ${piggyTarget.name}` : "",
@@ -456,24 +396,16 @@ export function ExpenseFormModal({
                 payerId: defaultPayerId || activeMember?.id || me?.id || "",
                 isShared: piggyTarget
                     ? false
-                    : piggySpendTarget
-                      ? piggySpendTarget.isShared
-                      : (defaultShared ??
-                        getStoredLastSplit() ??
-                        perspective === "household"),
+                    : (defaultShared ??
+                      getStoredLastSplit() ??
+                      perspective === "household"),
                 splitRatio: 0.5,
                 date: getTodayDateString(),
                 time: getCurrentSingaporeTime(),
                 remarks: "",
                 tags: [],
-                selectedGoalId:
-                    piggyTarget || piggySpendTarget ? "" : initialGoalId || "",
-                isGoalSpend:
-                    piggyTarget || piggySpendTarget
-                        ? false
-                        : Boolean(initialGoalId),
-                selectedPiggyId: piggySpendTarget ? piggySpendTarget.id : "",
-                isPiggySpend: Boolean(piggySpendTarget),
+                selectedGoalId: piggyTarget ? "" : initialGoalId || "",
+                isGoalSpend: piggyTarget ? false : Boolean(initialGoalId),
             };
             setDraft(
                 initialValues ? applyPrefillToDraft(base, initialValues) : base,
@@ -489,7 +421,6 @@ export function ExpenseFormModal({
         expense,
         initialGoalId,
         piggyTarget,
-        piggySpendTarget,
         initialValues,
         inboxItemId,
         applyPrefillToDraft,
@@ -570,30 +501,13 @@ export function ExpenseFormModal({
             );
             return;
         }
-        if (draft.isPiggySpend) {
-            if (!draft.selectedPiggyId) {
-                setErrorMessage("Please pick a piggy bank");
-                return;
-            }
-            const chosenPiggy = piggyFundingOptions.find(
-                (p) => p.id === draft.selectedPiggyId,
-            );
-            if (chosenPiggy && draft.amount > chosenPiggy.balance + 0.001) {
-                setErrorMessage(
-                    `Amount exceeds ${chosenPiggy.name} balance (${formatSGDTarget(chosenPiggy.balance)})`,
-                );
-                return;
-            }
-        }
-
         // A budget expense needs a category. Old uncategorised expenses can
-        // still be edited, unless they're being moved off a goal or piggy.
+        // still be edited, unless they're being moved off a goal.
         if (
             !draft.isGoalSpend &&
-            !draft.isPiggySpend &&
             !draft.categoryId &&
             categories.length > 0 &&
-            (!expense || expense.goal_id || expense.piggy_id)
+            (!expense || expense.goal_id)
         ) {
             setErrorMessage("Please pick a category for this expense");
             return;
@@ -647,7 +561,7 @@ export function ExpenseFormModal({
                 return;
             }
 
-            if (!isPiggyMode && !isPiggySpendMode) {
+            if (!isPiggyMode) {
                 storeLastSplit(draft.isShared);
             }
 
@@ -659,22 +573,6 @@ export function ExpenseFormModal({
             // Optimistic mutation: updates cache immediately via onMutate
             try {
                 const created = await addExpenseMutation.mutateAsync(input);
-                if (created.piggy_id && !isPiggyMode) {
-                    try {
-                        await addPiggyCoinMutation.mutateAsync({
-                            piggy_id: created.piggy_id,
-                            member_id: created.payer_id,
-                            expense_id: created.id,
-                            amount: -created.amount,
-                            note: created.item,
-                        });
-                    } catch (coinErr) {
-                        await deleteExpenseMutation
-                            .mutateAsync(created.id)
-                            .catch(() => {});
-                        throw coinErr;
-                    }
-                }
                 if (typeof window !== "undefined") {
                     window.dispatchEvent(
                         new CustomEvent("expenseAdded", {
@@ -714,21 +612,14 @@ export function ExpenseFormModal({
                         isEditMode
                             ? "Edit Expense"
                             : isPiggyMode
-                              ? "Drop Coin"
-                              : isPiggySpendMode
-                                ? "Spend from Piggy"
-                                : "Add Expense"
+                              ? "Deposit"
+                              : "Add Expense"
                     }
                     icon={
                         isEditMode ? (
                             <Save className="h-4.5 w-4.5" strokeWidth={2.5} />
                         ) : isPiggyMode ? (
                             <Coins className="h-4.5 w-4.5" strokeWidth={2.5} />
-                        ) : isPiggySpendMode ? (
-                            <PiggyBankIcon
-                                className="h-4.5 w-4.5"
-                                strokeWidth={2.5}
-                            />
                         ) : (
                             <Plus className="h-4.5 w-4.5" strokeWidth={2.5} />
                         )
@@ -736,9 +627,7 @@ export function ExpenseFormModal({
                     iconBgColor={
                         isEditMode || isPiggyMode
                             ? "bg-(--pastel-butter-light)"
-                            : isPiggySpendMode
-                              ? "bg-(--pastel-pink-light)"
-                              : "bg-(--pastel-lilac-light)"
+                            : "bg-(--pastel-lilac-light)"
                     }
                     onClose={onClose}
                 />
@@ -753,37 +642,12 @@ export function ExpenseFormModal({
                             />
                             <div className="min-w-0 flex-1">
                                 <p className="text-xs font-bold text-(--text-muted)">
-                                    Drop coins into
+                                    Deposit into
                                 </p>
                                 <p className="text-sm font-black font-display text-(--text-ink)">
                                     <TruncatedText text={piggyTarget.name} />
                                 </p>
                             </div>
-                        </div>
-                    )}
-
-                    {isPiggySpendMode && piggySpendTarget && (
-                        <div className="flex items-center gap-3 rounded-2xl bg-(--bg-cream) px-3 py-2">
-                            <PiggyArt
-                                mood={piggySpendTarget.isFull ? "full" : "idle"}
-                                size="sm"
-                                className="h-12 w-12 shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold text-(--text-muted)">
-                                    Spend from
-                                </p>
-                                <p className="text-sm font-black font-display text-(--text-ink)">
-                                    <TruncatedText
-                                        text={piggySpendTarget.name}
-                                    />
-                                </p>
-                            </div>
-                            <span className="shrink-0 text-xs font-black text-(--text-ink)">
-                                <CurrencyText
-                                    amount={piggySpendTarget.balance}
-                                />
-                            </span>
                         </div>
                     )}
 
@@ -879,14 +743,13 @@ export function ExpenseFormModal({
                         categories={categories}
                         members={members}
                         goals={goals}
-                        piggies={piggyFundingOptions}
                         onNavigateToGoals={onClose}
                         autoFocusAmount
                         initialShowMoreCategories={initialShowMoreCategories}
-                        resetKey={`${isOpen}-${expense?.id ?? "new"}-${inboxItemId ?? ""}-${piggyTarget?.id ?? ""}-${piggySpendTarget?.id ?? ""}`}
+                        resetKey={`${isOpen}-${expense?.id ?? "new"}-${inboxItemId ?? ""}-${piggyTarget?.id ?? ""}`}
                         isEditMode={isEditMode}
                         activeMemberId={activeMember?.id ?? null}
-                        hideGoalFunding={isPiggyMode || isPiggySpendMode}
+                        hideGoalFunding={isPiggyMode}
                         hideSharedSplit={isPiggyMode}
                     />
                 </ModalBody>
@@ -930,12 +793,12 @@ export function ExpenseFormModal({
                     >
                         {isSubmitting
                             ? isPiggyMode
-                                ? "Dropping..."
+                                ? "Depositing..."
                                 : "Saving..."
                             : isEditMode
                               ? "Save"
                               : isPiggyMode
-                                ? "Drop Coin"
+                                ? "Deposit"
                                 : linkedInboxId
                                   ? "Confirm"
                                   : "Add"}

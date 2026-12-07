@@ -10,7 +10,6 @@ import {
     Plus,
     Hash,
     Target,
-    PiggyBank as PiggyBankIcon,
     ChevronDown,
     ChevronUp,
 } from "lucide-react";
@@ -61,22 +60,12 @@ import { MetaList } from "../ui/MetaList";
 
 const GOAL_CHIP_LIMIT = 4;
 
-export interface PiggyFundingOption {
-    id: string;
-    name: string;
-    balance: number;
-    isShared: boolean;
-}
-
-const EMPTY_PIGGY_OPTIONS: PiggyFundingOption[] = [];
-
 export interface ExpenseFormFieldsProps {
     draft: ExpenseFormDraft;
     onChange: (patch: Partial<ExpenseFormDraft>) => void;
     categories: Category[];
     members: HouseholdMember[];
     goals: SavingsGoal[];
-    piggies?: PiggyFundingOption[];
     onNavigateToGoals?: () => void;
     autoFocusAmount?: boolean;
     idPrefix?: string;
@@ -95,7 +84,6 @@ export function ExpenseFormFields({
     categories,
     members,
     goals,
-    piggies = EMPTY_PIGGY_OPTIONS,
     onNavigateToGoals,
     autoFocusAmount = false,
     idPrefix = "expense",
@@ -164,7 +152,7 @@ export function ExpenseFormFields({
         () => partnerLoggableCategories.map(categoryToSelectOption),
         [partnerLoggableCategories],
     );
-    const isSpecialFunding = Boolean(draft.isGoalSpend || draft.isPiggySpend);
+    const isSpecialFunding = Boolean(draft.isGoalSpend);
     const isNonPayingPartnerEdit = Boolean(
         isEditMode &&
         draft.isShared &&
@@ -264,10 +252,8 @@ export function ExpenseFormFields({
         draft.customExchangeRate,
     ).amountInSGD;
 
-    const showPiggyFunding = piggies.length > 0 || Boolean(draft.isPiggySpend);
     const showGoalFunding = goals.length > 0 || draft.isGoalSpend;
-    const showFundingSwitch =
-        !hideGoalFunding && (showGoalFunding || showPiggyFunding);
+    const showFundingSwitch = !hideGoalFunding && showGoalFunding;
 
     const visibleGoals = useMemo(() => {
         if (showMoreGoals || goals.length <= GOAL_CHIP_LIMIT) return goals;
@@ -278,25 +264,17 @@ export function ExpenseFormFields({
             : firstGoals;
     }, [goals, showMoreGoals, draft.selectedGoalId]);
 
-    const activeFundingSource: FundingSource = draft.isPiggySpend
-        ? "piggy"
-        : draft.isGoalSpend
-          ? "goal"
-          : "budget";
+    const activeFundingSource: FundingSource = draft.isGoalSpend
+        ? "goal"
+        : "budget";
 
     const handleFundingChange = (source: FundingSource) => {
         const toGoal = source === "goal";
-        const toPiggy = source === "piggy";
         const patch: Partial<ExpenseFormDraft> = {
             isGoalSpend: toGoal,
-            isPiggySpend: toPiggy,
         };
         if (toGoal && !draft.selectedGoalId && goals.length === 1) {
             patch.selectedGoalId = goals[0].id;
-        }
-        if (toPiggy && !draft.selectedPiggyId && piggies.length === 1) {
-            patch.selectedPiggyId = piggies[0].id;
-            patch.isShared = piggies[0].isShared;
         }
         onChange(patch);
     };
@@ -386,53 +364,25 @@ export function ExpenseFormFields({
                                 onChange={handleFundingChange}
                                 tabs={[
                                     { id: "budget", label: "Budget" },
-                                    ...(showGoalFunding
-                                        ? [
-                                              {
-                                                  id: "goal" as const,
-                                                  label: "Goal",
-                                                  icon: (
-                                                      <Target
-                                                          className="h-3.5 w-3.5"
-                                                          strokeWidth={2.5}
-                                                      />
-                                                  ),
-                                              },
-                                          ]
-                                        : []),
-                                    ...(showPiggyFunding
-                                        ? [
-                                              {
-                                                  id: "piggy" as const,
-                                                  label: "Piggy",
-                                                  icon: (
-                                                      <PiggyBankIcon
-                                                          className="h-3.5 w-3.5"
-                                                          strokeWidth={2.5}
-                                                      />
-                                                  ),
-                                              },
-                                          ]
-                                        : []),
+                                    {
+                                        id: "goal",
+                                        label: "Goal",
+                                        icon: (
+                                            <Target
+                                                className="h-3.5 w-3.5"
+                                                strokeWidth={2.5}
+                                            />
+                                        ),
+                                    },
                                 ]}
                             />
                             <TooltipPopover
-                                title={
-                                    activeFundingSource === "piggy"
-                                        ? "Piggy Funding"
-                                        : "Goal Funding"
-                                }
-                                ariaLabel={
-                                    activeFundingSource === "piggy"
-                                        ? "Piggy funding info"
-                                        : "Goal funding info"
-                                }
+                                title="Goal Funding"
+                                ariaLabel="Goal funding info"
                                 align="left"
                                 className="shrink-0"
                             >
-                                {activeFundingSource === "piggy"
-                                    ? "Paid from a piggy bank. Excluded from caps."
-                                    : "Paid from goal savings. Excluded from caps."}
+                                Paid from goal savings. Excluded from caps.
                             </TooltipPopover>
                         </div>
                     ) : (
@@ -441,77 +391,39 @@ export function ExpenseFormFields({
                         </span>
                     )}
                     <div className="shrink-0">
-                        {draft.isPiggySpend
-                            ? null
-                            : draft.isGoalSpend
-                              ? goals.length > GOAL_CHIP_LIMIT && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setShowMoreGoals((prev) => !prev)
-                                        }
-                                        className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
-                                    >
-                                        {showMoreGoals
-                                            ? "Show less"
-                                            : `+ More (${goals.length - GOAL_CHIP_LIMIT})`}
-                                    </button>
-                                )
-                              : allocationCategories.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setShowMoreCategories(
-                                                (prev) => !prev,
-                                            )
-                                        }
-                                        className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
-                                    >
-                                        {showMoreCategories
-                                            ? "Spendable only"
-                                            : `+ More (${allocationCategories.length})`}
-                                    </button>
-                                )}
+                        {draft.isGoalSpend
+                            ? goals.length > GOAL_CHIP_LIMIT && (
+                                  <button
+                                      type="button"
+                                      onClick={() =>
+                                          setShowMoreGoals((prev) => !prev)
+                                      }
+                                      className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
+                                  >
+                                      {showMoreGoals
+                                          ? "Show less"
+                                          : `+ More (${goals.length - GOAL_CHIP_LIMIT})`}
+                                  </button>
+                              )
+                            : allocationCategories.length > 0 && (
+                                  <button
+                                      type="button"
+                                      onClick={() =>
+                                          setShowMoreCategories(
+                                              (prev) => !prev,
+                                          )
+                                      }
+                                      className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
+                                  >
+                                      {showMoreCategories
+                                          ? "Spendable only"
+                                          : `+ More (${allocationCategories.length})`}
+                                  </button>
+                              )}
                     </div>
                 </div>
 
-                {draft.isPiggySpend ? (
-                    <div
-                        className="flex flex-wrap gap-1.5"
-                        aria-label="Piggy Selection"
-                    >
-                        {piggies.map((p) => {
-                            const isSelected = draft.selectedPiggyId === p.id;
-                            return (
-                                <button
-                                    key={p.id}
-                                    type="button"
-                                    aria-pressed={isSelected}
-                                    onClick={() =>
-                                        onChange({
-                                            selectedPiggyId: p.id,
-                                            isShared: p.isShared,
-                                        })
-                                    }
-                                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs transition-colors ${
-                                        isSelected
-                                            ? "border-2 border-(--border-ink) bg-(--pastel-pink-light) font-bold text-(--text-on-pastel) shadow-cute-sm"
-                                            : "border border-(--border-subtle) bg-(--bg-canvas) font-medium text-(--text-ink) hover:bg-(--pastel-butter-light)"
-                                    }`}
-                                >
-                                    <PiggyBankIcon
-                                        className="h-3.5 w-3.5 shrink-0"
-                                        strokeWidth={2.5}
-                                    />
-                                    <span>{p.name}</span>
-                                    <span className="text-2xs font-bold opacity-75">
-                                        (<CurrencyText amount={p.balance} />)
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                ) : draft.isGoalSpend ? (
+                {draft.isGoalSpend ? (
                     <div
                         className="flex flex-wrap gap-1.5"
                         aria-label="Goal Selection"
