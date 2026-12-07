@@ -109,6 +109,34 @@ export function findLikelyDuplicate(
     });
 }
 
+const PENDING_DUPLICATE_WINDOW_MS = 2 * 60_000;
+
+/**
+ * Another pending inbox item from the same member within 2 minutes with the
+ * same amount and currency (e.g. an alert without card digits that could not
+ * be auto-merged safely).
+ */
+export function findPendingInboxDuplicate(
+    item: Pick<
+        InboxItem,
+        "id" | "member_id" | "amount" | "currency" | "captured_at"
+    >,
+    items: readonly InboxItem[],
+): InboxItem | undefined {
+    const itemMs = new Date(item.captured_at).getTime();
+    if (Number.isNaN(itemMs)) return undefined;
+    const amount = Number(item.amount);
+    return items.find((other) => {
+        if (other.id === item.id) return false;
+        if (other.member_id !== item.member_id) return false;
+        if (other.currency !== item.currency) return false;
+        if (Math.abs(Number(other.amount) - amount) >= 0.005) return false;
+        const otherMs = new Date(other.captured_at).getTime();
+        if (Number.isNaN(otherMs)) return false;
+        return Math.abs(otherMs - itemMs) <= PENDING_DUPLICATE_WINDOW_MS;
+    });
+}
+
 /**
  * Up to `limit` spendable categories by how often this member used them in
  * the last 90 days, with `first` (the guess) leading.

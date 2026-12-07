@@ -35,6 +35,10 @@ export type BankAlert =
           /** Only set when the alert names a time, or a day other than today. */
           occurredAt: Date | null;
           bank: string | null;
+          /** Card name when explicitly named (e.g. Google Wallet), or null. */
+          cardName: string | null;
+          /** Last 4 digits of the card when present in the alert, or null. */
+          cardLast4: string | null;
       }
     | { kind: "ignore"; reason: IgnoreReason };
 
@@ -54,7 +58,7 @@ const BANKS: readonly [RegExp, string][] = [
     [/\bocbc\b/i, "OCBC"],
     [/\buob\b/i, "UOB"],
     [/\b(?:scb|standard chartered|stanchart)\b/i, "Standard Chartered"],
-    [/\bciti(?:bank)?\b/i, "Citibank"],
+    [/\bciti(?:bank(?:sg)?)?\b/i, "Citibank"],
     [/\bhsbc\b/i, "HSBC"],
     [/^trust\b|\btrust\s+(?:bank|card)\b/i, "Trust"],
     [/\bgxs\b/i, "GXS"],
@@ -74,10 +78,26 @@ const AMOUNT = new RegExp(
     "i",
 );
 
+const AMOUNT_PREFIX = new RegExp(
+    String.raw`^(?:${AMOUNT.source})(?:\s|$)`,
+    "i",
+);
+
+// Google Wallet notification body: "$12.50 with Citi Rewards ••1234"
+const GOOGLE_WALLET_BODY = new RegExp(
+    String.raw`^\s*(${AMOUNT.source})\s+with\s+(.+?)\s*(?:•{2,}|\*{2,}|[xX]{2,})\s*(\d{4})\b`,
+    "i",
+);
+
+const CARD_LAST4_PATTERNS: readonly RegExp[] = [
+    /\b(?:card|visa|mastercard|amex)\b[^.,;\n]{0,24}?\bending(?:\s+(?:in|with))?\s+(?:[•*xX]+\s*)?(\d{4})\b/i,
+    /(?:•{2,}|\*{2,}|[xX]{4,})\s*(\d{4})\b/,
+    /\bcard\s+(?:no\.?\s*)?(?:[•*xX]+\s*)?(\d{4})\b/i,
+];
 // Where a merchant or payee starts, and where it ends.
 const MERCHANT_START = /\b(?:(?:at|to)\b\s*:?|(?:merchant|payee)\s*:)\s*/gi;
 const MERCHANT_END =
-    /\s+on\s+\d|\.(?:\s|$)|[;!?]|\s+if\b|\s+not you\b|\s+(?:was|is|has|have|were|using|via|with|from|ref)\b|$/i;
+    /\s+on\s+(?:\d|your\b|card\b)|\.(?:\s|$)|[;!?]|\s+if\b|\s+not you\b|\s+(?:was|is|has|have|were|using|via|with|from|ref)\b|$/i;
 const NOT_A_MERCHANT =
     /^(?:your|you|the|my|card|be|view|call|approve)\b|^\d{1,2}[:.]\d{2}/i;
 // "to Acc ending 5678 (JORDAN TEST)" -> "JORDAN TEST"
@@ -135,26 +155,38 @@ function detectBank(text: string): string | null {
     return null;
 }
 
+function findCardLast4(text: string): string | null {
+    for (const pattern of CARD_LAST4_PATTERNS) {
+        const match = text.match(pattern);
+        if (match?.[1]) return match[1];
+    }
+    return null;
+}
+
 // Citi: "a charge of SGD4.50 on your Card ending 1234 by Sample Cafe* 00123456789-AB1C
 // Singapore SGP on 11/11/26 14:32." The merchant follows "by", and Citi adds a
-// reference number and "city + country code" to it.
+// reference number (either space-separated or attached with "*") and
+// "city + country code" to it.
 const CITI_MERCHANT =
     /\b(?:charge|transaction) of\b(?:[^.]|\.\d)*?\bby\s+(.+?)(?=\s+on\s+\d|\.(?:\s|$)|$)/i;
+const CITI_ATTACHED_REFERENCE = /\*\s*\d{6,}(?:-[a-z0-9]+)?\b/gi;
 const CITI_REFERENCE = /^\d{6,}(?:-[a-z0-9]+)?$/i;
 const CITI_LOCATION = /\s+(?:singapore|sg|sgp|sin)(?:\s+(?:sg|sgp))?$/i;
+
+function trimMerchantTail(raw: string): string {
+    return raw.replace(/[\s,*&:]+$/, "").trim();
+}
 
 function findCitiMerchant(text: string): string | null {
     const raw = text.match(CITI_MERCHANT)?.[1];
     if (!raw) return null;
     const words = raw
         .replace(CITI_LOCATION, "")
+        .replace(CITI_ATTACHED_REFERENCE, "")
         .split(" ")
-        .filter((word) => !CITI_REFERENCE.test(word));
-    // "Sample Cafe*" -> "Sample Cafe"
-    const name = words
-        .join(" ")
-        .replace(/[\s*]+$/, "")
-        .trim();
+        .filter((word) => word && !CITI_REFERENCE.test(word));
+    // "Sample Cafe*" -> "Sample Cafe", "SIMBATELECOM*132767545" -> "SIMBATELECOM", "Cafe &" -> "Cafe"
+    const name = trimMerchantTail(words.join(" "));
     return name || null;
 }
 
@@ -166,13 +198,20 @@ function findAtOrToMerchant(text: string): string | null {
     for (const start of text.matchAll(MERCHANT_START)) {
         const rest = text.slice((start.index ?? 0) + start[0].length);
         const end = rest.search(MERCHANT_END);
-        let candidate = rest
-            .slice(0, end === -1 ? undefined : end)
-            .replace(/[\s,:]+$/, "")
-            .trim();
-        if (!candidate || NOT_A_MERCHANT.test(candidate)) continue;
+        let candidate = trimMerchantTail(
+            rest
+                .slice(0, end === -1 ? undefined : end)
+                .replace(CITI_ATTACHED_REFERENCE, ""),
+        );
+        if (
+            !candidate ||
+            NOT_A_MERCHANT.test(candidate) ||
+            AMOUNT_PREFIX.test(candidate)
+        ) {
+            continue;
+        }
         const named = candidate.match(ACCOUNT_WITH_NAME);
-        if (named) candidate = named[1].trim();
+        if (named) candidate = trimMerchantTail(named[1]);
         if (candidate) return candidate;
     }
     return null;
@@ -284,6 +323,33 @@ export function parseBankAlert(
     if (OTP.test(combined)) return { kind: "ignore", reason: "otp" };
     if (DECLINED.test(combined)) return { kind: "ignore", reason: "declined" };
     if (INCOMING.test(combined)) return { kind: "ignore", reason: "incoming" };
+
+    const walletMatch = text.match(GOOGLE_WALLET_BODY);
+    if (walletMatch) {
+        const rawAmount = walletMatch[1].trim();
+        const amount = parseCapturedAmount(rawAmount);
+        if (!amount.ok) return { kind: "ignore", reason: "not_a_charge" };
+        const cardName = walletMatch[2].trim() || null;
+        const cardLast4 = walletMatch[3] ?? null;
+        const merchant = title ? trimMerchantTail(title) || null : null;
+        return {
+            kind: "charge",
+            amount: amount.amount,
+            currency: amount.currency,
+            rawAmount,
+            merchant,
+            occurredAt: findDate(text, now) ?? findDate(title, now),
+            bank:
+                (cardName ? detectBank(cardName) : null) ??
+                detectBank(text) ??
+                detectBank(title) ??
+                detectBank(app) ??
+                detectBank(sender),
+            cardName,
+            cardLast4,
+        };
+    }
+
     if (!OUTBOUND.test(combined)) {
         return { kind: "ignore", reason: "not_a_charge" };
     }
@@ -306,5 +372,7 @@ export function parseBankAlert(
             detectBank(title) ??
             detectBank(app) ??
             detectBank(sender),
+        cardName: null,
+        cardLast4: findCardLast4(text) ?? findCardLast4(title),
     };
 }

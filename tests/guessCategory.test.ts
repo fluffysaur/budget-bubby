@@ -2,9 +2,15 @@ import { describe, it, expect } from "vitest";
 import {
     guessInboxCategory,
     findLikelyDuplicate,
+    findPendingInboxDuplicate,
     topCategoriesForMember,
 } from "../src/lib/capture/guessCategory";
-import type { Category, Expense, MerchantRule } from "../src/types/finance";
+import type {
+    Category,
+    Expense,
+    InboxItem,
+    MerchantRule,
+} from "../src/types/finance";
 
 const cat = (id: string, name: string): Category => ({
     id,
@@ -148,6 +154,60 @@ describe("findLikelyDuplicate", () => {
         expect(findLikelyDuplicate(foreign, [match])).toBe(match);
         expect(
             findLikelyDuplicate(foreign, [exp({ amount: 4.99 })]),
+        ).toBeUndefined();
+    });
+});
+
+describe("findPendingInboxDuplicate", () => {
+    const baseItem = (over: Partial<InboxItem> = {}): InboxItem => ({
+        id: "i1",
+        household_id: "h",
+        member_id: "m1",
+        source: "bank",
+        merchant: "DBS alert",
+        merchant_key: "dbs alert",
+        amount: 12.5,
+        currency: "SGD",
+        raw_amount: "SGD 12.50",
+        card_name: "DBS",
+        captured_at: "2026-11-05T04:00:00Z",
+        status: "pending",
+        suggested_category_id: null,
+        likely_duplicate_of: null,
+        expense_id: null,
+        resolved_at: null,
+        created_at: "2026-11-05T04:00:00Z",
+        ...over,
+    });
+
+    it("matches another pending item for the same member, amount and currency within 2 min", () => {
+        const current = baseItem({ id: "i1" });
+        const sibling = baseItem({
+            id: "i2",
+            source: "wallet",
+            merchant: "Sample Cafe",
+            captured_at: "2026-11-05T04:01:30Z",
+        });
+        expect(findPendingInboxDuplicate(current, [current, sibling])).toBe(
+            sibling,
+        );
+    });
+
+    it("ignores items outside 2 min, different members, or different amounts", () => {
+        const current = baseItem({ id: "i1" });
+        const tooLate = baseItem({
+            id: "i2",
+            captured_at: "2026-11-05T04:03:00Z",
+        });
+        const otherMember = baseItem({ id: "i3", member_id: "m2" });
+        const otherAmount = baseItem({ id: "i4", amount: 13 });
+        expect(
+            findPendingInboxDuplicate(current, [
+                current,
+                tooLate,
+                otherMember,
+                otherAmount,
+            ]),
         ).toBeUndefined();
     });
 });

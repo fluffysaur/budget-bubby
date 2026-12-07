@@ -37,6 +37,7 @@ import {
 import {
     guessInboxCategory,
     findLikelyDuplicate,
+    findPendingInboxDuplicate,
 } from "../../lib/capture/guessCategory";
 import {
     isLoggableCategory,
@@ -102,6 +103,7 @@ interface ItemView {
     initialShowMoreCategories: boolean;
     draft: ExpenseFormDraft;
     duplicate?: Expense;
+    pendingDuplicate?: InboxItem;
     needsRateCheck: boolean;
     canConfirm: boolean;
     amountSgd: number;
@@ -191,6 +193,9 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                     (duplicateId &&
                         expenses.find((e) => e.id === duplicateId)) ||
                     findLikelyDuplicate(item, expenses);
+                const pendingDuplicate = !duplicate
+                    ? findPendingInboxDuplicate(item, items)
+                    : undefined;
                 const hasKnownRate =
                     draft.currencyCode === "SGD" ||
                     SUPPORTED_CURRENCIES.some(
@@ -213,6 +218,7 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                     initialShowMoreCategories,
                     draft,
                     duplicate: duplicate || undefined,
+                    pendingDuplicate,
                     needsRateCheck: !hasKnownRate,
                     canConfirm,
                     amountSgd: inboxItemSgd(item),
@@ -667,6 +673,7 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                                     members={members}
                                     goals={goals}
                                     duplicate={top.duplicate}
+                                    pendingDuplicate={top.pendingDuplicate}
                                     onSameOne={() =>
                                         void resolveView(top, "duplicate")
                                     }

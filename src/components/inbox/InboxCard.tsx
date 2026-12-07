@@ -37,6 +37,7 @@ export interface InboxCardProps {
     members: HouseholdMember[];
     goals: SavingsGoal[];
     duplicate?: Expense;
+    pendingDuplicate?: InboxItem;
     onSameOne: () => void;
     todayDate: string;
     cardRef?: Ref<HTMLDivElement>;
@@ -57,6 +58,7 @@ export function InboxCard({
     members,
     goals,
     duplicate,
+    pendingDuplicate,
     onSameOne,
     todayDate,
     cardRef,
@@ -156,6 +158,25 @@ export function InboxCard({
                         >
                             <CurrencyText amount={duplicate.amount} /> on{" "}
                             {formatDisplayDate(duplicate.date)}.
+                        </Alert>
+                    )}
+
+                    {!duplicate && pendingDuplicate && (
+                        <Alert
+                            variant="warning"
+                            title="Possible duplicate"
+                            action={
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={onSameOne}
+                                >
+                                    Same One
+                                </Button>
+                            }
+                        >
+                            Matches {pendingDuplicate.merchant} in Inbox.
                         </Alert>
                     )}
 

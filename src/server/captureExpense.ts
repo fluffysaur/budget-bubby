@@ -77,14 +77,28 @@ export interface DuplicateQuery {
     dateTo: string;
 }
 
-/** Same purchase sent by another source (Wallet and an SMS alert). */
+/** Same purchase sent by another channel (Wallet, Messages, bank app). */
 export interface RecentCaptureQuery {
     memberId: string;
     amount: number;
     currency: string;
     fromIso: string;
     toIso: string;
-    excludeSource: string;
+}
+
+export interface RecentCaptureRow {
+    id: string;
+    source: string;
+    merchant: string;
+    card_name: string | null;
+    status: string;
+}
+
+export interface CaptureItemUpdate {
+    source: string;
+    merchant?: string;
+    merchant_key?: string;
+    suggested_category_id?: string | null;
 }
 
 /** Everything the handler may touch. Kept small on purpose (see test). */
@@ -99,8 +113,14 @@ export interface CaptureDeps {
         category_id: string | null;
     } | null>;
     findLikelyDuplicate(query: DuplicateQuery): Promise<string | null>;
-    /** Inbox item id from a different source within the window, if any. */
-    findRecentCapture(query: RecentCaptureQuery): Promise<string | null>;
+    /** Recent inbox items with matching amount & currency within the window. */
+    findRecentCaptures(query: RecentCaptureQuery): Promise<RecentCaptureRow[]>;
+    /** Updates a pending inbox item when merging a cross-channel alert. */
+    updateCapturedItem(
+        id: string,
+        memberId: string,
+        patch: CaptureItemUpdate,
+    ): Promise<void>;
     /** Insert-or-ignore on (member_id, idempotency_key). Null on conflict. */
     insertItem(row: InboxInsertRow): Promise<{ id: string } | null>;
     findByIdempotencyKey(
@@ -148,6 +168,75 @@ function normalizeSource(value: unknown): string {
         .replace(/[^a-z0-9_-]+/g, "-")
         .slice(0, 24);
     return /^[a-z0-9_-]{1,24}$/.test(s) ? s : "api";
+}
+
+const WALLET_APP =
+    /\b(?:wallet|gpay|google\s*pay|apple\s*pay|samsung\s*(?:pay|wallet))\b|walletnfcrel/i;
+const MESSAGES_APP =
+    /\b(?:messages|messaging|sms|mms|whatsapp|telegram)\b/i;
+
+/**
+ * Derives the capture channel ("wallet" | "messages" | "bank") from the
+ * notification `app` field so one phone macro covers every channel. Falls back
+ * to "messages" when an SMS sender is present, or normalized `source` for
+ * legacy payloads without `app`.
+ */
+export function deriveChannel(
+    app: string,
+    sender: string,
+    fallbackSource: unknown,
+): string {
+    if (app) {
+        if (WALLET_APP.test(app)) return "wallet";
+        if (MESSAGES_APP.test(app)) return "messages";
+        return "bank";
+    }
+    if (sender) return "messages";
+    return normalizeSource(fallbackSource);
+}
+
+function sourceHasChannel(source: string, channel: string): boolean {
+    return source.split("_").includes(channel);
+}
+
+function mergeChannelIntoSource(source: string, channel: string): string {
+    const channels = Array.from(
+        new Set([...source.split("_").filter(Boolean), channel]),
+    ).sort();
+    return channels.join("_").slice(0, 24);
+}
+
+const CARD_LAST4_IN_NAME = /(?:•{2,}|\*{2,}|[xX]{2,}|ending\s+)\s*(\d{4})\b/i;
+
+export function extractCardLast4(cardName: string | null): string | null {
+    if (!cardName) return null;
+    const match = cardName.match(CARD_LAST4_IN_NAME);
+    return match?.[1] ?? null;
+}
+
+function isFallbackAlertName(merchant: string): boolean {
+    return /\balert$/i.test(merchant.trim());
+}
+
+/**
+ * Best name wins: replace the kept merchant only if it is a "<Bank> alert"
+ * fallback (and the new one isn't), or the new name starts with the kept name
+ * and is strictly longer.
+ */
+export function shouldReplaceMerchant(
+    kept: string,
+    candidate: string,
+): boolean {
+    const keptTrimmed = kept.trim();
+    const candTrimmed = candidate.trim();
+    if (!candTrimmed || isFallbackAlertName(candTrimmed)) return false;
+    if (isFallbackAlertName(keptTrimmed)) return true;
+    const keptLower = keptTrimmed.toLowerCase();
+    const candLower = candTrimmed.toLowerCase();
+    return (
+        candLower.startsWith(keptLower) &&
+        candTrimmed.length > keptTrimmed.length
+    );
 }
 
 /**
@@ -235,6 +324,19 @@ export async function buildIdempotencyKey(
     const bucket = Math.floor(capturedAt.getTime() / IDEMPOTENCY_WINDOW_MS);
     return sha256Hex(
         `${memberId}|${amount.toFixed(2)}|${currency}|${merchantKey}|${bucket}`,
+    );
+}
+
+async function buildRawIdempotencyKey(
+    memberId: string,
+    channel: string,
+    rawText: string,
+    title: string,
+    capturedAt: Date,
+): Promise<string> {
+    const bucket = Math.floor(capturedAt.getTime() / IDEMPOTENCY_WINDOW_MS);
+    return sha256Hex(
+        `${memberId}|raw|${channel}|${rawText}|${title}|${bucket}`,
     );
 }
 
@@ -336,9 +438,53 @@ export async function handleCapture(
                 alert?.occurredAt?.toISOString(),
             now,
         );
-        const source = normalizeSource(body.source);
+        const channel = deriveChannel(alertApp, alertSender, body.source);
 
-        const crossSource = await deps.findRecentCapture({
+        const explicitCard = pickString(body.card, MAX_CARD_LENGTH);
+        const parsedCardBase = pickString(
+            alert?.cardName ?? alert?.bank,
+            MAX_CARD_LENGTH,
+        );
+        const cardLast4 = alert?.cardLast4 ?? extractCardLast4(explicitCard);
+        const cardName = explicitCard
+            ? explicitCard
+            : cardLast4
+              ? parsedCardBase && !parsedCardBase.includes(cardLast4)
+                  ? `${parsedCardBase} ••${cardLast4}`.slice(0, MAX_CARD_LENGTH)
+                  : (parsedCardBase ?? `Card ••${cardLast4}`)
+              : parsedCardBase;
+
+        const hasRawAlert = Boolean(rawAlertText || alertTitle);
+        const idempotencyKey = hasRawAlert
+            ? await buildRawIdempotencyKey(
+                  tokenRow.member_id,
+                  channel,
+                  rawAlertText,
+                  alertTitle,
+                  capturedAt,
+              )
+            : await buildIdempotencyKey(
+                  tokenRow.member_id,
+                  amount.amount,
+                  amount.currency,
+                  merchantKey,
+                  capturedAt,
+              );
+
+        // Same-channel byte-identical repeats dedup via idempotency_key before
+        // cross-channel matching so they don't consume another channel's slot.
+        if (hasRawAlert) {
+            const exactRepeat = await deps.findByIdempotencyKey(
+                tokenRow.member_id,
+                idempotencyKey,
+            );
+            if (exactRepeat) {
+                await deps.touchToken(tokenRow.id, now.toISOString());
+                return reply(200, { status: "duplicate", id: exactRepeat.id });
+            }
+        }
+
+        const recentCaptures = await deps.findRecentCaptures({
             memberId: tokenRow.member_id,
             amount: amount.amount,
             currency: amount.currency,
@@ -348,19 +494,51 @@ export async function handleCapture(
             toIso: new Date(
                 capturedAt.getTime() + IDEMPOTENCY_WINDOW_MS,
             ).toISOString(),
-            excludeSource: source,
         });
-        if (crossSource) {
-            await deps.touchToken(tokenRow.id, now.toISOString());
-            return reply(200, { status: "duplicate", id: crossSource });
-        }
-        const idempotencyKey = await buildIdempotencyKey(
-            tokenRow.member_id,
-            amount.amount,
-            amount.currency,
-            merchantKey,
-            capturedAt,
+
+        const crossChannelCandidates = recentCaptures.filter(
+            (row) => !sourceHasChannel(row.source, channel),
         );
+
+        let exactCardMatch: RecentCaptureRow | null = null;
+        let possibleDuplicateOf: string | null = null;
+
+        for (const row of crossChannelCandidates) {
+            const rowLast4 = extractCardLast4(row.card_name);
+            if (cardLast4 && rowLast4) {
+                if (cardLast4 === rowLast4) {
+                    exactCardMatch = row;
+                    break;
+                }
+            } else if (!possibleDuplicateOf) {
+                possibleDuplicateOf = row.id;
+            }
+        }
+
+        if (exactCardMatch) {
+            if (exactCardMatch.status === "pending") {
+                const patch: CaptureItemUpdate = {
+                    source: mergeChannelIntoSource(
+                        exactCardMatch.source,
+                        channel,
+                    ),
+                };
+                if (shouldReplaceMerchant(exactCardMatch.merchant, merchant)) {
+                    patch.merchant = merchant;
+                    patch.merchant_key = merchantKey;
+                    if (rule?.action === "categorise") {
+                        patch.suggested_category_id = rule.category_id;
+                    }
+                }
+                await deps.updateCapturedItem(
+                    exactCardMatch.id,
+                    tokenRow.member_id,
+                    patch,
+                );
+            }
+            await deps.touchToken(tokenRow.id, now.toISOString());
+            return reply(200, { status: "duplicate", id: exactCardMatch.id });
+        }
 
         const sgtDate =
             toSgtDateTime(capturedAt)?.date ??
@@ -384,13 +562,13 @@ export async function handleCapture(
             household_id: tokenRow.household_id,
             member_id: tokenRow.member_id,
             token_id: tokenRow.id,
-            source,
+            source: channel,
             merchant,
             merchant_key: merchantKey,
             amount: amount.amount,
             currency: amount.currency,
             raw_amount: rawAmount,
-            card_name: pickString(body.card ?? alert?.bank, MAX_CARD_LENGTH),
+            card_name: cardName,
             captured_at: capturedAt.toISOString(),
             idempotency_key: idempotencyKey,
             suggested_category_id:
@@ -412,7 +590,12 @@ export async function handleCapture(
         }
 
         const inboxCount = await deps.countPending(tokenRow.member_id);
-        return reply(201, { status: "captured", id: inserted.id, inboxCount });
+        return reply(201, {
+            status: "captured",
+            id: inserted.id,
+            inboxCount,
+            ...(possibleDuplicateOf ? { possibleDuplicateOf } : {}),
+        });
     } catch (err) {
         if (isMissingRelationError(err))
             return reply(503, { error: "not_ready" });
@@ -488,26 +671,33 @@ export function createSupabaseCaptureDeps(client: SupabaseClient): CaptureDeps {
             raise(error);
             return (data?.[0]?.id as string | undefined) ?? null;
         },
-        async findRecentCapture({
+        async findRecentCaptures({
             memberId,
             amount,
             currency,
             fromIso,
             toIso,
-            excludeSource,
         }) {
             const { data, error } = await client
                 .from("inbox_items")
-                .select("id")
+                .select("id, source, merchant, card_name, status")
                 .eq("member_id", memberId)
                 .eq("amount", amount)
                 .eq("currency", currency)
-                .neq("source", excludeSource)
                 .gte("captured_at", fromIso)
                 .lte("captured_at", toIso)
-                .limit(1);
+                .limit(10);
             raise(error);
-            return (data?.[0]?.id as string | undefined) ?? null;
+            return (data as RecentCaptureRow[] | null) ?? [];
+        },
+        async updateCapturedItem(id, memberId, patch) {
+            const { error } = await client
+                .from("inbox_items")
+                .update(patch)
+                .eq("id", id)
+                .eq("member_id", memberId)
+                .eq("status", "pending");
+            raise(error);
         },
         async insertItem(row) {
             const { data, error } = await client
