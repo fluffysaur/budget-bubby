@@ -34,6 +34,7 @@ import {
 } from "../hooks/finance/piggy";
 import {
     canManagePiggy,
+    filterPiggiesForPerspective,
     hasSeenFullCelebration,
     markFullCelebrationSeen,
     piggyProgress,
@@ -97,7 +98,12 @@ export function PiggyBankPage({
     className = "",
 }: PiggyBankPageProps) {
     const navigate = useNavigate();
-    const { isMockMode, members: ctxMembers } = useHousehold();
+    const {
+        isMockMode,
+        members: ctxMembers,
+        perspective,
+        activeMember,
+    } = useHousehold();
     const { members: mockMembers } = useLazyMockDefaults(
         isMockMode && !(ctxMembers && ctxMembers.length > 0),
     );
@@ -152,20 +158,34 @@ export function PiggyBankPage({
         return map;
     }, [members]);
 
+    const visiblePiggies = useMemo(
+        () =>
+            filterPiggiesForPerspective(
+                piggies,
+                perspective,
+                activeMember?.id,
+            ),
+        [piggies, perspective, activeMember?.id],
+    );
+
     const activePiggies = useMemo(
-        () => piggies.filter((p) => !p.smashed_at),
-        [piggies],
+        () => visiblePiggies.filter((p) => !p.smashed_at),
+        [visiblePiggies],
     );
     const smashedPiggies = useMemo(
         () =>
-            piggies
+            visiblePiggies
                 .filter((p) => Boolean(p.smashed_at))
                 .slice()
                 .sort((a, b) =>
                     (a.smashed_at ?? "") < (b.smashed_at ?? "") ? 1 : -1,
                 ),
-        [piggies],
+        [visiblePiggies],
     );
+    const defaultIsShared =
+        perspective === "household" ||
+        !activeMember ||
+        activeMember.id !== currentMemberId;
 
     const handleTogglePin = useCallback((piggyId: string) => {
         setPinnedId((prev) => {
@@ -746,6 +766,7 @@ export function PiggyBankPage({
                 onClose={() => setModalOpen(false)}
                 initialPiggy={editingPiggy}
                 currentMemberId={currentMemberId}
+                defaultIsShared={defaultIsShared}
                 onCreate={async (input) => {
                     await createMutation.mutateAsync(input);
                 }}

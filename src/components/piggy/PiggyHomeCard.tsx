@@ -12,6 +12,7 @@ import { useHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { usePiggyBanksQuery } from "../../hooks/finance/piggy";
 import {
+    filterPiggiesForPerspective,
     pickHomePiggy,
     piggyProgress,
     piggyTotal,
@@ -34,7 +35,12 @@ export interface PiggyHomeCardProps {
 }
 
 export function PiggyHomeCard({ onOpenPiggy }: PiggyHomeCardProps) {
-    const { isMockMode, members: ctxMembers } = useHousehold();
+    const {
+        isMockMode,
+        members: ctxMembers,
+        perspective,
+        activeMember,
+    } = useHousehold();
     const { members: mockMembers } = useLazyMockDefaults(
         isMockMode && !(ctxMembers && ctxMembers.length > 0),
     );
@@ -47,9 +53,23 @@ export function PiggyHomeCard({ onOpenPiggy }: PiggyHomeCardProps) {
     const currentMemberId = me?.id ?? null;
 
     const pinnedId = readPinnedPiggyId();
+    const visiblePiggies = useMemo(
+        () =>
+            filterPiggiesForPerspective(
+                piggies,
+                perspective,
+                activeMember?.id,
+            ),
+        [piggies, perspective, activeMember?.id],
+    );
     const featured = useMemo(
-        () => pickHomePiggy(piggies, pinnedId, currentMemberId),
-        [piggies, pinnedId, currentMemberId],
+        () =>
+            pickHomePiggy(
+                visiblePiggies,
+                pinnedId,
+                activeMember?.id ?? currentMemberId,
+            ),
+        [visiblePiggies, pinnedId, activeMember?.id, currentMemberId],
     );
 
     const progress = useMemo(() => {

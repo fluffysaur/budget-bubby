@@ -54,7 +54,8 @@ export interface BonusLogPanelProps {
 }
 
 export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
-    const { members, activeMember, currentMember } = useHousehold();
+    const { perspective, members, activeMember, currentMember } =
+        useHousehold();
     const {
         data: bonusData,
         isLoading,
@@ -76,8 +77,22 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
     const profiles = profilesData ?? EMPTY_PROFILES;
     const available = bonusData?.available ?? true;
 
+    const visibleEvents = useMemo(() => {
+        if (perspective === "household") return events;
+        if (!activeMember) return EMPTY_BONUSES;
+        return events.filter((e) => e.recipient_id === activeMember.id);
+    }, [events, perspective, activeMember]);
+
+    const visibleMembers = useMemo(() => {
+        if (perspective === "household") return members;
+        return activeMember ? [activeMember] : [];
+    }, [members, perspective, activeMember]);
+
     const currentYear = Number(getTodayDateString().slice(0, 4));
-    const groups = useMemo(() => groupBonusesByYear(events), [events]);
+    const groups = useMemo(
+        () => groupBonusesByYear(visibleEvents),
+        [visibleEvents],
+    );
     const years = useMemo(() => {
         const set = new Set<number>(groups.map((g) => g.year));
         set.add(currentYear);
@@ -85,8 +100,8 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
     }, [groups, currentYear]);
     const ytdYear = selectedYear ?? currentYear;
     const ytd = useMemo(
-        () => summarizeBonusesYtd(events, ytdYear, members),
-        [events, ytdYear, members],
+        () => summarizeBonusesYtd(visibleEvents, ytdYear, visibleMembers),
+        [visibleEvents, ytdYear, visibleMembers],
     );
     const memberName = useCallback(
         (id: string) =>
@@ -186,7 +201,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 </Button>
             </div>
 
-            {events.length === 0 ? (
+            {visibleEvents.length === 0 ? (
                 <EmptyStateCard
                     icon={<Sparkles className="h-5 w-5" />}
                     title="No Bonuses"
@@ -264,12 +279,16 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                                     totals: m,
                                     bold: false,
                                 })),
-                                {
-                                    key: "household",
-                                    name: "Household",
-                                    totals: ytd.household,
-                                    bold: true,
-                                },
+                                ...(perspective === "household"
+                                    ? [
+                                          {
+                                              key: "household",
+                                              name: "Household",
+                                              totals: ytd.household,
+                                              bold: true,
+                                          },
+                                      ]
+                                    : []),
                             ].map((row) => (
                                 <div
                                     key={row.key}

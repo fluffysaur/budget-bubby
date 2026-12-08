@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { PiggyBank, PiggyCoin } from "../../types/finance";
 import {
     canManagePiggy,
+    filterPiggiesForPerspective,
     findFullCrossingCoin,
+    isPiggyVisibleForPerspective,
     pickHomePiggy,
     piggyProgress,
     piggyTotal,
@@ -140,5 +142,66 @@ describe("piggyBank domain helpers", () => {
         );
 
         expect(pickHomePiggy([smashed], null, "m1")).toBeNull();
+    });
+});
+
+describe("isPiggyVisibleForPerspective / filterPiggiesForPerspective", () => {
+    const shared = makePiggy({ id: "p-shared", owner_id: null });
+    const mine = makePiggy({ id: "p-mine", owner_id: "m1" });
+    const partner = makePiggy({ id: "p-partner", owner_id: "m2" });
+
+    it("shows all piggies in household perspective", () => {
+        expect(
+            filterPiggiesForPerspective(
+                [shared, mine, partner],
+                "household",
+                "m1",
+            ).map((p) => p.id),
+        ).toEqual(["p-shared", "p-mine", "p-partner"]);
+    });
+
+    it("shows mine + shared and excludes partner in single-member view", () => {
+        expect(isPiggyVisibleForPerspective(shared, "personal", "m1")).toBe(
+            true,
+        );
+        expect(isPiggyVisibleForPerspective(mine, "personal", "m1")).toBe(
+            true,
+        );
+        expect(isPiggyVisibleForPerspective(partner, "personal", "m1")).toBe(
+            false,
+        );
+        expect(
+            filterPiggiesForPerspective(
+                [shared, mine, partner],
+                "personal",
+                "m1",
+            ).map((p) => p.id),
+        ).toEqual(["p-shared", "p-mine"]);
+    });
+
+    it("returns empty when activeMember is unresolved in single-member view", () => {
+        expect(
+            filterPiggiesForPerspective(
+                [shared, mine, partner],
+                "personal",
+                null,
+            ),
+        ).toEqual([]);
+    });
+
+    it("falls back in pickHomePiggy when the pinned piggy is filtered out", () => {
+        const visible = filterPiggiesForPerspective(
+            [shared, mine, partner],
+            "personal",
+            "m2",
+        );
+        expect(pickHomePiggy(visible, "p-mine", "m2")?.id).toBe("p-shared");
+
+        const noVisible = filterPiggiesForPerspective(
+            [mine],
+            "personal",
+            "m2",
+        );
+        expect(pickHomePiggy(noVisible, "p-mine", "m2")).toBeNull();
     });
 });

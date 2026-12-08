@@ -328,8 +328,11 @@ export function filterPoolsForPerspective(
     perspective: Perspective,
     activeMemberId?: string,
 ): MilesPool[] {
-    if (perspective === "household" || !activeMemberId) {
+    if (perspective === "household") {
         return pools;
+    }
+    if (!activeMemberId) {
+        return [];
     }
     return pools.filter((p) => p.owner_id === activeMemberId);
 }
@@ -339,8 +342,11 @@ export function filterMilesGoalsForPerspective(
     perspective: Perspective,
     activeMemberId?: string,
 ): MilesGoal[] {
-    if (perspective === "household" || !activeMemberId) {
+    if (perspective === "household") {
         return goals;
+    }
+    if (!activeMemberId) {
+        return [];
     }
     return goals.filter(
         (g) => g.owner_id === activeMemberId || g.owner_id == null,
