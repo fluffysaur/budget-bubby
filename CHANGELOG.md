@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.1](https://github.com/fluffysaur/budget-bubby/compare/v0.13.0...v0.13.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **perspective:** scope bills, piggy banks, bonus, expenses, cards, and miles to active view ([#402](https://github.com/fluffysaur/budget-bubby/issues/402)) ([76abba9](https://github.com/fluffysaur/budget-bubby/commit/76abba96abf7f5e2018f4ba20691da3f2740525c))
+* **ui:** omit empty body band in ConfirmModal ([#404](https://github.com/fluffysaur/budget-bubby/issues/404)) ([0ee6900](https://github.com/fluffysaur/budget-bubby/commit/0ee6900a3289054d5fae87891fb9daa9c28a1f51)), closes [#395](https://github.com/fluffysaur/budget-bubby/issues/395)
+
 ## [0.13.0](https://github.com/fluffysaur/budget-bubby/compare/v0.12.0...v0.13.0) (2026-12-07)
 
 
