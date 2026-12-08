@@ -43,6 +43,11 @@ import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
     {
+        version: "0.13.1",
+        date: "2026-12-08",
+        items: [],
+    },
+    {
         version: "0.13.0",
         date: "2026-12-07",
         headline: "Piggy & Capture",
