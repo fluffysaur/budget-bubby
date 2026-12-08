@@ -80,6 +80,7 @@ export function ConfirmModal({
               : "bg-(--pastel-lilac-light)";
 
     const buttonVariant = variant === "danger" ? "danger" : "primary";
+    const hasBody = Boolean(error) || Boolean(children);
 
     return (
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth={maxWidth}>
@@ -90,16 +91,19 @@ export function ConfirmModal({
                     icon={headerIcon}
                     iconBgColor={headerIconBg}
                     onClose={onClose}
+                    className={hasBody ? "" : "border-b-0!"}
                 />
 
-                <ModalBody>
-                    {error && (
-                        <Alert variant="danger" className="mb-3">
-                            {error}
-                        </Alert>
-                    )}
-                    {children}
-                </ModalBody>
+                {hasBody && (
+                    <ModalBody>
+                        {error && (
+                            <Alert variant="danger" className="mb-3">
+                                {error}
+                            </Alert>
+                        )}
+                        {children}
+                    </ModalBody>
+                )}
 
                 <ModalFooter>
                     <Button
