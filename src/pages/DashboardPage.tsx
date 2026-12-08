@@ -34,6 +34,8 @@ import {
     filterStatementsForPerspective,
     isSpendableCategory,
 } from "../lib/financialFormulas";
+import { filterPiggiesForPerspective } from "../lib/piggyBank";
+import { isRecurringItemOwnedBy } from "../lib/recurringItems";
 import { UpcomingBillsWidget } from "../components/dashboard/UpcomingBillsWidget";
 import { CategoryLimitToastHost } from "../components/budget/CategoryLimitToast";
 import { HomeAlertsCarousel } from "../components/dashboard/HomeAlertsCarousel";
@@ -115,9 +117,22 @@ export function DashboardPage({
         memberIds,
     );
 
-    const recurringItems = useMemo(
-        () => recurringItemsData || [],
-        [recurringItemsData],
+    const recurringItems = useMemo(() => {
+        const all = recurringItemsData || [];
+        if (perspective === "household") return all;
+        if (!activeMember) return [];
+        return all.filter((item) =>
+            isRecurringItemOwnedBy(item, activeMember.id),
+        );
+    }, [recurringItemsData, perspective, activeMember]);
+    const visiblePiggies = useMemo(
+        () =>
+            filterPiggiesForPerspective(
+                piggyData?.piggies ?? NO_PIGGIES,
+                perspective,
+                activeMember?.id,
+            ),
+        [piggyData?.piggies, perspective, activeMember?.id],
     );
     const creditCardStatements = useMemo(
         () =>
@@ -290,7 +305,7 @@ export function DashboardPage({
                         onOpenPiggy={handleNavigatePiggy}
                         onSeeSpend={handleNavigateExpenses}
                         onPaid={invalidateCreditCards}
-                        piggies={piggyData?.piggies ?? NO_PIGGIES}
+                        piggies={visiblePiggies}
                         piggyCoins={piggyData?.coins ?? NO_PIGGY_COINS}
                         currentMemberId={me?.id ?? null}
                     />

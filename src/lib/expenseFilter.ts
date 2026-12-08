@@ -1,5 +1,21 @@
-import type { ExpenseFilter } from "../types/finance";
+import type { Expense, ExpenseFilter, Perspective } from "../types/finance";
 import { normalizeExpenseTag } from "./expenseFormDraft";
+
+/**
+ * Whether an expense belongs in the current perspective:
+ * - Combined (`household`): all expenses
+ * - Single member: expenses paid by that member plus all shared expenses
+ *   (regardless of which partner paid); empty until `activeMemberId` resolves.
+ */
+export function isExpenseVisibleForPerspective(
+    expense: Pick<Expense, "payer_id" | "is_shared">,
+    perspective: Perspective,
+    activeMemberId?: string | null,
+): boolean {
+    if (perspective === "household") return true;
+    if (!activeMemberId) return false;
+    return Boolean(expense.is_shared) || expense.payer_id === activeMemberId;
+}
 
 /**
  * The category ids an expense filter selects, or `[]` for "all categories".

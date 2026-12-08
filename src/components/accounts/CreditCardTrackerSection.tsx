@@ -210,10 +210,11 @@ export function CreditCardTrackerSection({
 
     // Filter cards by perspective
     const filteredCards = useMemo(() => {
-        return cards.filter((c) => {
-            if (perspective === "household") return true;
-            return !c.owner_id || c.owner_id === activeMemberId;
-        });
+        if (perspective === "household") return cards;
+        if (!activeMemberId) return [];
+        return cards.filter(
+            (c) => !c.owner_id || c.owner_id === activeMemberId,
+        );
     }, [cards, perspective, activeMemberId]);
 
     // Map `${card_id}:${month}` to statement

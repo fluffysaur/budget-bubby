@@ -735,7 +735,11 @@ export function filterStatementsForPerspective(
 ): CreditCardStatement[] {
     if (perspective === "household") return statements;
     if (!activeMemberId) return [];
-    return statements.filter((stmt) => stmt.card?.owner_id === activeMemberId);
+    return statements.filter((stmt) => {
+        const card = stmt.card;
+        if (!card) return false;
+        return !card.owner_id || card.owner_id === activeMemberId;
+    });
 }
 
 /**

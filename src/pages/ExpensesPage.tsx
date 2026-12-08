@@ -43,7 +43,11 @@ import { useInvalidateFinance } from "../hooks/finance/shared";
 import { useSubmitLock } from "../hooks/useSubmitLock";
 import { financeService } from "../services/financeService";
 import { formatSGD } from "../lib/currency";
-import { getFilterMonthRange, getFilterTags } from "../lib/expenseFilter";
+import {
+    getFilterMonthRange,
+    getFilterTags,
+    isExpenseVisibleForPerspective,
+} from "../lib/expenseFilter";
 import { aggregateSpendTags } from "../lib/spendTags";
 import { addMonths, formatShortMonth, getCurrentMonth } from "../lib/dateUtils";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
@@ -53,6 +57,7 @@ import {
     calculateExpenseTrendsSummary,
     calculateSpendablePacing,
     detectUnspentMonthEndSurplus,
+    getMemberExpenseShare,
 } from "../lib/financialFormulas";
 import { getSettlementMembers } from "../lib/members";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
@@ -178,28 +183,27 @@ export function ExpensesPage({
     );
 
 
-    // Synchronize perspective filter if active member changes
+    // Clear manual payer filter when switching perspectives (the payer dropdown
+    // is hidden in single-member view, and shared expenses paid by a partner
+    // should remain visible).
     useEffect(() => {
-        if (activeMember) {
-            setFilter((prev) => ({ ...prev, payerId: activeMember.id }));
-        } else {
-            setFilter((prev) => ({ ...prev, payerId: undefined }));
-        }
-    }, [activeMember]);
+        setFilter((prev) =>
+            prev.payerId !== undefined ? { ...prev, payerId: undefined } : prev,
+        );
+    }, [perspective, activeMember]);
 
     // Stats, settlement and trends always cover a single month: the month
-    // query carries no list filters (search, category, shared, tags). Only the
-    // personal view's active member scopes it, as before. The ledger narrows
-    // client-side (see listExpenses).
+    // query carries no list filters (search, category, payer, shared, tags).
+    // Perspective scoping is applied client-side so shared expenses paid by
+    // a partner are included alongside the active member's own expenses.
     const statsMonth =
         filter.endMonth ||
         filter.startMonth ||
         filter.month ||
         activeSelectedMonth;
-    const statsPayerId = activeMember?.id;
     const monthFilter = useMemo<ExpenseFilter>(
-        () => ({ month: statsMonth, payerId: statsPayerId }),
-        [statsMonth, statsPayerId],
+        () => ({ month: statsMonth }),
+        [statsMonth],
     );
 
     // TanStack Query Cached Data Hooks
@@ -221,7 +225,17 @@ export function ExpensesPage({
     const { data: baseProfilesData } = useBaseProfilesQuery();
     const { data: baseAllocationsData } = useBaseAllocationsQuery();
 
-    const expenses = useMemo(() => expensesData || [], [expensesData]);
+    const rawMonthExpenses = useMemo(
+        () => expensesData || [],
+        [expensesData],
+    );
+    const expenses = useMemo(
+        () =>
+            rawMonthExpenses.filter((e) =>
+                isExpenseVisibleForPerspective(e, perspective, activeMember?.id),
+            ),
+        [rawMonthExpenses, perspective, activeMember?.id],
+    );
     const allExpenses = useMemo(
         () => allExpensesData || expensesData || [],
         [allExpensesData, expensesData],
@@ -334,26 +348,36 @@ export function ExpensesPage({
             search: "",
             categoryIds: undefined,
             categoryId: undefined,
-            payerId: activeMember ? activeMember.id : undefined,
+            payerId: undefined,
             isShared: undefined,
             tags: undefined,
             tag: undefined,
         });
     };
 
-    // Metrics Calculations
+    // Metrics Calculations (member's share in single-member view so totals match Spendable & Trends)
     const totalSpent = useMemo(() => {
-        const sum = expenses.reduce((acc, exp) => acc + exp.amount, 0);
+        const sum = expenses.reduce(
+            (acc, exp) =>
+                acc +
+                getMemberExpenseShare(exp, activeMember?.id, perspective),
+            0,
+        );
         return Math.round(sum * 100) / 100;
-    }, [expenses]);
+    }, [expenses, activeMember?.id, perspective]);
     const expenseCount = expenses.length;
 
     const totalShared = useMemo(() => {
         const sum = expenses
             .filter((exp) => exp.is_shared)
-            .reduce((acc, exp) => acc + exp.amount, 0);
+            .reduce(
+                (acc, exp) =>
+                    acc +
+                    getMemberExpenseShare(exp, activeMember?.id, perspective),
+                0,
+            );
         return Math.round(sum * 100) / 100;
-    }, [expenses]);
+    }, [expenses, activeMember?.id, perspective]);
 
     // Unsettled Settlement Calculation
     const settlement = useMemo(() => {
@@ -361,8 +385,8 @@ export function ExpensesPage({
             return overview.settlementSummary;
         }
 
-        return calculateHouseholdSettlement(expenses, members);
-    }, [overview, expenses, members]);
+        return calculateHouseholdSettlement(rawMonthExpenses, members);
+    }, [overview, rawMonthExpenses, members]);
 
     // Mark the unsettled shared expenses displayed in the settlement summary as settled
     const handleSettleUp = async () => {
@@ -401,10 +425,15 @@ export function ExpensesPage({
         });
     };
 
-    const tagSourceExpenses = useMemo(
-        () => (allExpenses && allExpenses.length > 0 ? allExpenses : expenses),
-        [allExpenses, expenses],
-    );
+    const tagSourceExpenses = useMemo(() => {
+        const source =
+            allExpensesData && allExpensesData.length > 0
+                ? allExpensesData
+                : rawMonthExpenses;
+        return source.filter((e) =>
+            isExpenseVisibleForPerspective(e, perspective, activeMember?.id),
+        );
+    }, [allExpensesData, rawMonthExpenses, perspective, activeMember?.id]);
 
     const tagAggregates = useMemo(
         () => aggregateSpendTags(tagSourceExpenses, categories),
@@ -1005,7 +1034,7 @@ export function ExpensesPage({
                 categories={categories}
                 members={members}
                 goals={goals}
-                defaultPayerId={filter.payerId}
+                defaultPayerId={activeMember?.id ?? filter.payerId}
             />
 
             {/* Quick Add Expense Modal */}
@@ -1014,7 +1043,7 @@ export function ExpensesPage({
                 onClose={() => setIsModalOpen(false)}
                 onExpenseAdded={handleExpenseAdded}
                 addMutation={addExpenseMutation}
-                defaultPayerId={filter.payerId}
+                defaultPayerId={activeMember?.id ?? filter.payerId}
                 categories={categories}
                 members={members}
                 goals={goals}

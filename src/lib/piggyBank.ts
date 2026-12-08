@@ -2,7 +2,7 @@
  * Pure domain helpers and device-local preferences for Piggy Bank savings jars.
  */
 
-import type { PiggyBank, PiggyCoin } from "../types/finance";
+import type { Perspective, PiggyBank, PiggyCoin } from "../types/finance";
 
 export const COIN_PRESETS = [1, 5, 10] as const;
 
@@ -91,6 +91,27 @@ export function findFullCrossingCoin(
         }
     }
     return null;
+}
+
+export function isPiggyVisibleForPerspective(
+    piggy: Pick<PiggyBank, "owner_id">,
+    perspective: Perspective,
+    activeMemberId?: string | null,
+): boolean {
+    if (perspective === "household") return true;
+    if (!activeMemberId) return false;
+    return piggy.owner_id === null || piggy.owner_id === activeMemberId;
+}
+
+export function filterPiggiesForPerspective(
+    piggies: readonly PiggyBank[],
+    perspective: Perspective,
+    activeMemberId?: string | null,
+): PiggyBank[] {
+    if (perspective === "household") return [...piggies];
+    return piggies.filter((p) =>
+        isPiggyVisibleForPerspective(p, perspective, activeMemberId),
+    );
 }
 
 /**

@@ -324,5 +324,18 @@ describe("milesMath", () => {
                 "goal-m1",
             ]);
         });
+
+        it("returns empty pools and goals when member perspective has no resolved activeMemberId", () => {
+            expect(filterPoolsForPerspective(pools, "member", undefined)).toEqual(
+                [],
+            );
+            expect(
+                filterMilesGoalsForPerspective(
+                    [householdGoal, mem1Goal, mem2Goal],
+                    "member",
+                    undefined,
+                ),
+            ).toEqual([]);
+        });
     });
 });

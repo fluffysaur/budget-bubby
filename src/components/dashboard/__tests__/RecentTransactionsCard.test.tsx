@@ -52,7 +52,7 @@ vi.mock("../../ui/CurrencyText", () => ({
     CurrencyText: ({ amount }: { amount: number }) => <span>{amount}</span>,
 }));
 
-function exp(i: number, payer = "m1"): Expense {
+function exp(i: number, payer = "m1", isShared = false): Expense {
     return {
         id: `e${i}`,
         item: `Item ${i}`,
@@ -60,7 +60,7 @@ function exp(i: number, payer = "m1"): Expense {
         date: `2026-11-${String(i).padStart(2, "0")}`,
         category_id: "c1",
         payer_id: payer,
-        is_shared: false,
+        is_shared: isShared,
     } as Expense;
 }
 
@@ -95,24 +95,27 @@ describe("RecentTransactionsCard", () => {
         render(<RecentTransactionsCard />);
         expect(useExpensesQuery).toHaveBeenCalledWith({
             month: "2026-11",
-            payerId: undefined,
         });
     });
 
-    it("scopes to the active member otherwise", () => {
+    it("includes own and partner-paid shared expenses in personal view, excluding partner personal expenses", () => {
         perspective = "personal";
         queryState = {
-            data: [exp(1, "m1"), exp(2, "m2")],
+            data: [
+                exp(1, "m1", false),
+                exp(2, "m2", false),
+                exp(3, "m2", true),
+            ],
             isPending: false,
         };
         render(<RecentTransactionsCard />);
         expect(useExpensesQuery).toHaveBeenCalledWith({
             month: "2026-11",
-            payerId: "m1",
         });
-        expect(screen.getAllByRole("button", { name: /^Edit / })).toHaveLength(
-            1,
-        );
+        const rows = screen.getAllByRole("button", { name: /^Edit / });
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toHaveAccessibleName(/^Edit Item 3/);
+        expect(rows[1]).toHaveAccessibleName(/^Edit Item 1/);
     });
 
     it("shows an empty state that opens quick add", () => {

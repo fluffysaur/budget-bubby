@@ -25,6 +25,7 @@ export interface AddEditPiggyModalProps {
     onClose: () => void;
     initialPiggy?: PiggyBank | null;
     currentMemberId: string | null;
+    defaultIsShared?: boolean;
     onCreate: (input: CreatePiggyBankInput) => Promise<void>;
     onUpdate: (id: string, updates: UpdatePiggyBankInput) => Promise<void>;
 }
@@ -34,13 +35,14 @@ export function AddEditPiggyModal({
     onClose,
     initialPiggy = null,
     currentMemberId,
+    defaultIsShared = true,
     onCreate,
     onUpdate,
 }: AddEditPiggyModalProps) {
     const isEdit = Boolean(initialPiggy);
     const [name, setName] = useState("");
     const [target, setTarget] = useState("");
-    const [isShared, setIsShared] = useState(true);
+    const [isShared, setIsShared] = useState(defaultIsShared);
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -53,10 +55,10 @@ export function AddEditPiggyModal({
         } else {
             setName("");
             setTarget("");
-            setIsShared(true);
+            setIsShared(defaultIsShared);
         }
         setError(null);
-    }, [isOpen, initialPiggy]);
+    }, [isOpen, initialPiggy, defaultIsShared]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();

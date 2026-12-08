@@ -1,8 +1,9 @@
 /**
  * RecentTransactionsCard: the latest five expenses this month on Home,
  * scoped like the Expenses ledger (whole household in the Combined view,
- * otherwise only the active member's). Tapping a row opens the same edit
- * form as the ledger. Inbox captures are separate and never listed here.
+ * otherwise the active member's own + shared expenses). Tapping a row opens
+ * the same edit form as the ledger. Inbox captures are separate and never
+ * listed here.
  */
 
 import { useMemo, useState } from "react";
@@ -20,6 +21,7 @@ import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useInvalidateFinance } from "../../hooks/finance/shared";
 import { useCurrentMonth } from "../../hooks/useCurrentMonth";
 import { formatDisplayDate } from "../../lib/dateUtils";
+import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import { toSgtDateString } from "../../lib/bubby/dates";
 import type { Category, Expense, ExpenseFilter } from "../../types/finance";
 
@@ -47,11 +49,7 @@ export function RecentTransactionsCard({
     const [editing, setEditing] = useState<Expense | null>(null);
 
     const memberPending = perspective !== "household" && !activeMember;
-    const payerId = perspective === "household" ? undefined : activeMember?.id;
-    const filter = useMemo<ExpenseFilter>(
-        () => ({ month, payerId }),
-        [month, payerId],
-    );
+    const filter = useMemo<ExpenseFilter>(() => ({ month }), [month]);
     const { data, isPending } = useExpensesQuery(filter);
     const { data: categoriesData } = useCategoriesQuery();
     const expenses = data ?? EMPTY_EXPENSES;
@@ -63,11 +61,16 @@ export function RecentTransactionsCard({
             [...expenses]
                 .filter(
                     (e) =>
-                        e.date <= today && (!payerId || e.payer_id === payerId),
+                        e.date <= today &&
+                        isExpenseVisibleForPerspective(
+                            e,
+                            perspective,
+                            activeMember?.id,
+                        ),
                 )
                 .sort((a, b) => recency(b).localeCompare(recency(a)))
                 .slice(0, RECENT_LIMIT),
-        [expenses, payerId, today],
+        [expenses, perspective, activeMember?.id, today],
     );
     const categoryById = useMemo(
         () => new Map(categories.map((c) => [c.id, c])),
