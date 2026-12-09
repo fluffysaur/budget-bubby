@@ -56,10 +56,19 @@ import type {
     Perspective,
 } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
+import { MetaList } from "../ui/MetaList";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { getExpenseCategoryForMember } from "../../lib/financialFormulas";
 
 const EMPTY_GOALS: SavingsGoal[] = [];
+
+interface DayHeaderInfo {
+    isSplit: boolean;
+    isContinued: boolean;
+    rangeStart: number;
+    rangeEnd: number;
+    totalCount: number;
+}
 
 const SORT_OPTIONS: SelectOption[] = [
     { value: "date-desc", label: "Newest" },
@@ -383,14 +392,13 @@ export function ExpenseListTable({
         Math.max(1, activeCurrentPage),
         totalPages,
     );
+    const pageStart = (validCurrentPage - 1) * activePageSize;
 
     const paginatedExpenses = useMemo(() => {
-        const start = (validCurrentPage - 1) * activePageSize;
-        return sortedExpenses.slice(start, start + activePageSize);
-    }, [sortedExpenses, validCurrentPage, activePageSize]);
+        return sortedExpenses.slice(pageStart, pageStart + activePageSize);
+    }, [sortedExpenses, pageStart, activePageSize]);
 
-    const startIndex =
-        totalItems === 0 ? 0 : (validCurrentPage - 1) * activePageSize + 1;
+    const startIndex = totalItems === 0 ? 0 : pageStart + 1;
     const endIndex = Math.min(totalItems, validCurrentPage * activePageSize);
 
     // Render sort header icon
@@ -419,6 +427,59 @@ export function ExpenseListTable({
         }
         return totals;
     }, [expenses]);
+
+    const dayHeadersByPageIndex = useMemo(() => {
+        const map = new Map<number, DayHeaderInfo>();
+        if (!isGroupedByDay || paginatedExpenses.length === 0) return map;
+
+        for (let index = 0; index < paginatedExpenses.length; index++) {
+            const date = paginatedExpenses[index].date;
+            if (index > 0 && date === paginatedExpenses[index - 1].date) {
+                continue;
+            }
+
+            const globalStart = pageStart + index;
+            let visibleCount = 1;
+            while (
+                index + visibleCount < paginatedExpenses.length &&
+                paginatedExpenses[index + visibleCount].date === date
+            ) {
+                visibleCount++;
+            }
+
+            let beforeCount = 0;
+            while (
+                globalStart - 1 - beforeCount >= 0 &&
+                sortedExpenses[globalStart - 1 - beforeCount].date === date
+            ) {
+                beforeCount++;
+            }
+
+            let afterCount = 0;
+            while (
+                globalStart + visibleCount + afterCount <
+                    sortedExpenses.length &&
+                sortedExpenses[globalStart + visibleCount + afterCount].date ===
+                    date
+            ) {
+                afterCount++;
+            }
+
+            const totalCount = beforeCount + visibleCount + afterCount;
+            const isContinued = beforeCount > 0;
+            const isSplit = beforeCount > 0 || afterCount > 0;
+
+            map.set(index, {
+                isSplit,
+                isContinued,
+                rangeStart: beforeCount + 1,
+                rangeEnd: beforeCount + visibleCount,
+                totalCount,
+            });
+        }
+
+        return map;
+    }, [isGroupedByDay, paginatedExpenses, pageStart, sortedExpenses]);
 
     const openEditor = (expense: Expense) => {
         onEditExpense?.(expense);
@@ -595,12 +656,17 @@ export function ExpenseListTable({
                                     <AnimatePresence initial={false}>
                                         {paginatedExpenses.map(
                                             (expense, index) => {
-                                                const startsDay =
-                                                    isGroupedByDay &&
-                                                    expense.date !==
-                                                        paginatedExpenses[
-                                                            index - 1
-                                                        ]?.date;
+                                                const dayHeader =
+                                                    dayHeadersByPageIndex.get(
+                                                        index,
+                                                    );
+                                                const sliceLabel =
+                                                    dayHeader?.isSplit
+                                                        ? dayHeader.rangeStart ===
+                                                          dayHeader.rangeEnd
+                                                            ? `${dayHeader.rangeStart} of ${dayHeader.totalCount}`
+                                                            : `${dayHeader.rangeStart}–${dayHeader.rangeEnd} of ${dayHeader.totalCount}`
+                                                        : null;
                                                 const effectiveCategoryId =
                                                     isPersonalView
                                                         ? getExpenseCategoryForMember(
@@ -620,26 +686,57 @@ export function ExpenseListTable({
 
                                                 return (
                                                     <div key={expense.id}>
-                                                        {startsDay && (
+                                                        {dayHeader && (
                                                             <div
                                                                 role="row"
                                                                 data-testid="expense-day"
                                                                 className="flex items-center justify-between gap-3 border-t border-(--border-subtle) bg-(--bg-cream) px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-(--text-muted) sm:px-4"
                                                             >
-                                                                <span role="rowheader">
-                                                                    {formatDayHeading(
-                                                                        expense.date,
+                                                                <span
+                                                                    role="rowheader"
+                                                                    className="min-w-0"
+                                                                >
+                                                                    {sliceLabel ? (
+                                                                        <MetaList
+                                                                            nowrap
+                                                                            items={[
+                                                                                formatDayHeading(
+                                                                                    expense.date,
+                                                                                ),
+                                                                                <span
+                                                                                    key="slice"
+                                                                                    className="font-mono-num font-bold normal-case tracking-normal text-(--text-faint)"
+                                                                                >
+                                                                                    {
+                                                                                        sliceLabel
+                                                                                    }
+                                                                                </span>,
+                                                                            ]}
+                                                                        />
+                                                                    ) : (
+                                                                        formatDayHeading(
+                                                                            expense.date,
+                                                                        )
                                                                     )}
                                                                 </span>
-                                                                <span role="cell">
-                                                                    <CurrencyText
-                                                                        amount={
-                                                                            dayTotals.get(
-                                                                                expense.date,
-                                                                            ) ??
-                                                                            0
-                                                                        }
-                                                                    />
+                                                                <span
+                                                                    role="cell"
+                                                                    className="shrink-0"
+                                                                >
+                                                                    {dayHeader.isContinued ? (
+                                                                        <span className="font-bold text-(--text-faint)">
+                                                                            Continued
+                                                                        </span>
+                                                                    ) : (
+                                                                        <CurrencyText
+                                                                            amount={
+                                                                                dayTotals.get(
+                                                                                    expense.date,
+                                                                                ) ??
+                                                                                0
+                                                                            }
+                                                                        />
+                                                                    )}
                                                                 </span>
                                                             </div>
                                                         )}

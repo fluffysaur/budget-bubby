@@ -585,6 +585,194 @@ describe("ExpenseListTable", () => {
         expect(screen.queryByTestId("expense-day")).toBeNull();
     });
 
+    it("labels split days with slice range and Continued on continuation pages", () => {
+        const makeDayItem = (
+            id: string,
+            date: string,
+            amount: number,
+        ): Expense => ({
+            ...sampleExpenses[0],
+            id,
+            date,
+            item: `Item ${id}`,
+            amount,
+        });
+
+        // 8 un-split items on Sep 16 + 6 split items on Sep 15 (total S$60.00)
+        const list: Expense[] = [
+            ...Array.from({ length: 8 }, (_, i) =>
+                makeDayItem(`d16-${i}`, "2026-09-16", 5),
+            ),
+            ...Array.from({ length: 6 }, (_, i) =>
+                makeDayItem(`d15-${i}`, "2026-09-15", 10),
+            ),
+        ];
+
+        render(
+            <ExpenseListTable
+                expenses={list}
+                categories={mockCategories}
+                members={mockMembers}
+                pageSize={10}
+            />,
+        );
+
+        // Page 1: Sep 16 is un-split; Sep 15 shows 1–2 of 6 and full day total
+        let headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(2);
+        expect(headings[0]).toHaveTextContent("Wed 16 Sep");
+        expect(headings[0]).toHaveTextContent("S$40.00");
+        expect(headings[0]).not.toHaveTextContent(/of 8/);
+        expect(headings[0]).not.toHaveTextContent(/Continued/);
+
+        expect(headings[1]).toHaveTextContent("Tue 15 Sep");
+        expect(headings[1]).toHaveTextContent("1–2 of 6");
+        expect(headings[1]).toHaveTextContent("S$60.00");
+        expect(headings[1]).not.toHaveTextContent(/Continued/);
+
+        // Advance to Page 2: Sep 15 shows 3–6 of 6 and Continued, without repeating total
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+        headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(1);
+        expect(headings[0]).toHaveTextContent("Tue 15 Sep");
+        expect(headings[0]).toHaveTextContent("3–6 of 6");
+        expect(headings[0]).toHaveTextContent("Continued");
+        expect(headings[0]).not.toHaveTextContent("S$60.00");
+    });
+
+    it("handles 3-page split days and collapses single-item end slices", () => {
+        const list: Expense[] = Array.from({ length: 21 }, (_, i) => ({
+            ...sampleExpenses[0],
+            id: `busy-${i}`,
+            date: "2026-09-15",
+            item: `Busy ${i + 1}`,
+            amount: 10,
+        }));
+
+        render(
+            <ExpenseListTable
+                expenses={list}
+                categories={mockCategories}
+                members={mockMembers}
+                pageSize={10}
+            />,
+        );
+
+        // Page 1: 1–10 of 21 + full total
+        let headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(1);
+        expect(headings[0]).toHaveTextContent("1–10 of 21");
+        expect(headings[0]).toHaveTextContent("S$210.00");
+        expect(headings[0]).not.toHaveTextContent(/Continued/);
+
+        // Page 2: 11–20 of 21 + Continued, no total
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+        headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(1);
+        expect(headings[0]).toHaveTextContent("11–20 of 21");
+        expect(headings[0]).toHaveTextContent("Continued");
+        expect(headings[0]).not.toHaveTextContent("S$210.00");
+
+        // Page 3: 21 of 21 (not 21–21 of 21) + Continued, no total
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+        headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(1);
+        expect(headings[0]).toHaveTextContent("21 of 21");
+        expect(headings[0]).not.toHaveTextContent("21–21 of 21");
+        expect(headings[0]).toHaveTextContent("Continued");
+        expect(headings[0]).not.toHaveTextContent("S$210.00");
+    });
+
+    it("collapses single-item start slices on split days", () => {
+        const list: Expense[] = [
+            ...Array.from({ length: 9 }, (_, i) => ({
+                ...sampleExpenses[0],
+                id: `d16-${i}`,
+                date: "2026-09-16",
+                item: `Day A ${i + 1}`,
+                amount: 5,
+            })),
+            ...Array.from({ length: 4 }, (_, i) => ({
+                ...sampleExpenses[0],
+                id: `d15-${i}`,
+                date: "2026-09-15",
+                item: `Day B ${i + 1}`,
+                amount: 15,
+            })),
+        ];
+
+        render(
+            <ExpenseListTable
+                expenses={list}
+                categories={mockCategories}
+                members={mockMembers}
+                pageSize={10}
+            />,
+        );
+
+        let headings = screen.getAllByTestId("expense-day");
+        expect(headings[1]).toHaveTextContent("1 of 4");
+        expect(headings[1]).not.toHaveTextContent("1–1 of 4");
+        expect(headings[1]).toHaveTextContent("S$60.00");
+        expect(headings[1]).not.toHaveTextContent(/Continued/);
+
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+        headings = screen.getAllByTestId("expense-day");
+        expect(headings[0]).toHaveTextContent("2–4 of 4");
+        expect(headings[0]).toHaveTextContent("Continued");
+        expect(headings[0]).not.toHaveTextContent("S$60.00");
+    });
+
+    it("labels split days identically when sorted oldest-first by date", () => {
+        const list: Expense[] = [
+            ...Array.from({ length: 8 }, (_, i) => ({
+                ...sampleExpenses[0],
+                id: `d16-${i}`,
+                date: "2026-09-16",
+                item: `Sep16 ${i}`,
+                amount: 5,
+            })),
+            ...Array.from({ length: 6 }, (_, i) => ({
+                ...sampleExpenses[0],
+                id: `d15-${i}`,
+                date: "2026-09-15",
+                item: `Sep15 ${i}`,
+                amount: 10,
+            })),
+        ];
+
+        render(
+            <ExpenseListTable
+                expenses={list}
+                categories={mockCategories}
+                members={mockMembers}
+                pageSize={10}
+                sortBy="date"
+                sortOrder="asc"
+            />,
+        );
+
+        // Oldest-first: Sep 15 (6 items) is intact on Page 1; Sep 16 starts with 1–4 of 8
+        let headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(2);
+        expect(headings[0]).toHaveTextContent("Tue 15 Sep");
+        expect(headings[0]).toHaveTextContent("S$60.00");
+        expect(headings[0]).not.toHaveTextContent(/Continued/);
+
+        expect(headings[1]).toHaveTextContent("Wed 16 Sep");
+        expect(headings[1]).toHaveTextContent("1–4 of 8");
+        expect(headings[1]).toHaveTextContent("S$40.00");
+        expect(headings[1]).not.toHaveTextContent(/Continued/);
+
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+        headings = screen.getAllByTestId("expense-day");
+        expect(headings).toHaveLength(1);
+        expect(headings[0]).toHaveTextContent("Wed 16 Sep");
+        expect(headings[0]).toHaveTextContent("5–8 of 8");
+        expect(headings[0]).toHaveTextContent("Continued");
+        expect(headings[0]).not.toHaveTextContent("S$40.00");
+    });
+
     it("shows the filtered tag first and counts the rest", () => {
         render(
             <ExpenseListTable
