@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.14.0](https://github.com/fluffysaur/budget-bubby/compare/v0.13.1...v0.14.0) (2026-12-09)
+
+
+### Features
+
+* **forms:** show validation errors under each field ([#413](https://github.com/fluffysaur/budget-bubby/issues/413)) ([26b7682](https://github.com/fluffysaur/budget-bubby/commit/26b768294d736c482174e857b8bc0801b504bf1b))
+* **goals:** emoji picker instead of keyboard emoji entry ([#414](https://github.com/fluffysaur/budget-bubby/issues/414)) ([2e375ed](https://github.com/fluffysaur/budget-bubby/commit/2e375ed612c88201b82866d32ee7f023bda5d43f))
+* **goals:** individual goals, household splits and per-perspective roadmap ([#409](https://github.com/fluffysaur/budget-bubby/issues/409)) ([bd0907a](https://github.com/fluffysaur/budget-bubby/commit/bd0907abccb0e2a94e7b6848bc307743e29d77e6))
+
+
+### Bug Fixes
+
+* **expenses:** label split-day headers across paginated ledger pages ([#407](https://github.com/fluffysaur/budget-bubby/issues/407)) ([bd0b805](https://github.com/fluffysaur/budget-bubby/commit/bd0b8054da9383b94b96b691d81878d943f7ece1))
+* **piggy:** load categories in the deposit modal ([#405](https://github.com/fluffysaur/budget-bubby/issues/405)) ([3878a4c](https://github.com/fluffysaur/budget-bubby/commit/3878a4c585af01f740f77120f6289d0ace360adc))
+
 ## [0.13.1](https://github.com/fluffysaur/budget-bubby/compare/v0.13.0...v0.13.1) (2026-12-08)
 
 
