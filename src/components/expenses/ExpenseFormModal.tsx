@@ -74,6 +74,7 @@ import {
 import { normalizeMerchant } from "../../lib/capture/merchant";
 import { TruncatedText } from "../ui/TruncatedText";
 import { useAddExpenseMutation } from "../../hooks/finance/expenses";
+import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useGoalsQuery } from "../../hooks/finance/goals";
 import {
     useConfirmInboxItemMutation,
@@ -88,6 +89,7 @@ import {
 import { ExpenseFormFields } from "./ExpenseFormFields";
 import { PiggyArt } from "../piggy/PiggyArt";
 
+const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_GOALS: SavingsGoal[] = [];
 const EMPTY_INBOX_ITEMS: InboxItem[] = [];
 
@@ -183,14 +185,22 @@ export function ExpenseFormModal({
     );
     const { me } = useLoggedInMember(members);
 
+    // Callers may omit categories (piggy deposits, dashboard edits): fetch them here
+    const hasPropCategories = Boolean(
+        propCategories && propCategories.length > 0,
+    );
+    const categoriesQuery = useCategoriesQuery({
+        enabled: isOpen && !hasPropCategories && !isMockMode,
+    });
+    const fetchedCategories = categoriesQuery.data;
     const categories = useMemo(
         () =>
             propCategories && propCategories.length > 0
                 ? propCategories
                 : isMockMode
                   ? mockCategories
-                  : [],
-        [propCategories, isMockMode, mockCategories],
+                  : (fetchedCategories ?? EMPTY_CATEGORIES),
+        [propCategories, isMockMode, mockCategories, fetchedCategories],
     );
 
     // Savings is a target, not a spending bucket: it can't be logged against.
@@ -243,10 +253,7 @@ export function ExpenseFormModal({
     // Inbox: the item this save confirms, and newest items offered as chips
     const [linkedInboxId, setLinkedInboxId] = useState<string | null>(null);
     const wantsInboxChips =
-        isOpen &&
-        !isEditMode &&
-        !inboxItemId &&
-        !isPiggyMode;
+        isOpen && !isEditMode && !inboxItemId && !isPiggyMode;
     const inboxQuery = useInboxQuery({ enabled: wantsInboxChips });
     const inboxData = inboxQuery.data;
     const inboxItems = useMemo(
