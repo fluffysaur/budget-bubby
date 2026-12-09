@@ -4,9 +4,7 @@
  * Features:
  * - AnimatedModal wrapper + ModalHeader / ModalBody / ModalFooter
  * - Goal or Buffer type (one buffer per household, funded first)
- * - Free-form tags with suggestions (Wedding, Housing, Child, Education,
- *   Travel, Car); a suggestion sets the emoji and title only, tags carry no
- *   rules. Plus a custom emoji input
+ * - Emoji input beside the title
  * - Buffer: target = N months of average spending, snapshotted when set,
  *   with "Refresh target"
  * - Title, Target Amount and Target Date inputs (progress comes from the
@@ -15,8 +13,8 @@
  * - Dual mode: addGoal or updateGoal via financeService
  */
 
-import { useState, useEffect, useRef, type FormEvent } from "react";
-import { RefreshCw, Target, X } from "lucide-react";
+import { useState, useEffect, useMemo, useRef, type FormEvent } from "react";
+import { Home, RefreshCw, Target } from "lucide-react";
 import {
     AnimatedModal,
     ModalHeader,
@@ -29,6 +27,10 @@ import { Switch } from "../ui/Switch";
 import { Input } from "../ui/Input";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { FilterChip } from "../ui/FilterChip";
+import { SegmentedTabs } from "../ui/SegmentedTabs";
+import { RangeSlider } from "../ui/RangeSlider";
+import { AvatarDot } from "../ui/AvatarDot";
+import { TruncatedText } from "../ui/TruncatedText";
 import { FIELD_LABEL_CLASS } from "../ui/fieldStyles";
 import {
     useAddGoalMutation,
@@ -37,20 +39,18 @@ import {
 import { formatISODate } from "../../lib/dateUtils";
 import { CurrencyText } from "../ui/CurrencyText";
 import { feedback } from "../../lib/delight/feedback";
-import { formatSGDEstimate } from "../../lib/currency";
+import { formatSGDEstimate, formatSGDTarget } from "../../lib/currency";
+import { memberSharePct, splitsFromPct } from "../../lib/goalShares";
 import {
     BUFFER_EMOJI,
     BUFFER_MAX_MONTHS,
     BUFFER_MIN_MONTHS,
     DEFAULT_BUFFER_MONTHS,
-    GOAL_TAG_SUGGESTIONS,
-    MAX_GOAL_TAGS,
     bufferTarget,
     clampBufferMonths,
-    emojiForTag,
-    normalizeGoalTags,
 } from "../../lib/roadmap/goalSettings";
 import type {
+    HouseholdMember,
     SavingsGoal,
     CreateGoalInput,
     GoalType,
@@ -66,18 +66,14 @@ export interface AddEditGoalModalProps {
     averageMonthlySpend?: number;
     /** The household already has a buffer goal (only one is allowed). */
     hasBufferGoal?: boolean;
+    /** Household members, for the owner picker and the split. */
+    members?: HouseholdMember[];
+    /** Owner preselected on a new goal: a member id, or null for Household. */
+    defaultOwnerId?: string | null;
 }
 
-/**
- * Suggested tags set a label and emoji only. They never prefill amounts,
- * which would go stale and could read as financial advice.
- */
-const SUGGESTION_LABELS: ReadonlySet<string> = new Set(
-    GOAL_TAG_SUGGESTIONS.map((t) => t.label),
-);
-const SUGGESTION_EMOJIS: ReadonlySet<string> = new Set(
-    GOAL_TAG_SUGGESTIONS.map((t) => t.emoji),
-);
+const HOUSEHOLD_OWNER = "household";
+const EMPTY_MEMBERS: HouseholdMember[] = [];
 
 const CHIP_CLASS =
     "inline-flex min-h-9 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-press cursor-pointer";
@@ -94,7 +90,15 @@ export function AddEditGoalModal({
     householdId,
     averageMonthlySpend = 0,
     hasBufferGoal = false,
+    members: membersProp,
+    defaultOwnerId = null,
 }: AddEditGoalModalProps) {
+    const members = membersProp ?? EMPTY_MEMBERS;
+    const memberKey = members.map((m) => m.id).join(",");
+    const memberIds = useMemo(
+        () => (memberKey ? memberKey.split(",") : []),
+        [memberKey],
+    );
     const titleInputRef = useRef<HTMLInputElement>(null);
     const addGoalMutation = useAddGoalMutation();
     const updateGoalMutation = useUpdateGoalMutation();
@@ -107,11 +111,11 @@ export function AddEditGoalModal({
     const [useCpfOa, setUseCpfOa] = useState<boolean>(false);
     const [cpfOaCap, setCpfOaCap] = useState<string>("");
     const [goalType, setGoalType] = useState<GoalType>("standard");
-    const [tags, setTags] = useState<string[]>([]);
-    const [tagDraft, setTagDraft] = useState<string>("");
     const [bufferMonths, setBufferMonths] = useState<number>(
         DEFAULT_BUFFER_MONTHS,
     );
+    const [ownerId, setOwnerId] = useState<string>(HOUSEHOLD_OWNER);
+    const [firstPct, setFirstPct] = useState<number>(50);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -132,16 +136,26 @@ export function AddEditGoalModal({
                 setGoalType(
                     goal.goal_type === "buffer" ? "buffer" : "standard",
                 );
-                setTags(normalizeGoalTags(goal.tags));
                 setBufferMonths(
                     clampBufferMonths(
                         goal.buffer_months ?? DEFAULT_BUFFER_MONTHS,
                     ),
                 );
+                setOwnerId(goal.owner_id ?? HOUSEHOLD_OWNER);
+                setFirstPct(
+                    memberIds[0] && !goal.owner_id
+                        ? memberSharePct(goal, memberIds[0], memberIds)
+                        : 50,
+                );
             } else {
+                setOwnerId(
+                    defaultOwnerId && memberIds.includes(defaultOwnerId)
+                        ? defaultOwnerId
+                        : HOUSEHOLD_OWNER,
+                );
+                setFirstPct(50);
                 setEmoji("🎯");
                 setGoalType("standard");
-                setTags([]);
                 setBufferMonths(DEFAULT_BUFFER_MONTHS);
                 setUseCpfOa(false);
                 setCpfOaCap("");
@@ -151,7 +165,6 @@ export function AddEditGoalModal({
                 oneYearAhead.setFullYear(oneYearAhead.getFullYear() + 1);
                 setTargetDate(formatISODate(oneYearAhead));
             }
-            setTagDraft("");
             setErrorMessage(null);
             setIsSubmitting(false);
 
@@ -160,7 +173,7 @@ export function AddEditGoalModal({
             }, 50);
             return () => clearTimeout(timer);
         }
-    }, [isOpen, goal]);
+    }, [isOpen, goal, memberIds, defaultOwnerId]);
 
     if (!isOpen) return null;
 
@@ -169,11 +182,71 @@ export function AddEditGoalModal({
     // Buffer is offered on a new goal unless the household already has one.
     const canChooseType = !goal && !hasBufferGoal;
 
+    // The picker needs a partner to share with; the split needs exactly two.
+    const canPickOwner = members.length >= 2 && !isBuffer;
+    const effectiveOwner = isBuffer
+        ? null
+        : members.length >= 2
+          ? ownerId === HOUSEHOLD_OWNER
+              ? null
+              : ownerId
+          : (goal?.owner_id ?? null);
+    const showSplit =
+        canPickOwner && effectiveOwner === null && members.length === 2;
+    const firstMember = members[0];
+    const secondMember = members[1];
+    const splitShares =
+        firstMember && secondMember
+            ? [
+                  { member: firstMember, pct: firstPct },
+                  { member: secondMember, pct: 100 - firstPct },
+              ]
+            : [];
+    // Every tab carries a 20px dot so all three sit at the same height.
+    const ownerTabs = [
+        {
+            id: HOUSEHOLD_OWNER,
+            label: (
+                <span className="flex items-center gap-1.5">
+                    <span
+                        aria-hidden="true"
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-(--border-ink) bg-(--bg-card) sm:border-2"
+                    >
+                        <Home className="h-3 w-3" strokeWidth={2.5} />
+                    </span>
+                    Household
+                </span>
+            ),
+        },
+        ...members.map((m) => ({
+            id: m.id,
+            label: (
+                <span className="flex items-center gap-1.5">
+                    <AvatarDot
+                        member={m}
+                        members={members}
+                        name={m.display_name}
+                        size="sm"
+                        decorative
+                    />
+                    <span className="block max-w-24 truncate">
+                        {m.display_name}
+                    </span>
+                </span>
+            ),
+        })),
+    ];
+    const chooseOwner = (next: string) => {
+        setOwnerId(next);
+        // Household starts even; individual goals carry no split.
+        if (next === HOUSEHOLD_OWNER) setFirstPct(50);
+    };
+
     const chooseType = (next: GoalType) => {
         setGoalType(next);
         if (next === "buffer") {
             setEmoji(BUFFER_EMOJI);
-            if (!title.trim() || SUGGESTION_LABELS.has(title.trim())) {
+            if (!title.trim()) {
                 setTitle("Buffer");
             }
             setTargetAmount(
@@ -191,37 +264,6 @@ export function AddEditGoalModal({
         const clamped = clampBufferMonths(months);
         setBufferMonths(clamped);
         setTargetAmount(String(bufferTarget(clamped, averageMonthlySpend)));
-    };
-
-    const addTag = (raw: string) => {
-        const next = normalizeGoalTags([...tags, raw]);
-        if (next.length === tags.length) return;
-        setTags(next);
-        const tagEmoji = emojiForTag(raw);
-        if (tagEmoji && (emoji === "🎯" || SUGGESTION_EMOJIS.has(emoji))) {
-            setEmoji(tagEmoji);
-        }
-        // Fill the title only if it is empty or another suggestion's label.
-        const suggestion = GOAL_TAG_SUGGESTIONS.find(
-            (t) => t.label.toLowerCase() === raw.trim().toLowerCase(),
-        );
-        if (
-            suggestion &&
-            (!title.trim() || SUGGESTION_LABELS.has(title.trim()))
-        ) {
-            setTitle(suggestion.label);
-        }
-    };
-
-    const removeTag = (tag: string) =>
-        setTags(tags.filter((t) => t.toLowerCase() !== tag.toLowerCase()));
-
-    const hasTag = (tag: string) =>
-        tags.some((t) => t.toLowerCase() === tag.toLowerCase());
-
-    const commitTagDraft = () => {
-        if (tagDraft.trim()) addTag(tagDraft);
-        setTagDraft("");
     };
 
     const handleSubmit = async (e: FormEvent) => {
@@ -261,9 +303,13 @@ export function AddEditGoalModal({
                     cpfOn && Number.isFinite(parsedCap) && parsedCap > 0
                         ? Math.round(parsedCap * 100) / 100
                         : null,
-                tags: isBuffer ? [] : normalizeGoalTags([...tags, tagDraft]),
                 goal_type: goalType,
                 buffer_months: isBuffer ? bufferMonths : null,
+                owner_id: effectiveOwner,
+                member_splits:
+                    effectiveOwner === null && members.length === 2
+                        ? splitsFromPct(memberIds, firstPct)
+                        : null,
             };
 
             if (goal) {
@@ -415,103 +461,33 @@ export function AddEditGoalModal({
                                 </Button>
                             )}
                         </div>
-                    ) : (
-                        <div>
-                            <span className={`${FIELD_LABEL_CLASS} mb-1.5`}>Tags</span>
-                            <div
-                                role="group"
-                                aria-label="Suggested tags"
-                                className="flex flex-wrap gap-1.5 mb-2"
-                            >
-                                {GOAL_TAG_SUGGESTIONS.map((p) => {
-                                    const on = hasTag(p.label);
-                                    return (
-                                        <FilterChip
-                                            key={p.label}
-                                            aria-label={p.label}
-                                            selected={on}
-                                            onClick={() =>
-                                                on
-                                                    ? removeTag(p.label)
-                                                    : addTag(p.label)
-                                            }
-                                        >
-                                            <span className="text-sm">
-                                                {p.emoji}
-                                            </span>
-                                            <span className="text-[11px]">
-                                                {p.label}
-                                            </span>
-                                        </FilterChip>
-                                    );
-                                })}
-                                {tags
-                                    .filter((t) => !SUGGESTION_LABELS.has(t))
-                                    .map((t) => (
-                                        <FilterChip
-                                            key={t}
-                                            aria-label={`Remove ${t}`}
-                                            selected
-                                            onClick={() => removeTag(t)}
-                                            className="max-w-40"
-                                        >
-                                            <span className="min-w-0 truncate text-[11px]">
-                                                {t}
-                                            </span>
-                                            <X
-                                                className="h-3 w-3 shrink-0"
-                                                strokeWidth={3}
-                                            />
-                                        </FilterChip>
-                                    ))}
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Input
-                                    type="text"
-                                    aria-label="Custom Emoji"
-                                    value={emoji}
-                                    onChange={(e) => setEmoji(e.target.value)}
-                                    maxLength={4}
-                                    containerClassName="w-16 shrink-0"
-                                    className="text-center"
-                                    placeholder="🎯"
-                                />
-                                <Input
-                                    type="text"
-                                    aria-label="Add tag"
-                                    placeholder="Add tag"
-                                    value={tagDraft}
-                                    maxLength={24}
-                                    disabled={tags.length >= MAX_GOAL_TAGS}
-                                    onChange={(e) =>
-                                        setTagDraft(e.target.value)
-                                    }
-                                    onKeyDown={(e) => {
-                                        if (
-                                            e.key === "Enter" ||
-                                            e.key === ","
-                                        ) {
-                                            e.preventDefault();
-                                            commitTagDraft();
-                                        }
-                                    }}
-                                    onBlur={commitTagDraft}
-                                    containerClassName="min-w-0 flex-1"
-                                />
-                            </div>
-                        </div>
-                    )}
+                    ) : null}
 
-                    {/* Goal Title */}
-                    <Input
-                        id="goal-title"
-                        label="Goal Title *"
-                        ref={titleInputRef}
-                        type="text"
-                        placeholder="e.g. Wedding Banquet, HDB Renovation"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                    />
+                    {/* Emoji + Goal Title */}
+                    <div className="flex items-end gap-2">
+                        {!isBuffer && (
+                            <Input
+                                type="text"
+                                aria-label="Custom Emoji"
+                                value={emoji}
+                                onChange={(e) => setEmoji(e.target.value)}
+                                maxLength={4}
+                                containerClassName="w-16 shrink-0"
+                                className="text-center"
+                                placeholder="🎯"
+                            />
+                        )}
+                        <Input
+                            id="goal-title"
+                            label="Goal Title *"
+                            ref={titleInputRef}
+                            type="text"
+                            placeholder="e.g. Wedding Banquet, HDB Renovation"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            containerClassName="min-w-0 flex-1"
+                        />
+                    </div>
 
                     {/* Target Amount & Target Date Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -535,6 +511,74 @@ export function AddEditGoalModal({
                             className="cursor-pointer"
                         />
                     </div>
+
+                    {canPickOwner && (
+                        <div>
+                            <span className={`${FIELD_LABEL_CLASS} mb-1.5`}>
+                                Owner
+                            </span>
+                            <SegmentedTabs
+                                tabs={ownerTabs}
+                                activeTab={ownerId}
+                                onChange={chooseOwner}
+                                ariaLabel="Goal owner"
+                                accent="lilac"
+                                size="sm"
+                                tabClassName="h-10"
+                            />
+                        </div>
+                    )}
+
+                    {showSplit && firstMember && secondMember && (
+                        <div data-testid="goal-split">
+                            <span className={`${FIELD_LABEL_CLASS} mb-1.5`}>
+                                Split
+                            </span>
+                            <div className="grid grid-cols-2 gap-3 text-xs text-(--text-muted)">
+                                {splitShares.map(({ member, pct }) => (
+                                    <div key={member.id} className="min-w-0">
+                                        <TruncatedText
+                                            text={member.display_name}
+                                            className="font-bold"
+                                        />
+                                        <div className="font-mono-num">
+                                            <span className="font-black text-(--text-ink)">
+                                                {pct}%
+                                            </span>{" "}
+                                            <CurrencyText
+                                                formatted={formatSGDTarget(
+                                                    Math.round(
+                                                        (numericTarget * pct) /
+                                                            100,
+                                                    ),
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="mt-1 flex items-center gap-3">
+                                <RangeSlider
+                                    min="0"
+                                    max="100"
+                                    step="5"
+                                    aria-label={`${firstMember.display_name} share`}
+                                    value={firstPct}
+                                    onValueChange={(v) =>
+                                        setFirstPct(parseFloat(v))
+                                    }
+                                    className="min-h-11 min-w-0 flex-1 cursor-pointer accent-(--pastel-lilac)"
+                                />
+                                <FilterChip
+                                    selected={firstPct === 50}
+                                    onClick={() => setFirstPct(50)}
+                                    className="min-h-11"
+                                >
+                                    50/50
+                                </FilterChip>
+                            </div>
+                        </div>
+                    )}
 
                     {!isBuffer && (
                         <div>

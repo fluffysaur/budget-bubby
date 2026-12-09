@@ -16,6 +16,8 @@ export interface SegmentedTabsProps<T extends string = string> {
     accent?: "lilac" | "butter" | "white" | "mint";
     size?: "sm" | "md";
     className?: string;
+    /** Extra classes for every tab button, e.g. a fixed height. */
+    tabClassName?: string;
     ariaLabel?: string;
     layoutId?: string;
 }
@@ -34,6 +36,7 @@ export function SegmentedTabs<T extends string = string>({
     accent = "lilac",
     size = "md",
     className = "",
+    tabClassName = "",
     ariaLabel = "Navigation Tabs",
     layoutId,
 }: SegmentedTabsProps<T>) {
@@ -59,7 +62,7 @@ export function SegmentedTabs<T extends string = string>({
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => onChange(tab.id)}
-                        className={`relative after:absolute after:-inset-2 after:content-[''] flex flex-1 sm:flex-initial justify-center items-center gap-1.5 rounded-xl font-bold whitespace-nowrap transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer border-2 border-transparent ${sizeStyles} ${
+                        className={`relative after:absolute after:-inset-2 after:content-[''] flex flex-1 sm:flex-initial justify-center items-center gap-1.5 rounded-xl font-bold whitespace-nowrap transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer border-2 border-transparent ${sizeStyles} ${tabClassName} ${
                             isActive
                                 ? "text-(--text-ink)"
                                 : "text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card)/60"

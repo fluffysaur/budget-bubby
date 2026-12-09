@@ -16,6 +16,7 @@ import {
     formatShortMonth,
     getTodayDateString,
 } from "../../lib/dateUtils";
+import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { useMoneyMask } from "../../hooks/useMoneyMask";
 import type { RoadmapState } from "../../hooks/useRoadmap";
 import type {
@@ -144,6 +145,12 @@ export function RoadmapCard({
     className = "",
 }: RoadmapCardProps) {
     const mask = useMoneyMask();
+    const household = useOptionalHousehold();
+    const isMemberView = Boolean(
+        household &&
+        household.perspective !== "household" &&
+        household.activeMember,
+    );
     const { result, baseline, tradeOffs, reality } = roadmap;
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [applying, setApplying] = useState<string | null>(null);
@@ -236,7 +243,9 @@ export function RoadmapCard({
                             Roadmap
                         </span>
                         <Badge variant="lilac" size="sm">
-                            Household plan
+                            {isMemberView
+                                ? "Your money only"
+                                : "Household plan"}
                         </Badge>
                     </div>
                     <p

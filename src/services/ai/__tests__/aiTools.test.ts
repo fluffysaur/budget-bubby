@@ -152,6 +152,32 @@ describe("aiTools", () => {
         expect(goals.count).toBe(1);
     });
 
+    it("getGoals reports owner and member splits", async () => {
+        const base = {
+            household_id: "hh-1",
+            target_amount: 1000,
+            target_date: "2027-12-01",
+            emoji: "🎯",
+            status: "on_track" as const,
+        };
+        vi.spyOn(financeService, "getGoals").mockResolvedValue([
+            {
+                ...base,
+                id: "g-hh",
+                title: "Reno",
+                owner_id: null,
+                member_splits: { "mem-1": 60, "mem-2": 40 },
+            },
+            { ...base, id: "g-own", title: "Laptop", owner_id: "mem-2" },
+        ]);
+        const result = await executeReadTool("getGoals", {}, context);
+        const goals = result.goals as Array<Record<string, unknown>>;
+        expect(goals[0].ownerId).toBeNull();
+        expect(goals[0].memberSplits).toEqual({ "mem-1": 60, "mem-2": 40 });
+        expect(goals[1].ownerId).toBe("mem-2");
+        expect(goals[1].memberSplits).toBeNull();
+    });
+
     describe("getExpenses goal spend", () => {
         const baseExpense = {
             household_id: "hh-1",

@@ -44,7 +44,8 @@ export class AccountsStore {
         }
 
         const filtered = this.ctx.state.accounts.filter(
-            (a) => a.owner_id === targetMember.id || a.is_joint,
+            // Joint accounts belong to the household view only.
+            (a) => a.owner_id === targetMember.id && !a.is_joint,
         );
         return cloneDeep(sortAccounts(filtered));
     }

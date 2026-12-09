@@ -201,7 +201,7 @@ export const BUBBY_TOOLS: AiToolDefinition[] = [
     {
         name: "getGoals",
         description:
-            "Get all household savings goals with target amounts, current progress, and target dates.",
+            "Get all household savings goals with target amounts, current progress, and target dates. ownerId is a member ID for an individual goal, or null for a household goal; memberSplits maps member ID to whole-percent share of a household goal (null means split evenly).",
         parameters: {
             type: "object",
             properties: {},
@@ -539,6 +539,8 @@ export async function executeReadTool(
                     targetAmount: g.target_amount,
                     targetDate: g.target_date,
                     status: g.status,
+                    ownerId: g.owner_id ?? null,
+                    memberSplits: g.owner_id ? null : (g.member_splits ?? null),
                 })),
             };
         }

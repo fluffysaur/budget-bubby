@@ -39,7 +39,10 @@ export class AccountsStore {
             if (!isValidUuid(perspective)) {
                 return [];
             }
-            query = query.or(`owner_id.eq.${perspective},is_joint.eq.true`);
+            // Joint accounts belong to the household view only.
+            query = query
+                .eq("owner_id", perspective)
+                .or("is_joint.is.null,is_joint.eq.false");
         }
 
         const { data, error } = await query

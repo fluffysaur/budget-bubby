@@ -1,5 +1,5 @@
 /**
- * Goal tags, the buffer goal and the household haircut settings (Roadmap
+ * The buffer goal and the household haircut settings (Roadmap
  * Phase 4). See docs/plans/2026-11-18-roadmap.md, decisions 3, 20-21.
  */
 
@@ -18,45 +18,7 @@ export const BUFFER_MIN_MONTHS = 1;
 export const BUFFER_MAX_MONTHS = 24;
 export const DEFAULT_BUFFER_MONTHS = 6;
 
-export const MAX_GOAL_TAGS = 6;
-const MAX_TAG_LENGTH = 24;
-
-/**
- * Suggested tags. A tag sets the default emoji and template label only;
- * tags carry no rules.
- */
-export const GOAL_TAG_SUGGESTIONS = [
-    { emoji: "💍", label: "Wedding" },
-    { emoji: "🏠", label: "Housing" },
-    { emoji: "👶", label: "Child" },
-    { emoji: "🎓", label: "Education" },
-    { emoji: "✈️", label: "Travel" },
-    { emoji: "🚗", label: "Car" },
-] as const;
-
 export const BUFFER_EMOJI = "🛟";
-
-/** Trims, de-duplicates (case-insensitive) and caps a tag list. */
-export function normalizeGoalTags(tags: readonly string[] | null | undefined) {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const raw of tags ?? []) {
-        const tag = raw.trim().replace(/\s+/g, " ").slice(0, MAX_TAG_LENGTH);
-        const key = tag.toLowerCase();
-        if (!tag || seen.has(key)) continue;
-        seen.add(key);
-        out.push(tag);
-        if (out.length >= MAX_GOAL_TAGS) break;
-    }
-    return out;
-}
-
-/** The default emoji a tag suggests, if it matches a suggestion. */
-export function emojiForTag(tag: string): string | undefined {
-    const key = tag.trim().toLowerCase();
-    return GOAL_TAG_SUGGESTIONS.find((s) => s.label.toLowerCase() === key)
-        ?.emoji;
-}
 
 export function isBufferGoal(goal: Pick<SavingsGoal, "goal_type">): boolean {
     return goal.goal_type === "buffer";
