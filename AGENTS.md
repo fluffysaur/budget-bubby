@@ -12,6 +12,10 @@ Read the linked file before working in its area. Rules below are the always-on c
 
 Full git, PR, migration, screenshot and backlog rules: [docs/agent-workflow.md](docs/agent-workflow.md).
 
+## Agent skills
+
+Workflow skills (`pickup-issue`, `raise-issue`, `release-notes`, `explore-ui`, `app-audit`) come from [agent-dna](https://github.com/fluffysaur/agent-dna), installed per machine by its `install.sh` (`--cloud` in cloud sessions). They take this repo's rules from this file and [docs/agent-workflow.md](docs/agent-workflow.md), so repo-specific behaviour belongs here, not in the skills.
+
 ## Supabase MCP
 
 `.mcp.json` (Claude Code) and `.vscode/mcp.json` (Copilot) register the Supabase MCP server for the live prod DB. **It must stay `read_only=true`.** Schema changes go through migration files and user review, never through MCP. Configure other agents (e.g. Antigravity) the same way, read-only. Never commit access tokens.
