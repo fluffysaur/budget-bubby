@@ -10,6 +10,8 @@
  */
 
 import type { BubbySnack } from "../../types/finance";
+import { readJson } from "../schemas/storage";
+import { bubbyStoreSchema } from "../schemas/stores";
 
 export const BUBBY_STORAGE_KEY = "bb_bubby_v2";
 
@@ -62,17 +64,8 @@ const MAX_CELEBRATED = 80;
 const MAX_DAYS = 120;
 
 export function readBubbyStore(): BubbyStore {
-    try {
-        if (typeof window === "undefined" || !window.localStorage) return {};
-        const raw = window.localStorage.getItem(BUBBY_STORAGE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object"
-            ? (parsed as BubbyStore)
-            : {};
-    } catch {
-        return {};
-    }
+    // Exercise keys are checked as strings so a kind added later survives.
+    return readJson(BUBBY_STORAGE_KEY, bubbyStoreSchema, {}) as BubbyStore;
 }
 
 export function writeBubbyStore(store: BubbyStore): void {

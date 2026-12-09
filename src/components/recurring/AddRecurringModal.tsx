@@ -50,6 +50,8 @@ import {
 } from "../../lib/recurringItems";
 import { Switch } from "../ui/Switch";
 import { Alert } from "../ui/Alert";
+import { recurringFormSchema } from "../../lib/schemas/recurring";
+import { firstIssue } from "../../lib/schemas/issues";
 
 function useSafeHousehold() {
     const ctx = useOptionalHousehold();
@@ -253,38 +255,23 @@ export function AddRecurringModal({
         e.preventDefault();
         setErrorMessage(null);
 
-        const trimmedName = name.trim();
-        if (!trimmedName) {
-            setErrorMessage("Name is required.");
+        const parsed = recurringFormSchema.safeParse({
+            name,
+            amount,
+            frequency,
+            dueDay,
+            startDate: effectiveStartDate,
+            endDate,
+        });
+        if (!parsed.success) {
+            setErrorMessage(firstIssue(parsed.error));
             return;
         }
-
-        const numericAmount = parseFloat(amount);
-        if (isNaN(numericAmount) || numericAmount <= 0) {
-            setErrorMessage("Valid amount is required.");
-            return;
-        }
-
-        const trimmedDueDay = dueDay.trim();
-        const numericDueDay = Number(trimmedDueDay);
-        if (frequency === "monthly" && !trimmedDueDay) {
-            setErrorMessage("Due day is required for monthly items.");
-            return;
-        }
-        if (
-            trimmedDueDay &&
-            (!Number.isInteger(numericDueDay) ||
-                numericDueDay < 1 ||
-                numericDueDay > 31)
-        ) {
-            setErrorMessage("Due day must be between 1 and 31.");
-            return;
-        }
-
-        if (effectiveStartDate && endDate && endDate < effectiveStartDate) {
-            setErrorMessage("End date must be on or after start date.");
-            return;
-        }
+        const {
+            name: trimmedName,
+            amount: numericAmount,
+            dueDay: numericDueDay,
+        } = parsed.data;
 
         try {
             setIsSubmitting(true);
@@ -296,7 +283,7 @@ export function AddRecurringModal({
                 frequency,
                 payment_month:
                     frequency === "annually" ? Number(paymentMonth) : null,
-                due_day: trimmedDueDay ? numericDueDay : null,
+                due_day: numericDueDay,
                 category_id: showCategory ? selectedCategoryId || null : null,
                 start_date: effectiveStartDate || null,
                 end_date: endDate || null,

@@ -30,6 +30,8 @@ import { CPF_KINDS } from "../../lib/cpfAccounts";
 import { useUpdateAccountMutation } from "../../hooks/finance/accounts";
 import { feedback } from "../../lib/delight/feedback";
 import { AccountOriginChoice } from "./AccountOriginChoice";
+import { editAccountFormSchema } from "../../lib/schemas/accounts";
+import { firstIssue } from "../../lib/schemas/issues";
 
 const ACCOUNT_TYPE_OPTIONS: SelectOption[] = [
     { value: "Cash", label: "Cash" },
@@ -97,8 +99,9 @@ export function EditAccountModal({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) {
-            setError("Account name is required.");
+        const parsed = editAccountFormSchema.safeParse({ name });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
 

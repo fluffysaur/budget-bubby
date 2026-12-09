@@ -12,6 +12,8 @@ import {
 } from "../../hooks/finance/accounts";
 import { formatDisplayDate, getTodayDateString } from "../../lib/dateUtils";
 import { feedback } from "../../lib/delight/feedback";
+import { snapshotEditSchema } from "../../lib/schemas/accounts";
+import { firstIssue } from "../../lib/schemas/issues";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -54,15 +56,15 @@ export function SnapshotHistoryList({
     };
 
     const handleSave = async (snap: AccountSnapshot) => {
-        const balance = parseFloat(draftBalance);
-        if (isNaN(balance)) {
-            setError("Enter a valid balance");
+        const parsed = snapshotEditSchema.safeParse({
+            balance: draftBalance,
+            date: draftDate,
+        });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
-        if (!draftDate) {
-            setError("Pick a date");
-            return;
-        }
+        const { balance } = parsed.data;
         try {
             setError(null);
             await updateSnapshot.mutateAsync({

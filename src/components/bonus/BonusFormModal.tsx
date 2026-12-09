@@ -50,6 +50,7 @@ import type {
     BonusType,
     HouseholdMember,
 } from "../../types/finance";
+import { bonusDetailsHint, bonusDetailsSchema } from "../../lib/schemas/bonus";
 
 type Step = "details" | "split";
 
@@ -206,18 +207,14 @@ export function BonusFormModal({
         : Math.max(0, parseFloat(cpfInput) || 0);
     const net = round2(gross - cpf);
 
-    const detailsError = !recipientId
-        ? "Pick a recipient."
-        : !receivedOn
-          ? "Pick the date received."
-          : gross <= 0
-            ? null
-            : cpf > gross
-              ? "CPF can't exceed gross."
-              : null;
-    const detailsValid = Boolean(
-        recipientId && receivedOn && gross > 0 && cpf <= gross,
-    );
+    const details = bonusDetailsSchema.safeParse({
+        recipientId,
+        receivedOn,
+        gross,
+        cpf,
+    });
+    const detailsError = bonusDetailsHint(details.error);
+    const detailsValid = details.success;
 
     const splitShares = useMemo<BonusSplitShare[]>(
         () =>

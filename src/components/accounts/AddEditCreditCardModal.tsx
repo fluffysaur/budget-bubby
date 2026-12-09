@@ -26,6 +26,8 @@ import { Button } from "../ui/Button";
 import { financeService } from "../../services/financeService";
 import { feedback } from "../../lib/delight/feedback";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
+import { creditCardFormSchema } from "../../lib/schemas/creditCards";
+import { firstIssue } from "../../lib/schemas/issues";
 import type {
     CreditCard as CreditCardType,
     HouseholdMember,
@@ -112,58 +114,25 @@ export function AddEditCreditCardModal({
         e.preventDefault();
         setErrorMessage(null);
 
-        if (!name.trim()) {
-            setErrorMessage("Please enter a card name");
+        const parsed = creditCardFormSchema.safeParse({
+            name,
+            bank,
+            last4,
+            billingDay,
+            dueDay,
+            creditLimit,
+            ownerId,
+        });
+        if (!parsed.success) {
+            setErrorMessage(firstIssue(parsed.error));
             return;
         }
-
-        const effectiveBank = bank.trim();
-        if (!effectiveBank) {
-            setErrorMessage("Enter a bank");
-            return;
-        }
-
-        if (last4 && (last4.length !== 4 || isNaN(Number(last4)))) {
-            setErrorMessage("Last 4 digits only");
-            return;
-        }
-
-        const bDay = Number(billingDay);
-        const dDay = Number(dueDay);
-        if (
-            String(billingDay).trim() === "" ||
-            isNaN(bDay) ||
-            !Number.isInteger(bDay) ||
-            bDay < 1 ||
-            bDay > 31
-        ) {
-            setErrorMessage("Day must be 1-31");
-            return;
-        }
-        if (
-            String(dueDay).trim() === "" ||
-            isNaN(dDay) ||
-            !Number.isInteger(dDay) ||
-            dDay < 1 ||
-            dDay > 31
-        ) {
-            setErrorMessage("Day must be 1-31");
-            return;
-        }
-
-        const numericLimit = creditLimit ? parseFloat(creditLimit) : null;
-        if (
-            numericLimit !== null &&
-            (isNaN(numericLimit) || numericLimit < 0)
-        ) {
-            setErrorMessage("Please enter a valid credit limit");
-            return;
-        }
-
-        if (!ownerId) {
-            setErrorMessage("Please select a cardholder.");
-            return;
-        }
+        const {
+            bank: effectiveBank,
+            billingDay: bDay,
+            dueDay: dDay,
+            creditLimit: numericLimit,
+        } = parsed.data;
 
         try {
             setIsSubmitting(true);

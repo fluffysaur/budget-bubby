@@ -19,6 +19,8 @@ import {
 import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Input } from "../ui/Input";
+import { piggyFormSchema } from "../../lib/schemas/piggy";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface AddEditPiggyModalProps {
     isOpen: boolean;
@@ -62,20 +64,16 @@ export function AddEditPiggyModal({
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        const trimmedName = name.trim();
-        const parsedTarget = Number(target);
-        if (!trimmedName || trimmedName.length > 40) {
-            setError("Enter a name up to 40 characters.");
+        const parsed = piggyFormSchema.safeParse({
+            name,
+            target,
+            hasOwner: isEdit || isShared || Boolean(currentMemberId),
+        });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
-        if (!Number.isFinite(parsedTarget) || parsedTarget <= 0) {
-            setError("Target amount must be above $0.");
-            return;
-        }
-        if (!isEdit && !isShared && !currentMemberId) {
-            setError("Switch to Shared or sign in as a member.");
-            return;
-        }
+        const { name: trimmedName, target: parsedTarget } = parsed.data;
         setError(null);
         setIsSubmitting(true);
         try {

@@ -20,6 +20,8 @@ import { feedback } from "../../lib/delight/feedback";
 import { formatDisplayDate } from "../../lib/dateUtils";
 import { getBankDeepLink, openBankApp } from "../../lib/bankDeepLinks";
 import type { CardCycle } from "../../lib/creditCardCycles";
+import { statementAmountSchema } from "../../lib/schemas/accounts";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface MarkCardPaidModalProps {
     /** Cycle being paid; the modal is closed when null. */
@@ -76,11 +78,12 @@ function MarkCardPaidForm({
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        const parsed = parseFloat(amount);
-        if (isNaN(parsed) || parsed < 0) {
-            setError("Enter an amount");
+        const result = statementAmountSchema.safeParse(amount);
+        if (!result.success) {
+            setError(firstIssue(result.error));
             return;
         }
+        const parsed = result.data;
         setError(null);
         setSaving(true);
         try {

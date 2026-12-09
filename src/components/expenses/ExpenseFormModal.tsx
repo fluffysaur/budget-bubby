@@ -89,6 +89,8 @@ import {
 } from "../../lib/expenseFormDraft";
 import { ExpenseFormFields } from "./ExpenseFormFields";
 import { PiggyArt } from "../piggy/PiggyArt";
+import { makeExpenseFormSchema } from "../../lib/schemas/expenses";
+import { firstIssue } from "../../lib/schemas/issues";
 
 const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_GOALS: SavingsGoal[] = [];
@@ -513,33 +515,14 @@ export function ExpenseFormModal({
         e.preventDefault();
         setErrorMessage(null);
 
-        if (isNaN(draft.amount) || draft.amount <= 0) {
-            setErrorMessage(
-                "Please enter a valid expense amount greater than 0",
-            );
-            return;
-        }
-
-        if (!draft.item.trim()) {
-            setErrorMessage("Please enter a description for this expense");
-            return;
-        }
-
-        if (draft.isGoalSpend && !draft.selectedGoalId) {
-            setErrorMessage(
-                "Please select which savings goal funds this expense",
-            );
-            return;
-        }
         // A budget expense needs a category. Old uncategorised expenses can
         // still be edited, unless they're being moved off a goal.
-        if (
-            !draft.isGoalSpend &&
-            !draft.categoryId &&
-            categories.length > 0 &&
-            (!expense || expense.goal_id)
-        ) {
-            setErrorMessage("Please pick a category for this expense");
+        const parsed = makeExpenseFormSchema({
+            hasCategories: categories.length > 0,
+            categoryOptional: Boolean(expense && !expense.goal_id),
+        }).safeParse(draft);
+        if (!parsed.success) {
+            setErrorMessage(firstIssue(parsed.error));
             return;
         }
 

@@ -3,6 +3,8 @@
  */
 
 import type { Perspective, PiggyBank, PiggyCoin } from "../types/finance";
+import { readJson } from "./schemas/storage";
+import { stringsOnlySchema } from "./schemas/stores";
 
 export const COIN_PRESETS = [1, 5, 10] as const;
 
@@ -159,16 +161,7 @@ export function writePinnedPiggyId(id: string | null): void {
 
 function readSeenSet(): string[] {
     if (typeof window === "undefined" || !window.localStorage) return [];
-    try {
-        const raw = window.localStorage.getItem(FULL_SEEN_STORAGE_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed)
-            ? parsed.filter((x): x is string => typeof x === "string")
-            : [];
-    } catch {
-        return [];
-    }
+    return readJson(FULL_SEEN_STORAGE_KEY, stringsOnlySchema, []);
 }
 
 export function hasSeenFullCelebration(piggyId: string): boolean {

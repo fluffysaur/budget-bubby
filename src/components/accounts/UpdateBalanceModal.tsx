@@ -42,6 +42,8 @@ import { SegmentedTabs } from "../ui/SegmentedTabs";
 import { SnapshotHistoryList } from "./SnapshotHistoryList";
 import { recordExercise } from "../../lib/bubby/activity";
 import { feedback } from "../../lib/delight/feedback";
+import { balanceTextSchema } from "../../lib/schemas/accounts";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface UpdateBalanceModalProps {
     isOpen: boolean;
@@ -238,11 +240,12 @@ export function UpdateBalanceModal({
         e.preventDefault();
         if (!account || singleTab !== "update") return;
 
-        const parsedBalance = parseFloat(singleBalance);
-        if (isNaN(parsedBalance)) {
-            setError("Please enter a valid numeric balance");
+        const parsed = balanceTextSchema.safeParse(singleBalance);
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
+        const parsedBalance = parsed.data;
 
         try {
             setIsSubmitting(true);
@@ -282,8 +285,8 @@ export function UpdateBalanceModal({
         const updates: BulkBalanceUpdateItem[] = [];
         for (const acc of modifiedAccounts) {
             const rawVal = balancesMap[acc.id];
-            const parsed = parseFloat(rawVal);
-            if (isNaN(parsed)) {
+            const parsed = balanceTextSchema.safeParse(rawVal);
+            if (!parsed.success) {
                 setError(
                     `Invalid balance for ${acc.name}. Please enter numbers only.`,
                 );
@@ -292,8 +295,8 @@ export function UpdateBalanceModal({
 
             updates.push({
                 accountId: acc.id,
-                balance: parsed,
-                newBalance: parsed,
+                balance: parsed.data,
+                newBalance: parsed.data,
                 notes: notesMap[acc.id]?.trim() || undefined,
             });
         }

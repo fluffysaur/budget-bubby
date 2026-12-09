@@ -79,6 +79,12 @@ import type {
     RecurringItem,
 } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
+import {
+    allocationTotalSchema,
+    budgetCategoryNameSchema,
+    budgetEditorSchema,
+} from "../../lib/schemas/budget";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface BudgetEditorModalProps {
     isOpen: boolean;
@@ -425,7 +431,7 @@ export function BudgetEditorModal({
         return Math.round(sum * 1000) / 1000;
     }, [localCategories, categoryPercentages]);
 
-    const isValidTotal = Math.abs(totalPercentage - 100) < 0.01;
+    const isValidTotal = allocationTotalSchema.safeParse(totalPercentage).success;
 
     // Handle editing directly in S$/mo box
     const handleDollarChange = (categoryId: string, rawDollarVal: string) => {
@@ -613,8 +619,9 @@ export function BudgetEditorModal({
           : "allocation";
 
     const handleSaveCategoryInline = async () => {
-        if (!catName.trim()) {
-            setErrorMessage("Please enter a category name.");
+        const nameCheck = budgetCategoryNameSchema.safeParse(catName);
+        if (!nameCheck.success) {
+            setErrorMessage(firstIssue(nameCheck.error));
             return;
         }
         try {
@@ -698,21 +705,23 @@ export function BudgetEditorModal({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!isValidTotal) {
-            setActiveTab("allocations");
-            setErrorMessage("Must total 100%");
+        const parsed = budgetEditorSchema.safeParse({
+            totalPercentage,
+            grossSalary,
+        });
+        if (!parsed.success) {
+            if (parsed.error.issues[0]?.path[0] === "totalPercentage") {
+                setActiveTab("allocations");
+            } else {
+                // The field lives on the Income tab: jump there and focus it
+                setGrossFlagged(true);
+                setActiveTab("income");
+                setFocusRequest({ id: "gross-salary-input", n: Date.now() });
+            }
+            setErrorMessage(firstIssue(parsed.error));
             return;
         }
-
-        const parsedGross = parseFloat(grossSalary);
-        if (isNaN(parsedGross) || parsedGross <= 0) {
-            // The field lives on the Income tab: jump there and focus it
-            setGrossFlagged(true);
-            setActiveTab("income");
-            setFocusRequest({ id: "gross-salary-input", n: Date.now() });
-            setErrorMessage("Enter a salary");
-            return;
-        }
+        const parsedGross = parsed.data.grossSalary;
 
         const parsedCpf = (parseFloat(cpfRate) || 0) / 100;
         const parsedTaxes = effectiveTaxes;

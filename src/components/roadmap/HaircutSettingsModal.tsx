@@ -21,6 +21,8 @@ import {
     DEFAULT_HAIRCUT_WINDOW_MONTHS,
     MAX_HAIRCUT_WINDOW_MONTHS,
 } from "../../lib/roadmap/goalSettings";
+import { haircutFormSchema } from "../../lib/schemas/goals";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface HaircutSettingsModalProps {
     isOpen: boolean;
@@ -50,16 +52,12 @@ export function HaircutSettingsModal({
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        const p = Number(pct);
-        const m = Number(months);
-        if (!Number.isFinite(p) || p < 0 || p > 100) {
-            setError("Discount is 0–100%");
+        const parsed = haircutFormSchema.safeParse({ pct, months });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
-        if (!Number.isInteger(m) || m < 0 || m > MAX_HAIRCUT_WINDOW_MONTHS) {
-            setError(`Window is 0–${MAX_HAIRCUT_WINDOW_MONTHS} months`);
-            return;
-        }
+        const { pct: p, months: m } = parsed.data;
         try {
             await mutation.mutateAsync({
                 investment_haircut_pct: p,

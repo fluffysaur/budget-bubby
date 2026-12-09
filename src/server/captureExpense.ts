@@ -32,6 +32,7 @@ import { cleanMerchant, normalizeMerchant } from "../lib/capture/merchant";
 import { readBearerToken, sha256Hex } from "../lib/capture/token";
 import { shiftIsoDate, toSgtDateTime } from "../lib/capture/sgTime";
 import { isMissingRelationError } from "../lib/supabaseErrors";
+import { captureBodySchema, type CaptureBody } from "../lib/schemas/capture";
 import {
     parseBankAlert,
     MAX_RAW_TEXT_LENGTH,
@@ -283,7 +284,7 @@ function escapeRawControlCharsInJsonStrings(raw: string): string {
     return out;
 }
 
-function parseCaptureBody(bodyText: string): Record<string, unknown> | null {
+function parseCaptureBody(bodyText: string): CaptureBody | null {
     let parsed: unknown;
     try {
         parsed = JSON.parse(bodyText);
@@ -297,7 +298,8 @@ function parseCaptureBody(bodyText: string): Record<string, unknown> | null {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
         return null;
     }
-    return parsed as Record<string, unknown>;
+    const result = captureBodySchema.safeParse(parsed);
+    return result.success ? result.data : null;
 }
 
 /** The capture time: the sent one if plausible, otherwise now. */
@@ -380,13 +382,12 @@ export async function handleCapture(
         const body = parseCaptureBody(req.bodyText);
         if (!body) return reply(400, { error: "invalid_json" });
 
-        const rawAlertText =
-            typeof body.raw_text === "string" ? body.raw_text.trim() : "";
-        const alertTitle =
-            typeof body.title === "string" ? body.title.trim() : "";
-        const alertSender =
-            typeof body.sender === "string" ? body.sender.trim() : "";
-        const alertApp = typeof body.app === "string" ? body.app.trim() : "";
+        const {
+            raw_text: rawAlertText,
+            title: alertTitle,
+            sender: alertSender,
+            app: alertApp,
+        } = body;
 
         let alert: Extract<BankAlert, { kind: "charge" }> | null = null;
         if (rawAlertText || alertTitle) {
@@ -408,8 +409,7 @@ export async function handleCapture(
             alert = parsedAlert;
         }
 
-        const currencyField =
-            typeof body.currency === "string" ? body.currency : null;
+        const currencyField = body.currency;
         const amount =
             body.amount === undefined && alert
                 ? parseCapturedAmount(alert.rawAmount, currencyField)

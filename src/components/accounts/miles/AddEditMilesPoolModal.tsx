@@ -35,6 +35,8 @@ import {
     memberToSelectOption,
 } from "../../ui";
 import { FIELD_LABEL_CLASS } from "../../ui/fieldStyles";
+import { milesPoolFormSchema } from "../../../lib/schemas/miles";
+import { firstIssue } from "../../../lib/schemas/issues";
 
 export interface AddEditMilesPoolModalProps {
     isOpen: boolean;
@@ -208,31 +210,18 @@ export function AddEditMilesPoolModal({
         if (step !== "form") return;
         setError(null);
 
-        if (!name.trim()) {
-            setError("Enter a pool name.");
+        const parsed = milesPoolFormSchema.safeParse({
+            name,
+            ownerId,
+            balance,
+            expiringPoints: neverExpires ? null : expiringPoints,
+        });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
-        if (!ownerId) {
-            setError("Select a household member.");
-            return;
-        }
-        const parsedBalance = Number(balance || 0);
-        if (!Number.isFinite(parsedBalance) || parsedBalance < 0) {
-            setError("Balance must be 0 or greater.");
-            return;
-        }
-
-        const parsedExpiring =
-            !neverExpires && expiringPoints.trim() !== ""
-                ? Number(expiringPoints)
-                : null;
-        if (
-            parsedExpiring !== null &&
-            (!Number.isFinite(parsedExpiring) || parsedExpiring < 0)
-        ) {
-            setError("Expiring points must be 0 or greater.");
-            return;
-        }
+        const { balance: parsedBalance, expiringPoints: parsedExpiring } =
+            parsed.data;
 
         const cleanRules =
             kind === "bank_points"
