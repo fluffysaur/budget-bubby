@@ -292,14 +292,16 @@ describe("AddEditGoalModal Component", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    it("renders in create mode with an emoji input and no tags", () => {
+    it("renders in create mode with an emoji picker and no tags", () => {
         render(<AddEditGoalModal isOpen={true} onClose={() => {}} />);
 
         expect(screen.getByRole("dialog")).toBeInTheDocument();
         expect(
             screen.getByRole("heading", { name: /New Savings Goal/i }),
         ).toBeInTheDocument();
-        expect(screen.getByLabelText("Custom Emoji")).toHaveValue("🎯");
+        expect(
+            screen.getByRole("button", { name: /Goal emoji/ }),
+        ).toHaveTextContent("🎯");
         expect(screen.queryByLabelText("Add tag")).toBeNull();
         expect(
             screen.queryByRole("group", { name: "Suggested tags" }),
@@ -321,7 +323,7 @@ describe("AddEditGoalModal Component", () => {
         fireEvent.click(screen.getByRole("radio", { name: /Buffer/ }));
         expect(screen.getByLabelText(/Goal Title/i)).toHaveValue("Buffer");
         expect(screen.getByLabelText(/^Target \*/i)).toHaveValue(15000);
-        expect(screen.queryByLabelText("Custom Emoji")).toBeNull();
+        expect(screen.queryByRole("button", { name: /Goal emoji/ })).toBeNull();
         expect(screen.queryByText("Use CPF OA")).toBeNull();
 
         fireEvent.change(screen.getByLabelText(/Months of spending/i), {
@@ -404,9 +406,8 @@ describe("AddEditGoalModal Component", () => {
         );
 
         // Fill form
-        fireEvent.change(screen.getByLabelText("Custom Emoji"), {
-            target: { value: "👶" },
-        });
+        fireEvent.click(screen.getByRole("button", { name: /Goal emoji/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Baby" }));
         fireEvent.change(screen.getByLabelText(/Goal Title/i), {
             target: { value: "Baby Fund" },
         });

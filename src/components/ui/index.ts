@@ -14,6 +14,7 @@ export * from "./CurrencyText";
 export * from "./PageHeader";
 export * from "./StatCard";
 export * from "./TooltipPopover";
+export * from "./EmojiPicker";
 export * from "./CollapsibleSection";
 export * from "./AnimatedModal";
 export * from "./TruncatedText";
