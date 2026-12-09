@@ -292,74 +292,18 @@ describe("AddEditGoalModal Component", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    it("renders in create mode with empty form and emoji selector presets", () => {
+    it("renders in create mode with an emoji input and no tags", () => {
         render(<AddEditGoalModal isOpen={true} onClose={() => {}} />);
 
         expect(screen.getByRole("dialog")).toBeInTheDocument();
         expect(
             screen.getByRole("heading", { name: /New Savings Goal/i }),
         ).toBeInTheDocument();
-
-        // Suggested tags (label and emoji only)
-        const templates = within(
-            screen.getByRole("group", { name: "Suggested tags" }),
-        ).getAllByRole("button");
-        expect(templates.map((b) => b.getAttribute("aria-label"))).toEqual([
-            "Wedding",
-            "Housing",
-            "Child",
-            "Education",
-            "Travel",
-            "Car",
-        ]);
-    });
-
-    it("templates replace only an empty or template title", () => {
-        render(<AddEditGoalModal isOpen={true} onClose={() => {}} />);
-        const title = screen.getByLabelText(/Goal Title/i);
-        fireEvent.click(screen.getByRole("button", { name: "Wedding" }));
-        fireEvent.click(screen.getByRole("button", { name: "Travel" }));
-        expect(title).toHaveValue("Travel");
-        fireEvent.change(title, { target: { value: "Japan trip" } });
-        fireEvent.click(screen.getByRole("button", { name: "Car" }));
-        expect(title).toHaveValue("Japan trip");
-        expect(screen.getByRole("button", { name: "Car" })).toHaveAttribute(
-            "aria-pressed",
-            "true",
-        );
-    });
-
-    it("adds free-form tags and removes them", async () => {
-        const addGoalSpy = vi
-            .spyOn(financeService, "addGoal")
-            .mockResolvedValueOnce({ ...sampleOnTrackGoal, id: "g-tags" });
-        render(<AddEditGoalModal isOpen={true} onClose={() => {}} />);
-
-        const tagInput = screen.getByLabelText("Add tag");
-        fireEvent.change(tagInput, { target: { value: "BTO flat" } });
-        fireEvent.keyDown(tagInput, { key: "Enter" });
-        fireEvent.change(tagInput, { target: { value: "bto FLAT" } });
-        fireEvent.keyDown(tagInput, { key: "Enter" });
-        fireEvent.change(tagInput, { target: { value: "Reno" } });
-        fireEvent.keyDown(tagInput, { key: "Enter" });
-        fireEvent.click(screen.getByRole("button", { name: "Remove Reno" }));
-        fireEvent.click(screen.getByRole("button", { name: "Housing" }));
-
-        fireEvent.change(screen.getByLabelText(/^Target \*/i), {
-            target: { value: "50000" },
-        });
-        fireEvent.click(screen.getByRole("button", { name: /Create/i }));
-
-        await waitFor(() =>
-            expect(addGoalSpy).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    title: "Housing",
-                    emoji: "🏠",
-                    tags: ["BTO flat", "Housing"],
-                }),
-            ),
-        );
-        addGoalSpy.mockRestore();
+        expect(screen.getByLabelText("Custom Emoji")).toHaveValue("🎯");
+        expect(screen.queryByLabelText("Add tag")).toBeNull();
+        expect(
+            screen.queryByRole("group", { name: "Suggested tags" }),
+        ).toBeNull();
     });
 
     it("creates a buffer sized from average spending", async () => {
@@ -377,7 +321,7 @@ describe("AddEditGoalModal Component", () => {
         fireEvent.click(screen.getByRole("radio", { name: /Buffer/ }));
         expect(screen.getByLabelText(/Goal Title/i)).toHaveValue("Buffer");
         expect(screen.getByLabelText(/^Target \*/i)).toHaveValue(15000);
-        expect(screen.queryByLabelText("Add tag")).toBeNull();
+        expect(screen.queryByLabelText("Custom Emoji")).toBeNull();
         expect(screen.queryByText("Use CPF OA")).toBeNull();
 
         fireEvent.change(screen.getByLabelText(/Months of spending/i), {
@@ -392,7 +336,6 @@ describe("AddEditGoalModal Component", () => {
                     goal_type: "buffer",
                     buffer_months: 3,
                     target_amount: 7500,
-                    tags: [],
                     use_cpf_oa: false,
                 }),
             ),
@@ -460,12 +403,10 @@ describe("AddEditGoalModal Component", () => {
             />,
         );
 
-        // A template sets the emoji and title, never an amount
-        fireEvent.click(screen.getByRole("button", { name: "Child" }));
-        expect(screen.getByLabelText(/Goal Title/i)).toHaveValue("Child");
-        expect(screen.getByLabelText(/^Target \*/i)).toHaveValue(null);
-
         // Fill form
+        fireEvent.change(screen.getByLabelText("Custom Emoji"), {
+            target: { value: "👶" },
+        });
         fireEvent.change(screen.getByLabelText(/Goal Title/i), {
             target: { value: "Baby Fund" },
         });
@@ -488,13 +429,14 @@ describe("AddEditGoalModal Component", () => {
                     emoji: "👶",
                     title: "Baby Fund",
                     target_amount: 30000,
-                    tags: ["Child"],
                     goal_type: "standard",
                 }),
             );
             expect(onGoalSavedMock).toHaveBeenCalledTimes(1);
             expect(onCloseMock).toHaveBeenCalledTimes(1);
         });
+        // Goal tags are retired: nothing writes them.
+        expect(addGoalSpy.mock.calls[0][0]).not.toHaveProperty("tags");
 
         addGoalSpy.mockRestore();
     });

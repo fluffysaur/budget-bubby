@@ -1,8 +1,10 @@
 /**
- * The household Roadmap: gathers the pool, baseline savings and goals, and
- * runs the engine. Always the household plan; it ignores the perspective
- * switch. Every Roadmap surface (verdict, Pool Jar, goal cards, Dashboard
- * chip) reads this one result.
+ * The Roadmap for the active perspective: gathers the pool, baseline savings
+ * and goals, and runs the engine. Household view pools everyone's money
+ * against every goal; Member view runs a personal plan from that member's
+ * own money against their goals and their share of household goals (see
+ * lib/roadmap/memberScope). Every Roadmap surface (verdict, Pool Jar, goal
+ * cards, Dashboard chip) reads this one result.
  */
 
 import { useCallback, useMemo, useState } from "react";
@@ -17,6 +19,8 @@ import { useCategoriesQuery } from "./finance/categories";
 import { useAllExpensesQuery } from "./finance/expenses";
 import { useGoalsQuery } from "./finance/goals";
 import { useBonusEventsQuery } from "./finance/settleUps";
+import { useOptionalHousehold } from "../context/HouseholdContext";
+import { scopeRoadmapToMember } from "../lib/roadmap/memberScope";
 import { getTodayDateString } from "../lib/dateUtils";
 import {
     baselineCoveredThrough,
@@ -124,15 +128,60 @@ export function useRoadmap(): RoadmapState {
     const householdQ = useHouseholdOverviewQuery();
     const household = householdQ.data?.household ?? null;
 
-    const accounts = accountsQ.data ?? EMPTY_ACCOUNTS;
-    const snapshots = snapshotsQ.data ?? EMPTY_SNAPSHOTS;
-    const statements = statementsQ.data ?? EMPTY_STATEMENTS;
-    const goals = goalsQ.data ?? EMPTY_GOALS;
-    const expenses = expensesQ.data ?? EMPTY_EXPENSES;
+    const allAccounts = accountsQ.data ?? EMPTY_ACCOUNTS;
+    const allSnapshots = snapshotsQ.data ?? EMPTY_SNAPSHOTS;
+    const allStatements = statementsQ.data ?? EMPTY_STATEMENTS;
+    const allGoals = goalsQ.data ?? EMPTY_GOALS;
+    const allExpenses = expensesQ.data ?? EMPTY_EXPENSES;
     const categories = categoriesQ.data ?? EMPTY_CATEGORIES;
-    const recurringItems = recurringQ.data ?? EMPTY_RECURRING;
-    const rows = historyQ.data ?? EMPTY_ROWS;
-    const bonusEvents = bonusQ.data?.events ?? EMPTY_BONUSES;
+    const allRecurring = recurringQ.data ?? EMPTY_RECURRING;
+    const allRows = historyQ.data ?? EMPTY_ROWS;
+    const allBonuses = bonusQ.data?.events ?? EMPTY_BONUSES;
+
+    const ctx = useOptionalHousehold();
+    const memberId =
+        ctx && ctx.perspective !== "household" && ctx.activeMember
+            ? ctx.activeMember.id
+            : null;
+    const members = ctx?.members;
+    const memberIdsKey = (members ?? []).map((m) => m.id).join(",");
+
+    const scoped = useMemo(() => {
+        const all = {
+            accounts: allAccounts,
+            snapshots: allSnapshots,
+            statements: allStatements,
+            goals: allGoals,
+            expenses: allExpenses,
+            recurringItems: allRecurring,
+            bonusEvents: allBonuses,
+            rows: allRows,
+        };
+        if (!memberId) return all;
+        const memberIds = memberIdsKey ? memberIdsKey.split(",") : [memberId];
+        return scopeRoadmapToMember(all, memberId, memberIds);
+    }, [
+        memberId,
+        memberIdsKey,
+        allAccounts,
+        allSnapshots,
+        allStatements,
+        allGoals,
+        allExpenses,
+        allRecurring,
+        allBonuses,
+        allRows,
+    ]);
+    const {
+        accounts,
+        snapshots,
+        statements,
+        goals,
+        expenses,
+        recurringItems,
+        bonusEvents,
+        rows,
+    } = scoped;
 
     const isLoading =
         (goalsQ.isPending && !goalsQ.data) ||

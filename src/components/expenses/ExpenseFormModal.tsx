@@ -14,6 +14,7 @@
  * "More" opens automatically when any of its non-default fields is set.
  */
 
+import { memberSharePct } from "../../lib/goalShares";
 import {
     useState,
     useEffect,
@@ -414,6 +415,27 @@ export function ExpenseFormModal({
                 selectedGoalId: piggyTarget ? "" : initialGoalId || "",
                 isGoalSpend: piggyTarget ? false : Boolean(initialGoalId),
             };
+            // Spending from a goal: share the way the goal is shared.
+            const fromGoal = initialGoalId
+                ? goals.find((g) => g.id === initialGoalId)
+                : undefined;
+            if (fromGoal && !piggyTarget) {
+                const memberIds = members.map((m) => m.id);
+                if (fromGoal.owner_id) {
+                    base.isShared = false;
+                    base.payerId = fromGoal.owner_id;
+                } else if (memberIds.length === 2) {
+                    const partnerId = memberIds.find(
+                        (id) => id !== base.payerId,
+                    );
+                    if (partnerId && memberIds.includes(base.payerId)) {
+                        base.isShared = true;
+                        base.splitRatio =
+                            memberSharePct(fromGoal, partnerId, memberIds) /
+                            100;
+                    }
+                }
+            }
             setDraft(
                 initialValues ? applyPrefillToDraft(base, initialValues) : base,
             );
@@ -440,6 +462,7 @@ export function ExpenseFormModal({
         spendableCategories,
         loggableCategories,
         members,
+        goals,
     ]);
 
     // Fill defaults that weren't loaded at open time, leaving user edits alone.

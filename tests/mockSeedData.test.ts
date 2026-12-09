@@ -91,8 +91,8 @@ describe("mockSeedData", () => {
         expect(mockAccountSnapshots).toHaveLength(mockAccounts.length);
     });
 
-    it("contains 6 shared goals with correct status", () => {
-        expect(mockSavingsGoals).toHaveLength(6);
+    it("contains 6 household goals and 2 individual goals", () => {
+        expect(mockSavingsGoals).toHaveLength(8);
         const goalTitles = mockSavingsGoals.map((g) => g.title);
         expect(goalTitles).toEqual([
             "Wedding",
@@ -101,7 +101,12 @@ describe("mockSeedData", () => {
             "Renovation",
             "Baby Fund",
             "Buffer",
+            "New Laptop",
+            "Pottery Course",
         ]);
+        expect(
+            mockSavingsGoals.filter((g) => !g.owner_id).map((g) => g.title),
+        ).toHaveLength(6);
         expect(
             mockSavingsGoals.filter((g) => g.goal_type === "buffer"),
         ).toHaveLength(1);

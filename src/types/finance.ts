@@ -447,14 +447,24 @@ export interface SavingsGoal {
     use_cpf_oa?: boolean;
     /** Most OA this goal may use; null means no cap. */
     cpf_oa_cap?: number | null;
-    /** Free-form labels; they set the default emoji only and carry no rules. */
+    /**
+     * @deprecated Goal tags are retired. The DB column remains for old rows
+     * but the app neither reads nor writes it.
+     */
     tags?: string[];
     /** "buffer" is the household emergency buffer: one per household, funded first. */
     goal_type?: GoalType;
     /** Buffer only: target = this many months (1-24) of average spending. */
     buffer_months?: number | null;
+    /**
+     * Household goals only: each member's share in whole percent, keyed by
+     * member id (sums to 100). Null means an even split.
+     */
+    member_splits?: GoalMemberSplits | null;
     created_at?: string;
 }
+
+export type GoalMemberSplits = Record<string, number>;
 
 export type GoalType = "standard" | "buffer";
 
@@ -467,9 +477,9 @@ export interface CreateGoalInput {
     emoji?: string;
     use_cpf_oa?: boolean;
     cpf_oa_cap?: number | null;
-    tags?: string[];
     goal_type?: GoalType;
     buffer_months?: number | null;
+    member_splits?: GoalMemberSplits | null;
 }
 
 export type RecurringItemType =

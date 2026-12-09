@@ -41,6 +41,7 @@ import { RoadmapCard } from "../components/roadmap/RoadmapCard";
 import { ProjectionCard } from "../components/roadmap/ProjectionCard";
 import { ExpenseFormModal } from "../components/expenses/ExpenseFormModal";
 import { DeleteExpenseModal } from "../components/expenses/DeleteExpenseModal";
+import { goalVisibleToMember, memberGoalShare } from "../lib/goalShares";
 import type { SavingsGoal, Expense } from "../types/finance";
 import { m, AnimatePresence } from "motion/react";
 import { listItem } from "../lib/motion";
@@ -139,11 +140,46 @@ export function GoalsPage({
         return sortGoalsByDate(
             goals.filter((g) => {
                 if (perspective === "household") return true;
-                // Joint or assigned to active member
-                return !g.owner_id || g.owner_id === activeMember?.id;
+                // Household goals and the member's own individual goals
+                return goalVisibleToMember(g, activeMember?.id);
             }),
         );
     }, [goals, perspective, activeMember]);
+
+    const goalMembers = useMemo(
+        () => overview?.members ?? ctxMembers,
+        [overview, ctxMembers],
+    );
+    const goalMemberIds = useMemo(
+        () => goalMembers.map((m) => m.id),
+        [goalMembers],
+    );
+
+    // Member view: each household goal's share for the active member.
+    const shareMemberId =
+        perspective !== "household" ? (activeMember?.id ?? null) : null;
+    const memberShareByGoalId = useMemo(() => {
+        const map = new Map<
+            string,
+            { pct: number; householdTarget: number; spent: number }
+        >();
+        if (!shareMemberId) return map;
+        for (const goal of goals) {
+            if (goal.owner_id) continue;
+            const s = memberGoalShare(
+                goal,
+                shareMemberId,
+                goalMemberIds,
+                goalExpensesMap.get(goal.id) || [],
+            );
+            map.set(goal.id, {
+                pct: s.pct,
+                spent: s.spent,
+                householdTarget: goal.target_amount,
+            });
+        }
+        return map;
+    }, [shareMemberId, goals, goalMemberIds, goalExpensesMap]);
 
     // Filtered by Active Tab
     const inProgressGoals = useMemo(() => {
@@ -179,8 +215,7 @@ export function GoalsPage({
         // 1. Perspective check: if target goal is hidden by member perspective, switch to household
         if (
             perspective !== "household" &&
-            targetGoal.owner_id &&
-            targetGoal.owner_id !== activeMember?.id
+            !goalVisibleToMember(targetGoal, activeMember?.id)
         ) {
             setPerspective("household");
         }
@@ -537,6 +572,20 @@ export function GoalsPage({
                                                 []
                                             }
                                             plan={roadmap.byGoalId.get(goal.id)}
+                                            members={goalMembers}
+                                            owner={
+                                                perspective === "household" &&
+                                                goal.owner_id
+                                                    ? (goalMembers.find(
+                                                          (m) =>
+                                                              m.id ===
+                                                              goal.owner_id,
+                                                      ) ?? null)
+                                                    : null
+                                            }
+                                            share={memberShareByGoalId.get(
+                                                goal.id,
+                                            )}
                                             onEdit={handleOpenEditModal}
                                             onMarkDone={handleOpenMarkDone}
                                             onReopen={handleReopen}
@@ -570,6 +619,12 @@ export function GoalsPage({
                 onGoalSaved={handleGoalSaved}
                 householdId={overview?.household.id}
                 averageMonthlySpend={roadmap.baseline.averageMonthlySpend}
+                members={goalMembers}
+                defaultOwnerId={
+                    perspective !== "household"
+                        ? (activeMember?.id ?? null)
+                        : null
+                }
                 hasBufferGoal={goals.some(
                     (g) => g.goal_type === "buffer" && g.id !== editingGoal?.id,
                 )}
@@ -621,7 +676,7 @@ export function GoalsPage({
                 }}
                 initialGoalId={spendGoal?.id}
                 categories={categories}
-                members={overview?.members || ctxMembers}
+                members={goalMembers}
                 goals={goals}
                 defaultPayerId={activeMember?.id}
                 onExpenseAdded={handleSpendSaved}

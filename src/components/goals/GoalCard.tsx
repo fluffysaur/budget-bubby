@@ -40,7 +40,12 @@ import { ProgressRing } from "../ui/ProgressRing";
 import { Badge, type BadgeVariant } from "../ui/Badge";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
-import type { SavingsGoal, Expense } from "../../types/finance";
+import { AvatarDot } from "../ui/AvatarDot";
+import type {
+    SavingsGoal,
+    Expense,
+    HouseholdMember,
+} from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
 import { useMoneyMask } from "../../hooks/useMoneyMask";
 
@@ -61,6 +66,15 @@ export interface GoalCardProps {
     ) => void | Promise<void>;
     isHighlighted?: boolean;
     className?: string;
+    /** Household view: the owner of an individual goal, shown beside the title. */
+    owner?: HouseholdMember | null;
+    /** Household members, so the owner's avatar renders outside providers. */
+    members?: readonly HouseholdMember[];
+    /**
+     * Member view of a household goal: the member's share. The amounts shown
+     * are scaled to this share and a caption names the household target.
+     */
+    share?: { pct: number; householdTarget: number; spent: number };
 }
 
 type CardStatus = RoadmapGoalResult["status"] | "done";
@@ -90,6 +104,9 @@ export function GoalCard({
     onMatchTargetToSpend,
     isHighlighted = false,
     className = "",
+    owner = null,
+    members,
+    share,
 }: GoalCardProps) {
     const mask = useMoneyMask();
     const [showBreakdown, setShowBreakdown] = useState<boolean>(false);
@@ -100,12 +117,15 @@ export function GoalCard({
     const status: CardStatus = isDone ? "done" : plan.status;
     const statusConfig = STATUS_CONFIG[status];
 
-    const targetAmount = round2(Math.max(0, goal.target_amount));
-    const goalSpend = round2(
+    const targetAmount = share
+        ? round2(Math.max(0, share.householdTarget) * (share.pct / 100))
+        : round2(Math.max(0, goal.target_amount));
+    const linkedSpend = round2(
         linkedExpenses.reduce((sum, e) => sum + e.amount, 0),
     );
+    const goalSpend = share ? round2(share.spent) : linkedSpend;
     const canMatchTargetToSpend =
-        isDone && goalSpend > 0 && goalSpend < targetAmount;
+        !share && isDone && goalSpend > 0 && goalSpend < targetAmount;
 
     const handleMatchTargetToSpend = async () => {
         if (!onMatchTargetToSpend || isMatchingSpend) return;
@@ -149,15 +169,27 @@ export function GoalCard({
                             </span>
                         </div>
                         <div className="min-w-0 flex-1">
-                            <h3
-                                className="font-display font-black text-(--text-ink) dark:text-white"
-                                title={goal.title}
-                            >
-                                <TruncatedText
-                                    text={goal.title}
-                                    className="font-display font-black text-sm sm:text-base text-(--text-ink) dark:text-white"
-                                />
-                            </h3>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                                <h3
+                                    className="min-w-0 flex-1 font-display font-black text-(--text-ink) dark:text-white"
+                                    title={goal.title}
+                                >
+                                    <TruncatedText
+                                        text={goal.title}
+                                        className="font-display font-black text-sm sm:text-base text-(--text-ink) dark:text-white"
+                                    />
+                                </h3>
+                                {owner && (
+                                    <AvatarDot
+                                        member={owner}
+                                        members={members}
+                                        name={owner.display_name}
+                                        ariaLabel={`${owner.display_name}'s goal`}
+                                        size="sm"
+                                        className="shrink-0"
+                                    />
+                                )}
+                            </div>
                             <div className="flex items-center gap-1.5 text-xs font-mono-num text-(--text-muted) mt-0.5 min-w-0">
                                 <Calendar
                                     className="h-3.5 w-3.5 shrink-0"
@@ -183,38 +215,22 @@ export function GoalCard({
                                             : `${monthsLeft} mos left`}
                                 </span>
                             </div>
-                            {(goal.goal_type === "buffer" ||
-                                (goal.tags?.length ?? 0) > 0) && (
-                                <div
-                                    className="mt-1.5 flex flex-wrap gap-1 min-w-0"
-                                    aria-label="Goal tags"
-                                >
-                                    {goal.goal_type === "buffer" && (
-                                        <Badge variant="mint" size="sm">
-                                            {goal.buffer_months ? (
-                                                <>
-                                                    <span className="font-medium opacity-75">
-                                                        Buffer
-                                                    </span>
-                                                    <span className="font-black">
-                                                        {goal.buffer_months} mo
-                                                    </span>
-                                                </>
-                                            ) : (
-                                                "Buffer"
-                                            )}
-                                        </Badge>
-                                    )}
-                                    {goal.tags?.map((tag) => (
-                                        <Badge
-                                            key={tag}
-                                            variant="lilac"
-                                            size="sm"
-                                            className="max-w-32"
-                                        >
-                                            <TruncatedText text={tag} />
-                                        </Badge>
-                                    ))}
+                            {goal.goal_type === "buffer" && (
+                                <div className="mt-1.5 flex flex-wrap gap-1 min-w-0">
+                                    <Badge variant="mint" size="sm">
+                                        {goal.buffer_months ? (
+                                            <>
+                                                <span className="font-medium opacity-75">
+                                                    Buffer
+                                                </span>
+                                                <span className="font-black">
+                                                    {goal.buffer_months} mo
+                                                </span>
+                                            </>
+                                        ) : (
+                                            "Buffer"
+                                        )}
+                                    </Badge>
                                 </div>
                             )}
                         </div>
@@ -281,6 +297,23 @@ export function GoalCard({
                                 </span>
                             )}
                         </div>
+                        {share && (
+                            <p
+                                data-testid="goal-share-caption"
+                                className="mt-0.5 text-2xs sm:text-xs font-bold text-(--text-muted)"
+                            >
+                                Your{" "}
+                                <span className="text-(--text-ink)">
+                                    {share.pct}%
+                                </span>{" "}
+                                of{" "}
+                                <CurrencyText
+                                    formatted={formatSGDTarget(
+                                        round2(share.householdTarget),
+                                    )}
+                                />
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -443,7 +476,7 @@ export function GoalCard({
                             </span>
                             <span className="flex items-center gap-1.5 text-[11px] text-purple-600 dark:text-purple-400 font-mono">
                                 <span>
-                                    <CurrencyText amount={goalSpend} />
+                                    <CurrencyText amount={linkedSpend} />
                                 </span>
                                 {showExpenses ? (
                                     <ChevronUp

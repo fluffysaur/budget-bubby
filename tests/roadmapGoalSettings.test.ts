@@ -4,10 +4,8 @@ import {
     buildRoadmapInput,
     clampBufferMonths,
     computeBaseline,
-    emojiForTag,
     fundingOrder,
     haircutFromHousehold,
-    normalizeGoalTags,
     normalizeHouseholdSettings,
     projectRoadmap,
     toRoadmapGoals,
@@ -49,23 +47,6 @@ function input(
         ...over,
     };
 }
-
-describe("goal tags", () => {
-    it("trims, de-duplicates case-insensitively and caps the list", () => {
-        expect(
-            normalizeGoalTags(["  Housing ", "housing", "", "BTO   flat"]),
-        ).toEqual(["Housing", "BTO flat"]);
-        expect(
-            normalizeGoalTags(["a", "b", "c", "d", "e", "f", "g"]),
-        ).toHaveLength(6);
-        expect(normalizeGoalTags(undefined)).toEqual([]);
-    });
-
-    it("maps a suggested tag to its default emoji only", () => {
-        expect(emojiForTag("wedding")).toBe("💍");
-        expect(emojiForTag("Sabbatical")).toBeUndefined();
-    });
-});
 
 describe("buffer goal", () => {
     it("targets N months of average spending, clamped to 1-24", () => {
