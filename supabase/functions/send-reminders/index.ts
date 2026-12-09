@@ -17,6 +17,7 @@ import webpush from "web-push";
 import {
     createSupabaseSendDeps,
     isAuthorizedBearer,
+    parseSendRemindersBody,
     runSendReminders,
 } from "../_shared/dist/send-reminders.js";
 
@@ -42,8 +43,7 @@ Deno.serve(async (req: Request) => {
 
     let dryRun = false;
     try {
-        const body = await req.json();
-        dryRun = body?.dryRun === true;
+        ({ dryRun } = parseSendRemindersBody(await req.json()));
     } catch {
         // empty body
     }

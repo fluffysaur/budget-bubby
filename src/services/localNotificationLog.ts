@@ -9,6 +9,8 @@ import type {
     NotificationLogEntry,
     NotificationLogRef,
 } from "../types/finance";
+import { readJson } from "../lib/schemas/storage";
+import { notificationLogSchema } from "../lib/schemas/stores";
 
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
@@ -31,13 +33,7 @@ function hasStorage(): boolean {
 
 function load(memberId: string): LogMap {
     if (hasStorage()) {
-        try {
-            const raw = window.localStorage.getItem(storageKey(memberId));
-            if (raw) return JSON.parse(raw) as LogMap;
-        } catch {
-            // ignore storage error
-        }
-        return {};
+        return readJson(storageKey(memberId), notificationLogSchema, {});
     }
     return memoryStore.get(memberId) ?? {};
 }

@@ -4,6 +4,12 @@
  * Caches live rates (open.er-api.com) in localStorage with built-in offline fallback rates.
  */
 
+import { z } from "zod";
+import { parseJson } from "./schemas/storage";
+
+/** Cached rates: currency code -> units per 1 SGD. */
+const fxCacheSchema = z.record(z.string(), z.number().positive());
+
 export interface CurrencyConfig {
     code: string;
     name: string;
@@ -161,17 +167,8 @@ export function getCachedRates(): Record<string, number> {
         fallback[c.code] = c.defaultRatePerSGD;
     }
 
-    const raw = readStorage(FX_CACHE_KEY);
-    if (raw) {
-        try {
-            const parsed = JSON.parse(raw);
-            return { ...fallback, ...parsed };
-        } catch (err) {
-            console.debug("Failed to read FX cache:", err);
-        }
-    }
-
-    return fallback;
+    const cached = parseJson(readStorage(FX_CACHE_KEY), fxCacheSchema, {});
+    return { ...fallback, ...cached };
 }
 
 export interface FxRateStatus {

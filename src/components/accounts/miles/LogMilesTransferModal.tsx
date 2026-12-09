@@ -23,6 +23,8 @@ import {
     Select,
     Textarea,
 } from "../../ui";
+import { milesTransferSchema } from "../../../lib/schemas/miles";
+import { firstIssue } from "../../../lib/schemas/issues";
 
 export interface LogMilesTransferModalProps {
     isOpen: boolean;
@@ -167,15 +169,15 @@ export function LogMilesTransferModal({
             );
             return;
         }
-        if (milesReceived <= 0) {
-            setError("Miles received must be greater than 0.");
+        const parsed = milesTransferSchema.safeParse({
+            milesReceived,
+            fee: feeSgd,
+        });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
-        const parsedFee = Number(feeSgd || 0);
-        if (!Number.isFinite(parsedFee) || parsedFee < 0) {
-            setError("Transfer fee must be 0 or greater.");
-            return;
-        }
+        const parsedFee = parsed.data.fee;
 
         try {
             const hasOwnerAirlinePool = matchingAirlinePools.length > 0;

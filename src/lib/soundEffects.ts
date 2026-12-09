@@ -11,6 +11,9 @@
  * to prevent autoplay restriction failures on iOS Safari & mobile browsers.
  */
 
+import { parseJson } from "./schemas/storage";
+import { notifPrefsPeekSchema } from "./schemas/stores";
+
 let sharedAudioCtx: AudioContext | null = null;
 let isAudioUnlocked = false;
 
@@ -76,12 +79,13 @@ export function isSoundEffectsEnabled(): boolean {
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
             if (key && key.startsWith("bb_notif_prefs_")) {
-                const item = localStorage.getItem(key);
-                if (item) {
-                    const parsed = JSON.parse(item);
-                    if (parsed && typeof parsed.sound_enabled === "boolean") {
-                        return parsed.sound_enabled;
-                    }
+                const prefs = parseJson(
+                    localStorage.getItem(key),
+                    notifPrefsPeekSchema,
+                    null,
+                );
+                if (typeof prefs?.sound_enabled === "boolean") {
+                    return prefs.sound_enabled;
                 }
             }
         }

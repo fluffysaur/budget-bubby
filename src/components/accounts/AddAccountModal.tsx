@@ -33,6 +33,8 @@ import { Button } from "../ui/Button";
 import { feedback } from "../../lib/delight/feedback";
 import { AccountOriginChoice } from "./AccountOriginChoice";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
+import { addAccountFormSchema } from "../../lib/schemas/accounts";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface AddAccountModalProps {
     isOpen: boolean;
@@ -95,27 +97,18 @@ export function AddAccountModal({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) {
-            setError("Please provide an account name.");
+        const parsed = addAccountFormSchema.safeParse({
+            name,
+            balance,
+            originChosen: !asksOrigin || isNewAccount !== null,
+            ownerId,
+        });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
-
-        const parsedBalance = parseFloat(balance);
-        if (isNaN(parsedBalance)) {
-            setError("Please enter a valid numeric starting balance.");
-            return;
-        }
-
-        if (asksOrigin && isNewAccount === null) {
-            setError("Please choose where this money is from.");
-            return;
-        }
-
-        const resolvedOwnerId = ownerId;
-        if (!resolvedOwnerId) {
-            setError("Please select an account owner.");
-            return;
-        }
+        const { balance: parsedBalance, ownerId: resolvedOwnerId } =
+            parsed.data;
 
         try {
             setIsSubmitting(true);

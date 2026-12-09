@@ -70,6 +70,8 @@ import {
 } from "../../lib/categoryPresets";
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { CurrencyText } from "../ui/CurrencyText";
+import { categoryFormSchema } from "../../lib/schemas/categories";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface ManageCategoriesModalProps {
     isOpen: boolean;
@@ -425,8 +427,9 @@ export function ManageCategoriesModal({
 
     const handleSubmitForm = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) {
-            setErrorMessage("Please provide a category name.");
+        const parsed = categoryFormSchema.safeParse({ name });
+        if (!parsed.success) {
+            setErrorMessage(firstIssue(parsed.error));
             return;
         }
 

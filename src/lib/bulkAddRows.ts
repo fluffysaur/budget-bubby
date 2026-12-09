@@ -18,6 +18,8 @@ import {
     getTodayDateString,
 } from "./dateUtils";
 import { normalizeExpenseTags } from "./expenseFormDraft";
+import { makeBulkRowSchema } from "./schemas/bulkAdd";
+import { toFieldErrors } from "./schemas/issues";
 
 export const MAX_BULK_ROWS = 30;
 
@@ -142,15 +144,18 @@ export function validateRow(
     ctx: { rateOverrides: RateOverrides },
 ): RowErrors {
     if (isRowBlank(row)) return {};
+    const result = makeBulkRowSchema({
+        parseAmount,
+        rateFor: (currency) =>
+            ctx.rateOverrides[currency] ?? getDefaultRate(currency),
+    }).safeParse(row);
+    if (result.success) return {};
+    const fields = toFieldErrors(result.error);
     const errors: RowErrors = {};
-    if (parseAmount(row.amount) <= 0) errors.amount = "Add amount";
-    if (!row.item.trim()) errors.item = "Add description";
-    if (!row.goalId && !row.categoryId) errors.category = "Pick category";
-    if (row.currency !== "SGD") {
-        const rate =
-            ctx.rateOverrides[row.currency] ?? getDefaultRate(row.currency);
-        if (!rate || rate <= 0) errors.rate = "Set rate";
-    }
+    if (fields.amount) errors.amount = fields.amount;
+    if (fields.item) errors.item = fields.item;
+    if (fields.category) errors.category = fields.category;
+    if (fields.rate) errors.rate = fields.rate;
     return errors;
 }
 

@@ -82,6 +82,7 @@ Never re-declare shared constants or calculations locally across feature modules
 - **Category Presets & Icons**: Always import `PRESET_COLORS`, `PRESET_ICONS`, and `getCategoryIconComponent` from `src/lib/categoryPresets`. Never recreate color lists or icon mapping tables in modals.
 - **Allocation Auto-Balancing**: Always use `autoBalanceAllocations` from `src/lib/financialFormulas` to adjust unlocked category percentages proportionally to sum to 100%.
 - **DOM & Dirty Checking**: Always use `checkContainerDirty` and `findScrollableAncestor` from `src/lib/domUtils`.
+- **Validation**: Validate form input with a Zod schema in `src/lib/schemas/<domain>.ts`, with each message written in the schema. In the submit handler, call `schema.safeParse(form)` and show `firstIssue(result.error)` from `src/lib/schemas/issues`. Form state holds strings, so parse numbers with the helpers in `src/lib/schemas/shared.ts`, never `z.coerce.number()` (it turns `""` into 0). Read `localStorage` JSON through `readJson`/`parseJson` from `src/lib/schemas/storage`. Each schema gets a test in `src/lib/schemas/__tests__/`.
 
 ### D. Usability & User Experience Defaults
 

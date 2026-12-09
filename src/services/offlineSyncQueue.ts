@@ -25,15 +25,21 @@ import { PartialBulkAddError } from "./bulkAddError";
 import { queryClient } from "../lib/queryClient";
 import { normalizeExpenseTags } from "../lib/expenseFormDraft";
 import { getCurrentSingaporeTime, getTodayDateString } from "../lib/dateUtils";
+import { z } from "zod";
+import { parseJson } from "../lib/schemas/storage";
+import { stringsOnlySchema } from "../lib/schemas/stores";
 
-export type MutationType =
-    | "addExpense"
-    | "updateExpense"
-    | "deleteExpense"
-    | "bulkAddExpenses"
-    | "recordDailyCheckin"
-    | "confirmInboxItem"
-    | "resolveInboxItem";
+const MUTATION_TYPES = [
+    "addExpense",
+    "updateExpense",
+    "deleteExpense",
+    "bulkAddExpenses",
+    "recordDailyCheckin",
+    "confirmInboxItem",
+    "resolveInboxItem",
+] as const;
+
+export type MutationType = (typeof MUTATION_TYPES)[number];
 
 export type MutationStatus = "pending" | "failed";
 
@@ -56,6 +62,20 @@ export interface OfflineSyncStatusDetail {
     isSyncing: boolean;
     lastSyncedCount?: number;
 }
+
+/**
+ * The queue envelope only. Payloads are replayed as they were queued:
+ * checking them here could drop a pending write the services still accept.
+ */
+const queuedMutationSchema = z.looseObject({
+    id: z.string().min(1),
+    type: z.enum(MUTATION_TYPES),
+    payload: z.unknown().optional(),
+    timestamp: z.number(),
+    retryCount: z.number(),
+    lastError: z.string().optional(),
+    status: z.enum(["pending", "failed"]).optional(),
+});
 
 const OFFLINE_OUTBOX_STORAGE_KEY = "budget_bubby_offline_outbox_v1";
 const SYNCED_MUTATION_IDS_KEY = "budget_bubby_synced_mutation_ids_v1";
@@ -124,8 +144,13 @@ function loadOutbox(): QueuedMutation[] {
             const data = window.localStorage.getItem(
                 OFFLINE_OUTBOX_STORAGE_KEY,
             );
-            if (data) {
-                return JSON.parse(data);
+            const entries = parseJson(data, z.array(z.unknown()), null);
+            if (entries) {
+                // Drop only the entries that are malformed; keep the rest queued
+                return entries.flatMap((entry) => {
+                    const parsed = queuedMutationSchema.safeParse(entry);
+                    return parsed.success ? [parsed.data as QueuedMutation] : [];
+                });
             }
         } catch {
             // Fallback to memory
@@ -152,8 +177,9 @@ function loadSyncedIds(): Set<string> {
     if (typeof window !== "undefined" && window.localStorage) {
         try {
             const data = window.localStorage.getItem(SYNCED_MUTATION_IDS_KEY);
-            if (data) {
-                return new Set(JSON.parse(data));
+            const ids = parseJson(data, stringsOnlySchema, null);
+            if (ids) {
+                return new Set(ids);
             }
         } catch {
             // Fallback

@@ -16,6 +16,8 @@ import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { TruncatedText } from "../ui/TruncatedText";
 import { PiggyArt } from "./PiggyArt";
+import { dropCoinSchema } from "../../lib/schemas/piggy";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface DropCoinModalProps {
     isOpen: boolean;
@@ -46,11 +48,12 @@ export function DropCoinModal({
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        const parsed = Number(amount);
-        if (!Number.isFinite(parsed) || parsed <= 0) {
-            setError("Enter an amount above $0.");
+        const result = dropCoinSchema.safeParse(amount);
+        if (!result.success) {
+            setError(firstIssue(result.error));
             return;
         }
+        const parsed = result.data;
         setError(null);
         setIsSubmitting(true);
         try {

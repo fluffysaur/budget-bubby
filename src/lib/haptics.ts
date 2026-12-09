@@ -18,6 +18,9 @@
  * and respects system 'prefers-reduced-motion'.
  */
 
+import { parseJson } from "./schemas/storage";
+import { notifPrefsPeekSchema } from "./schemas/stores";
+
 export type HapticPattern = number | number[] | readonly number[];
 
 export const HAPTIC_PATTERNS = {
@@ -68,12 +71,13 @@ export function isHapticsEnabled(): boolean {
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
             if (key && key.startsWith("bb_notif_prefs_")) {
-                const item = localStorage.getItem(key);
-                if (item) {
-                    const parsed = JSON.parse(item);
-                    if (parsed && typeof parsed.haptics_enabled === "boolean") {
-                        return parsed.haptics_enabled;
-                    }
+                const prefs = parseJson(
+                    localStorage.getItem(key),
+                    notifPrefsPeekSchema,
+                    null,
+                );
+                if (typeof prefs?.haptics_enabled === "boolean") {
+                    return prefs.haptics_enabled;
                 }
             }
         }

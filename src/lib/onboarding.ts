@@ -12,6 +12,8 @@ import { emitAppEvent } from "./appEvents";
 import { addSnack } from "./bubby/storage";
 import { toSgtDateString } from "./bubby/dates";
 import { feedback } from "./delight/feedback";
+import { readJson } from "./schemas/storage";
+import { onboardingStoreSchema } from "./schemas/stores";
 
 export const ONBOARDING_STORAGE_KEY = "bb_onboarding_v1";
 
@@ -107,17 +109,7 @@ export const ONBOARDING_TASK_DEFS: readonly OnboardingTaskDef[] = [
 ];
 
 export function readOnboardingStore(): OnboardingStore {
-    try {
-        if (typeof window === "undefined" || !window.localStorage) return {};
-        const raw = window.localStorage.getItem(ONBOARDING_STORAGE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object"
-            ? (parsed as OnboardingStore)
-            : {};
-    } catch {
-        return {};
-    }
+    return readJson(ONBOARDING_STORAGE_KEY, onboardingStoreSchema, {});
 }
 
 export function writeOnboardingStore(store: OnboardingStore): void {

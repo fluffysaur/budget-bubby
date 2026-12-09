@@ -23,6 +23,8 @@ import {
     type PaginatableQuery,
 } from "./shared";
 import type { SupabaseContext } from "./context";
+import { readJson } from "../../lib/schemas/storage";
+import { notificationPrefsCacheSchema } from "../../lib/schemas/stores";
 
 export class NotificationsStore {
     constructor(private readonly ctx: SupabaseContext) {}
@@ -141,13 +143,16 @@ export class NotificationsStore {
 
         // Cache fallback
         if (typeof window !== "undefined" && window.localStorage) {
-            const cached = window.localStorage.getItem(cacheKey);
+            const cached = readJson(
+                cacheKey,
+                notificationPrefsCacheSchema,
+                null,
+            );
             if (cached) {
-                try {
-                    return JSON.parse(cached);
-                } catch {
-                    // ignore parsing error
-                }
+                return {
+                    ...getDefaultNotificationPreferences(memberId),
+                    ...cached,
+                } as NotificationPreferences;
             }
         }
         return getDefaultNotificationPreferences(memberId);

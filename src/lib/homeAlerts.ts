@@ -15,6 +15,8 @@ import { computeCategoryLimitAlerts } from "./categoryLimitAlerts";
 import { formatDisplayDate } from "./dateUtils";
 import type { RecapWeek } from "./bubby/recap";
 import { findFullCrossingCoin, piggyTotal } from "./piggyBank";
+import { readJson } from "./schemas/storage";
+import { stringRecordSchema } from "./schemas/stores";
 import type {
     MonthlyBudgetCategoryDetail,
     PiggyBank,
@@ -370,21 +372,7 @@ export function ratchetInboxDismissal(
 }
 
 export function readDismissedAlerts(): DismissedAlerts {
-    try {
-        const raw = window.localStorage.getItem(DISMISSED_STORAGE_KEY);
-        if (!raw) return {};
-        const parsed: unknown = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-            return {};
-        }
-        const out: DismissedAlerts = {};
-        for (const [id, sig] of Object.entries(parsed)) {
-            if (typeof sig === "string") out[id] = sig;
-        }
-        return out;
-    } catch {
-        return {};
-    }
+    return readJson(DISMISSED_STORAGE_KEY, stringRecordSchema, {});
 }
 
 export function writeDismissedAlerts(dismissed: DismissedAlerts): void {

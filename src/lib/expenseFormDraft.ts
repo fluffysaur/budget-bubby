@@ -2,7 +2,9 @@
  * Shared draft state and builders for expense entry (ExpenseFormModal & InboxCard).
  */
 
+import { z } from "zod";
 import { buildExpenseFxFields } from "./currencyConverter";
+import { readJson } from "./schemas/storage";
 import { getCurrentSingaporeTime, getTodayDateString } from "./dateUtils";
 import type { CreateExpenseInput } from "../types/finance";
 
@@ -53,16 +55,7 @@ export function normalizeExpenseTags(
 
 export function getStoredRecentTags(): string[] {
     if (typeof window === "undefined" || !window.localStorage) return [];
-    try {
-        const raw = window.localStorage.getItem(GLOBAL_RECENT_TAGS_STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-    } catch {
-        // Ignore localStorage error
-    }
-    return [];
+    return readJson(GLOBAL_RECENT_TAGS_STORAGE_KEY, z.array(z.string()), []);
 }
 
 export function storeRecentTags(newTags: string[]): void {

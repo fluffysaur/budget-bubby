@@ -10,7 +10,28 @@
  * - Provides management APIs to inspect enrollment status and disable biometric login
  */
 
+import { z } from "zod";
+import { parseJson } from "./schemas/storage";
+
 export const BIOMETRICS_STORAGE_KEY = "budget_bubby_biometrics_credential";
+
+/** What a read needs from the stored record; older records may lack the extras. */
+const storedRecordSchema = z.object({
+    credentialId: z.string().min(1),
+    encryptedToken: z.string().min(1),
+    enrolledAt: z.string().optional(),
+    partnerName: z.string().optional(),
+});
+
+const deviceTokenSchema = z.object({ pin: z.string() });
+
+function readStoredRecord(): z.output<typeof storedRecordSchema> | null {
+    return parseJson(
+        window.localStorage.getItem(BIOMETRICS_STORAGE_KEY),
+        storedRecordSchema,
+        null,
+    );
+}
 
 export interface EnrolledBiometricInfo {
     enrolled: boolean;
@@ -57,8 +78,7 @@ function decryptDeviceToken(
                 raw.charCodeAt(i) ^ key.charCodeAt(i % key.length),
             );
         }
-        const data = JSON.parse(original);
-        return typeof data.pin === "string" ? data.pin : null;
+        return parseJson(original, deviceTokenSchema, null)?.pin ?? null;
     } catch (err) {
         console.debug("Failed to decrypt biometric device token:", err);
         return null;
@@ -97,10 +117,7 @@ export async function isBiometricsAvailable(): Promise<boolean> {
 export function isBiometricsEnrolled(): boolean {
     if (typeof window === "undefined") return false;
     try {
-        const raw = window.localStorage.getItem(BIOMETRICS_STORAGE_KEY);
-        if (!raw) return false;
-        const record: StoredBiometricRecord = JSON.parse(raw);
-        return Boolean(record?.credentialId && record?.encryptedToken);
+        return readStoredRecord() !== null;
     } catch {
         return false;
     }
@@ -112,18 +129,14 @@ export function isBiometricsEnrolled(): boolean {
 export function getEnrolledBiometricInfo(): EnrolledBiometricInfo {
     if (typeof window === "undefined") return { enrolled: false };
     try {
-        const raw = window.localStorage.getItem(BIOMETRICS_STORAGE_KEY);
-        if (!raw) return { enrolled: false };
-        const record: StoredBiometricRecord = JSON.parse(raw);
-        if (record?.credentialId && record?.encryptedToken) {
-            return {
-                enrolled: true,
-                enrolledAt: record.enrolledAt,
-                partnerName: record.partnerName,
-                credentialId: record.credentialId,
-            };
-        }
-        return { enrolled: false };
+        const record = readStoredRecord();
+        if (!record) return { enrolled: false };
+        return {
+            enrolled: true,
+            enrolledAt: record.enrolledAt,
+            partnerName: record.partnerName,
+            credentialId: record.credentialId,
+        };
     } catch {
         return { enrolled: false };
     }
@@ -224,10 +237,8 @@ export async function authenticateWithBiometrics(): Promise<string | null> {
         throw new Error("No biometric credentials enrolled on this device");
     }
 
-    let record: StoredBiometricRecord;
-    try {
-        record = JSON.parse(raw);
-    } catch {
+    const record = parseJson(raw, storedRecordSchema, null);
+    if (!record) {
         throw new Error("Corrupted biometric credential record");
     }
 

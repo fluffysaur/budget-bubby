@@ -8,7 +8,9 @@
  *   notification log (Supabase, shared across devices) before dispatching.
  */
 
+import { z } from "zod";
 import { financeService } from "../services/financeService";
+import { readJson } from "./schemas/storage";
 import { getDefaultNotificationPreferences } from "./notificationDefaults";
 import { isServerPushEnabled } from "./pushSubscription";
 import {
@@ -31,15 +33,9 @@ export * from "./reminders/engine";
 
 export function getDismissedReminderIds(memberId: string): Set<string> {
     if (typeof window === "undefined" || !window.localStorage) return new Set();
-    try {
-        const stored = window.localStorage.getItem(
-            `bb_notif_dismissed_${memberId}`,
-        );
-        if (stored) return new Set(JSON.parse(stored));
-    } catch {
-        // ignore storage error
-    }
-    return new Set();
+    return new Set(
+        readJson(`bb_notif_dismissed_${memberId}`, z.array(z.string()), []),
+    );
 }
 
 export function clearDismissedReminders(memberId: string): void {

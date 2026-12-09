@@ -27,6 +27,8 @@ import {
     TruncatedText,
     memberToSelectOption,
 } from "../../ui";
+import { milesGoalFormSchema } from "../../../lib/schemas/miles";
+import { firstIssue } from "../../../lib/schemas/issues";
 
 export type { MilesGoalDraft };
 
@@ -153,15 +155,12 @@ export function AddEditMilesGoalModal({
         e.preventDefault();
         setError(null);
 
-        if (!name.trim()) {
-            setError("Enter a goal title.");
+        const parsed = milesGoalFormSchema.safeParse({ name, targetMiles });
+        if (!parsed.success) {
+            setError(firstIssue(parsed.error));
             return;
         }
-        const parsedMiles = Number(targetMiles);
-        if (!Number.isFinite(parsedMiles) || parsedMiles <= 0) {
-            setError("Target miles must be greater than 0.");
-            return;
-        }
+        const parsedMiles = parsed.data.targetMiles;
 
         const payload = {
             name: name.trim(),

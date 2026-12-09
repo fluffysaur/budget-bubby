@@ -26,7 +26,7 @@ Details in [docs/agent-ui-reference.md](docs/agent-ui-reference.md). Read it bef
 
 - **Tailwind v4 canonical classes:** `bg-(--token)` not `bg-[var(--token)]`, `shadow-cute`, `border-2`, `z-50`, `wrap-break-word`. No hardcoded hex colours.
 - **Primitives, never ad-hoc:** `Alert`, `ConfirmModal`, `CategoryBadge`, `Card`/`StatCard`, `Button`, `AnimatedModal`, `Badge`, `Input`/`Select`, `CurrencyText`, `TooltipPopover`, `TruncatedText`, `MetaList` (all in `src/components/ui/`). Never `·` separators: use `MetaList` or label + bold value.
-- **Shared utils:** import month names from `src/lib/dateUtils`, presets from `src/lib/categoryPresets`, `autoBalanceAllocations` from `src/lib/financialFormulas`, dirty checks from `src/lib/domUtils`.
+- **Shared utils:** import month names from `src/lib/dateUtils`, presets from `src/lib/categoryPresets`, `autoBalanceAllocations` from `src/lib/financialFormulas`, dirty checks from `src/lib/domUtils`, and validation schemas (form messages, `localStorage` reads) from `src/lib/schemas/`.
 - **Motion:** `m.*` from `motion/react`, presets in `src/lib/motion.ts`, animate `transform`/`opacity` only, never `transition-all`, honour reduced motion.
 - **Copy:** headers and buttons 1-3 words, empty states = 2-word title + one prompt + one CTA, one figure per visual.
 - **Layout:** variable text in `<TruncatedText>`, `min-w-0 flex-1` on text, `shrink-0` on badges/amounts, `min-h-11` touch targets, mobile-first grids, `dvh` not `screen`.

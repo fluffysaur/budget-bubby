@@ -55,6 +55,8 @@ import type {
     CreateGoalInput,
     GoalType,
 } from "../../types/finance";
+import { makeGoalFormSchema } from "../../lib/schemas/goals";
+import { firstIssue } from "../../lib/schemas/issues";
 
 export interface AddEditGoalModalProps {
     isOpen: boolean;
@@ -270,21 +272,16 @@ export function AddEditGoalModal({
         e.preventDefault();
         setErrorMessage(null);
 
-        if (!title.trim()) {
-            setErrorMessage("Add a title");
-            titleInputRef.current?.focus();
-            return;
-        }
-
-        if (isNaN(numericTarget) || numericTarget <= 0) {
-            setErrorMessage(
-                isBuffer ? "Log spending to size it" : "Target must exceed 0",
-            );
-            return;
-        }
-
-        if (!targetDate) {
-            setErrorMessage("Please select a target completion date");
+        const parsed = makeGoalFormSchema({ isBuffer }).safeParse({
+            title,
+            target: numericTarget,
+            targetDate,
+        });
+        if (!parsed.success) {
+            setErrorMessage(firstIssue(parsed.error));
+            if (parsed.error.issues[0]?.path[0] === "title") {
+                titleInputRef.current?.focus();
+            }
             return;
         }
 

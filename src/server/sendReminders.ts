@@ -30,6 +30,12 @@ import {
 } from "../lib/reminders/push";
 import { formatISODate } from "../lib/dateUtils";
 import type { FinanceService } from "../services/financeService";
+import { sendRemindersBodySchema } from "../lib/schemas/capture";
+
+/** The optional POST body: `{ "dryRun": true }` computes and reports only. */
+export function parseSendRemindersBody(json: unknown): { dryRun: boolean } {
+    return sendRemindersBodySchema.parse(json);
+}
 
 export interface PushTarget {
     endpoint: string;

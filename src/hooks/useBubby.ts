@@ -10,6 +10,8 @@
  */
 
 import { keys } from "../lib/queryKeys";
+import { parseJson } from "../lib/schemas/storage";
+import { notifPrefsPeekSchema } from "../lib/schemas/stores";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { financeService } from "../services/financeService";
@@ -79,8 +81,12 @@ const DEFAULT_CHECKIN_MINUTES = timeToMinutes(DEFAULT_CHECKIN_TIME) ?? 18 * 60;
 function readCheckinMinutes(memberId: string | undefined): number {
     if (!memberId) return DEFAULT_CHECKIN_MINUTES;
     try {
-        const raw = window.localStorage.getItem(`bb_notif_prefs_${memberId}`);
-        const parsed = raw ? JSON.parse(raw) : null;
+        // Read-only peek at a key notifications.ts owns: never remove it here.
+        const parsed = parseJson(
+            window.localStorage.getItem(`bb_notif_prefs_${memberId}`),
+            notifPrefsPeekSchema,
+            null,
+        );
         return timeToMinutes(parsed?.checkin_time) ?? DEFAULT_CHECKIN_MINUTES;
     } catch {
         return DEFAULT_CHECKIN_MINUTES;
