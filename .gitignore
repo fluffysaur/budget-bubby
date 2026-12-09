@@ -25,6 +25,8 @@ dist-ssr
 *.sln
 *.sw?
 .claude/
+.agent-dna/
+.agents/
 .worktrees/
 
 # Environment & Private Data

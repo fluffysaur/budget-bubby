@@ -8,5 +8,17 @@
             "Read(./.superpowers/**)",
             "Read(./**/*.tsbuildinfo)"
         ]
+    },
+    "hooks": {
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "if [ ! -e \"$HOME/.agent-dna\" ] && [ ! -e .agent-dna ]; then pnpm install; fi"
+                    }
+                ]
+            }
+        ]
     }
 }

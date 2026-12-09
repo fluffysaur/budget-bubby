@@ -19,7 +19,8 @@
     "test:e2e": "playwright test",
     "check": "bash scripts/check.sh",
     "cleanup:branches": "bash scripts/cleanup-branches.sh",
-    "deploy:functions": "pnpm run build:functions && pnpm dlx supabase functions deploy send-reminders --no-verify-jwt && pnpm dlx supabase functions deploy capture-expense --no-verify-jwt"
+    "deploy:functions": "pnpm run build:functions && pnpm dlx supabase functions deploy send-reminders --no-verify-jwt && pnpm dlx supabase functions deploy capture-expense --no-verify-jwt",
+    "prepare": "agent-dna --auto"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.20",
@@ -44,6 +45,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fluffysaur/agent-dna": "github:fluffysaur/agent-dna",
     "@playwright/test": "^1.49.1",
     "@tailwindcss/vite": "^4.0.9",
     "@testing-library/jest-dom": "^6.6.3",
