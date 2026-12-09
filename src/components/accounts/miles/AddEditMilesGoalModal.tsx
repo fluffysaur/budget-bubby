@@ -28,7 +28,7 @@ import {
     memberToSelectOption,
 } from "../../ui";
 import { milesGoalFormSchema } from "../../../lib/schemas/miles";
-import { firstIssue } from "../../../lib/schemas/issues";
+import { useFieldErrors } from "../../../hooks/useFieldErrors";
 
 export type { MilesGoalDraft };
 
@@ -49,6 +49,8 @@ export interface AddEditMilesGoalModalProps {
 const EMPTY_MILES: ReadonlyMap<string, number> = new Map();
 
 const HOUSEHOLD_SCOPE_VALUE = "__household__";
+
+const INLINE_FIELDS = ["name", "targetMiles"] as const;
 
 export function AddEditMilesGoalModal({
     isOpen,
@@ -72,6 +74,8 @@ export function AddEditMilesGoalModal({
     const [notes, setNotes] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [pickedTierId, setPickedTierId] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     const airlineOptions = useMemo(
         () =>
@@ -117,6 +121,7 @@ export function AddEditMilesGoalModal({
     useEffect(() => {
         if (!isOpen) return;
         setError(null);
+        resetErrors();
         setPickedTierId(null);
 
         if (goalToEdit) {
@@ -149,7 +154,14 @@ export function AddEditMilesGoalModal({
         setOwnerScope(defaultOwnerId ?? HOUSEHOLD_SCOPE_VALUE);
         setTargetDate("");
         setNotes("");
-    }, [isOpen, goalToEdit, initialDraft, defaultOwnerId, defaultAirline]);
+    }, [
+        isOpen,
+        goalToEdit,
+        initialDraft,
+        defaultOwnerId,
+        defaultAirline,
+        resetErrors,
+    ]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -157,9 +169,13 @@ export function AddEditMilesGoalModal({
 
         const parsed = milesGoalFormSchema.safeParse({ name, targetMiles });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const parsedMiles = parsed.data.targetMiles;
 
         const payload = {
@@ -195,6 +211,7 @@ export function AddEditMilesGoalModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -204,9 +221,9 @@ export function AddEditMilesGoalModal({
                     onClose={onClose}
                 />
                 <ModalBody className="space-y-4">
-                    {error && (
+                    {(error ?? fieldErrors.formError) && (
                         <Alert variant="danger" title="Check Details">
-                            {error}
+                            {error ?? fieldErrors.formError}
                         </Alert>
                     )}
 
@@ -250,6 +267,7 @@ export function AddEditMilesGoalModal({
                                                 String(draft.target_miles),
                                             );
                                             setNotes(draft.notes ?? "");
+                                            resetErrors();
                                         }}
                                         className={`w-full cursor-pointer space-y-1.5 rounded-xl border-2 bg-(--bg-card) p-3 text-left shadow-cute-sm transition-colors hover:bg-(--bg-cream) ${
                                             picked
@@ -316,7 +334,11 @@ export function AddEditMilesGoalModal({
                     <Input
                         label="Goal Title"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => {
+                            setName(e.target.value);
+                            clearErrors("name");
+                        }}
+                        error={errors.name}
                         placeholder="e.g. Tokyo Business for 2"
                         required
                     />
@@ -329,7 +351,11 @@ export function AddEditMilesGoalModal({
                             step="1"
                             mono
                             value={targetMiles}
-                            onChange={(e) => setTargetMiles(e.target.value)}
+                            onChange={(e) => {
+                                setTargetMiles(e.target.value);
+                                clearErrors("targetMiles");
+                            }}
+                            error={errors.targetMiles}
                             placeholder="208000"
                             required
                         />

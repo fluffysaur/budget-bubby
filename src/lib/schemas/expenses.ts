@@ -23,6 +23,8 @@ export function makeExpenseFormSchema(ctx: ExpenseFormContext) {
                 .string()
                 .trim()
                 .min(1, "Please enter a description for this expense"),
+            /** Optional for callers without a date; blank is rejected. */
+            date: z.string().min(1, "Pick a date").optional(),
             isGoalSpend: z.boolean(),
             selectedGoalId: z.string().nullish(),
             categoryId: z.string().nullish(),

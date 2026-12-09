@@ -90,11 +90,12 @@ import {
 import { ExpenseFormFields } from "./ExpenseFormFields";
 import { PiggyArt } from "../piggy/PiggyArt";
 import { makeExpenseFormSchema } from "../../lib/schemas/expenses";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_GOALS: SavingsGoal[] = [];
 const EMPTY_INBOX_ITEMS: InboxItem[] = [];
+const INLINE_FIELDS = ["amount", "item", "date"] as const;
 
 export interface ExpenseFormModalProps {
     isOpen: boolean;
@@ -252,6 +253,8 @@ export function ExpenseFormModal({
     // Submission State
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     // Inbox: the item this save confirms, and newest items offered as chips
     const [linkedInboxId, setLinkedInboxId] = useState<string | null>(null);
@@ -270,9 +273,18 @@ export function ExpenseFormModal({
     const [showInboxChips, setShowInboxChips] = useState<boolean>(false);
     const inboxChips = useMemo(() => inboxItems.slice(0, 3), [inboxItems]);
 
-    const patchDraft = useCallback((patch: Partial<ExpenseFormDraft>) => {
-        setDraft((prev) => ({ ...prev, ...patch }));
-    }, []);
+    const patchDraft = useCallback(
+        (patch: Partial<ExpenseFormDraft>) => {
+            setDraft((prev) => ({ ...prev, ...patch }));
+            const touched = Object.keys(patch);
+            // Switching goal/budget changes which of these is required.
+            if ("isGoalSpend" in patch) {
+                touched.push("categoryId", "selectedGoalId");
+            }
+            clearErrors(...touched);
+        },
+        [clearErrors],
+    );
 
     useEffect(() => {
         if (!inboxError) return;
@@ -389,6 +401,7 @@ export function ExpenseFormModal({
                 isGoalSpend: Boolean(expense.goal_id),
             });
             setErrorMessage(null);
+            resetErrors();
             setIsSubmitting(false);
         } else if (isOpen) {
             setInitialShowMoreCategories(false);
@@ -442,6 +455,7 @@ export function ExpenseFormModal({
                 initialValues ? applyPrefillToDraft(base, initialValues) : base,
             );
             setErrorMessage(null);
+            resetErrors();
             setIsSubmitting(false);
             setLinkedInboxId(inboxItemId ?? null);
             setShowInboxChips(false);
@@ -465,6 +479,7 @@ export function ExpenseFormModal({
         loggableCategories,
         members,
         goals,
+        resetErrors,
     ]);
 
     // Fill defaults that weren't loaded at open time, leaving user edits alone.
@@ -522,9 +537,13 @@ export function ExpenseFormModal({
             categoryOptional: Boolean(expense && !expense.goal_id),
         }).safeParse(draft);
         if (!parsed.success) {
-            setErrorMessage(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
 
         const builtInput = buildExpenseInputFromDraft(draft);
 
@@ -618,6 +637,7 @@ export function ExpenseFormModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -665,8 +685,10 @@ export function ExpenseFormModal({
                     )}
 
                     {/* Error Alert */}
-                    {errorMessage && (
-                        <Alert variant="danger">{errorMessage}</Alert>
+                    {(errorMessage ?? fieldErrors.formError) && (
+                        <Alert variant="danger">
+                            {errorMessage ?? fieldErrors.formError}
+                        </Alert>
                     )}
 
                     {/* From Inbox: confirm a captured purchase instead of adding a duplicate */}
@@ -764,6 +786,7 @@ export function ExpenseFormModal({
                         activeMemberId={activeMember?.id ?? null}
                         hideGoalFunding={isPiggyMode}
                         hideSharedSplit={isPiggyMode}
+                        errors={errors}
                     />
                 </ModalBody>
 

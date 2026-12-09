@@ -17,7 +17,7 @@ import { CurrencyInput } from "../ui/CurrencyInput";
 import { TruncatedText } from "../ui/TruncatedText";
 import { PiggyArt } from "./PiggyArt";
 import { dropCoinSchema } from "../../lib/schemas/piggy";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface DropCoinModalProps {
     isOpen: boolean;
@@ -26,6 +26,9 @@ export interface DropCoinModalProps {
     onClose: () => void;
     onDrop: (amount: number) => Promise<void> | void;
 }
+
+// The amount schema is a bare value, so its issue has no path ("_form").
+const INLINE_FIELDS = ["_form"] as const;
 
 export function DropCoinModal({
     isOpen,
@@ -37,22 +40,29 @@ export function DropCoinModal({
     const [amount, setAmount] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     useEffect(() => {
         if (isOpen) {
             setAmount("");
             setError(null);
+            resetErrors();
             setIsSubmitting(false);
         }
-    }, [isOpen, piggyName]);
+    }, [isOpen, piggyName, resetErrors]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         const result = dropCoinSchema.safeParse(amount);
         if (!result.success) {
-            setError(firstIssue(result.error));
+            fieldErrors.report(
+                result.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const parsed = result.data;
         setError(null);
         setIsSubmitting(true);
@@ -76,7 +86,7 @@ export function DropCoinModal({
             maxWidth="max-w-sm"
             ariaLabel="Drop coin"
         >
-            <form onSubmit={(e) => void handleSubmit(e)}>
+            <form onSubmit={(e) => void handleSubmit(e)} noValidate>
                 <ModalHeader
                     title="Drop Coin"
                     icon={<Coins className="h-4.5 w-4.5 text-(--text-ink)" />}
@@ -100,9 +110,9 @@ export function DropCoinModal({
                         </div>
                     </div>
 
-                    {error && (
+                    {(error ?? fieldErrors.formError) && (
                         <Alert variant="danger" title="Invalid coin">
-                            {error}
+                            {error ?? fieldErrors.formError}
                         </Alert>
                     )}
 
@@ -116,7 +126,11 @@ export function DropCoinModal({
                         <CurrencyInput
                             id="piggy-drop-amount"
                             value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
+                            onChange={(e) => {
+                                setAmount(e.target.value);
+                                clearErrors("_form");
+                            }}
+                            error={errors._form}
                             min="0.01"
                             autoFocus
                             required

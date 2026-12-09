@@ -15,6 +15,7 @@ export interface IncomeTabProps {
     onGrossChange: (value: string) => void;
     onCpfRateChange: (value: string) => void;
     grossError?: string;
+    cpfRateError?: string;
     cpfDeduction: number;
     taxes: number;
     insurance: number;
@@ -80,6 +81,7 @@ export function IncomeTab({
     onGrossChange,
     onCpfRateChange,
     grossError,
+    cpfRateError,
     cpfDeduction,
     taxes,
     insurance,
@@ -114,6 +116,7 @@ export function IncomeTab({
                     value={cpfRate}
                     onChange={(e) => onCpfRateChange(e.target.value)}
                     aria-label="CPF Employee Rate"
+                    error={cpfRateError}
                     rightElement={
                         <span className="text-xs font-bold text-(--text-muted)">
                             %

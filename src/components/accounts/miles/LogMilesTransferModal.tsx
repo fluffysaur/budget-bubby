@@ -24,7 +24,7 @@ import {
     Textarea,
 } from "../../ui";
 import { milesTransferSchema } from "../../../lib/schemas/miles";
-import { firstIssue } from "../../../lib/schemas/issues";
+import { useFieldErrors } from "../../../hooks/useFieldErrors";
 
 export interface LogMilesTransferModalProps {
     isOpen: boolean;
@@ -36,6 +36,7 @@ export interface LogMilesTransferModalProps {
 }
 
 const NO_TARGET_POOL_VALUE = "__none__";
+const INLINE_FIELDS = ["fee"] as const;
 
 export function LogMilesTransferModal({
     isOpen,
@@ -58,6 +59,8 @@ export function LogMilesTransferModal({
     const [targetAirline, setTargetAirline] = useState<string>("");
     const [pointsSpent, setPointsSpent] = useState<string>("0");
     const [feeSgd, setFeeSgd] = useState<string>("0");
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
     const [targetPoolId, setTargetPoolId] =
         useState<string>(NO_TARGET_POOL_VALUE);
     const [createTargetPool, setCreateTargetPool] = useState<boolean>(false);
@@ -102,6 +105,7 @@ export function LogMilesTransferModal({
     useEffect(() => {
         if (!isOpen || !sourcePool) return;
         setError(null);
+        resetErrors();
         const defaultAirline =
             initialTargetAirline &&
             availableAirlines.includes(initialTargetAirline)
@@ -110,7 +114,13 @@ export function LogMilesTransferModal({
         setTargetAirline(defaultAirline);
         setTransferredAt(getLocalTodayIso());
         setNotes("");
-    }, [isOpen, sourcePool, initialTargetAirline, availableAirlines]);
+    }, [
+        isOpen,
+        sourcePool,
+        initialTargetAirline,
+        availableAirlines,
+        resetErrors,
+    ]);
 
     useEffect(() => {
         if (!isOpen || !sourcePool || !targetAirline) return;
@@ -174,9 +184,13 @@ export function LogMilesTransferModal({
             fee: feeSgd,
         });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const parsedFee = parsed.data.fee;
 
         try {
@@ -208,6 +222,7 @@ export function LogMilesTransferModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -222,9 +237,9 @@ export function LogMilesTransferModal({
                     onClose={onClose}
                 />
                 <ModalBody className="space-y-4">
-                    {error && (
+                    {(error ?? fieldErrors.formError) && (
                         <Alert variant="danger" title="Cannot Transfer">
-                            {error}
+                            {error ?? fieldErrors.formError}
                         </Alert>
                     )}
 
@@ -384,7 +399,11 @@ export function LogMilesTransferModal({
                             step="0.01"
                             mono
                             value={feeSgd}
-                            onChange={(e) => setFeeSgd(e.target.value)}
+                            onChange={(e) => {
+                                setFeeSgd(e.target.value);
+                                clearErrors("fee");
+                            }}
+                            error={errors.fee}
                         />
                         <Input
                             label="Transfer Date"

@@ -1,11 +1,13 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
 import { m, AnimatePresence } from "motion/react";
 import { collapse } from "../../lib/motion";
 import {
     FIELD_ERROR_TEXT_CLASS,
     FIELD_LABEL_CLASS,
+    describedBy,
     fieldClass,
     fieldContainerClass,
+    fieldErrorId,
     fieldIdFromLabel,
     type FieldSize,
 } from "./fieldStyles";
@@ -29,6 +31,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             className = "",
             id,
             disabled,
+            "aria-describedby": ariaDescribedBy,
             ...props
         },
         ref,
@@ -36,6 +39,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         const textareaId =
             id ||
             (typeof label === "string" ? fieldIdFromLabel(label) : undefined);
+        const fallbackId = useId();
+        const errorId = error
+            ? fieldErrorId(textareaId ?? fallbackId)
+            : undefined;
 
         return (
             <div
@@ -57,13 +64,16 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
                     id={textareaId}
                     disabled={disabled}
                     aria-invalid={error ? true : undefined}
+                    aria-describedby={describedBy(errorId, ariaDescribedBy)}
                     className={`resize-none ${fieldClass(sizeVariant, Boolean(error))} ${className}`}
                     {...props}
                 />
                 <AnimatePresence initial={false}>
                     {error && (
                         <m.div key="textarea-error" {...collapse}>
-                            <p className={FIELD_ERROR_TEXT_CLASS}>{error}</p>
+                            <p id={errorId} className={FIELD_ERROR_TEXT_CLASS}>
+                                {error}
+                            </p>
                         </m.div>
                     )}
                 </AnimatePresence>

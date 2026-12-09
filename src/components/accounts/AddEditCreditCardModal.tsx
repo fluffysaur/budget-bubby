@@ -27,7 +27,7 @@ import { financeService } from "../../services/financeService";
 import { feedback } from "../../lib/delight/feedback";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { creditCardFormSchema } from "../../lib/schemas/creditCards";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 import type {
     CreditCard as CreditCardType,
     HouseholdMember,
@@ -56,6 +56,16 @@ const PRESET_COLORS = [
     { label: "Pink Fuchsia", hex: "#c026d3" },
 ];
 
+const INLINE_FIELDS = [
+    "name",
+    "bank",
+    "last4",
+    "billingDay",
+    "dueDay",
+    "creditLimit",
+    "ownerId",
+] as const;
+
 export function AddEditCreditCardModal({
     isOpen,
     onClose,
@@ -79,6 +89,8 @@ export function AddEditCreditCardModal({
     const [ownerId, setOwnerId] = useState<string>(initialOwnerId);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     useEffect(() => {
         if (isOpen) {
@@ -104,9 +116,10 @@ export function AddEditCreditCardModal({
                 setOwnerId(initialOwnerId);
             }
             setErrorMessage(null);
+            resetErrors();
             setIsSubmitting(false);
         }
-    }, [isOpen, card, initialOwnerId]);
+    }, [isOpen, card, initialOwnerId, resetErrors]);
 
     if (!isOpen) return null;
 
@@ -124,9 +137,13 @@ export function AddEditCreditCardModal({
             ownerId,
         });
         if (!parsed.success) {
-            setErrorMessage(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const {
             bank: effectiveBank,
             billingDay: bDay,
@@ -180,6 +197,7 @@ export function AddEditCreditCardModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -192,8 +210,10 @@ export function AddEditCreditCardModal({
                 />
 
                 <ModalBody>
-                    {errorMessage && (
-                        <Alert variant="danger">{errorMessage}</Alert>
+                    {(errorMessage ?? fieldErrors.formError) && (
+                        <Alert variant="danger">
+                            {errorMessage ?? fieldErrors.formError}
+                        </Alert>
                     )}
 
                     <div className="space-y-3">
@@ -202,7 +222,11 @@ export function AddEditCreditCardModal({
                             label="Card Name *"
                             type="text"
                             value={name}
-                            onChange={(e) => setName(e.target.value)}
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                clearErrors("name");
+                            }}
+                            error={errors.name}
                             placeholder="e.g. DBS Altitude Visa, UOB One Card"
                             required
                         />
@@ -214,7 +238,11 @@ export function AddEditCreditCardModal({
                                 type="text"
                                 required
                                 value={bank}
-                                onChange={(e) => setBank(e.target.value)}
+                                onChange={(e) => {
+                                    setBank(e.target.value);
+                                    clearErrors("bank");
+                                }}
+                                error={errors.bank}
                                 placeholder="e.g. DBS"
                                 leftIcon={
                                     <Building
@@ -231,9 +259,11 @@ export function AddEditCreditCardModal({
                                 maxLength={4}
                                 mono
                                 value={last4}
-                                onChange={(e) =>
-                                    setLast4(e.target.value.replace(/\D/g, ""))
-                                }
+                                onChange={(e) => {
+                                    setLast4(e.target.value.replace(/\D/g, ""));
+                                    clearErrors("last4");
+                                }}
+                                error={errors.last4}
                                 placeholder="1234"
                             />
                         </div>
@@ -247,7 +277,11 @@ export function AddEditCreditCardModal({
                                 max={31}
                                 mono
                                 value={billingDay}
-                                onChange={(e) => setBillingDay(e.target.value)}
+                                onChange={(e) => {
+                                    setBillingDay(e.target.value);
+                                    clearErrors("billingDay");
+                                }}
+                                error={errors.billingDay}
                                 leftIcon={
                                     <Calendar
                                         className="h-4 w-4"
@@ -263,7 +297,11 @@ export function AddEditCreditCardModal({
                                 max={31}
                                 mono
                                 value={dueDay}
-                                onChange={(e) => setDueDay(e.target.value)}
+                                onChange={(e) => {
+                                    setDueDay(e.target.value);
+                                    clearErrors("dueDay");
+                                }}
+                                error={errors.dueDay}
                                 leftIcon={
                                     <Calendar
                                         className="h-4 w-4"
@@ -280,14 +318,22 @@ export function AddEditCreditCardModal({
                                 step="100"
                                 min="0"
                                 value={creditLimit}
-                                onChange={(e) => setCreditLimit(e.target.value)}
+                                onChange={(e) => {
+                                    setCreditLimit(e.target.value);
+                                    clearErrors("creditLimit");
+                                }}
+                                error={errors.creditLimit}
                                 placeholder="e.g. 10000"
                             />
                             <Select
                                 id="card-owner"
                                 label="Cardholder"
                                 value={ownerId}
-                                onValueChange={setOwnerId}
+                                onValueChange={(v) => {
+                                    setOwnerId(v);
+                                    clearErrors("ownerId");
+                                }}
+                                error={errors.ownerId}
                                 options={members.map(memberToSelectOption)}
                                 placeholder="Choose cardholder"
                             />

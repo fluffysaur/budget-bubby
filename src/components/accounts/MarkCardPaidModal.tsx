@@ -21,7 +21,7 @@ import { formatDisplayDate } from "../../lib/dateUtils";
 import { getBankDeepLink, openBankApp } from "../../lib/bankDeepLinks";
 import type { CardCycle } from "../../lib/creditCardCycles";
 import { statementAmountSchema } from "../../lib/schemas/accounts";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface MarkCardPaidModalProps {
     /** Cycle being paid; the modal is closed when null. */
@@ -30,6 +30,9 @@ export interface MarkCardPaidModalProps {
     /** Called after the payment is saved. */
     onPaid: () => void;
 }
+
+// The amount schema is a bare value, so its issue has no path ("_form").
+const INLINE_FIELDS = ["_form"] as const;
 
 export function MarkCardPaidModal({
     cycle,
@@ -68,21 +71,28 @@ function MarkCardPaidForm({
     );
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     const bankConfig = getBankDeepLink(cycle.card.bank);
 
     const handleQuickZero = () => {
         setAmount("0");
         setError(null);
+        resetErrors();
     };
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         const result = statementAmountSchema.safeParse(amount);
         if (!result.success) {
-            setError(firstIssue(result.error));
+            fieldErrors.report(
+                result.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const parsed = result.data;
         setError(null);
         setSaving(true);
@@ -116,6 +126,7 @@ function MarkCardPaidForm({
     return (
         <form
             onSubmit={handleSubmit}
+            noValidate
             className="flex flex-col min-h-0 flex-1 overflow-hidden"
         >
             <ModalHeader
@@ -126,7 +137,11 @@ function MarkCardPaidForm({
                 onClose={onClose}
             />
             <ModalBody className="p-5 space-y-4">
-                {error && <Alert variant="danger">{error}</Alert>}
+                {(error ?? fieldErrors.formError) && (
+                    <Alert variant="danger">
+                        {error ?? fieldErrors.formError}
+                    </Alert>
+                )}
 
                 {bankConfig && (
                     <button
@@ -160,7 +175,11 @@ function MarkCardPaidForm({
                         min="0"
                         mono
                         value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
+                        onChange={(e) => {
+                            setAmount(e.target.value);
+                            clearErrors("_form");
+                        }}
+                        error={errors._form}
                         placeholder="e.g. 842.50"
                         required
                         autoFocus

@@ -1,12 +1,14 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
 import { m, AnimatePresence } from "motion/react";
 import { collapse } from "../../lib/motion";
 import {
     FIELD_ERROR_TEXT_CLASS,
     FIELD_LABEL_CLASS,
     FIELD_LEFT_SLOT_PADDING,
+    describedBy,
     fieldClass,
     fieldContainerClass,
+    fieldErrorId,
     fieldIdFromLabel,
     type FieldSize,
 } from "./fieldStyles";
@@ -37,6 +39,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             className = "",
             id,
             disabled,
+            "aria-describedby": ariaDescribedBy,
             ...props
         },
         ref,
@@ -44,6 +47,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         const inputId =
             id ||
             (typeof label === "string" ? fieldIdFromLabel(label) : undefined);
+        const fallbackId = useId();
+        const errorId = error ? fieldErrorId(inputId ?? fallbackId) : undefined;
 
         return (
             <div
@@ -71,6 +76,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         id={inputId}
                         disabled={disabled}
                         aria-invalid={error ? true : undefined}
+                        aria-describedby={describedBy(errorId, ariaDescribedBy)}
                         className={`${fieldClass(sizeVariant, Boolean(error))} ${
                             leftIcon ? FIELD_LEFT_SLOT_PADDING[sizeVariant] : ""
                         } ${rightElement ? "pr-11" : ""} ${
@@ -87,7 +93,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                 <AnimatePresence initial={false}>
                     {error && (
                         <m.div key="input-error" {...collapse}>
-                            <p className={FIELD_ERROR_TEXT_CLASS}>{error}</p>
+                            <p id={errorId} className={FIELD_ERROR_TEXT_CLASS}>
+                                {error}
+                            </p>
                         </m.div>
                     )}
                 </AnimatePresence>

@@ -6,8 +6,10 @@ import { collapse } from "../../../lib/motion";
 import {
     FIELD_ERROR_TEXT_CLASS,
     FIELD_LABEL_CLASS,
+    describedBy,
     fieldClass,
     fieldContainerClass,
+    fieldErrorId,
 } from "../fieldStyles";
 import type { DropdownState } from "./useDropdown";
 import type { DropdownSizeVariant, DropdownVariant } from "./types";
@@ -59,6 +61,7 @@ export const DropdownField = forwardRef<HTMLButtonElement, DropdownFieldProps>(
         const { label, ids, open, disabled, floating } = dropdown;
         const ref = useMergeRefs([floating.refs.setReference, forwardedRef]);
         const isPill = variant === "pill";
+        const errorId = error ? fieldErrorId(ids.triggerId) : undefined;
 
         const triggerClass = isPill
             ? `relative inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full border border-(--border-subtle) bg-(--bg-canvas) py-1 pl-3 pr-8 text-left text-base font-bold text-(--text-ink) transition-colors hover:border-(--border-ink) focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) disabled:cursor-not-allowed disabled:opacity-50 sm:text-xs`
@@ -98,6 +101,8 @@ export const DropdownField = forwardRef<HTMLButtonElement, DropdownFieldProps>(
                     data-testid={dataTestId}
                     data-state={open ? "open" : "closed"}
                     {...dropdown.getTriggerProps()}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={describedBy(errorId)}
                     className={`${triggerClass} cursor-pointer ${className}`}
                 >
                     <span className="flex min-w-0 flex-1 items-center gap-2">
@@ -123,7 +128,9 @@ export const DropdownField = forwardRef<HTMLButtonElement, DropdownFieldProps>(
                 <AnimatePresence initial={false}>
                     {error && (
                         <m.div key="dropdown-error" {...collapse}>
-                            <p className={FIELD_ERROR_TEXT_CLASS}>{error}</p>
+                            <p id={errorId} className={FIELD_ERROR_TEXT_CLASS}>
+                                {error}
+                            </p>
                         </m.div>
                     )}
                 </AnimatePresence>

@@ -8,8 +8,21 @@
  * - Smooth entry/exit animations via AnimatedModal
  */
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Search, CheckCircle2, Calendar, Landmark, Plus, Settings } from "lucide-react";
+import React, {
+    useState,
+    useEffect,
+    useMemo,
+    useRef,
+    useCallback,
+} from "react";
+import {
+    Search,
+    CheckCircle2,
+    Calendar,
+    Landmark,
+    Plus,
+    Settings,
+} from "lucide-react";
 import type {
     Account,
     AccountSnapshot,
@@ -43,7 +56,7 @@ import { SnapshotHistoryList } from "./SnapshotHistoryList";
 import { recordExercise } from "../../lib/bubby/activity";
 import { feedback } from "../../lib/delight/feedback";
 import { balanceTextSchema } from "../../lib/schemas/accounts";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface UpdateBalanceModalProps {
     isOpen: boolean;
@@ -93,10 +106,17 @@ function EditAccountHeaderAction({
             title="Edit account"
             className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) text-(--text-ink) shadow-cute-sm after:absolute after:-inset-2 after:content-[''] hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac)"
         >
-            <Settings className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+            <Settings
+                className="h-4 w-4"
+                strokeWidth={2.5}
+                aria-hidden="true"
+            />
         </button>
     );
 }
+
+// The balance schema is a bare value, so its issue has no path ("_form").
+const INLINE_FIELDS = ["_form"] as const;
 
 export function UpdateBalanceModal({
     isOpen,
@@ -118,6 +138,10 @@ export function UpdateBalanceModal({
     const [date, setDate] = useState<string>(getTodayDateString());
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
+    // Multi mode: one message per account id.
+    const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
 
     // Single-account state
     const [singleTab, setSingleTab] = useState<SingleTab>("update");
@@ -157,6 +181,8 @@ export function UpdateBalanceModal({
         pendingSwitchToEditRef.current = false;
         setDate(getTodayDateString());
         setError(null);
+        resetErrors();
+        setRowErrors({});
         setIsSubmitting(false);
         setSearchQuery("");
 
@@ -173,7 +199,7 @@ export function UpdateBalanceModal({
             setBalancesMap(bMap);
             setNotesMap(nMap);
         }
-    }, [isOpen, account, accountsList]);
+    }, [isOpen, account, accountsList, resetErrors]);
 
     // Open on Update; a refetched account (after a history edit) keeps the tab.
     const accountId = account?.id;
@@ -242,9 +268,13 @@ export function UpdateBalanceModal({
 
         const parsed = balanceTextSchema.safeParse(singleBalance);
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const parsedBalance = parsed.data;
 
         try {
@@ -287,9 +317,9 @@ export function UpdateBalanceModal({
             const rawVal = balancesMap[acc.id];
             const parsed = balanceTextSchema.safeParse(rawVal);
             if (!parsed.success) {
-                setError(
-                    `Invalid balance for ${acc.name}. Please enter numbers only.`,
-                );
+                setRowErrors({
+                    [acc.id]: `Invalid balance for ${acc.name}. Please enter numbers only.`,
+                });
                 return;
             }
 
@@ -304,6 +334,7 @@ export function UpdateBalanceModal({
         try {
             setIsSubmitting(true);
             setError(null);
+            setRowErrors({});
 
             const snapshotDate = date || getTodayDateString();
             const updatedAccounts =
@@ -379,6 +410,7 @@ export function UpdateBalanceModal({
             >
                 <form
                     onSubmit={handleSingleSubmit}
+                    noValidate
                     className="flex flex-col min-h-0 flex-1 overflow-hidden"
                 >
                     <ModalHeader
@@ -425,8 +457,10 @@ export function UpdateBalanceModal({
                             />
                         ) : (
                             <>
-                                {error && (
-                                    <Alert variant="danger">{error}</Alert>
+                                {(error ?? fieldErrors.formError) && (
+                                    <Alert variant="danger">
+                                        {error ?? fieldErrors.formError}
+                                    </Alert>
                                 )}
 
                                 <div className="space-y-1.5">
@@ -435,9 +469,11 @@ export function UpdateBalanceModal({
                                         ref={singleBalanceRef}
                                         label="Balance"
                                         value={singleBalance}
-                                        onChange={(e) =>
-                                            setSingleBalance(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setSingleBalance(e.target.value);
+                                            clearErrors("_form");
+                                        }}
+                                        error={errors._form}
                                         required
                                     />
                                     <p className="text-xs text-(--text-muted)">
@@ -673,13 +709,23 @@ export function UpdateBalanceModal({
                                                 value={
                                                     balancesMap[acc.id] ?? ""
                                                 }
-                                                onChange={(e) =>
+                                                onChange={(e) => {
                                                     setBalancesMap((prev) => ({
                                                         ...prev,
                                                         [acc.id]:
                                                             e.target.value,
-                                                    }))
-                                                }
+                                                    }));
+                                                    setRowErrors((prev) => {
+                                                        if (!(acc.id in prev))
+                                                            return prev;
+                                                        const next = {
+                                                            ...prev,
+                                                        };
+                                                        delete next[acc.id];
+                                                        return next;
+                                                    });
+                                                }}
+                                                error={rowErrors[acc.id]}
                                             />
                                         </div>
                                     </li>

@@ -34,7 +34,7 @@ import { feedback } from "../../lib/delight/feedback";
 import { AccountOriginChoice } from "./AccountOriginChoice";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { addAccountFormSchema } from "../../lib/schemas/accounts";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface AddAccountModalProps {
     isOpen: boolean;
@@ -52,6 +52,8 @@ const TYPE_TABS: { id: AddableAccountType; label: string }[] = [
     { id: "Investment", label: "Investment" },
     { id: "Other", label: "Other" },
 ];
+
+const INLINE_FIELDS = ["name", "balance", "ownerId"] as const;
 
 export function AddAccountModal({
     isOpen,
@@ -74,6 +76,8 @@ export function AddAccountModal({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isNewAccount, setIsNewAccount] = useState<boolean | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     // Onboarding adds accounts you already had, so it doesn't ask. A $0
     // opening is the same either way.
@@ -91,9 +95,10 @@ export function AddAccountModal({
             setBalance("");
             setNotes("");
             setError(null);
+            resetErrors();
             setIsSubmitting(false);
         }
-    }, [isOpen, initialOwnerId]);
+    }, [isOpen, initialOwnerId, resetErrors]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -104,9 +109,13 @@ export function AddAccountModal({
             ownerId,
         });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const { balance: parsedBalance, ownerId: resolvedOwnerId } =
             parsed.data;
 
@@ -145,6 +154,7 @@ export function AddAccountModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 {/* Header */}
@@ -175,7 +185,11 @@ export function AddAccountModal({
                             </div>
                         )}
 
-                        {error && <Alert variant="danger">{error}</Alert>}
+                        {(error ?? fieldErrors.formError) && (
+                            <Alert variant="danger">
+                                {error ?? fieldErrors.formError}
+                            </Alert>
+                        )}
 
                         {/* Name */}
                         <Input
@@ -184,7 +198,11 @@ export function AddAccountModal({
                             type="text"
                             required
                             value={name}
-                            onChange={(e) => setName(e.target.value)}
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                clearErrors("name");
+                            }}
+                            error={errors.name}
                             placeholder="e.g. DBS Multiplier"
                         />
 
@@ -207,13 +225,20 @@ export function AddAccountModal({
                             label="Balance *"
                             required
                             value={balance}
-                            onChange={(e) => setBalance(e.target.value)}
+                            onChange={(e) => {
+                                setBalance(e.target.value);
+                                clearErrors("balance", "originChosen");
+                            }}
+                            error={errors.balance}
                         />
 
                         {asksOrigin && (
                             <AccountOriginChoice
                                 value={isNewAccount}
-                                onChange={setIsNewAccount}
+                                onChange={(v) => {
+                                    setIsNewAccount(v);
+                                    clearErrors("originChosen");
+                                }}
                             />
                         )}
 
@@ -224,7 +249,11 @@ export function AddAccountModal({
                                     id="account-owner"
                                     label="Owner *"
                                     value={ownerId}
-                                    onValueChange={setOwnerId}
+                                    onValueChange={(v) => {
+                                        setOwnerId(v);
+                                        clearErrors("ownerId");
+                                    }}
+                                    error={errors.ownerId}
                                     options={members.map(memberToSelectOption)}
                                     placeholder="Choose owner"
                                 />

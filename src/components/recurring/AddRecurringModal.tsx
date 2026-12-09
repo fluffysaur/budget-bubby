@@ -51,7 +51,7 @@ import {
 import { Switch } from "../ui/Switch";
 import { Alert } from "../ui/Alert";
 import { recurringFormSchema } from "../../lib/schemas/recurring";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 function useSafeHousehold() {
     const ctx = useOptionalHousehold();
@@ -88,6 +88,13 @@ export interface AddRecurringModalProps {
 }
 
 const EMPTY_CATEGORIES: Category[] = [];
+const INLINE_FIELDS = [
+    "name",
+    "amount",
+    "dueDay",
+    "startDate",
+    "endDate",
+] as const;
 const EMPTY_GOALS: SavingsGoal[] = [];
 const GOAL_OFFSET_OPTIONS = [0, 3, 6, 9, 12, 18, 24] as const;
 
@@ -141,6 +148,8 @@ export function AddRecurringModal({
     const [goalOffsetMonths, setGoalOffsetMonths] = useState<number>(0);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     const linkableGoals = useMemo(
         () =>
@@ -195,9 +204,10 @@ export function AddRecurringModal({
                 setGoalOffsetMonths(0);
             }
             setErrorMessage(null);
+            resetErrors();
             setIsSubmitting(false);
         }
-    }, [isOpen, initialItem, defaultOwnerId]);
+    }, [isOpen, initialItem, defaultOwnerId, resetErrors]);
 
     const scopedCategories = useMemo(
         () =>
@@ -264,9 +274,13 @@ export function AddRecurringModal({
             endDate,
         });
         if (!parsed.success) {
-            setErrorMessage(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const {
             name: trimmedName,
             amount: numericAmount,
@@ -334,8 +348,10 @@ export function AddRecurringModal({
 
                 <ModalBody>
                     {/* Error notification */}
-                    {errorMessage && (
-                        <Alert variant="danger">{errorMessage}</Alert>
+                    {(errorMessage ?? fieldErrors.formError) && (
+                        <Alert variant="danger">
+                            {errorMessage ?? fieldErrors.formError}
+                        </Alert>
                     )}
 
                     {/* Name */}
@@ -345,7 +361,11 @@ export function AddRecurringModal({
                         type="text"
                         placeholder="e.g. Netflix, gym, phone plan, cloud storage"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(e) => {
+                            setName(e.target.value);
+                            clearErrors("name");
+                        }}
+                        error={errors.name}
                     />
 
                     {/* Type and Owner grid */}
@@ -398,7 +418,11 @@ export function AddRecurringModal({
                             min="0.01"
                             placeholder="1200.00"
                             value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
+                            onChange={(e) => {
+                                setAmount(e.target.value);
+                                clearErrors("amount");
+                            }}
+                            error={errors.amount}
                         />
 
                         <div>
@@ -406,9 +430,10 @@ export function AddRecurringModal({
                                 id="recurring-frequency"
                                 label="Frequency"
                                 value={frequency}
-                                onValueChange={(v) =>
-                                    setFrequency(v as RecurringFrequency)
-                                }
+                                onValueChange={(v) => {
+                                    setFrequency(v as RecurringFrequency);
+                                    clearErrors("dueDay");
+                                }}
                                 options={FREQUENCY_OPTIONS}
                             />
                         </div>
@@ -444,7 +469,11 @@ export function AddRecurringModal({
                                 step={1}
                                 placeholder="1-31"
                                 value={dueDay}
-                                onChange={(e) => setDueDay(e.target.value)}
+                                onChange={(e) => {
+                                    setDueDay(e.target.value);
+                                    clearErrors("dueDay");
+                                }}
+                                error={errors.dueDay}
                                 mono
                             />
                         </div>
@@ -464,7 +493,10 @@ export function AddRecurringModal({
                                     id="recurring-goal-link"
                                     label="Link to goal"
                                     value={goalId}
-                                    onValueChange={setGoalId}
+                                    onValueChange={(v) => {
+                                        setGoalId(v);
+                                        clearErrors("startDate", "endDate");
+                                    }}
                                     options={goalOptions}
                                     placeholder="None (manual date)"
                                     clearable
@@ -501,7 +533,11 @@ export function AddRecurringModal({
                             label={linkedGoal ? "Start (from goal)" : "Start"}
                             type="date"
                             value={effectiveStartDate}
-                            onChange={(e) => setStartDate(e.target.value)}
+                            onChange={(e) => {
+                                setStartDate(e.target.value);
+                                clearErrors("startDate", "endDate");
+                            }}
+                            error={errors.startDate}
                             disabled={Boolean(linkedGoal)}
                             mono
                         />
@@ -511,7 +547,11 @@ export function AddRecurringModal({
                             type="date"
                             min={effectiveStartDate || undefined}
                             value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
+                            onChange={(e) => {
+                                setEndDate(e.target.value);
+                                clearErrors("endDate");
+                            }}
+                            error={errors.endDate}
                             mono
                         />
                     </div>
