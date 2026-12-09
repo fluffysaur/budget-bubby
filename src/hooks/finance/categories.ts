@@ -12,11 +12,16 @@ import type {
 } from "../../types/finance";
 import { useSafeQueryClient, useInvalidateFinance } from "./shared";
 
-export function useCategoriesQuery() {
-    return useQuery<Category[]>({
-        queryKey: keys.categories.all,
-        queryFn: () => financeService.getCategories(),
-    });
+export function useCategoriesQuery(options: { enabled?: boolean } = {}) {
+    const queryClient = useSafeQueryClient();
+    return useQuery<Category[]>(
+        {
+            queryKey: keys.categories.all,
+            queryFn: () => financeService.getCategories(),
+            enabled: options.enabled ?? true,
+        },
+        queryClient,
+    );
 }
 
 /**
