@@ -43,6 +43,42 @@ import type { ReleaseNote } from "../lib/releaseNotes";
 
 export const RELEASE_NOTES: ReleaseNote[] = [
     {
+        version: "0.14.0",
+        date: "2026-12-09",
+        headline: "Goals for Everyone",
+        items: [
+            {
+                icon: Target,
+                tag: "new",
+                text: "Goals can belong to the household or one person, with splits per member and a roadmap for each person.",
+                to: "/goals",
+            },
+            {
+                icon: Smile,
+                tag: "new",
+                text: "Pick a goal's emoji from a tap-only grid in place of typing it on your keyboard.",
+                to: "/goals",
+            },
+            {
+                icon: ShieldCheck,
+                tag: "better",
+                text: "Form errors now show right under the field that needs fixing, in place of a banner at the top.",
+            },
+            {
+                icon: Receipt,
+                tag: "fixed",
+                text: "Spends split across pages now show which slice of the day you're viewing, so the day total makes sense.",
+                to: "/expenses",
+            },
+            {
+                icon: PiggyBank,
+                tag: "fixed",
+                text: "Depositing into a piggy bank now shows your categories.",
+                to: "/plan",
+            },
+        ],
+    },
+    {
         version: "0.13.1",
         date: "2026-12-08",
         items: [],
