@@ -56,3 +56,17 @@ export function fieldContainerClass(
 export function fieldIdFromLabel(label?: string): string | undefined {
     return label ? label.toLowerCase().replace(/\s+/g, "-") : undefined;
 }
+
+/** Id of a field's inline error message, for `aria-describedby`. */
+export function fieldErrorId(fieldId: string): string {
+    return `${fieldId}-error`;
+}
+
+/** Joins a caller's `aria-describedby` with the error id, if any. */
+export function describedBy(
+    errorId: string | undefined,
+    callerIds?: string,
+): string | undefined {
+    const ids = [callerIds, errorId].filter(Boolean).join(" ");
+    return ids || undefined;
+}

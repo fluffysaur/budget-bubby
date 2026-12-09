@@ -50,7 +50,8 @@ import type {
     BonusType,
     HouseholdMember,
 } from "../../types/finance";
-import { bonusDetailsHint, bonusDetailsSchema } from "../../lib/schemas/bonus";
+import { bonusDetailsSchema } from "../../lib/schemas/bonus";
+import { toFieldErrors } from "../../lib/schemas/issues";
 
 type Step = "details" | "split";
 
@@ -213,7 +214,9 @@ export function BonusFormModal({
         gross,
         cpf,
     });
-    const detailsError = bonusDetailsHint(details.error);
+    // Checked live, so errors show as soon as a field is wrong. A missing
+    // gross starts at 0 and blocks Next without a message.
+    const detailErrors = details.success ? {} : toFieldErrors(details.error);
     const detailsValid = details.success;
 
     const splitShares = useMemo<BonusSplitShare[]>(
@@ -320,6 +323,7 @@ export function BonusFormModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-lg">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex min-h-0 flex-1 flex-col overflow-hidden"
                 aria-label={isEdit ? "Edit Bonus" : "Log Bonus"}
             >
@@ -363,6 +367,7 @@ export function BonusFormModal({
                                 id="bonus-recipient"
                                 value={recipientId}
                                 onValueChange={handleRecipientChange}
+                                error={detailErrors.recipientId}
                                 options={memberOptions}
                             />
 
@@ -403,6 +408,7 @@ export function BonusFormModal({
                                     onChange={(e) =>
                                         setReceivedOn(e.target.value)
                                     }
+                                    error={detailErrors.receivedOn}
                                 />
                                 <div className="flex gap-1.5">
                                     <Button
@@ -454,6 +460,7 @@ export function BonusFormModal({
                                                 : cpfInput
                                         }
                                         placeholder="0.00"
+                                        error={detailErrors.cpf}
                                         onChange={(e) => {
                                             setCpfAuto(false);
                                             setCpfInput(e.target.value);
@@ -501,10 +508,6 @@ export function BonusFormModal({
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                             />
-
-                            {detailsError && (
-                                <Alert variant="danger">{detailsError}</Alert>
-                            )}
                         </div>
                     ) : (
                         <div className="space-y-4">

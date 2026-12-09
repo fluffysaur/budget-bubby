@@ -6,13 +6,7 @@
  */
 
 import { useState, useMemo, useEffect } from "react";
-import {
-    Plus,
-    Hash,
-    Target,
-    ChevronDown,
-    ChevronUp,
-} from "lucide-react";
+import { Plus, Hash, Target, ChevronDown, ChevronUp } from "lucide-react";
 import { useSgtClock } from "../../hooks/useBubby";
 import { useOptionalBubby } from "../../context/BubbyContext";
 import { BubbyPair, MemberBubby } from "../bubby/MemberBubby";
@@ -76,6 +70,8 @@ export interface ExpenseFormFieldsProps {
     activeMemberId?: string | null;
     hideGoalFunding?: boolean;
     hideSharedSplit?: boolean;
+    /** Inline messages keyed by draft field ("item", "date"). */
+    errors?: Record<string, string>;
 }
 
 export function ExpenseFormFields({
@@ -93,6 +89,7 @@ export function ExpenseFormFields({
     activeMemberId = null,
     hideGoalFunding = false,
     hideSharedSplit = false,
+    errors,
 }: ExpenseFormFieldsProps) {
     const bubby = useOptionalBubby();
     const personalMember = useMemo(
@@ -349,6 +346,7 @@ export function ExpenseFormFields({
                     currencySymbol={selectedCurrency.symbol}
                     currencyCode={draft.currencyCode}
                     autoFocus={autoFocusAmount}
+                    error={errors?.amount}
                 />
             </div>
 
@@ -409,9 +407,7 @@ export function ExpenseFormFields({
                                   <button
                                       type="button"
                                       onClick={() =>
-                                          setShowMoreCategories(
-                                              (prev) => !prev,
-                                          )
+                                          setShowMoreCategories((prev) => !prev)
                                       }
                                       className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
                                   >
@@ -549,64 +545,67 @@ export function ExpenseFormFields({
                 placeholder="e.g., FairPrice Groceries, Grab, Lunch"
                 value={draft.item}
                 onChange={(e) => handleItemTextChange(e.target.value)}
+                error={errors?.item}
                 required
             />
 
             {/* 2-Button Segmented Personal / Shared Toggle */}
             {!hideSharedSplit && (
-            <div>
-                <input
-                    id={sharedToggleId}
-                    type="checkbox"
-                    aria-label="Shared"
-                    checked={draft.isShared}
-                    onChange={(e) => onChange({ isShared: e.target.checked })}
-                    className="sr-only"
-                />
+                <div>
+                    <input
+                        id={sharedToggleId}
+                        type="checkbox"
+                        aria-label="Shared"
+                        checked={draft.isShared}
+                        onChange={(e) =>
+                            onChange({ isShared: e.target.checked })
+                        }
+                        className="sr-only"
+                    />
 
-                <div
-                    role="group"
-                    aria-label="Expense Split Type"
-                    className="flex rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-1"
-                >
-                    <button
-                        type="button"
-                        aria-pressed={!draft.isShared}
-                        onClick={() => onChange({ isShared: false })}
-                        className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
-                            !draft.isShared
-                                ? "border border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm"
-                                : "text-(--text-muted) hover:text-(--text-ink)"
-                        }`}
+                    <div
+                        role="group"
+                        aria-label="Expense Split Type"
+                        className="flex rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-1"
                     >
-                        <MemberBubby
-                            member={personalMember}
-                            memberId={personalMember?.id}
-                            members={members}
-                            className="h-4.5 w-4.5"
-                            decorative
-                        />
-                        <span>Personal</span>
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={draft.isShared}
-                        onClick={() => onChange({ isShared: true })}
-                        className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
-                            draft.isShared
-                                ? "border border-(--border-ink) bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm"
-                                : "text-(--text-muted) hover:text-(--text-ink)"
-                        }`}
-                    >
-                        <BubbyPair
-                            members={members}
-                            penguinClassName="h-4 w-4"
-                            decorative
-                        />
-                        <span>Shared</span>
-                    </button>
+                        <button
+                            type="button"
+                            aria-pressed={!draft.isShared}
+                            onClick={() => onChange({ isShared: false })}
+                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+                                !draft.isShared
+                                    ? "border border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm"
+                                    : "text-(--text-muted) hover:text-(--text-ink)"
+                            }`}
+                        >
+                            <MemberBubby
+                                member={personalMember}
+                                memberId={personalMember?.id}
+                                members={members}
+                                className="h-4.5 w-4.5"
+                                decorative
+                            />
+                            <span>Personal</span>
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={draft.isShared}
+                            onClick={() => onChange({ isShared: true })}
+                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+                                draft.isShared
+                                    ? "border border-(--border-ink) bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm"
+                                    : "text-(--text-muted) hover:text-(--text-ink)"
+                            }`}
+                        >
+                            <BubbyPair
+                                members={members}
+                                penguinClassName="h-4 w-4"
+                                decorative
+                            />
+                            <span>Shared</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
             )}
 
             {/* "More": secondary fields with their defaults summarised */}
@@ -689,6 +688,7 @@ export function ExpenseFormFields({
                                     onChange={(e) =>
                                         onChange({ date: e.target.value })
                                     }
+                                    error={errors?.date}
                                     required
                                     className="cursor-pointer"
                                 />

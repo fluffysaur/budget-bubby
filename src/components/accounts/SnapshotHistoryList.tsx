@@ -13,7 +13,7 @@ import {
 import { formatDisplayDate, getTodayDateString } from "../../lib/dateUtils";
 import { feedback } from "../../lib/delight/feedback";
 import { snapshotEditSchema } from "../../lib/schemas/accounts";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -30,6 +30,8 @@ interface SnapshotHistoryListProps {
     isLoading?: boolean;
 }
 
+const INLINE_FIELDS = ["date", "balance"] as const;
+
 export function SnapshotHistoryList({
     accountName,
     snapshots,
@@ -42,6 +44,8 @@ export function SnapshotHistoryList({
     const [draftDate, setDraftDate] = useState("");
     const [draftBalance, setDraftBalance] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
     const [pendingDelete, setPendingDelete] = useState<AccountSnapshot | null>(
         null,
     );
@@ -53,6 +57,7 @@ export function SnapshotHistoryList({
         setDraftDate(snap.snapshot_date);
         setDraftBalance(snap.balance.toString());
         setError(null);
+        resetErrors();
     };
 
     const handleSave = async (snap: AccountSnapshot) => {
@@ -61,9 +66,10 @@ export function SnapshotHistoryList({
             date: draftDate,
         });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(parsed.error);
             return;
         }
+        resetErrors();
         const { balance } = parsed.data;
         try {
             setError(null);
@@ -112,7 +118,9 @@ export function SnapshotHistoryList({
 
     return (
         <>
-            {error && <Alert variant="danger">{error}</Alert>}
+            {(error ?? fieldErrors.formError) && (
+                <Alert variant="danger">{error ?? fieldErrors.formError}</Alert>
+            )}
 
             <ul className="-mx-4 -my-2 divide-y divide-(--border-subtle) sm:-mx-5">
                 {snapshots.map((snap, index) => {
@@ -134,17 +142,21 @@ export function SnapshotHistoryList({
                                         sizeVariant="sm"
                                         max={getTodayDateString()}
                                         value={draftDate}
-                                        onChange={(e) =>
-                                            setDraftDate(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setDraftDate(e.target.value);
+                                            clearErrors("date");
+                                        }}
+                                        error={errors.date}
                                     />
                                     <CurrencyInput
                                         aria-label="Snapshot balance"
                                         sizeVariant="sm"
                                         value={draftBalance}
-                                        onChange={(e) =>
-                                            setDraftBalance(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setDraftBalance(e.target.value);
+                                            clearErrors("balance");
+                                        }}
+                                        error={errors.balance}
                                     />
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -174,6 +186,7 @@ export function SnapshotHistoryList({
                                         onClick={() => {
                                             setEditingId(null);
                                             setError(null);
+                                            resetErrors();
                                         }}
                                         disabled={isSaving}
                                     >

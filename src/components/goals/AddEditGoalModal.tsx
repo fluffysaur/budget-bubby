@@ -56,7 +56,7 @@ import type {
     GoalType,
 } from "../../types/finance";
 import { makeGoalFormSchema } from "../../lib/schemas/goals";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface AddEditGoalModalProps {
     isOpen: boolean;
@@ -75,6 +75,7 @@ export interface AddEditGoalModalProps {
 }
 
 const HOUSEHOLD_OWNER = "household";
+const INLINE_FIELDS = ["title", "target", "targetDate"] as const;
 const EMPTY_MEMBERS: HouseholdMember[] = [];
 
 const CHIP_CLASS =
@@ -120,6 +121,8 @@ export function AddEditGoalModal({
     const [firstPct, setFirstPct] = useState<number>(50);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     // Reset or populate state whenever isOpen or goal changes
     useEffect(() => {
@@ -168,6 +171,7 @@ export function AddEditGoalModal({
                 setTargetDate(formatISODate(oneYearAhead));
             }
             setErrorMessage(null);
+            resetErrors();
             setIsSubmitting(false);
 
             const timer = setTimeout(() => {
@@ -175,7 +179,7 @@ export function AddEditGoalModal({
             }, 50);
             return () => clearTimeout(timer);
         }
-    }, [isOpen, goal, memberIds, defaultOwnerId]);
+    }, [isOpen, goal, memberIds, defaultOwnerId, resetErrors]);
 
     if (!isOpen) return null;
 
@@ -266,6 +270,7 @@ export function AddEditGoalModal({
         const clamped = clampBufferMonths(months);
         setBufferMonths(clamped);
         setTargetAmount(String(bufferTarget(clamped, averageMonthlySpend)));
+        clearErrors("target");
     };
 
     const handleSubmit = async (e: FormEvent) => {
@@ -278,12 +283,13 @@ export function AddEditGoalModal({
             targetDate,
         });
         if (!parsed.success) {
-            setErrorMessage(firstIssue(parsed.error));
-            if (parsed.error.issues[0]?.path[0] === "title") {
-                titleInputRef.current?.focus();
-            }
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
 
         try {
             setIsSubmitting(true);
@@ -354,6 +360,7 @@ export function AddEditGoalModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -374,8 +381,10 @@ export function AddEditGoalModal({
 
                 <ModalBody>
                     {/* Error Alert */}
-                    {errorMessage && (
-                        <Alert variant="danger">{errorMessage}</Alert>
+                    {(errorMessage ?? fieldErrors.formError) && (
+                        <Alert variant="danger">
+                            {errorMessage ?? fieldErrors.formError}
+                        </Alert>
                     )}
 
                     {canChooseType && (
@@ -481,7 +490,11 @@ export function AddEditGoalModal({
                             type="text"
                             placeholder="e.g. Wedding Banquet, HDB Renovation"
                             value={title}
-                            onChange={(e) => setTitle(e.target.value)}
+                            onChange={(e) => {
+                                setTitle(e.target.value);
+                                clearErrors("title");
+                            }}
+                            error={errors.title}
                             containerClassName="min-w-0 flex-1"
                         />
                     </div>
@@ -495,7 +508,11 @@ export function AddEditGoalModal({
                             placeholder="20,000"
                             value={targetAmount}
                             readOnly={isBuffer}
-                            onChange={(e) => setTargetAmount(e.target.value)}
+                            onChange={(e) => {
+                                setTargetAmount(e.target.value);
+                                clearErrors("target");
+                            }}
+                            error={errors.target}
                         />
 
                         <Input
@@ -503,7 +520,11 @@ export function AddEditGoalModal({
                             label={isBuffer ? "Build By" : "Target Date"}
                             type="date"
                             value={targetDate}
-                            onChange={(e) => setTargetDate(e.target.value)}
+                            onChange={(e) => {
+                                setTargetDate(e.target.value);
+                                clearErrors("targetDate");
+                            }}
+                            error={errors.targetDate}
                             mono
                             className="cursor-pointer"
                         />

@@ -20,7 +20,7 @@ import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Input } from "../ui/Input";
 import { piggyFormSchema } from "../../lib/schemas/piggy";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface AddEditPiggyModalProps {
     isOpen: boolean;
@@ -31,6 +31,8 @@ export interface AddEditPiggyModalProps {
     onCreate: (input: CreatePiggyBankInput) => Promise<void>;
     onUpdate: (id: string, updates: UpdatePiggyBankInput) => Promise<void>;
 }
+
+const INLINE_FIELDS = ["name", "target"] as const;
 
 export function AddEditPiggyModal({
     isOpen,
@@ -47,6 +49,8 @@ export function AddEditPiggyModal({
     const [isShared, setIsShared] = useState(defaultIsShared);
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     useEffect(() => {
         if (!isOpen) return;
@@ -60,7 +64,8 @@ export function AddEditPiggyModal({
             setIsShared(defaultIsShared);
         }
         setError(null);
-    }, [isOpen, initialPiggy, defaultIsShared]);
+        resetErrors();
+    }, [isOpen, initialPiggy, defaultIsShared, resetErrors]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
@@ -70,9 +75,13 @@ export function AddEditPiggyModal({
             hasOwner: isEdit || isShared || Boolean(currentMemberId),
         });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const { name: trimmedName, target: parsedTarget } = parsed.data;
         setError(null);
         setIsSubmitting(true);
@@ -107,7 +116,7 @@ export function AddEditPiggyModal({
             maxWidth="max-w-md"
             ariaLabel={isEdit ? "Edit Piggy" : "New Piggy"}
         >
-            <form onSubmit={(e) => void handleSubmit(e)}>
+            <form onSubmit={(e) => void handleSubmit(e)} noValidate>
                 <ModalHeader
                     title={isEdit ? "Edit Piggy" : "New Piggy"}
                     icon={
@@ -120,9 +129,9 @@ export function AddEditPiggyModal({
                     onClose={onClose}
                 />
                 <ModalBody>
-                    {error && (
+                    {(error ?? fieldErrors.formError) && (
                         <Alert variant="danger" title="Check details">
-                            {error}
+                            {error ?? fieldErrors.formError}
                         </Alert>
                     )}
 
@@ -136,7 +145,11 @@ export function AddEditPiggyModal({
                         <Input
                             id="piggy-name-input"
                             value={name}
-                            onChange={(e) => setName(e.target.value)}
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                clearErrors("name");
+                            }}
+                            error={errors.name}
                             maxLength={40}
                             placeholder="e.g. Japan Ramen Jar"
                             autoFocus
@@ -154,7 +167,11 @@ export function AddEditPiggyModal({
                         <CurrencyInput
                             id="piggy-target-input"
                             value={target}
-                            onChange={(e) => setTarget(e.target.value)}
+                            onChange={(e) => {
+                                setTarget(e.target.value);
+                                clearErrors("target");
+                            }}
+                            error={errors.target}
                             min="1"
                             placeholder="200.00"
                             required
@@ -169,7 +186,10 @@ export function AddEditPiggyModal({
                             <div className="grid grid-cols-2 gap-2.5">
                                 <button
                                     type="button"
-                                    onClick={() => setIsShared(true)}
+                                    onClick={() => {
+                                        setIsShared(true);
+                                        clearErrors("hasOwner");
+                                    }}
                                     className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-(--border-ink) px-3 text-xs font-bold transition-press cursor-pointer ${
                                         isShared
                                             ? "bg-(--pastel-pink-light) text-(--text-ink) shadow-cute-sm"
@@ -182,7 +202,10 @@ export function AddEditPiggyModal({
                                 <button
                                     type="button"
                                     disabled={!currentMemberId}
-                                    onClick={() => setIsShared(false)}
+                                    onClick={() => {
+                                        setIsShared(false);
+                                        clearErrors("hasOwner");
+                                    }}
                                     className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-(--border-ink) px-3 text-xs font-bold transition-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                                         !isShared
                                             ? "bg-(--pastel-pink-light) text-(--text-ink) shadow-cute-sm"

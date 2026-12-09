@@ -150,6 +150,8 @@ describe("miles", () => {
         [{ ownerId: "" }, "Select a household member."],
         [{ balance: "-1" }, "Balance must be 0 or greater."],
         [{ expiringPoints: "x" }, "Expiring points must be 0 or greater."],
+        [{ balance: "1.5" }, "Balance must be a whole number."],
+        [{ expiringPoints: "2.5" }, "Expiring points must be a whole number."],
     ])("pool rejects %o", (patch, message) => {
         expect(issueOf(milesPoolFormSchema, { ...pool, ...patch })).toBe(
             message,
@@ -157,9 +159,9 @@ describe("miles", () => {
     });
 
     it("goal and transfer messages", () => {
-        expect(issueOf(milesGoalFormSchema, { name: "", targetMiles: "" })).toBe(
-            "Enter a goal title.",
-        );
+        expect(
+            issueOf(milesGoalFormSchema, { name: "", targetMiles: "" }),
+        ).toBe("Enter a goal title.");
         expect(
             issueOf(milesGoalFormSchema, { name: "Trip", targetMiles: "" }),
         ).toBe("Target miles must be greater than 0.");
@@ -197,6 +199,7 @@ describe("makeExpenseFormSchema", () => {
             "Please select which savings goal funds this expense",
         ],
         [{ categoryId: "" }, "Please pick a category for this expense"],
+        [{ date: "" }, "Pick a date"],
     ])("rejects %o", (patch, message) => {
         expect(issueOf(strict, { ...draft, ...patch })).toBe(message);
     });
@@ -239,9 +242,10 @@ describe("goals", () => {
     });
 
     it("haircut ranges", () => {
-        expect(haircutFormSchema.parse({ pct: "12.5", months: "24" })).toEqual(
-            { pct: 12.5, months: 24 },
-        );
+        expect(haircutFormSchema.parse({ pct: "12.5", months: "24" })).toEqual({
+            pct: 12.5,
+            months: 24,
+        });
         expect(issueOf(haircutFormSchema, { pct: "101", months: "1" })).toBe(
             "Discount is 0–100%",
         );
@@ -286,14 +290,32 @@ describe("categories and budget", () => {
             issueOf(budgetEditorSchema, {
                 totalPercentage: 90,
                 grossSalary: "",
+                cpfRate: "20",
             }),
         ).toBe("Must total 100%");
         expect(
             issueOf(budgetEditorSchema, {
                 totalPercentage: 100,
                 grossSalary: "0",
+                cpfRate: "20",
             }),
         ).toBe("Enter a salary");
+        for (const cpfRate of ["-1", "101"]) {
+            expect(
+                issueOf(budgetEditorSchema, {
+                    totalPercentage: 100,
+                    grossSalary: "5000",
+                    cpfRate,
+                }),
+            ).toBe("CPF rate is 0-100%");
+        }
+        expect(
+            budgetEditorSchema.safeParse({
+                totalPercentage: 100,
+                grossSalary: "5000",
+                cpfRate: "",
+            }).success,
+        ).toBe(true);
     });
 });
 

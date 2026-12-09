@@ -85,6 +85,7 @@ import {
     budgetEditorSchema,
 } from "../../lib/schemas/budget";
 import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface BudgetEditorModalProps {
     isOpen: boolean;
@@ -124,6 +125,10 @@ function ErrorDot() {
         />
     );
 }
+
+// "totalPercentage" has no field of its own (it spans the allocation rows),
+// so it shows in the Alert.
+const INLINE_FIELDS = ["grossSalary", "cpfRate"] as const;
 
 export function BudgetEditorModal({
     isOpen,
@@ -243,8 +248,9 @@ export function BudgetEditorModal({
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<EditorTab>("allocations");
     const [unit, setUnit] = useState<AllocationUnit>(getStoredAllocationUnit);
-    // Set after a failed Save so the Income tab can show its error dot
-    const [grossFlagged, setGrossFlagged] = useState(false);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
+    const [catNameError, setCatNameError] = useState<string | null>(null);
     const [focusRequest, setFocusRequest] = useState<{
         id: string;
         n: number;
@@ -310,14 +316,15 @@ export function BudgetEditorModal({
             setEditingCat(null);
             setDeletingCatId(null);
             setErrorMessage(null);
-            setGrossFlagged(false);
+            resetErrors();
+            setCatNameError(null);
             if (isJustOpening) setActiveTab("allocations");
 
             prevProfileIdRef.current = profile?.id ?? null;
         }
 
         prevIsOpenRef.current = isOpen;
-    }, [isOpen, profile, allocations, scopedCategories]);
+    }, [isOpen, profile, allocations, scopedCategories, resetErrors]);
 
     // Live disposable pool calculation based on current form inputs and recurring item deductions
     const currentDisposablePool = useMemo(() => {
@@ -431,7 +438,8 @@ export function BudgetEditorModal({
         return Math.round(sum * 1000) / 1000;
     }, [localCategories, categoryPercentages]);
 
-    const isValidTotal = allocationTotalSchema.safeParse(totalPercentage).success;
+    const isValidTotal =
+        allocationTotalSchema.safeParse(totalPercentage).success;
 
     // Handle editing directly in S$/mo box
     const handleDollarChange = (categoryId: string, rawDollarVal: string) => {
@@ -595,6 +603,7 @@ export function BudgetEditorModal({
         setCatColor(PRESET_COLORS[0]);
         setCatIcon("tag");
         setErrorMessage(null);
+        setCatNameError(null);
         setCatFormMode("create");
     };
 
@@ -609,6 +618,7 @@ export function BudgetEditorModal({
         setCatColor(cat.color || PRESET_COLORS[0]);
         setCatIcon(cat.icon || "tag");
         setErrorMessage(null);
+        setCatNameError(null);
         setCatFormMode("edit");
     };
 
@@ -621,12 +631,13 @@ export function BudgetEditorModal({
     const handleSaveCategoryInline = async () => {
         const nameCheck = budgetCategoryNameSchema.safeParse(catName);
         if (!nameCheck.success) {
-            setErrorMessage(firstIssue(nameCheck.error));
+            setCatNameError(firstIssue(nameCheck.error));
             return;
         }
         try {
             setIsCatSaving(true);
             setErrorMessage(null);
+            setCatNameError(null);
             if (catFormMode === "create") {
                 const created = await addCategoryMutation.mutateAsync({
                     name: catName.trim(),
@@ -708,19 +719,27 @@ export function BudgetEditorModal({
         const parsed = budgetEditorSchema.safeParse({
             totalPercentage,
             grossSalary,
+            cpfRate,
         });
         if (!parsed.success) {
-            if (parsed.error.issues[0]?.path[0] === "totalPercentage") {
+            const firstKey = parsed.error.issues[0]?.path[0];
+            if (firstKey === "totalPercentage") {
                 setActiveTab("allocations");
             } else {
                 // The field lives on the Income tab: jump there and focus it
-                setGrossFlagged(true);
                 setActiveTab("income");
-                setFocusRequest({ id: "gross-salary-input", n: Date.now() });
+                setFocusRequest({
+                    id:
+                        firstKey === "cpfRate"
+                            ? "cpf-rate-input"
+                            : "gross-salary-input",
+                    n: Date.now(),
+                });
             }
-            setErrorMessage(firstIssue(parsed.error));
+            fieldErrors.report(parsed.error);
             return;
         }
+        resetErrors();
         const parsedGross = parsed.data.grossSalary;
 
         const parsedCpf = (parseFloat(cpfRate) || 0) / 100;
@@ -883,8 +902,7 @@ export function BudgetEditorModal({
     const profileMember = members?.find((m) => m.id === profile.owner_id);
     const showChips = showMemberSwitcher && members.length > 1;
     const parsedGrossNow = parseFloat(grossSalary);
-    const grossInvalid = isNaN(parsedGrossNow) || parsedGrossNow <= 0;
-    const incomeHasError = grossFlagged && grossInvalid;
+    const incomeHasError = Boolean(errors.grossSalary || errors.cpfRate);
     const allocationsHaveError = !isValidTotal;
     const grossNow = Math.max(0, parsedGrossNow || 0);
     const cpfDeductionNow = calculateCPFAndNetPay(
@@ -1026,11 +1044,14 @@ export function BudgetEditorModal({
                 <form
                     ref={formRef}
                     onSubmit={handleSubmit}
+                    noValidate
                     className="flex flex-col min-h-0 flex-1 overflow-hidden"
                 >
                     <ModalBody className="p-4 sm:p-5 space-y-4 bg-(--bg-card)">
-                        {errorMessage && (
-                            <Alert variant="danger">{errorMessage}</Alert>
+                        {(errorMessage ?? fieldErrors.formError) && (
+                            <Alert variant="danger">
+                                {errorMessage ?? fieldErrors.formError}
+                            </Alert>
                         )}
 
                         {/* Income tab (kept mounted so form state and focus survive tab switches) */}
@@ -1042,13 +1063,16 @@ export function BudgetEditorModal({
                             <IncomeTab
                                 grossSalary={grossSalary}
                                 cpfRate={cpfRate}
-                                onGrossChange={setGrossSalary}
-                                onCpfRateChange={setCpfRate}
-                                grossError={
-                                    incomeHasError
-                                        ? "Enter a salary"
-                                        : undefined
-                                }
+                                onGrossChange={(v) => {
+                                    setGrossSalary(v);
+                                    clearErrors("grossSalary");
+                                }}
+                                onCpfRateChange={(v) => {
+                                    setCpfRate(v);
+                                    clearErrors("cpfRate");
+                                }}
+                                grossError={errors.grossSalary}
+                                cpfRateError={errors.cpfRate}
                                 gross={grossNow}
                                 cpfDeduction={cpfDeductionNow}
                                 taxes={effectiveTaxes}
@@ -1148,9 +1172,11 @@ export function BudgetEditorModal({
                                             sizeVariant="sm"
                                             type="text"
                                             value={catName}
-                                            onChange={(e) =>
-                                                setCatName(e.target.value)
-                                            }
+                                            onChange={(e) => {
+                                                setCatName(e.target.value);
+                                                setCatNameError(null);
+                                            }}
+                                            error={catNameError ?? undefined}
                                             placeholder="e.g. Groceries, Pet, Gym"
                                         />
 

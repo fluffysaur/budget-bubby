@@ -31,7 +31,7 @@ import { useUpdateAccountMutation } from "../../hooks/finance/accounts";
 import { feedback } from "../../lib/delight/feedback";
 import { AccountOriginChoice } from "./AccountOriginChoice";
 import { editAccountFormSchema } from "../../lib/schemas/accounts";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 const ACCOUNT_TYPE_OPTIONS: SelectOption[] = [
     { value: "Cash", label: "Cash" },
@@ -54,6 +54,8 @@ export interface EditAccountModalProps {
     onDelete?: (account: Account) => void;
 }
 
+const INLINE_FIELDS = ["name"] as const;
+
 export function EditAccountModal({
     isOpen,
     onClose,
@@ -74,6 +76,8 @@ export function EditAccountModal({
     const [isNewAccount, setIsNewAccount] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     useEffect(() => {
         if (isOpen && account) {
@@ -86,9 +90,10 @@ export function EditAccountModal({
             setCpfKind(account.cpf_kind ?? "");
             setIsNewAccount(account.is_new_account === true);
             setError(null);
+            resetErrors();
             setIsSubmitting(false);
         }
-    }, [isOpen, account]);
+    }, [isOpen, account, resetErrors]);
 
     if (!isOpen || !account) return null;
 
@@ -101,9 +106,13 @@ export function EditAccountModal({
         e.preventDefault();
         const parsed = editAccountFormSchema.safeParse({ name });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
 
         try {
             setIsSubmitting(true);
@@ -149,6 +158,7 @@ export function EditAccountModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -160,10 +170,10 @@ export function EditAccountModal({
                 />
 
                 <ModalBody>
-                    {error && (
+                    {(error ?? fieldErrors.formError) && (
                         <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center gap-3 text-xs text-rose-700 dark:text-rose-300 font-medium">
                             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                            <span>{error}</span>
+                            <span>{error ?? fieldErrors.formError}</span>
                         </div>
                     )}
 
@@ -175,7 +185,11 @@ export function EditAccountModal({
                             type="text"
                             required
                             value={name}
-                            onChange={(e) => setName(e.target.value)}
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                clearErrors("name");
+                            }}
+                            error={errors.name}
                         />
 
                         <Input

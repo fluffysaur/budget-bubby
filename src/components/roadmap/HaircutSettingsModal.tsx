@@ -22,7 +22,7 @@ import {
     MAX_HAIRCUT_WINDOW_MONTHS,
 } from "../../lib/roadmap/goalSettings";
 import { haircutFormSchema } from "../../lib/schemas/goals";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface HaircutSettingsModalProps {
     isOpen: boolean;
@@ -31,6 +31,8 @@ export interface HaircutSettingsModalProps {
     haircutPct: number;
     haircutMonths: number;
 }
+
+const INLINE_FIELDS = ["pct", "months"] as const;
 
 export function HaircutSettingsModal({
     isOpen,
@@ -42,21 +44,28 @@ export function HaircutSettingsModal({
     const [pct, setPct] = useState("");
     const [months, setMonths] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     useEffect(() => {
         if (!isOpen) return;
         setPct(String(Math.round(haircutPct * 1000) / 10));
         setMonths(String(haircutMonths));
         setError(null);
-    }, [isOpen, haircutPct, haircutMonths]);
+        resetErrors();
+    }, [isOpen, haircutPct, haircutMonths, resetErrors]);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         const parsed = haircutFormSchema.safeParse({ pct, months });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const { pct: p, months: m } = parsed.data;
         try {
             await mutation.mutateAsync({
@@ -72,12 +81,14 @@ export function HaircutSettingsModal({
     const resetDefaults = () => {
         setPct(String(DEFAULT_HAIRCUT_PERCENT));
         setMonths(String(DEFAULT_HAIRCUT_WINDOW_MONTHS));
+        resetErrors();
     };
 
     return (
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-sm">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -88,7 +99,11 @@ export function HaircutSettingsModal({
                     onClose={onClose}
                 />
                 <ModalBody>
-                    {error && <Alert variant="danger">{error}</Alert>}
+                    {(error ?? fieldErrors.formError) && (
+                        <Alert variant="danger">
+                            {error ?? fieldErrors.formError}
+                        </Alert>
+                    )}
                     <p className="text-xs text-(--text-muted)">
                         Investments can drop before you sell, so near goals
                         count them at a discount.
@@ -104,7 +119,11 @@ export function HaircutSettingsModal({
                             step="any"
                             mono
                             value={pct}
-                            onChange={(e) => setPct(e.target.value)}
+                            onChange={(e) => {
+                                setPct(e.target.value);
+                                clearErrors("pct");
+                            }}
+                            error={errors.pct}
                         />
                         <Input
                             id="haircut-months"
@@ -116,7 +135,11 @@ export function HaircutSettingsModal({
                             step={1}
                             mono
                             value={months}
-                            onChange={(e) => setMonths(e.target.value)}
+                            onChange={(e) => {
+                                setMonths(e.target.value);
+                                clearErrors("months");
+                            }}
+                            error={errors.months}
                         />
                     </div>
                     <p className="text-xs text-(--text-muted)">

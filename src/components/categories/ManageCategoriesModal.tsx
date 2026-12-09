@@ -71,7 +71,7 @@ import {
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { CurrencyText } from "../ui/CurrencyText";
 import { categoryFormSchema } from "../../lib/schemas/categories";
-import { firstIssue } from "../../lib/schemas/issues";
+import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface ManageCategoriesModalProps {
     isOpen: boolean;
@@ -79,6 +79,8 @@ export interface ManageCategoriesModalProps {
     onCategoriesChanged?: () => void;
     className?: string;
 }
+
+const INLINE_FIELDS = ["name"] as const;
 
 export function ManageCategoriesModal({
     isOpen,
@@ -102,6 +104,8 @@ export function ManageCategoriesModal({
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     // Form mode: null | 'create' | 'edit'
     const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
@@ -373,8 +377,9 @@ export function ManageCategoriesModal({
             setEditingCategory(null);
             setDeletingCategory(null);
             setErrorMessage(null);
+            resetErrors();
         }
-    }, [isOpen]);
+    }, [isOpen, resetErrors]);
 
     // Handle ESC key
     useEffect(() => {
@@ -401,6 +406,7 @@ export function ManageCategoriesModal({
         setIcon("tag");
         setOwnerMemberId(null);
         setErrorMessage(null);
+        resetErrors();
         setFormMode("create");
     };
 
@@ -416,6 +422,7 @@ export function ManageCategoriesModal({
         setIcon(cat.icon || "tag");
         setOwnerMemberId(cat.member_id ?? null);
         setErrorMessage(null);
+        resetErrors();
         setFormMode("edit");
     };
 
@@ -429,9 +436,13 @@ export function ManageCategoriesModal({
         e.preventDefault();
         const parsed = categoryFormSchema.safeParse({ name });
         if (!parsed.success) {
-            setErrorMessage(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
 
         try {
             setIsSubmitting(true);
@@ -576,9 +587,9 @@ export function ManageCategoriesModal({
                     </div>
 
                     {/* Global Error Banner */}
-                    {errorMessage && (
+                    {(errorMessage ?? fieldErrors.formError) && (
                         <Alert variant="danger" className="mt-2 mb-3">
-                            {errorMessage}
+                            {errorMessage ?? fieldErrors.formError}
                         </Alert>
                     )}
 
@@ -704,7 +715,11 @@ export function ManageCategoriesModal({
                                                         <Input
                                                             sizeVariant="sm"
                                                             mono
-                                                            leftIcon={<span className="text-xs font-bold">S$</span>}
+                                                            leftIcon={
+                                                                <span className="text-xs font-bold">
+                                                                    S$
+                                                                </span>
+                                                            }
                                                             id={`manage-cat-dollar-input-${cat.id}`}
                                                             data-testid={`manage-cat-dollar-${cat.id}`}
                                                             type="text"
@@ -737,9 +752,13 @@ export function ManageCategoriesModal({
                                                     </div>
                                                     <div className="w-24 shrink-0">
                                                         <Input
- sizeVariant="sm"
- mono
- rightElement={<span className="text-[11px] text-(--text-faint)">%</span>}
+                                                            sizeVariant="sm"
+                                                            mono
+                                                            rightElement={
+                                                                <span className="text-[11px] text-(--text-faint)">
+                                                                    %
+                                                                </span>
+                                                            }
                                                             id={`manage-cat-alloc-${cat.id}`}
                                                             type="text"
                                                             inputMode="decimal"
@@ -816,6 +835,7 @@ export function ManageCategoriesModal({
                             {formMode ? (
                                 <form
                                     onSubmit={handleSubmitForm}
+                                    noValidate
                                     className="mt-4 space-y-4"
                                 >
                                     <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
@@ -839,9 +859,11 @@ export function ManageCategoriesModal({
                                         type="text"
                                         required
                                         value={name}
-                                        onChange={(e) =>
-                                            setName(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setName(e.target.value);
+                                            clearErrors("name");
+                                        }}
+                                        error={errors.name}
                                         placeholder="e.g. Groceries, Gym, Rent"
                                     />
 

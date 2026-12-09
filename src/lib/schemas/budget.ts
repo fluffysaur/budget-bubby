@@ -9,6 +9,16 @@ export const allocationTotalSchema = z
 export const budgetEditorSchema = z.object({
     totalPercentage: allocationTotalSchema,
     grossSalary: positiveNumberText("Enter a salary"),
+    /** Percent; blank reads as 0. */
+    cpfRate: z
+        .string()
+        .transform((s) => Number(s || 0))
+        .pipe(
+            z
+                .number({ error: "CPF rate is 0-100%" })
+                .min(0, "CPF rate is 0-100%")
+                .max(100, "CPF rate is 0-100%"),
+        ),
 });
 
 export const budgetCategoryNameSchema = z

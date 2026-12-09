@@ -12,7 +12,9 @@ function blankAsZeroText(message: string) {
 export const milesPoolFormSchema = z.object({
     name: requiredText("Enter a pool name."),
     ownerId: z.string().min(1, "Select a household member."),
-    balance: blankAsZeroText("Balance must be 0 or greater."),
+    balance: blankAsZeroText("Balance must be 0 or greater.").pipe(
+        z.number().int("Balance must be a whole number."),
+    ),
     /** null when the pool never expires or nothing is typed. */
     expiringPoints: z
         .string()
@@ -22,6 +24,7 @@ export const milesPoolFormSchema = z.object({
             z
                 .number({ error: "Expiring points must be 0 or greater." })
                 .min(0, "Expiring points must be 0 or greater.")
+                .int("Expiring points must be a whole number.")
                 .nullable(),
         ),
 });

@@ -17,7 +17,10 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Delete } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { isZeroDecimalCurrency } from "../../lib/currencyConverter";
+import { collapse } from "../../lib/motion";
+import { FIELD_ERROR_TEXT_CLASS, fieldErrorId } from "../ui/fieldStyles";
 
 export interface CentsFirstAmountInputProps {
     value?: number;
@@ -33,6 +36,8 @@ export interface CentsFirstAmountInputProps {
     showKeypad?: boolean;
     inputRef?: React.Ref<HTMLInputElement>;
     "aria-label"?: string;
+    /** Inline validation message shown under the amount. */
+    error?: string;
 }
 
 export function CentsFirstAmountInput({
@@ -48,6 +53,7 @@ export function CentsFirstAmountInput({
     showKeypad = false,
     inputRef,
     "aria-label": ariaLabelProp,
+    error,
 }: CentsFirstAmountInputProps) {
     const isZeroDecimal = isZeroDecimalCurrency(currencyCode);
 
@@ -242,7 +248,7 @@ export function CentsFirstAmountInput({
             {/* Display & Numeric Input Field */}
             <div
                 onClick={() => internalInputRef.current?.focus()}
-                className="relative flex items-center justify-center rounded-2xl border-2 border-(--border-ink) bg-(--bg-canvas) p-4 shadow-cute-sm transition-colors focus-within:ring-2 focus-within:ring-(--pastel-lilac) focus-within:bg-(--bg-card) cursor-text"
+                className={`relative flex items-center justify-center rounded-2xl border-2 ${error ? "border-(--accent-coral)" : "border-(--border-ink)"} bg-(--bg-canvas) p-4 shadow-cute-sm transition-colors focus-within:ring-2 focus-within:ring-(--pastel-lilac) focus-within:bg-(--bg-card) cursor-text`}
             >
                 <span className="mr-2 text-2xl font-bold font-mono-num text-(--text-muted) select-none">
                     {currencySymbol}
@@ -255,6 +261,8 @@ export function CentsFirstAmountInput({
                     inputMode="numeric"
                     disabled={disabled}
                     aria-label={computedAriaLabel}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? fieldErrorId(id) : undefined}
                     value={formattedDisplay}
                     onKeyDown={handleKeyDown}
                     onChange={handleChange}
@@ -276,6 +284,18 @@ export function CentsFirstAmountInput({
                     </button>
                 )}
             </div>
+            <AnimatePresence initial={false}>
+                {error && (
+                    <m.div key="amount-error" {...collapse}>
+                        <p
+                            id={fieldErrorId(id)}
+                            className={`text-center ${FIELD_ERROR_TEXT_CLASS}`}
+                        >
+                            {error}
+                        </p>
+                    </m.div>
+                )}
+            </AnimatePresence>
 
             {/* Optional Integrated Virtual Keypad */}
             {showKeypad && (

@@ -36,7 +36,7 @@ import {
 } from "../../ui";
 import { FIELD_LABEL_CLASS } from "../../ui/fieldStyles";
 import { milesPoolFormSchema } from "../../../lib/schemas/miles";
-import { firstIssue } from "../../../lib/schemas/issues";
+import { useFieldErrors } from "../../../hooks/useFieldErrors";
 
 export interface AddEditMilesPoolModalProps {
     isOpen: boolean;
@@ -49,6 +49,7 @@ export interface AddEditMilesPoolModalProps {
 }
 
 const CUSTOM_PRESET_VALUE = "__custom__";
+const INLINE_FIELDS = ["name", "ownerId", "balance", "expiringPoints"] as const;
 
 type Step = "pick" | "form";
 
@@ -82,6 +83,8 @@ export function AddEditMilesPoolModal({
         MilesConversionRule[]
     >([]);
     const [error, setError] = useState<string | null>(null);
+    const fieldErrors = useFieldErrors(INLINE_FIELDS);
+    const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
 
     const memberOptions = useMemo(
         () => members.map((m) => memberToSelectOption(m)),
@@ -101,6 +104,7 @@ export function AddEditMilesPoolModal({
     useEffect(() => {
         if (!isOpen) return;
         setError(null);
+        resetErrors();
         setStep(poolToEdit ? "form" : "pick");
 
         if (poolToEdit) {
@@ -138,12 +142,13 @@ export function AddEditMilesPoolModal({
         setExpiringPoints("");
         setNotes("");
         setConversionRules([]);
-    }, [isOpen, poolToEdit, fallbackOwnerId]);
+    }, [isOpen, poolToEdit, fallbackOwnerId, resetErrors]);
 
     const handlePresetSelect = (selectedKey: string | null) => {
         const nextKey = selectedKey ?? CUSTOM_PRESET_VALUE;
         setPresetKey(nextKey);
         setError(null);
+        resetErrors();
         setStep("form");
         const preset = getPresetByKey(nextKey);
         if (!preset) {
@@ -217,9 +222,13 @@ export function AddEditMilesPoolModal({
             expiringPoints: neverExpires ? null : expiringPoints,
         });
         if (!parsed.success) {
-            setError(firstIssue(parsed.error));
+            fieldErrors.report(
+                parsed.error,
+                e.currentTarget as HTMLFormElement,
+            );
             return;
         }
+        resetErrors();
         const { balance: parsedBalance, expiringPoints: parsedExpiring } =
             parsed.data;
 
@@ -278,6 +287,7 @@ export function AddEditMilesPoolModal({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-lg">
             <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col min-h-0 flex-1 overflow-hidden"
             >
                 <ModalHeader
@@ -287,9 +297,9 @@ export function AddEditMilesPoolModal({
                     onClose={onClose}
                 />
                 <ModalBody className="space-y-4">
-                    {error && (
+                    {(error ?? fieldErrors.formError) && (
                         <Alert variant="danger" title="Check Details">
-                            {error}
+                            {error ?? fieldErrors.formError}
                         </Alert>
                     )}
 
@@ -306,16 +316,22 @@ export function AddEditMilesPoolModal({
                                         <Input
                                             label="Name"
                                             value={name}
-                                            onChange={(e) =>
-                                                setName(e.target.value)
-                                            }
+                                            onChange={(e) => {
+                                                setName(e.target.value);
+                                                clearErrors("name");
+                                            }}
+                                            error={errors.name}
                                             placeholder="e.g. Citi Miles"
                                             required
                                         />
                                         <Select
                                             label="Owner"
                                             value={ownerId}
-                                            onValueChange={setOwnerId}
+                                            onValueChange={(v) => {
+                                                setOwnerId(v);
+                                                clearErrors("ownerId");
+                                            }}
+                                            error={errors.ownerId}
                                             options={memberOptions}
                                         />
                                     </div>
@@ -327,9 +343,11 @@ export function AddEditMilesPoolModal({
                                         step="1"
                                         mono
                                         value={balance}
-                                        onChange={(e) =>
-                                            setBalance(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setBalance(e.target.value);
+                                            clearErrors("balance");
+                                        }}
+                                        error={errors.balance}
                                         placeholder="0"
                                     />
 
@@ -360,10 +378,16 @@ export function AddEditMilesPoolModal({
                                                     step="1"
                                                     mono
                                                     value={expiringPoints}
-                                                    onChange={(e) =>
+                                                    onChange={(e) => {
                                                         setExpiringPoints(
                                                             e.target.value,
-                                                        )
+                                                        );
+                                                        clearErrors(
+                                                            "expiringPoints",
+                                                        );
+                                                    }}
+                                                    error={
+                                                        errors.expiringPoints
                                                     }
                                                     placeholder="Optional"
                                                 />
