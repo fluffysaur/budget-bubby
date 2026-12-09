@@ -4,7 +4,7 @@
  * Features:
  * - AnimatedModal wrapper + ModalHeader / ModalBody / ModalFooter
  * - Goal or Buffer type (one buffer per household, funded first)
- * - Emoji input beside the title
+ * - Emoji picker beside the title
  * - Buffer: target = N months of average spending, snapshotted when set,
  *   with "Refresh target"
  * - Title, Target Amount and Target Date inputs (progress comes from the
@@ -25,6 +25,7 @@ import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Switch } from "../ui/Switch";
 import { Input } from "../ui/Input";
+import { EmojiPicker } from "../ui/EmojiPicker";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { FilterChip } from "../ui/FilterChip";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
@@ -472,15 +473,10 @@ export function AddEditGoalModal({
                     {/* Emoji + Goal Title */}
                     <div className="flex items-end gap-2">
                         {!isBuffer && (
-                            <Input
-                                type="text"
-                                aria-label="Custom Emoji"
+                            <EmojiPicker
                                 value={emoji}
-                                onChange={(e) => setEmoji(e.target.value)}
-                                maxLength={4}
-                                containerClassName="w-16 shrink-0"
-                                className="text-center"
-                                placeholder="🎯"
+                                onChange={setEmoji}
+                                ariaLabel="Goal emoji"
                             />
                         )}
                         <Input
