@@ -7,7 +7,16 @@
  * - Theme toggle: Light / Dark mode
  */
 
-import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import {
+    useState,
+    useRef,
+    useEffect,
+    useMemo,
+    useCallback,
+    useId,
+    type KeyboardEvent as ReactKeyboardEvent,
+    type FocusEvent,
+} from "react";
 import {
     Sun,
     Moon,
@@ -136,12 +145,17 @@ export function AppHeader({
     const reduceMotion = useReducedMotion();
     // Siblings glide when the Bubby slot opens or closes; instant if reduced
     const glide = reduceMotion ? false : "position";
+    const dropdownId = useId();
+    const perspectivesLabelId = `${dropdownId}-perspectives`;
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
     const { openSettings } = useSettings();
     const { isPrivacyMode, togglePrivacy } = usePrivacy();
     const [isRefreshing, setIsRefreshing] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
+    const pendingFocusRef = useRef<"first" | "last" | "selected" | null>(null);
 
     const handleManualRefresh = useCallback(async () => {
         if (isRefreshing) return;
@@ -159,7 +173,25 @@ export function AppHeader({
         }
     }, [refreshData, isRefreshing]);
 
-    // Close dropdown when clicking outside
+    const getDropdownItems = useCallback((): HTMLButtonElement[] => {
+        if (!popoverRef.current) return [];
+        const isDesktop =
+            typeof window !== "undefined" &&
+            window.matchMedia?.("(min-width: 1024px)")?.matches;
+        return Array.from(
+            popoverRef.current.querySelectorAll<HTMLButtonElement>(
+                "button:not([disabled])",
+            ),
+        ).filter((el) => {
+            if (isDesktop && el.closest(".lg\\:hidden")) {
+                return false;
+            }
+            const style = window.getComputedStyle(el);
+            return style.display !== "none" && style.visibility !== "hidden";
+        });
+    }, []);
+
+    // Close dropdown when clicking outside or pressing Escape
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
             if (
@@ -169,13 +201,95 @@ export function AppHeader({
                 setIsDropdownOpen(false);
             }
         }
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                setIsDropdownOpen(false);
+                triggerRef.current?.focus();
+            }
+        }
         if (isDropdownOpen) {
             document.addEventListener("mousedown", handleClickOutside);
+            document.addEventListener("keydown", handleKeyDown);
         }
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("keydown", handleKeyDown);
         };
     }, [isDropdownOpen]);
+
+    // Move focus into the dropdown when opened via keyboard
+    useEffect(() => {
+        if (!isDropdownOpen || !pendingFocusRef.current) return;
+        const mode = pendingFocusRef.current;
+        pendingFocusRef.current = null;
+        const items = getDropdownItems();
+        if (items.length === 0) return;
+        if (mode === "last") {
+            items[items.length - 1].focus();
+        } else if (mode === "selected") {
+            const selected = items.find(
+                (el) => el.getAttribute("aria-selected") === "true",
+            );
+            (selected ?? items[0]).focus();
+        } else {
+            items[0].focus();
+        }
+    }, [isDropdownOpen, getDropdownItems]);
+
+    const handleDropdownKeyDown = (
+        event: ReactKeyboardEvent<HTMLDivElement>,
+    ) => {
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            if (!isDropdownOpen) {
+                pendingFocusRef.current = "selected";
+                setIsDropdownOpen(true);
+                return;
+            }
+            const items = getDropdownItems();
+            if (items.length === 0) return;
+            const currentIndex = items.indexOf(
+                document.activeElement as HTMLButtonElement,
+            );
+            const nextIndex =
+                currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+            items[nextIndex].focus();
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!isDropdownOpen) {
+                pendingFocusRef.current = "last";
+                setIsDropdownOpen(true);
+                return;
+            }
+            const items = getDropdownItems();
+            if (items.length === 0) return;
+            const currentIndex = items.indexOf(
+                document.activeElement as HTMLButtonElement,
+            );
+            const prevIndex =
+                currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+            items[prevIndex].focus();
+        } else if (isDropdownOpen && event.key === "Home") {
+            event.preventDefault();
+            getDropdownItems()[0]?.focus();
+        } else if (isDropdownOpen && event.key === "End") {
+            event.preventDefault();
+            const items = getDropdownItems();
+            items[items.length - 1]?.focus();
+        }
+    };
+
+    const handleDropdownBlur = (event: FocusEvent<HTMLDivElement>) => {
+        if (
+            isDropdownOpen &&
+            event.relatedTarget &&
+            dropdownRef.current &&
+            !dropdownRef.current.contains(event.relatedTarget as Node)
+        ) {
+            setIsDropdownOpen(false);
+        }
+    };
 
     // Close confirmation modal on ESC
     useEffect(() => {
@@ -243,18 +357,28 @@ export function AppHeader({
                 {/* Left: Perspective Switcher (dropdown at every viewport) */}
                 <div className="flex items-center gap-3">
                     {/* Perspective Dropdown */}
-                    <div className="relative" ref={dropdownRef}>
+                    <div
+                        className="relative"
+                        ref={dropdownRef}
+                        onKeyDown={handleDropdownKeyDown}
+                        onBlur={handleDropdownBlur}
+                    >
                         <button
+                            ref={triggerRef}
                             type="button"
                             onClick={() => setIsDropdownOpen((prev) => !prev)}
-                            aria-haspopup="listbox"
+                            aria-haspopup="true"
                             aria-expanded={isDropdownOpen}
+                            aria-controls={
+                                isDropdownOpen ? dropdownId : undefined
+                            }
                             aria-label="Select Financial Perspective"
                             className="flex items-center gap-2.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) pl-3.5 pr-3 py-1.5 text-xs font-bold text-(--text-ink) shadow-cute-sm transition-press cursor-pointer"
                         >
                             <span>{currentOption.label}</span>
                             <ChevronDown
                                 strokeWidth={2.5}
+                                aria-hidden="true"
                                 className={`h-4 w-4 text-(--text-muted) transition-transform duration-150 ${
                                     isDropdownOpen ? "rotate-180" : ""
                                 }`}
@@ -264,47 +388,63 @@ export function AppHeader({
                         <AnimatePresence>
                             {isDropdownOpen && (
                                 <m.div
+                                    id={dropdownId}
+                                    ref={popoverRef}
                                     key="perspective-dropdown"
-                                    role="listbox"
-                                    aria-label="Financial Perspectives"
                                     {...pop}
                                     className="absolute left-0 mt-2 w-52 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-1.5 shadow-cute-lg z-50"
                                 >
-                                    <div className="px-2.5 py-1 text-2xs font-black uppercase tracking-wider text-(--text-muted)">
+                                    <div
+                                        id={perspectivesLabelId}
+                                        className="px-2.5 py-1 text-2xs font-black uppercase tracking-wider text-(--text-muted)"
+                                    >
                                         Perspectives
                                     </div>
-                                    {perspectiveOptions.map((opt) => {
-                                        const isSelected =
-                                            currentOption.key === opt.key;
-                                        return (
-                                            <button
-                                                key={opt.key}
-                                                type="button"
-                                                role="option"
-                                                aria-selected={isSelected}
-                                                onClick={() =>
-                                                    handleSelectPerspective(
-                                                        opt.key,
-                                                    )
-                                                }
-                                                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                                                    isSelected
-                                                        ? opt.activeBg
-                                                        : "text-(--text-ink) hover:bg-(--bg-cream)"
-                                                }`}
-                                            >
-                                                <span className="truncate">
-                                                    {opt.label}
-                                                </span>
-                                                {isSelected && (
-                                                    <Check className="h-3.5 w-3.5 shrink-0 stroke-3" />
-                                                )}
-                                            </button>
-                                        );
-                                    })}
+                                    <div
+                                        role="listbox"
+                                        aria-labelledby={perspectivesLabelId}
+                                        className="space-y-0.5"
+                                    >
+                                        {perspectiveOptions.map((opt) => {
+                                            const isSelected =
+                                                currentOption.key === opt.key;
+                                            return (
+                                                <button
+                                                    key={opt.key}
+                                                    type="button"
+                                                    role="option"
+                                                    aria-selected={isSelected}
+                                                    onClick={() =>
+                                                        handleSelectPerspective(
+                                                            opt.key,
+                                                        )
+                                                    }
+                                                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                                                        isSelected
+                                                            ? opt.activeBg
+                                                            : "text-(--text-ink) hover:bg-(--bg-cream)"
+                                                    }`}
+                                                >
+                                                    <span className="truncate">
+                                                        {opt.label}
+                                                    </span>
+                                                    {isSelected && (
+                                                        <Check
+                                                            aria-hidden="true"
+                                                            className="h-3.5 w-3.5 shrink-0 stroke-3"
+                                                        />
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
 
                                     {/* Mobile Settings & Utilities section */}
-                                    <div className="mt-2 pt-2 border-t-2 border-(--border-subtle) space-y-1 lg:hidden">
+                                    <div
+                                        role="group"
+                                        aria-label="Settings & Tools"
+                                        className="mt-2 pt-2 border-t-2 border-(--border-subtle) space-y-1 lg:hidden"
+                                    >
                                         <div className="px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-(--text-muted)">
                                             Settings &amp; Tools
                                         </div>

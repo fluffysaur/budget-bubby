@@ -66,7 +66,10 @@ export function MobileBottomNav({
                     onClick={() =>
                         handleSelectTab("dashboard", activeTab === "dashboard")
                     }
-                    aria-label="Dashboard"
+                    aria-label="Home"
+                    aria-current={
+                        activeTab === "dashboard" ? "page" : undefined
+                    }
                     className={`flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
                         activeTab === "dashboard"
                             ? "text-(--text-ink) font-black"
@@ -99,6 +102,7 @@ export function MobileBottomNav({
                             ? `Spend, ${spendBadgeCount} to sort`
                             : "Spend"
                     }
+                    aria-current={isSpendActive ? "page" : undefined}
                     className={`relative flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
                         isSpendActive
                             ? "text-(--text-ink) font-black"
@@ -166,6 +170,7 @@ export function MobileBottomNav({
                         handleSelectTab("accounts", activeTab === "accounts")
                     }
                     aria-label="Accounts"
+                    aria-current={activeTab === "accounts" ? "page" : undefined}
                     className={`flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
                         activeTab === "accounts"
                             ? "text-(--text-ink) font-black"
@@ -191,6 +196,7 @@ export function MobileBottomNav({
                     type="button"
                     onClick={() => handleSelectTab("plan", isPlanActive)}
                     aria-label="Plan"
+                    aria-current={isPlanActive ? "page" : undefined}
                     className={`flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
                         isPlanActive
                             ? "text-(--text-ink) font-black"

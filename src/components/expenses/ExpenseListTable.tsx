@@ -402,16 +402,32 @@ export function ExpenseListTable({
     const endIndex = Math.min(totalItems, validCurrentPage * activePageSize);
 
     // Render sort header icon
+    const getAriaSort = (
+        field: ExpenseSortField,
+    ): "ascending" | "descending" | "none" => {
+        if (activeSortBy !== field) return "none";
+        return activeSortOrder === "asc" ? "ascending" : "descending";
+    };
+
     const renderSortIcon = (field: ExpenseSortField) => {
         if (activeSortBy !== field) {
             return (
-                <ChevronsUpDown className="h-3.5 w-3.5 text-(--text-faint) opacity-60 ml-1 inline" />
+                <ChevronsUpDown
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 text-(--text-faint) opacity-60 ml-1 inline"
+                />
             );
         }
         return activeSortOrder === "asc" ? (
-            <ChevronUp className="h-3.5 w-3.5 text-(--text-ink) ml-1 inline" />
+            <ChevronUp
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-(--text-ink) ml-1 inline"
+            />
         ) : (
-            <ChevronDown className="h-3.5 w-3.5 text-(--text-ink) ml-1 inline" />
+            <ChevronDown
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-(--text-ink) ml-1 inline"
+            />
         );
     };
 
@@ -618,28 +634,49 @@ export function ExpenseListTable({
                                         <span role="columnheader">Item</span>
                                         <span
                                             role="columnheader"
-                                            onClick={() =>
-                                                handleSort("category")
-                                            }
-                                            className="inline-flex cursor-pointer items-center transition-colors hover:text-(--text-ink)"
+                                            aria-sort={getAriaSort("category")}
                                         >
-                                            Category{" "}
-                                            {renderSortIcon("category")}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleSort("category")
+                                                }
+                                                className="inline-flex cursor-pointer items-center font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                            >
+                                                Category{" "}
+                                                {renderSortIcon("category")}
+                                            </button>
                                         </span>
                                         <span role="columnheader">Tags</span>
                                         <span
                                             role="columnheader"
-                                            onClick={() => handleSort("payer")}
-                                            className="inline-flex cursor-pointer items-center transition-colors hover:text-(--text-ink)"
+                                            aria-sort={getAriaSort("payer")}
                                         >
-                                            Payer {renderSortIcon("payer")}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleSort("payer")
+                                                }
+                                                className="inline-flex cursor-pointer items-center font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                            >
+                                                Payer {renderSortIcon("payer")}
+                                            </button>
                                         </span>
                                         <span
                                             role="columnheader"
-                                            onClick={() => handleSort("amount")}
-                                            className="inline-flex cursor-pointer items-center justify-end transition-colors hover:text-(--text-ink)"
+                                            aria-sort={getAriaSort("amount")}
+                                            className="flex justify-end"
                                         >
-                                            Amount {renderSortIcon("amount")}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleSort("amount")
+                                                }
+                                                className="inline-flex cursor-pointer items-center justify-end font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                            >
+                                                Amount{" "}
+                                                {renderSortIcon("amount")}
+                                            </button>
                                         </span>
                                         <span role="columnheader">
                                             <span className="sr-only">
@@ -856,6 +893,13 @@ export function ExpenseListTable({
                                                         type="button"
                                                         onClick={() =>
                                                             handlePageChange(p)
+                                                        }
+                                                        aria-label={`Page ${p}`}
+                                                        aria-current={
+                                                            p ===
+                                                            validCurrentPage
+                                                                ? "page"
+                                                                : undefined
                                                         }
                                                         className={`relative h-8 w-8 rounded-lg after:absolute after:-inset-2 after:content-[''] text-xs font-mono-num font-bold transition-press cursor-pointer ${
                                                             p ===

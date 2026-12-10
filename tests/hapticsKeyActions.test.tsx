@@ -190,7 +190,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
             );
 
             // Click already active tab "dashboard" -> no haptic
-            const homeBtn = screen.getByRole("button", { name: "Dashboard" });
+            const homeBtn = screen.getByRole("button", { name: "Home" });
             fireEvent.click(homeBtn);
             expect(lightTapSpy).not.toHaveBeenCalled();
             expect(onSelectTab).toHaveBeenCalledWith("dashboard");

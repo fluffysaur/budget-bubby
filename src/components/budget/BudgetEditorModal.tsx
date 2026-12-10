@@ -1194,6 +1194,7 @@ export function BudgetEditorModal({
                                                         setCatColor(c)
                                                     }
                                                     aria-label={`Colour ${c}`}
+                                                    aria-pressed={catColor === c}
                                                     className="relative h-5 w-5 rounded-full after:absolute after:-inset-3 after:content-[''] border-2 border-(--border-ink) flex items-center justify-center transition-transform cursor-pointer"
                                                     style={{
                                                         backgroundColor: c,
@@ -1224,6 +1225,12 @@ export function BudgetEditorModal({
                                                                 setCatIcon(
                                                                     item.id,
                                                                 )
+                                                            }
+                                                            aria-label={
+                                                                item.label
+                                                            }
+                                                            aria-pressed={
+                                                                isSelected
                                                             }
                                                             title={item.label}
                                                             className={`relative p-1.5 rounded-lg after:absolute after:-inset-2.5 after:content-[''] border-2 border-(--border-ink) transition-press cursor-pointer ${
