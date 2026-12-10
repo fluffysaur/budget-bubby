@@ -76,7 +76,7 @@
 ### 4. Budget Waterfall, % Sliders & Limit Alerts
 
 - **Visual Budget Waterfall**: Flow from `Gross Salary` $\rightarrow$ `20% CPF Employee Deduction` $\rightarrow$ `Net Take-Home Pay` $\rightarrow$ `Tithing (10%)` $\rightarrow$ `Spendable Allocations` $\rightarrow$ `Unallocated Buffer`.
-- **Interactive % Allocation Sliders**: Dynamic percentage sliders in `ManageCategoriesModal` and `BudgetEditorModal` with live dollar conversions, lock toggles, and auto-balancing to 100%.
+- **Interactive % Allocation Sliders**: Dynamic percentage sliders in `BudgetEditorModal` with live dollar conversions, lock toggles, and auto-balancing to 100%.
 - **Calm Cap Signals**: Home lists nearing and over-cap categories in its alerts carousel; Budget flags them on the category cards and lists uncovered overspends first.
 - **Multi-Tier Audio/Visual Alerts**: Visual amber toast + warning chime at $\ge 80\%$, red alert toast + exceeded chime at $\ge 100\%$.
 
@@ -169,7 +169,7 @@ budget-bubby/
 │   │   ├── auth/           # PinLoginScreen, WebAuthn biometric unlock prompt
 │   │   ├── budget/         # Waterfall flow, month picker, category % sliders, surplus card
 │   │   ├── cards/          # Credit card statement tracker, card management modal
-│   │   ├── categories/     # ManageCategoriesModal with auto-balancing sliders
+│   │   ├── categories/     # CategoryModeToggle shared category mode control
 │   │   ├── dashboard/      # Net worth hero, daily streak bar, warning banner, quick actions
 │   │   ├── expenses/       # Ledger table, CentsFirstAmountInput, fast log widget, bulk add modal, edit/delete modals
 │   │   ├── goals/          # Milestone goal cards, spend-from-goal modal, deposit modal

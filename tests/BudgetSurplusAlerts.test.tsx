@@ -13,7 +13,6 @@ import {
     render,
     screen,
     fireEvent,
-    waitFor,
     act,
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -22,7 +21,6 @@ import { CategoryLimitToastHost } from "../src/components/budget/CategoryLimitTo
 import { CumulativeSurplusCard } from "../src/components/budget/CumulativeSurplusCard";
 import { CategoryProgressList } from "../src/components/budget/CategoryProgressList";
 import { BudgetEditorModal } from "../src/components/budget/BudgetEditorModal";
-import { ManageCategoriesModal } from "../src/components/categories/ManageCategoriesModal";
 import {
     calculateCumulativeSurplus,
     evaluateCategoryLimitAlerts,
@@ -510,29 +508,6 @@ describe("Interactive Sliders, Live Dollar Equivalent & Auto-Balance", () => {
         const saveBtn = screen.getByRole("button", { name: /^save$/i });
         expect(saveBtn).not.toBeDisabled();
     }, 45000);
-
-    it("renders interactive sliders and auto-balance in ManageCategoriesModal under Allocations view", async () => {
-        render(<ManageCategoriesModal isOpen={true} onClose={vi.fn()} />);
-
-        // Switch to "Allocations (%)" view
-        const allocationsTab = screen.getByRole("tab", {
-            name: /allocations/i,
-        });
-        fireEvent.click(allocationsTab);
-
-        // Check Auto-Balance button appears
-        await waitFor(() => {
-            expect(
-                screen.getByRole("button", { name: /auto-balance to 100%/i }),
-            ).toBeInTheDocument();
-        });
-
-        // Check sliders are present once categories finish loading
-        await waitFor(() => {
-            const sliders = screen.getAllByRole("slider");
-            expect(sliders.length).toBeGreaterThan(0);
-        });
-    }, 60000);
 });
 
 describe("CategoryProgressList Warning Badges", () => {
