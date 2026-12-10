@@ -9,6 +9,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useQueries } from "@tanstack/react-query";
 import { Plus, Scale, CheckCircle2, ListPlus, PiggyBank } from "lucide-react";
 import { InboxShortcutButton } from "../components/inbox/InboxShortcutButton";
 import { MonthPicker } from "../components/budget/MonthPicker";
@@ -68,7 +69,8 @@ import { ExpenseTrendsCard } from "../components/expenses/ExpenseTrendsCard";
 import { SettleUpHistory } from "../components/expenses/SettleUpHistory";
 import { MonthEndSweepBanner } from "../components/budget/MonthEndSweepBanner";
 import { BankSurplusModal } from "../components/budget/BankSurplusModal";
-import type { ExpenseFilter, SettleUp } from "../types/finance";
+import { keys } from "../lib/queryKeys";
+import type { Expense, ExpenseFilter, SettleUp } from "../types/finance";
 import { CurrencyText } from "../components/ui/CurrencyText";
 
 export interface ExpensesPageProps {
@@ -205,6 +207,28 @@ export function ExpensesPage({
         () => ({ month: statsMonth }),
         [statsMonth],
     );
+    const activeMonthRange = useMemo(
+        () => getFilterMonthRange(filter),
+        [filter],
+    );
+    const isSingleStatsMonth =
+        activeMonthRange.startMonth === statsMonth &&
+        activeMonthRange.endMonth === statsMonth;
+
+    // Read-only: never auto-creates an empty past budget for the sweep check or trends
+    const lastMonth = useMemo(
+        () => addMonths(currentMonth, -1),
+        [currentMonth],
+    );
+    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
+    const lastMonthFilter = useMemo<ExpenseFilter>(
+        () => ({ month: lastMonth }),
+        [lastMonth],
+    );
+    const trendMonths = useMemo(
+        () => Array.from({ length: 6 }, (_, i) => addMonths(statsMonth, i - 5)),
+        [statsMonth],
+    );
 
     // TanStack Query Cached Data Hooks
     const {
@@ -215,8 +239,34 @@ export function ExpensesPage({
         error: expensesErrorObj,
         refetch: refetchExpenses,
     } = useExpensesQuery(monthFilter);
-    const { data: allExpensesData, isSuccess: allExpensesSuccess } =
-        useAllExpensesQuery();
+    const trendMonthQueries = useQueries({
+        queries: trendMonths.map((m) => ({
+            queryKey: keys.expenses.list({ month: m }),
+            queryFn: () => financeService.getExpenses({ month: m }),
+        })),
+    });
+    const [m0Data, m1Data, m2Data, m3Data, m4Data, m5Data] =
+        trendMonthQueries.map((q) => q.data);
+    const trendExpensesData = useMemo(() => {
+        const seen = new Set<string>();
+        const merged: Expense[] = [];
+        for (const data of [m0Data, m1Data, m2Data, m3Data, m4Data, m5Data]) {
+            if (!data) continue;
+            for (const exp of data) {
+                if (seen.has(exp.id)) continue;
+                seen.add(exp.id);
+                merged.push(exp);
+            }
+        }
+        return merged;
+    }, [m0Data, m1Data, m2Data, m3Data, m4Data, m5Data]);
+    const {
+        data: lastMonthExpensesData,
+        isSuccess: lastMonthExpensesSuccess,
+    } = useExpensesQuery(lastMonthFilter);
+    const { data: allExpensesData } = useAllExpensesQuery({
+        enabled: isActive,
+    });
     const { data: recurringItemsData, isSuccess: recurringItemsSuccess } =
         useRecurringItemsQuery();
     const { data: categoriesData, isSuccess: categoriesSuccess } =
@@ -224,10 +274,17 @@ export function ExpensesPage({
     const { data: goalsData } = useGoalsQuery();
     const { data: baseProfilesData } = useBaseProfilesQuery();
     const { data: baseAllocationsData } = useBaseAllocationsQuery();
+    const { data: lastMonthHistory, isSuccess: lastMonthHistorySuccess } =
+        useBudgetHistoryQuery(lastMonthList);
+    const { data: trendBudgetHistory } = useBudgetHistoryQuery(trendMonths);
 
     const rawMonthExpenses = useMemo(
         () => expensesData || [],
         [expensesData],
+    );
+    const lastMonthExpenses = useMemo(
+        () => lastMonthExpensesData || [],
+        [lastMonthExpensesData],
     );
     const expenses = useMemo(
         () =>
@@ -235,10 +292,6 @@ export function ExpensesPage({
                 isExpenseVisibleForPerspective(e, perspective, activeMember?.id),
             ),
         [rawMonthExpenses, perspective, activeMember?.id],
-    );
-    const allExpenses = useMemo(
-        () => allExpensesData || expensesData || [],
-        [allExpensesData, expensesData],
     );
     const recurringItems = useMemo(
         () => recurringItemsData || [],
@@ -324,16 +377,6 @@ export function ExpensesPage({
         invalidateExpenses();
     };
 
-    // Handle deleting an expense
-    const handleDeleteExpense = (id: string) => {
-        if (deleteExpenseMutation.isPending) return;
-        const exists =
-            expenses.some((e) => e.id === id) ||
-            allExpenses.some((e) => e.id === id);
-        if (!exists) return;
-        deleteExpenseMutation.mutate(id);
-    };
-
     // Reset all filters (resets month to currentMonth as well)
     const handleResetFilters = () => {
         autoClearedMonthForTagsRef.current = false;
@@ -396,9 +439,13 @@ export function ExpensesPage({
             const [m1, m2] = pair;
             const idsToSettle = settleTargetIds ?? settlement.expenseIds;
             if (idsToSettle && idsToSettle.length > 0) {
+                const scopedSettlementExpenses =
+                    allExpensesData ?? trendExpensesData;
                 // Net amount and direction of just the expenses being settled
                 const covered = calculateSharedExpenseSettlement(
-                    allExpenses.filter((e) => idsToSettle.includes(e.id)),
+                    scopedSettlementExpenses.filter((e) =>
+                        idsToSettle.includes(e.id),
+                    ),
                     m1.id,
                     m2.id,
                 );
@@ -429,20 +476,41 @@ export function ExpensesPage({
         const source =
             allExpensesData && allExpensesData.length > 0
                 ? allExpensesData
-                : rawMonthExpenses;
+                : trendExpensesData && trendExpensesData.length > 0
+                  ? trendExpensesData
+                  : rawMonthExpenses;
         return source.filter((e) =>
             isExpenseVisibleForPerspective(e, perspective, activeMember?.id),
         );
-    }, [allExpensesData, rawMonthExpenses, perspective, activeMember?.id]);
+    }, [
+        allExpensesData,
+        trendExpensesData,
+        rawMonthExpenses,
+        perspective,
+        activeMember?.id,
+    ]);
+
+    const rangeSourceExpenses = useMemo(() => {
+        const source =
+            allExpensesData && allExpensesData.length > 0
+                ? allExpensesData
+                : trendExpensesData.length > 0
+                  ? trendExpensesData
+                  : rawMonthExpenses;
+        return source.filter((e) =>
+            isExpenseVisibleForPerspective(e, perspective, activeMember?.id),
+        );
+    }, [
+        allExpensesData,
+        trendExpensesData,
+        rawMonthExpenses,
+        perspective,
+        activeMember?.id,
+    ]);
 
     const tagAggregates = useMemo(
         () => aggregateSpendTags(tagSourceExpenses, categories),
         [tagSourceExpenses, categories],
-    );
-
-    const activeMonthRange = useMemo(
-        () => getFilterMonthRange(filter),
-        [filter],
     );
 
     const handleListFilterChange = (next: ExpenseFilter) => {
@@ -490,20 +558,26 @@ export function ExpensesPage({
         setFilter(adjusted);
     };
 
-    const isSingleStatsMonth =
-        activeMonthRange.startMonth === statsMonth &&
-        activeMonthRange.endMonth === statsMonth;
-
-    // Single-month default narrows the already-fetched month list; ranges or
-    // all-time read all-time expenses and sort newest-first.
+    // Single-month default narrows the already-fetched month list; bounded
+    // ranges or all-time tags use their scoped/on-demand dataset newest-first.
     const listExpenses = useMemo(() => {
         if (isSingleStatsMonth) {
             return expenses.filter((e) => matchesExpenseFilter(e, filter));
         }
-        return tagSourceExpenses
+        return rangeSourceExpenses
             .filter((e) => matchesExpenseFilter(e, filter))
             .sort((a, b) => b.date.localeCompare(a.date));
-    }, [isSingleStatsMonth, expenses, tagSourceExpenses, filter]);
+    }, [isSingleStatsMonth, expenses, rangeSourceExpenses, filter]);
+
+    // Handle deleting an expense
+    const handleDeleteExpense = (id: string) => {
+        if (deleteExpenseMutation.isPending) return;
+        const exists =
+            expenses.some((e) => e.id === id) ||
+            listExpenses.some((e) => e.id === id);
+        if (!exists) return;
+        deleteExpenseMutation.mutate(id);
+    };
 
     const tagScopeLabel = useMemo(() => {
         const { startMonth, endMonth } = activeMonthRange;
@@ -517,21 +591,6 @@ export function ExpensesPage({
             ? `From ${formatShortMonth(startMonth)}`
             : `Up to ${formatShortMonth(endMonth!)}`;
     }, [activeMonthRange]);
-
-    // Read-only: never auto-creates an empty past budget for the sweep check or trends
-    const lastMonth = useMemo(
-        () => addMonths(currentMonth, -1),
-        [currentMonth],
-    );
-    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
-    const { data: lastMonthHistory, isSuccess: lastMonthHistorySuccess } =
-        useBudgetHistoryQuery(lastMonthList);
-
-    const trendMonths = useMemo(
-        () => Array.from({ length: 6 }, (_, i) => addMonths(statsMonth, i - 5)),
-        [statsMonth],
-    );
-    const { data: trendBudgetHistory } = useBudgetHistoryQuery(trendMonths);
 
     // Spendable Budget Pacing Calculation (Dynamically adjusts daily pace & tracks monthly limits)
     // Same budget as Home and Budget, so the Spendable card matches them
@@ -549,7 +608,9 @@ export function ExpensesPage({
     // Historical Expense Trends Calculation (6-month rolling averages & category benchmarks)
     const trendsSummary = useMemo(() => {
         const trendsSource =
-            allExpenses && allExpenses.length > 0 ? allExpenses : expenses;
+            trendExpensesData && trendExpensesData.length > 0
+                ? trendExpensesData
+                : expenses;
         return calculateExpenseTrendsSummary(
             trendsSource,
             categories,
@@ -566,7 +627,7 @@ export function ExpensesPage({
             },
         );
     }, [
-        allExpenses,
+        trendExpensesData,
         expenses,
         categories,
         recurringItems,
@@ -584,8 +645,7 @@ export function ExpensesPage({
             month: statsMonth,
             memberId: activeMember?.id,
             perspective,
-            expenses:
-                allExpenses && allExpenses.length > 0 ? allExpenses : expenses,
+            expenses,
             categories,
             baseProfiles,
             baseAllocations,
@@ -595,7 +655,6 @@ export function ExpensesPage({
         statsMonth,
         activeMember,
         perspective,
-        allExpenses,
         expenses,
         categories,
         baseProfiles,
@@ -604,7 +663,7 @@ export function ExpensesPage({
     ]);
 
     const sweepQueriesReady =
-        allExpensesSuccess &&
+        lastMonthExpensesSuccess &&
         categoriesSuccess &&
         recurringItemsSuccess &&
         lastMonthHistorySuccess &&
@@ -617,8 +676,7 @@ export function ExpensesPage({
             lastMonth,
             memberId: activeMember?.id,
             perspective,
-            expenses:
-                allExpenses && allExpenses.length > 0 ? allExpenses : expenses,
+            expenses: lastMonthExpenses,
             categories,
             recurringItems: recurringItemsData,
             history: lastMonthHistory,
@@ -629,8 +687,7 @@ export function ExpensesPage({
         lastMonth,
         activeMember,
         perspective,
-        allExpenses,
-        expenses,
+        lastMonthExpenses,
         categories,
         recurringItemsData,
         lastMonthHistory,

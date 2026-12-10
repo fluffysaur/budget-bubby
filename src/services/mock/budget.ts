@@ -3,6 +3,7 @@
 import type {
     BaseBudgetProfile,
     BaseProfileAllocation,
+    Expense,
     MonthlyBudget,
     MonthlyBudgetCategoryDetail,
     MonthlyBudgetDetail,
@@ -91,6 +92,7 @@ export class BudgetStore {
     async getMonthlyBudget(
         month: string,
         memberId?: string,
+        options?: { expenses?: Expense[] },
     ): Promise<MonthlyBudgetDetail> {
         const currentMonth = getCurrentMonth();
         const isPast = month < currentMonth;
@@ -239,6 +241,7 @@ export class BudgetStore {
         );
 
         // Calculate actual spent per category for this owner and month (including 50% share of shared expenses)
+        const sourceExpenses = options?.expenses ?? this.ctx.state.expenses;
         const categoryDetails: MonthlyBudgetCategoryDetail[] =
             budgetCategories.map((bc) => {
                 const category = this.ctx.state.categories.find(
@@ -246,7 +249,7 @@ export class BudgetStore {
                 );
 
                 // Exclude goal-funded expenses from normal monthly spendable category caps
-                const expenseShareSum = this.ctx.state.expenses
+                const expenseShareSum = sourceExpenses
                     .filter(
                         (e) =>
                             getExpenseCategoryForMember(e, budget!.owner_id) ===

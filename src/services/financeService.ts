@@ -124,6 +124,7 @@ export interface FinanceService extends InboxService {
     getMonthlyBudget(
         month: string,
         memberId?: string,
+        options?: { expenses?: Expense[] },
     ): Promise<MonthlyBudgetDetail>;
     /** Stored budgets for these months, all members. Read-only: never creates rows. */
     getMonthlyBudgetHistory(
@@ -441,8 +442,8 @@ export const financeService: FinanceService = {
         ).updateBaseProfile(profile, allocations);
         invalidateFinanceCache();
     },
-    getMonthlyBudget: async (month, memberId) =>
-        (await getActiveService()).getMonthlyBudget(month, memberId),
+    getMonthlyBudget: async (month, memberId, options) =>
+        (await getActiveService()).getMonthlyBudget(month, memberId, options),
     getMonthlyBudgetHistory: async (months) =>
         (await getActiveService()).getMonthlyBudgetHistory(months),
     updateMonthlyBudget: async (budget) => {

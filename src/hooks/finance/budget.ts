@@ -117,9 +117,24 @@ export function useBudgetDetailQuery(
         ),
         queryFn: async () => {
             if (isCombined) {
+                const monthExpenses =
+                    memberIds.length > 1
+                        ? await queryClient.ensureQueryData({
+                              queryKey: keys.expenses.list({ month }),
+                              queryFn: () =>
+                                  financeService.getExpenses({ month }),
+                              revalidateIfStale: true,
+                          })
+                        : undefined;
                 const memberBudgets = await Promise.all(
                     memberIds.map((id) =>
-                        financeService.getMonthlyBudget(month, id),
+                        financeService.getMonthlyBudget(
+                            month,
+                            id,
+                            monthExpenses
+                                ? { expenses: monthExpenses }
+                                : undefined,
+                        ),
                     ),
                 );
                 refreshHistoryForNewRows(queryClient, memberBudgets);
