@@ -100,7 +100,6 @@ export interface BudgetEditorModalProps {
     monthlyBudgetId?: string;
     selectedMonth?: string;
     onSaveSuccess?: () => void;
-    onManageCategories?: () => void;
     onCategoriesChanged?: () => void | Promise<void>;
     onSelectMember?: (memberId: string) => void;
     onManageRecurring?: () => void;
@@ -143,7 +142,6 @@ export function BudgetEditorModal({
     monthlyBudgetId,
     selectedMonth,
     onSaveSuccess,
-    onManageCategories,
     onCategoriesChanged,
     onSelectMember,
     onManageRecurring,
@@ -592,10 +590,6 @@ export function BudgetEditorModal({
     };
 
     const handleOpenCreateCategory = () => {
-        if (onManageCategories && !onCategoriesChanged) {
-            onManageCategories();
-            return;
-        }
         setEditingCat(null);
         setCatName("");
         setCatGroup("spendable");

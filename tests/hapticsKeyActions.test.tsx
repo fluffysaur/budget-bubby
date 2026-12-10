@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import { selectOption } from "./helpers/select";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -16,7 +16,6 @@ import { DeleteAccountModal } from "../src/components/accounts/DeleteAccountModa
 import { AddEditGoalModal } from "../src/components/goals/AddEditGoalModal";
 import { AddRecurringModal } from "../src/components/recurring/AddRecurringModal";
 import { RecurringPage } from "../src/pages/RecurringPage";
-import { ManageCategoriesModal } from "../src/components/categories/ManageCategoriesModal";
 import { BudgetEditorModal } from "../src/components/budget/BudgetEditorModal";
 import { BonusFormModal } from "../src/components/bonus/BonusFormModal";
 import { BonusLogPanel } from "../src/components/bonus/BonusLogPanel";
@@ -462,35 +461,42 @@ describe("Haptics on Key Actions (Issue #49)", () => {
         });
 
         describe("Categories", () => {
-            it("ManageCategoriesModal triggers feedback.routine('save') on add and 'delete' on deletion", async () => {
+            it("BudgetEditorModal triggers feedback.routine('save') on add and 'delete' on deletion", async () => {
                 const routineSpy = vi.spyOn(feedback, "routine");
-                vi.spyOn(financeService, "getCategories").mockResolvedValue([
-                    {
-                        id: "cat-1",
-                        household_id: "hh-1",
-                        name: "Dining",
-                        color: "#f87171",
-                        icon: "Utensils",
-                        is_system: false,
-                        group: "spendable",
-                    },
-                ]);
-                vi.spyOn(financeService, "addCategory").mockResolvedValue({
+                const profile = mockBaseProfiles[0];
+                const allocations = mockBaseAllocations.filter((a) => a.profile_id === profile.id);
+                const diningCategory = {
+                    id: "cat-1",
+                    household_id: "hh-1",
+                    name: "Dining",
+                    color: "#f87171",
+                    icon: "Utensils",
+                    is_system: false,
+                    group: "spendable" as const,
+                };
+                const hobbiesCategory = {
                     id: "cat-new",
                     household_id: "hh-1",
                     name: "Hobbies",
                     color: "#a855f7",
                     icon: "Palette",
                     is_system: false,
-                    group: "spendable",
-                });
+                    group: "spendable" as const,
+                };
+                vi.spyOn(financeService, "getCategories")
+                    .mockResolvedValueOnce([diningCategory, hobbiesCategory])
+                    .mockResolvedValueOnce([hobbiesCategory]);
+                vi.spyOn(financeService, "addCategory").mockResolvedValue(hobbiesCategory);
                 vi.spyOn(financeService, "deleteCategory").mockResolvedValue(undefined);
-                vi.spyOn(financeService, "getBaseProfiles").mockResolvedValue([]);
 
                 renderWithProviders(
-                    <ManageCategoriesModal
+                    <BudgetEditorModal
                         isOpen={true}
                         onClose={vi.fn()}
+                        profile={profile}
+                        allocations={allocations}
+                        members={mockMembers}
+                        categories={[diningCategory]}
                     />,
                 );
 
@@ -512,10 +518,13 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                 });
 
                 // Delete Category
-                const deleteTriggerBtn = await screen.findByTitle("Delete Category");
-                fireEvent.click(deleteTriggerBtn);
+                const row = await screen.findByTestId("alloc-row-cat-1");
+                fireEvent.click(
+                    within(row).getByRole("button", { name: "Category actions" }),
+                );
+                fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 
-                const confirmDeleteBtn = await screen.findByRole("button", { name: /^delete$/i });
+                const confirmDeleteBtn = within(row).getByRole("button", { name: /^delete$/i });
                 await act(async () => {
                     fireEvent.click(confirmDeleteBtn);
                 });

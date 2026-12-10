@@ -9,8 +9,14 @@ import {
 import { supabaseFinanceService } from "../src/services/supabaseFinanceService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import * as supabaseClientModule from "../src/services/supabaseClient";
-import { ManageCategoriesModal } from "../src/components/categories/ManageCategoriesModal";
+import { BudgetEditorModal } from "../src/components/budget/BudgetEditorModal";
 import { financeService } from "../src/services/financeService";
+import {
+    mockBaseAllocations,
+    mockBaseProfiles,
+    mockCategories,
+    mockMembers,
+} from "../src/data/mockSeedData";
 
 describe("Category Management & Auto-Seeding", () => {
     const validHouseholdId = "00000000-0000-0000-0000-000000000001";
@@ -272,22 +278,30 @@ describe("Category Management & Auto-Seeding", () => {
         });
     });
 
-    describe("ManageCategoriesModal UI", () => {
+    describe("BudgetEditorModal category management UI", () => {
+        const profile = mockBaseProfiles[0];
+        const allocations = mockBaseAllocations.filter(
+            (a) => a.profile_id === profile.id,
+        );
+
         it("renders category list and allows opening Add Category form", async () => {
             await act(async () => {
                 render(
-                    <ManageCategoriesModal isOpen={true} onClose={vi.fn()} />,
+                    <BudgetEditorModal
+                        isOpen={true}
+                        onClose={vi.fn()}
+                        profile={profile}
+                        allocations={allocations}
+                        categories={mockCategories}
+                        members={mockMembers}
+                    />,
                 );
             });
 
             await waitFor(() => {
-                expect(
-                    screen.getByText("Manage Categories"),
-                ).toBeInTheDocument();
-                expect(screen.getByText(/spendable/i)).toBeInTheDocument();
-                expect(
-                    screen.getByText(/wealth & fixed allocations/i),
-                ).toBeInTheDocument();
+                expect(screen.getByText("Edit Budget")).toBeInTheDocument();
+                expect(screen.getByText("Spendable")).toBeInTheDocument();
+                expect(screen.getByText("Set Aside")).toBeInTheDocument();
             });
 
             // Click Add Category button
@@ -297,7 +311,7 @@ describe("Category Management & Auto-Seeding", () => {
             fireEvent.click(addBtn);
 
             // Verify Add Category form appears
-            expect(screen.getByText("Add New Category")).toBeInTheDocument();
+            expect(screen.getByText("New Category")).toBeInTheDocument();
             expect(
                 screen.getByPlaceholderText(/e\.g\. Groceries/i),
             ).toBeInTheDocument();
@@ -310,13 +324,18 @@ describe("Category Management & Auto-Seeding", () => {
             const addSpy = vi.spyOn(financeService, "addCategory");
             await act(async () => {
                 render(
-                    <ManageCategoriesModal isOpen={true} onClose={vi.fn()} />,
+                    <BudgetEditorModal
+                        isOpen={true}
+                        onClose={vi.fn()}
+                        profile={profile}
+                        allocations={allocations}
+                        categories={mockCategories}
+                        members={mockMembers}
+                    />,
                 );
             });
             await waitFor(() => {
-                expect(
-                    screen.getByText("Manage Categories"),
-                ).toBeInTheDocument();
+                expect(screen.getByText("Edit Budget")).toBeInTheDocument();
             });
 
             fireEvent.click(
