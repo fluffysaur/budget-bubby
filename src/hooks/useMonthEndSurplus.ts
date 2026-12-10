@@ -10,10 +10,11 @@ import {
     useRecurringItemsQuery,
 } from "./finance/budget";
 import { useCategoriesQuery } from "./finance/categories";
-import { useAllExpensesQuery } from "./finance/expenses";
+import { useExpensesQuery } from "./finance/expenses";
 import { useOptionalHousehold } from "../context/HouseholdContext";
 import { addMonths } from "../lib/dateUtils";
 import { detectUnspentMonthEndSurplus } from "../lib/financialFormulas";
+import type { ExpenseFilter } from "../types/finance";
 
 export interface MonthEndSurplusState {
     pending: boolean;
@@ -30,12 +31,16 @@ export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
     );
     // Read-only: never auto-creates an empty past budget for the sweep check
     const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
+    const lastMonthFilter = useMemo<ExpenseFilter>(
+        () => ({ month: lastMonth }),
+        [lastMonth],
+    );
 
     const {
         data: expenses,
         isSuccess: expensesReady,
         isPending: expensesPending,
-    } = useAllExpensesQuery();
+    } = useExpensesQuery(lastMonthFilter);
     const {
         data: categories,
         isSuccess: categoriesReady,

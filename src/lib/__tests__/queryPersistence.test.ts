@@ -3,6 +3,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { dehydrate } from "@tanstack/react-query";
 import * as supabaseClient from "../../services/supabaseClient";
 import * as financeService from "../../services/financeService";
+import { keys } from "../queryKeys";
 import {
     CACHE_BUSTER,
     QUERY_CACHE_STORAGE_KEY,
@@ -166,5 +167,57 @@ describe("queryPersistence", () => {
         clearPersistedQueryCache({ storage });
         expect(storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
         expect(storage.getItem(QUERY_CACHE_USER_STORAGE_KEY)).toBeNull();
+    });
+
+    it("excludes unbounded expense queries from persistence while keeping bounded windows", () => {
+        vi.useFakeTimers();
+        try {
+            const storage = createMemoryStorage();
+            const client = new QueryClient();
+            const unsubscribe = startQueryPersistence(client, { storage });
+
+            client.setQueryData(keys.expenses.every, [
+                { id: "unbounded-all" },
+            ]);
+            client.setQueryData(keys.expenses.list({}), [
+                { id: "unbounded-empty" },
+            ]);
+            client.setQueryData(keys.expenses.list({ tags: ["trip"] }), [
+                { id: "unbounded-tags" },
+            ]);
+            client.setQueryData(
+                keys.expenses.list({
+                    startMonth: "2024-01",
+                    endMonth: "2026-11",
+                }),
+                [{ id: "unbounded-wide-span" }],
+            );
+            client.setQueryData(keys.expenses.list({ month: "2026-11" }), [
+                { id: "bounded-month" },
+            ]);
+            client.setQueryData(
+                keys.expenses.list({
+                    startMonth: "2026-06",
+                    endMonth: "2026-11",
+                }),
+                [{ id: "bounded-trends" }],
+            );
+            client.setQueryData(keys.categories.all, [{ id: "cat-1" }]);
+
+            vi.advanceTimersByTime(1500);
+            unsubscribe();
+
+            const raw = storage.getItem(QUERY_CACHE_STORAGE_KEY);
+            expect(raw).not.toBeNull();
+            expect(raw).not.toContain("unbounded-all");
+            expect(raw).not.toContain("unbounded-empty");
+            expect(raw).not.toContain("unbounded-tags");
+            expect(raw).not.toContain("unbounded-wide-span");
+            expect(raw).toContain("bounded-month");
+            expect(raw).toContain("bounded-trends");
+            expect(raw).toContain("cat-1");
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

@@ -23,6 +23,7 @@ import { addMonths, getCurrentMonth } from "../../lib/dateUtils";
 import { isValidUuid } from "../../lib/uuid";
 import { summarizeBonusesForMonth } from "../../lib/bonusFormulas";
 
+import { fetchAllPages, type PaginatableQuery } from "./shared";
 import type { SupabaseContext, StorePeers } from "./context";
 
 export class BudgetStore {
@@ -270,6 +271,7 @@ export class BudgetStore {
     async getMonthlyBudget(
         month: string,
         memberId?: string,
+        options?: { expenses?: Expense[] },
     ): Promise<MonthlyBudgetDetail> {
         const client = this.ctx.getClient();
         const currentMonth = getCurrentMonth();
@@ -467,20 +469,39 @@ export class BudgetStore {
         }
 
         const nextMonth = addMonths(month, 1);
-        const [
-            { data: expensesData, error: expError },
-            recurringItems,
-            monthBonusEvents,
-        ] = await Promise.all([
-            client
-                .from("expenses")
-                .select("*")
-                .gte("date", `${month}-01`)
-                .lt("date", `${nextMonth}-01`),
+        const [expenses, recurringItems, monthBonusEvents] = await Promise.all([
+            options?.expenses
+                ? Promise.resolve(
+                      options.expenses.filter((e) =>
+                          e.date?.startsWith(month),
+                      ),
+                  )
+                : fetchAllPages<Expense>(() => {
+                      let query = client
+                          .from("expenses")
+                          .select("*")
+                          .gte("date", `${month}-01`)
+                          .lt("date", `${nextMonth}-01`) as unknown as PaginatableQuery<Expense> & {
+                          order?: (
+                              col: string,
+                              opts: { ascending: boolean },
+                          ) => unknown;
+                      };
+                      if (typeof query.order === "function") {
+                          query = query.order("date", {
+                              ascending: false,
+                          }) as typeof query;
+                          if (typeof query.order === "function") {
+                              query = query.order("id", {
+                                  ascending: true,
+                              }) as typeof query;
+                          }
+                      }
+                      return query;
+                  }),
             this.peers().service.getRecurringItems(),
             this.peers().bonus.getMonthBonusEvents(month, budget.owner_id),
         ]);
-        if (expError) throw expError;
 
         // Bonus is income, not budget: it never feeds after_deductions or category caps.
         const legacyBonus = Number(budgetData?.bonus || 0);
@@ -490,8 +511,6 @@ export class BudgetStore {
             budget.owner_id,
             legacyBonus,
         );
-
-        const expenses = (expensesData || []) as Expense[];
         if (
             budgetData &&
             !budget.is_locked &&

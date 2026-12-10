@@ -4,14 +4,22 @@
  * persists updates in the background, and disables all reads/writes in Demo Mode.
  */
 
-import { hydrate, type QueryClient } from "@tanstack/react-query";
+import {
+    defaultShouldDehydrateQuery,
+    hydrate,
+    type Query,
+    type QueryClient,
+} from "@tanstack/react-query";
 import {
     persistQueryClientSubscribe,
     type PersistedClient,
 } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { getFilterMonthRange } from "./expenseFilter";
+import { keys } from "./queryKeys";
 import { isMockModeActive } from "../services/financeService";
 import { isSupabaseConfigured } from "../services/supabaseClient";
+import type { ExpenseFilter } from "../types/finance";
 
 export const QUERY_CACHE_STORAGE_KEY = "budget_bubby_rq_cache_v1";
 export const QUERY_CACHE_USER_STORAGE_KEY = "budget_bubby_rq_cache_user_v1";
@@ -146,6 +154,39 @@ export function restorePersistedQueryCache(
     }
 }
 
+const MAX_PERSISTED_EXPENSE_MONTH_SPAN = 12;
+
+function countInclusiveMonths(startMonth: string, endMonth: string): number {
+    const [sy, sm] = startMonth.split("-").map(Number);
+    const [ey, em] = endMonth.split("-").map(Number);
+    if (!sy || !sm || !ey || !em) return Infinity;
+    return (ey - sy) * 12 + (em - sm) + 1;
+}
+
+/**
+ * Excludes unbounded full-history expense queries (`keys.expenses.every` or
+ * `keys.expenses.list` without a bounded month window) from localStorage
+ * persistence so growing transaction history never exhausts storage quota.
+ */
+export function shouldPersistQuery(query: Query): boolean {
+    if (!defaultShouldDehydrateQuery(query)) return false;
+    const [domain, scope, filter] = query.queryKey;
+    if (domain === keys.expenses.every[0] && scope === keys.expenses.every[1]) {
+        return false;
+    }
+    if (domain === keys.expenses.all[0] && scope === keys.expenses.all[1]) {
+        const { startMonth, endMonth } = getFilterMonthRange(
+            filter as ExpenseFilter | undefined,
+        );
+        if (!startMonth || !endMonth) return false;
+        return (
+            countInclusiveMonths(startMonth, endMonth) <=
+            MAX_PERSISTED_EXPENSE_MONTH_SPAN
+        );
+    }
+    return true;
+}
+
 /**
  * Subscribes to TanStack Query cache updates and persists them to localStorage.
  * Returns an unsubscribe callback.
@@ -171,6 +212,9 @@ export function startQueryPersistence(
         queryClient: client,
         persister,
         buster,
+        dehydrateOptions: {
+            shouldDehydrateQuery: shouldPersistQuery,
+        },
     });
 }
 

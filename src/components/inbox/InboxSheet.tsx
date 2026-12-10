@@ -25,7 +25,7 @@ import { m } from "motion/react";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { useSettings } from "../../hooks/useSettings";
 import { useCategoriesQuery } from "../../hooks/finance/categories";
-import { useAllExpensesQuery } from "../../hooks/finance/expenses";
+import { useExpensesQuery } from "../../hooks/finance/expenses";
 import { useGoalsQuery } from "../../hooks/finance/goals";
 import {
     useCaptureTokensQuery,
@@ -43,7 +43,7 @@ import {
     isLoggableCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
-import { toSgtDateTime } from "../../lib/capture/sgTime";
+import { shiftIsoDate, toSgtDateTime } from "../../lib/capture/sgTime";
 import { SUPPORTED_CURRENCIES } from "../../lib/currencyConverter";
 import {
     buildExpenseInputFromDraft,
@@ -56,7 +56,7 @@ import {
     InboxSessionTracker,
 } from "../../lib/inbox/inboxEvents";
 import { getStoredLastSplit } from "../../lib/lastSplit";
-import { getTodayDateString } from "../../lib/dateUtils";
+import { addMonths, getTodayDateString } from "../../lib/dateUtils";
 import { haptics } from "../../lib/haptics";
 import { prefersReducedMotion } from "../../lib/motion";
 import { AnimatedModal, ModalBody, ModalHeader } from "../ui/AnimatedModal";
@@ -70,6 +70,7 @@ import { useSwipeCard, type SwipeDirection } from "./useSwipeCard";
 import type {
     Category,
     Expense,
+    ExpenseFilter,
     InboxItem,
     InboxItemsResult,
     MerchantRule,
@@ -125,15 +126,34 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
         error: inboxQueryErrorObj,
         refetch: refetchInbox,
     } = useInboxQuery();
+    const items = data?.items ?? EMPTY_ITEMS;
+    const todayDate = getTodayDateString();
+    const recentExpensesFilter = useMemo<ExpenseFilter>(() => {
+        const todayMonth = todayDate.slice(0, 7);
+        let startMonth = addMonths(todayMonth, -3);
+        let endMonth = todayMonth;
+        for (const item of items) {
+            const sgt = toSgtDateTime(item.captured_at);
+            const itemDate = sgt?.date ?? item.captured_at.slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(itemDate)) continue;
+            const prevDayMonth = shiftIsoDate(itemDate, -1).slice(0, 7);
+            const nextDayMonth = shiftIsoDate(itemDate, 1).slice(0, 7);
+            if (prevDayMonth < startMonth) startMonth = prevDayMonth;
+            if (nextDayMonth > endMonth) endMonth = nextDayMonth;
+        }
+        return { startMonth, endMonth };
+    }, [todayDate, items]);
+
     const { data: categoriesData } = useCategoriesQuery();
-    const { data: expensesData } = useAllExpensesQuery();
+    const { data: expensesData } = useExpensesQuery(recentExpensesFilter, {
+        enabled: isOpen,
+    });
     const { data: rulesData } = useMerchantRulesQuery();
     const { data: goalsData } = useGoalsQuery();
     const { data: tokensData } = useCaptureTokensQuery(me?.id);
     const confirmInboxMutation = useConfirmInboxItemMutation();
     const resolveInboxMutation = useResolveInboxItemMutation();
 
-    const items = data?.items ?? EMPTY_ITEMS;
     const categories = categoriesData ?? EMPTY_CATEGORIES;
     const expenses = expensesData ?? EMPTY_EXPENSES;
     const rules = rulesData ?? EMPTY_RULES;
@@ -148,7 +168,6 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
     const [shouldNudge, setShouldNudge] = useState(false);
     const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const tracker = useRef(new InboxSessionTracker());
-    const todayDate = getTodayDateString();
     const lastSplit = useMemo(() => getStoredLastSplit() ?? false, []);
 
     const views = useMemo<ItemView[]>(

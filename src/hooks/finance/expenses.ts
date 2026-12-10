@@ -35,10 +35,11 @@ export function useExpensesQuery(
     });
 }
 
-export function useAllExpensesQuery() {
+export function useAllExpensesQuery(options?: { enabled?: boolean }) {
     return useQuery<Expense[]>({
         queryKey: keys.expenses.every,
         queryFn: () => financeService.getExpenses(),
+        enabled: options?.enabled ?? true,
     });
 }
 
@@ -139,9 +140,11 @@ export async function optimisticallyInsertExpense(
         goal_id: input.goal_id ?? null,
     };
 
-    queryClient.setQueryData<Expense[]>(keys.expenses.every, (old) =>
-        old ? [optimisticExpense, ...old] : [optimisticExpense],
-    );
+    if (previousAllExpenses !== undefined) {
+        queryClient.setQueryData<Expense[]>(keys.expenses.every, (old) =>
+            old ? [optimisticExpense, ...old] : [optimisticExpense],
+        );
+    }
 
     for (const [key] of previousExpensesQueries) {
         const filter = key[2] as ExpenseFilter | undefined;
@@ -270,11 +273,13 @@ export function useDeleteExpenseMutation() {
                     }
                 }
 
-                // Remove from allExpenses
-                queryClient.setQueryData<Expense[]>(
-                    keys.expenses.every,
-                    (old) => (old ? old.filter((e) => e.id !== id) : []),
-                );
+                // Remove from allExpenses only if it was loaded
+                if (previousAllExpenses !== undefined) {
+                    queryClient.setQueryData<Expense[]>(
+                        keys.expenses.every,
+                        (old) => (old ? old.filter((e) => e.id !== id) : []),
+                    );
+                }
 
                 // Remove from matching expenses queries
                 for (const [key] of previousExpensesQueries) {

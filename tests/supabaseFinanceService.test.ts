@@ -596,6 +596,129 @@ describe("supabaseFinanceService", () => {
             expect(checkinRangeSpy).toHaveBeenNthCalledWith(1, 0, 999);
             expect(checkinRangeSpy).toHaveBeenNthCalledWith(2, 1000, 1999);
         });
+
+        it("paginates getMonthlyBudget expenses beyond 1,000 rows without silent truncation", async () => {
+            const rangeSpy = vi.fn();
+            const budgetId = "00000000-0000-0000-0000-000000000777";
+            const month = "2026-10";
+
+            const page1 = Array.from({ length: 1000 }, (_, idx) => ({
+                id: `exp-${idx}`,
+                household_id: validHouseholdId,
+                payer_id: validMemberId,
+                category_id: validCategoryId,
+                date: "2026-10-10",
+                item: `Item ${idx}`,
+                amount: 1,
+                is_shared: false,
+                settled: false,
+            }));
+            const page2 = Array.from({ length: 5 }, (_, idx) => ({
+                id: `exp-${1000 + idx}`,
+                household_id: validHouseholdId,
+                payer_id: validMemberId,
+                category_id: validCategoryId,
+                date: "2026-10-02",
+                item: `Item ${1000 + idx}`,
+                amount: 10,
+                is_shared: false,
+                settled: false,
+            }));
+
+            mockClient.from = vi.fn((table: string) => {
+                if (table === "monthly_budgets") {
+                    const chain: any = {
+                        eq: vi.fn(() => chain),
+                        limit: vi.fn(() => chain),
+                        maybeSingle: vi.fn().mockResolvedValue({
+                            data: {
+                                id: budgetId,
+                                household_id: validHouseholdId,
+                                owner_id: validMemberId,
+                                month,
+                                gross_salary: 5000,
+                                bonus: 0,
+                                cpf_deduction: 1000,
+                                taxes_deduction: 0,
+                                insurance_deduction: 0,
+                                after_deductions: 4000,
+                                is_locked: true,
+                            },
+                            error: null,
+                        }),
+                    };
+                    return { select: vi.fn().mockReturnValue(chain) };
+                }
+                if (table === "monthly_budget_categories") {
+                    return {
+                        select: vi.fn().mockReturnValue({
+                            eq: vi.fn().mockResolvedValue({
+                                data: [
+                                    {
+                                        id: "00000000-0000-0000-0000-000000000999",
+                                        monthly_budget_id: budgetId,
+                                        category_id: validCategoryId,
+                                        percentage: 0.5,
+                                        allocated_amount: 2000,
+                                        categories: {
+                                            id: validCategoryId,
+                                            name: "Food",
+                                            group: "spendable",
+                                        },
+                                    },
+                                ],
+                                error: null,
+                            }),
+                        }),
+                    };
+                }
+                if (table === "expenses") {
+                    const chain: any = {
+                        gte: vi.fn(() => chain),
+                        lt: vi.fn(() => chain),
+                        order: vi.fn(() => chain),
+                        range: vi.fn(async (from: number, to: number) => {
+                            rangeSpy(from, to);
+                            return {
+                                data: from === 0 ? page1 : page2,
+                                error: null,
+                            };
+                        }),
+                    };
+                    return { select: vi.fn().mockReturnValue(chain) };
+                }
+                if (table === "recurring_items") {
+                    return {
+                        select: vi.fn().mockResolvedValue({
+                            data: [],
+                            error: null,
+                        }),
+                    };
+                }
+                if (table === "bonus_events") {
+                    const chain: any = {
+                        eq: vi.fn(() => chain),
+                        gte: vi.fn(() => chain),
+                        lt: vi.fn(() => chain),
+                        then: (resolve: any) =>
+                            resolve({ data: [], error: null }),
+                    };
+                    return { select: vi.fn().mockReturnValue(chain) };
+                }
+                return {};
+            });
+
+            const detail = await supabaseFinanceService.getMonthlyBudget(
+                month,
+                validMemberId,
+            );
+
+            expect(rangeSpy).toHaveBeenNthCalledWith(1, 0, 999);
+            expect(rangeSpy).toHaveBeenNthCalledWith(2, 1000, 1999);
+            // 1000 * 1 + 5 * 10 = 1050 (not truncated at 1000)
+            expect(detail.totalSpent).toBe(1050);
+            expect(detail.categories[0]?.actualSpent).toBe(1050);
+        });
     });
 
     describe("settleSharedExpenses by explicit expense IDs (M11)", () => {
