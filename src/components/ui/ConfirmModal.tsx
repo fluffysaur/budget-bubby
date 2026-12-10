@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import {
     AnimatedModal,
@@ -42,6 +42,10 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
     const [internalLoading, setInternalLoading] = useState(false);
     const [internalError, setInternalError] = useState<string | null>(null);
+
+    useEffect(() => {
+        setInternalError(null);
+    }, [isOpen]);
 
     const isSubmitting = externalLoading ?? internalLoading;
     const error = externalError ?? internalError;

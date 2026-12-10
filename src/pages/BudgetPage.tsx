@@ -25,6 +25,7 @@ import {
     MeterBar,
     Badge,
     QueryErrorAlert,
+    Alert,
 } from "../components/ui";
 import { CollapsibleSection } from "../components/ui/CollapsibleSection";
 import {
@@ -144,6 +145,8 @@ export function BudgetPage({
     const [editingProfileMemberId, setEditingProfileMemberId] = useState<
         string | null
     >(null);
+    const [isSeedingPresets, setIsSeedingPresets] = useState<boolean>(false);
+    const [presetsError, setPresetsError] = useState<string | null>(null);
 
     // Determine perspective display name
 
@@ -257,6 +260,25 @@ export function BudgetPage({
 
     const handleCategoriesChanged = async () => {
         invalidateCategories();
+    };
+
+    const handleSeedPresets = async () => {
+        if (isSeedingPresets) return;
+        try {
+            setIsSeedingPresets(true);
+            setPresetsError(null);
+            await financeService.seedDefaultCategories();
+            await handleCategoriesChanged();
+        } catch (err: unknown) {
+            console.error("Failed to seed default categories:", err);
+            setPresetsError(
+                err instanceof Error && err.message
+                    ? err.message
+                    : "Failed to restore preset categories.",
+            );
+        } finally {
+            setIsSeedingPresets(false);
+        }
     };
 
     // Split categories into Spendable (Food, Lifestyle, Transport, Buffer) vs Wealth/Fixed Allocations (Investments, Savings, Tithing)
@@ -435,6 +457,18 @@ export function BudgetPage({
                                         spent={spendableSpent}
                                     />
 
+                                    {presetsError && (
+                                        <Alert
+                                            variant="danger"
+                                            title="Couldn't restore presets"
+                                            onClose={() =>
+                                                setPresetsError(null)
+                                            }
+                                        >
+                                            {presetsError}
+                                        </Alert>
+                                    )}
+
                                     {categories.length === 0 ? (
                                         <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center">
                                             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
@@ -460,10 +494,8 @@ export function BudgetPage({
                                                 <Button
                                                     variant="ghost"
                                                     size="sm"
-                                                    onClick={async () => {
-                                                        await financeService.seedDefaultCategories();
-                                                        await handleCategoriesChanged();
-                                                    }}
+                                                    isLoading={isSeedingPresets}
+                                                    onClick={handleSeedPresets}
                                                 >
                                                     Presets
                                                 </Button>

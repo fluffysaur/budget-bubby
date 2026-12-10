@@ -21,6 +21,7 @@ import {
     EmptyStateCard,
     SegmentedTabs,
     QueryErrorAlert,
+    Alert,
     CurrencyText,
 } from "../components/ui";
 import { useRecurringItemsQuery } from "../hooks/finance/budget";
@@ -92,6 +93,7 @@ export function GoalsPage({
     const [highlightedGoalId, setHighlightedGoalId] = useState<string | null>(
         null,
     );
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const processedGoalIdRef = useRef<string | null>(null);
     const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -345,11 +347,21 @@ export function GoalsPage({
         feedback.routine("edit");
     };
 
-    const handleReopen = (goal: SavingsGoal) => {
-        updateGoalMutation.mutate({
-            id: goal.id,
-            updates: { status: "on_track" },
-        });
+    const handleReopen = async (goal: SavingsGoal) => {
+        try {
+            setActionError(null);
+            await updateGoalMutation.mutateAsync({
+                id: goal.id,
+                updates: { status: "on_track" },
+            });
+        } catch (err: unknown) {
+            console.error("Failed to reopen goal:", err);
+            setActionError(
+                err instanceof Error && err.message
+                    ? err.message
+                    : "Failed to reopen goal. Please try again.",
+            );
+        }
     };
 
     const handleApplyDelay = async (goalId: string, months: number) => {
@@ -475,6 +487,15 @@ export function GoalsPage({
                     error={goalsError}
                     onRetry={() => void refetchGoals()}
                 />
+            )}
+            {actionError && (
+                <Alert
+                    variant="danger"
+                    title="Couldn't reopen goal"
+                    onClose={() => setActionError(null)}
+                >
+                    {actionError}
+                </Alert>
             )}
 
             {(!goalsIsError || Boolean(goalsData)) && (

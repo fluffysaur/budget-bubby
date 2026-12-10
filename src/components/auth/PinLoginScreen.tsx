@@ -15,6 +15,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { BubbyIcon } from "../ui/BubbyIcon";
 import { AnimatedModal } from "../ui/AnimatedModal";
+import { Alert } from "../ui/Alert";
 import { isSupabaseConfigured } from "../../services/supabaseClient";
 import { isDemoModeActive } from "../../services/financeService";
 import {
@@ -49,6 +50,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
     const [showEnrollPrompt, setShowEnrollPrompt] = useState<boolean>(false);
     const [pendingPin, setPendingPin] = useState<string>("");
     const [isEnrolling, setIsEnrolling] = useState<boolean>(false);
+    const [enrollError, setEnrollError] = useState<string | null>(null);
 
     // Check biometric support & status on mount
     useEffect(() => {
@@ -106,6 +108,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
             if (ok) {
                 // If biometrics are available but not yet enrolled, prompt enrollment
                 if (biometricsAvailable && !isBiometricsEnrolled()) {
+                    setEnrollError(null);
                     setPendingPin(submittedPin);
                     setShowEnrollPrompt(true);
                 } else {
@@ -165,6 +168,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
         if (!pendingPin) return;
         setIsEnrolling(true);
         setBiometricError(null);
+        setEnrollError(null);
         try {
             await enrollBiometrics(pendingPin, "Budget Bubbies Member");
             setBiometricsEnrolled(true);
@@ -172,15 +176,18 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
             onSuccess?.();
         } catch (err: unknown) {
             console.error("Failed to enroll biometrics:", err);
-            // Still proceed to app if enrollment cancelled
-            setShowEnrollPrompt(false);
-            onSuccess?.();
+            const message =
+                err instanceof Error && err.message
+                    ? err.message
+                    : "Failed to enroll biometrics. Try again or skip for now.";
+            setEnrollError(message);
         } finally {
             setIsEnrolling(false);
         }
     }, [pendingPin, onSuccess]);
 
     const handleSkipEnrollment = useCallback(() => {
+        setEnrollError(null);
         setShowEnrollPrompt(false);
         onSuccess?.();
     }, [onSuccess]);
@@ -441,6 +448,16 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                     <p className="text-xs font-medium text-(--text-muted) mb-6 leading-relaxed">
                         Unlock faster with biometrics.
                     </p>
+
+                    {enrollError && (
+                        <Alert
+                            variant="danger"
+                            className="w-full mb-4 text-left"
+                            onClose={() => setEnrollError(null)}
+                        >
+                            {enrollError}
+                        </Alert>
+                    )}
 
                     <div className="w-full flex flex-col gap-2.5">
                         <button
