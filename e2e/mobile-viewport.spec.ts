@@ -63,7 +63,7 @@ test.describe("Mobile Viewport & Bottom Navigation", () => {
             page.getByRole("heading", { level: 1, name: /^Plan$/i }),
         ).toBeVisible();
 
-        await bottomNav.getByRole("button", { name: "Dashboard" }).click();
+        await bottomNav.getByRole("button", { name: "Home" }).click();
         await expect(page).toHaveURL(/\/(dashboard)?$/);
         await expect(
             page.getByRole("heading", { level: 1, name: /^Home$/i }),

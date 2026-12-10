@@ -827,11 +827,15 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 />,
             );
 
-            // Click Amount header to sort
+            // Click Amount sort button inside columnheader to sort
             const amountHeader = screen.getByRole("columnheader", {
                 name: /Amount/i,
             });
-            fireEvent.click(amountHeader);
+            expect(amountHeader).toHaveAttribute("aria-sort", "none");
+            const amountSortBtn = within(amountHeader).getByRole("button", {
+                name: /Amount/i,
+            });
+            fireEvent.click(amountSortBtn);
 
             expect(onSortMock).toHaveBeenCalledWith("amount", "desc");
         });

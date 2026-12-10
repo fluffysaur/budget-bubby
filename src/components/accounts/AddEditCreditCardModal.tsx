@@ -351,6 +351,8 @@ export function AddEditCreditCardModal({
                                 <button
                                     key={c.hex}
                                     type="button"
+                                    aria-label={c.label}
+                                    aria-pressed={color === c.hex}
                                     title={c.label}
                                     onClick={() => setColor(c.hex)}
                                     className={`relative h-7 w-7 rounded-full after:absolute after:-inset-2.5 after:content-[''] border-2 border-(--border-ink) transition-transform cursor-pointer ${

@@ -211,9 +211,11 @@ export function RecurringPage({
                             <Button
                                 variant="secondary"
                                 onClick={() => invalidateRecurring()}
+                                aria-label="Refresh"
                                 title="Refresh"
                                 leftIcon={
                                     <RefreshCw
+                                        aria-hidden="true"
                                         className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
                                     />
                                 }
@@ -241,9 +243,11 @@ export function RecurringPage({
                             variant="secondary"
                             size="sm"
                             onClick={() => invalidateRecurring()}
+                            aria-label="Refresh"
                             title="Refresh"
                             leftIcon={
                                 <RefreshCw
+                                    aria-hidden="true"
                                     className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`}
                                 />
                             }
