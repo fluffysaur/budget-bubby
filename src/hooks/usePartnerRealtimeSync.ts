@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useOptionalHousehold } from "../context/HouseholdContext";
 import { useSafeQueryClient } from "./finance/shared";
-import { keys } from "../lib/queryKeys";
+import { invalidateDomain, keys } from "../lib/queryKeys";
 import { isSupabaseConfigured, supabase } from "../services/supabaseClient";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { QueryClient } from "@tanstack/react-query";
@@ -78,20 +78,10 @@ export function usePartnerRealtimeSync(
                         clearTimeout(expensesTimerRef.current);
                     }
                     expensesTimerRef.current = setTimeout(() => {
-                        void queryClient.invalidateQueries({
-                            queryKey: keys.expenses.all,
-                        });
-                        void queryClient.invalidateQueries({
-                            queryKey: keys.expenses.every,
-                        });
-                        void queryClient.invalidateQueries({
-                            queryKey: keys.budget.monthlyAll,
-                        });
+                        invalidateDomain(queryClient, "expenses");
                         void queryClient.invalidateQueries({
                             queryKey: keys.dailyCheckins.all,
-                        });
-                        void queryClient.invalidateQueries({
-                            queryKey: keys.overview.all,
+                            refetchType: "all",
                         });
                     }, 150);
                 },

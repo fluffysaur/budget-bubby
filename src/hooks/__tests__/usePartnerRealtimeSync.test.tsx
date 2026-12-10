@@ -1,7 +1,7 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { usePartnerRealtimeSync } from "../usePartnerRealtimeSync";
-import { keys } from "../../lib/queryKeys";
+import { INVALIDATION_MAP, keys } from "../../lib/queryKeys";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -114,21 +114,26 @@ describe("usePartnerRealtimeSync", () => {
             vi.advanceTimersByTime(150);
         });
 
-        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledTimes(5);
+        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledTimes(
+            INVALIDATION_MAP.expenses.length + 1,
+        );
+        for (const queryKey of INVALIDATION_MAP.expenses) {
+            expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
+                queryKey,
+                refetchType: "all",
+            });
+        }
         expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
-            queryKey: keys.expenses.all,
+            queryKey: keys.budget.detailAll,
+            refetchType: "all",
         });
         expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
-            queryKey: keys.expenses.every,
-        });
-        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
-            queryKey: keys.budget.monthlyAll,
+            queryKey: keys.settleUps.all,
+            refetchType: "all",
         });
         expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
             queryKey: keys.dailyCheckins.all,
-        });
-        expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({
-            queryKey: keys.overview.all,
+            refetchType: "all",
         });
     });
 
