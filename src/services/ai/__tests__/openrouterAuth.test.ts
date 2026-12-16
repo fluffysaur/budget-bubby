@@ -6,6 +6,7 @@ import {
     OPENROUTER_PKCE_STORAGE_KEY,
     OPENROUTER_PKCE_TTL_MS,
     completeOpenRouterOAuthCallback,
+    clearOpenRouterAuthState,
     consumePendingOpenRouterFeedback,
     deriveCodeChallenge,
     generateCodeVerifier,
@@ -53,8 +54,9 @@ describe("openrouterAuth", () => {
             `${window.location.origin}${OPENROUTER_CALLBACK_PATH}`,
         );
 
-        const storedRaw = localStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY);
+        const storedRaw = sessionStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY);
         expect(storedRaw).toBeTruthy();
+        expect(localStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY)).toBeNull();
         const stored = JSON.parse(storedRaw!) as {
             verifier: string;
             returnTo: string;
@@ -97,6 +99,7 @@ describe("openrouterAuth", () => {
         );
         expect(getProviderApiKey("openrouter")).toBe("test-openrouter-key");
         expect(getActiveAiProvider()).toBe("openrouter");
+        expect(sessionStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY)).toBeNull();
         expect(localStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY)).toBeNull();
         expect(changedSpy).toHaveBeenCalledTimes(1);
     });
@@ -114,6 +117,7 @@ describe("openrouterAuth", () => {
             returnPath: "/plan",
             error: "OpenRouter connection was cancelled.",
         });
+        expect(sessionStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY)).toBeNull();
         expect(localStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY)).toBeNull();
     });
 
@@ -122,7 +126,7 @@ describe("openrouterAuth", () => {
         expect(missing.ok).toBe(false);
         expect(missing.error).toMatch(/expired/i);
 
-        localStorage.setItem(
+        sessionStorage.setItem(
             OPENROUTER_PKCE_STORAGE_KEY,
             JSON.stringify({
                 verifier: "verifier-123",
@@ -172,6 +176,23 @@ describe("openrouterAuth", () => {
             variant: "success",
             message: "OpenRouter connected on this device.",
         });
+        expect(consumePendingOpenRouterFeedback("chat")).toBeNull();
+    });
+
+    it("clears PKCE and feedback state via clearOpenRouterAuthState", async () => {
+        await startOpenRouterOAuth("chat", "/accounts", vi.fn());
+        localStorage.setItem(OPENROUTER_PKCE_STORAGE_KEY, "stale-legacy");
+        setPendingOpenRouterFeedback({
+            target: "chat",
+            variant: "success",
+            message: "Connected",
+        });
+
+        clearOpenRouterAuthState();
+
+        expect(sessionStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY)).toBeNull();
+        expect(localStorage.getItem(OPENROUTER_PKCE_STORAGE_KEY)).toBeNull();
+        expect(hasPendingOpenRouterFeedback("chat")).toBe(false);
         expect(consumePendingOpenRouterFeedback("chat")).toBeNull();
     });
 });

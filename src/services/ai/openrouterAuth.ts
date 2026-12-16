@@ -154,6 +154,17 @@ export function hasPendingOpenRouterFeedback(
     }
 }
 
+export function clearOpenRouterAuthState(): void {
+    inMemoryFeedback = null;
+    try {
+        getSessionStorage()?.removeItem(OPENROUTER_PKCE_STORAGE_KEY);
+        getSessionStorage()?.removeItem(OPENROUTER_FEEDBACK_STORAGE_KEY);
+        getLocalStorage()?.removeItem(OPENROUTER_PKCE_STORAGE_KEY);
+    } catch {
+        // Storage unavailable
+    }
+}
+
 export async function startOpenRouterOAuth(
     returnTo: OpenRouterReturnTarget,
     returnPath?: string,
@@ -168,8 +179,11 @@ export async function startOpenRouterOAuth(
         createdAt: Date.now(),
     };
 
-    const storage = getLocalStorage();
-    storage?.setItem(OPENROUTER_PKCE_STORAGE_KEY, JSON.stringify(state));
+    getSessionStorage()?.setItem(
+        OPENROUTER_PKCE_STORAGE_KEY,
+        JSON.stringify(state),
+    );
+    getLocalStorage()?.removeItem(OPENROUTER_PKCE_STORAGE_KEY);
 
     const origin =
         typeof window !== "undefined" ? window.location.origin : "";
@@ -230,9 +244,10 @@ export async function exchangeOpenRouterCode(
 export async function completeOpenRouterOAuthCallback(
     search: string,
 ): Promise<OpenRouterCallbackResult> {
-    const storage = getLocalStorage();
-    const rawState = storage?.getItem(OPENROUTER_PKCE_STORAGE_KEY) ?? null;
-    storage?.removeItem(OPENROUTER_PKCE_STORAGE_KEY);
+    const session = getSessionStorage();
+    const rawState = session?.getItem(OPENROUTER_PKCE_STORAGE_KEY) ?? null;
+    session?.removeItem(OPENROUTER_PKCE_STORAGE_KEY);
+    getLocalStorage()?.removeItem(OPENROUTER_PKCE_STORAGE_KEY);
 
     let parsedState: Partial<StoredPkceState> | null = null;
     if (rawState) {

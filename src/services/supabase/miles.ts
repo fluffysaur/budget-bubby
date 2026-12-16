@@ -276,6 +276,44 @@ export class MilesStore {
         input: CreateMilesTransferInput,
     ): Promise<MilesTransfer> {
         const client = this.ctx.getClient();
+        const program = input.create_target_pool
+            ? getAirlineProgram(input.target_airline)
+            : undefined;
+
+        const { data, error } = await client.rpc(
+            "log_miles_transfer_atomic",
+            {
+                p_source_pool_id: input.source_pool_id,
+                p_target_airline: input.target_airline,
+                p_points_spent: input.points_spent,
+                p_miles_received: input.miles_received,
+                p_target_pool_id: input.target_pool_id ?? null,
+                p_create_target_pool: Boolean(input.create_target_pool),
+                p_target_pool_name: program?.shortName ?? input.target_airline,
+                p_target_preset_key: program
+                    ? `airline_${program.code.toLowerCase()}`
+                    : null,
+                p_target_unit_label: program?.unitLabel ?? "miles",
+                p_target_never_expires: program?.neverExpires ?? false,
+                p_fee_sgd: Math.max(0, Number(input.fee_sgd) || 0),
+                p_transferred_at: input.transferred_at || getLocalTodayIso(),
+                p_notes: input.notes ?? null,
+            },
+        );
+
+        if (!error) {
+            return mapTransferRow(data as MilesTransferRow);
+        }
+        if (!isMissingRelationError(error)) {
+            throw error;
+        }
+        return this.logMilesTransferLegacy(input);
+    }
+
+    private async logMilesTransferLegacy(
+        input: CreateMilesTransferInput,
+    ): Promise<MilesTransfer> {
+        const client = this.ctx.getClient();
         const { data: sourceData, error: sourceErr } = await client
             .from("miles_pools")
             .select("*")

@@ -134,6 +134,9 @@ export class PiggyStore {
         const idx = piggies.findIndex((p) => p.id === id);
         if (idx === -1) throw new Error("Piggy bank not found");
         const piggy = piggies[idx];
+        if (piggy.smashed_at) {
+            throw new Error("Piggy bank is already smashed");
+        }
         const coins = this.ensureCoins();
         const total = piggyTotal(coins, id);
 

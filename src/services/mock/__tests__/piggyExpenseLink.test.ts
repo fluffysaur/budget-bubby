@@ -178,5 +178,9 @@ describe("piggy coin & expense two-way link", () => {
         const res = await svc.smashPiggyBank(piggy.id, memberId);
         expect(res.piggy.smashed_at).toBeTruthy();
         expect(res.goal).toBeNull();
+
+        await expect(svc.smashPiggyBank(piggy.id, memberId)).rejects.toThrow(
+            /already smashed/i,
+        );
     });
 });
