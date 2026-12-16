@@ -186,11 +186,7 @@ begin
             target_amount,
             target_date,
             emoji,
-            status,
-            use_cpf_oa,
-            cpf_oa_cap,
-            goal_type,
-            buffer_months
+            status
         )
         values (
             v_piggy.household_id,
@@ -199,11 +195,7 @@ begin
             v_total,
             coalesce(p_target_date, current_date),
             '🐷',
-            'on_track',
-            false,
-            null,
-            'standard',
-            null
+            'on_track'
         )
         returning * into v_goal;
     end if;
