@@ -19,12 +19,24 @@ import {
     clearPersistedQueryCache,
     syncPersistedCacheUser,
 } from "../lib/queryPersistence";
+import { clearClientAuthSensitiveStorage } from "../lib/authStorageCleanup";
 
 import { getMemberSignInEmails } from "../lib/memberSignIn";
 import type { MemberIdentity } from "../lib/members";
 import { DEMO_MEMBER_EMAILS } from "../data/demoMembers";
 
 const DEMO_MODE_STORAGE_KEY = "budget_buddy_demo_pin";
+
+function isDemoPinSessionActive(): boolean {
+    try {
+        return (
+            typeof window !== "undefined" &&
+            window.sessionStorage?.getItem(DEMO_MODE_STORAGE_KEY) === "true"
+        );
+    } catch {
+        return false;
+    }
+}
 
 export interface AuthContextValue {
     user: User | null;
@@ -109,6 +121,11 @@ export function AuthProvider({
                         linkMemberProfile();
                     }
                 } else {
+                    if (!isDemoPinSessionActive()) {
+                        clearPersistedQueryCache();
+                        queryClient.clear();
+                        clearClientAuthSensitiveStorage();
+                    }
                     setSession(null);
                     setUser(null);
                     setSignedInEmail(null);
@@ -126,9 +143,10 @@ export function AuthProvider({
             if (!isMounted) return;
             if (newSession?.user) {
                 syncPersistedCacheUser(newSession.user.id, queryClient);
-            } else if (event === "SIGNED_OUT") {
+            } else if (event === "SIGNED_OUT" || !isDemoPinSessionActive()) {
                 clearPersistedQueryCache();
                 queryClient.clear();
+                clearClientAuthSensitiveStorage();
             }
             setSession(newSession);
             setUser(newSession?.user ?? null);
@@ -277,6 +295,7 @@ export function AuthProvider({
         }
         clearPersistedQueryCache();
         queryClient.clear();
+        clearClientAuthSensitiveStorage();
         setSession(null);
         setUser(null);
         setSignedInEmail(null);

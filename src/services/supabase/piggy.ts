@@ -12,6 +12,7 @@ import type {
 } from "../../types/finance";
 import { isMissingRelationError } from "../../lib/supabaseErrors";
 import { getTodayDateString } from "../../lib/dateUtils";
+import { normalizeGoalStatus } from "../../lib/financialFormulas";
 import { piggyTotal } from "../../lib/piggyBank";
 import { isValidUuid } from "../../lib/uuid";
 import type { StorePeers, SupabaseContext } from "./context";
@@ -216,6 +217,33 @@ export class PiggyStore {
         smashedBy: string | null,
     ): Promise<SmashPiggyResult> {
         const client = this.ctx.getClient();
+        const { data, error } = await client.rpc("smash_piggy_bank_atomic", {
+            p_piggy_id: id,
+            p_smashed_by: smashedBy,
+            p_target_date: getTodayDateString(),
+        });
+
+        if (!error) {
+            const payload = data as {
+                piggy: PiggyBankRow;
+                goal: SavingsGoal | null;
+            };
+            return {
+                piggy: mapPiggyRow(payload.piggy),
+                goal: payload.goal ? normalizeGoalStatus(payload.goal) : null,
+            };
+        }
+        if (!isMissingRelationError(error)) {
+            throw error;
+        }
+        return this.smashPiggyBankLegacy(id, smashedBy);
+    }
+
+    private async smashPiggyBankLegacy(
+        id: string,
+        smashedBy: string | null,
+    ): Promise<SmashPiggyResult> {
+        const client = this.ctx.getClient();
         const [
             { data: piggyData, error: piggyError },
             { data: coinRows, error: coinsError },
@@ -227,6 +255,9 @@ export class PiggyStore {
         if (coinsError) throw coinsError;
 
         const piggy = mapPiggyRow(piggyData as PiggyBankRow);
+        if (piggy.smashed_at) {
+            throw new Error("Piggy bank is already smashed");
+        }
         const coins = ((coinRows ?? []) as PiggyCoinRow[]).map(mapCoinRow);
         const total = piggyTotal(coins, id);
 

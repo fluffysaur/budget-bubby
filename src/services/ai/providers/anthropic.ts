@@ -18,6 +18,9 @@ export const ANTHROPIC_API_VERSION = "2023-06-01";
 export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-5-20250929";
 const ANTHROPIC_MAX_TOKENS = 1024;
 
+// BYOK direct-browser model: requests use the user's own client-held key
+// (`anthropic-dangerous-direct-browser-access: true`), which is purged on
+// sign-out and unauthenticated boot via clearClientAuthSensitiveStorage().
 function buildAnthropicHeaders(apiKey: string): Record<string, string> {
     return {
         "Content-Type": "application/json",

@@ -236,6 +236,19 @@ export function clearProviderApiKey(provider: AiProviderId): void {
     storage.removeItem(getProviderKeyStorageKey(provider));
 }
 
+export function clearAllProviderApiKeys(): void {
+    const storage = getSafeStorage();
+    if (storage) {
+        for (const meta of AI_PROVIDER_LIST) {
+            storage.removeItem(getProviderKeyStorageKey(meta.id));
+        }
+        storage.removeItem(LEGACY_GEMINI_API_KEY_STORAGE_KEY);
+    }
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(AI_CONFIG_CHANGED_EVENT));
+    }
+}
+
 export function getProviderModel(provider: AiProviderId): string {
     const storage = getSafeStorage();
     migrateLegacyGeminiStorage(storage);

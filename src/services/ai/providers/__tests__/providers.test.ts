@@ -8,6 +8,7 @@ import {
     getProviderApiKey,
     setProviderApiKey,
     clearProviderApiKey,
+    clearAllProviderApiKeys,
     getProviderModel,
     setProviderModel,
     getActiveAiConfig,
@@ -121,6 +122,21 @@ describe("AI providers & storage", () => {
         clearProviderApiKey("anthropic");
         expect(getProviderApiKey("anthropic")).toBe("");
         expect(getProviderApiKey("openrouter")).toBe("sk-or-v1-xyz");
+
+        setProviderApiKey("openai", "sk-openai-test");
+        localStorage.setItem(LEGACY_GEMINI_API_KEY_STORAGE_KEY, "AIza-legacy");
+        const changedSpy = vi.fn();
+        window.addEventListener("bubby:ai-config-changed", changedSpy);
+        clearAllProviderApiKeys();
+        window.removeEventListener("bubby:ai-config-changed", changedSpy);
+
+        expect(getProviderApiKey("gemini")).toBe("");
+        expect(getProviderApiKey("openrouter")).toBe("");
+        expect(getProviderApiKey("openai")).toBe("");
+        expect(
+            localStorage.getItem(LEGACY_GEMINI_API_KEY_STORAGE_KEY),
+        ).toBeNull();
+        expect(changedSpy).toHaveBeenCalledTimes(1);
     });
 
     it("Gemini adapter converts schema to uppercase, streams SSE, and handles tool round-trip", async () => {
