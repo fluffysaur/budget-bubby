@@ -1,11 +1,15 @@
 /**
  * Multi-Currency & FX Conversion Engine for Budget Bubby.
- * Converts foreign currencies (VND, JPY, MYR, THB, USD, etc.) to Singapore Dollars (SGD).
+ * Converts foreign currencies (VND, JPY, MYR, THB, USD, etc.) to the household base currency (default SGD).
  * Caches live rates (open.er-api.com) in localStorage with built-in offline fallback rates.
  */
 
 import { z } from "zod";
 import { parseJson } from "./schemas/storage";
+import {
+    DEFAULT_HOUSEHOLD_CURRENCY,
+    getHouseholdCurrency,
+} from "./householdLocale";
 
 /** Cached rates: currency code -> units per 1 SGD. */
 const fxCacheSchema = z.record(z.string(), z.number().positive());
@@ -144,9 +148,29 @@ export function isZeroDecimalCurrency(
 }
 
 const FX_CACHE_KEY = "budget_bubby_fx_rates_v1";
+const FX_CACHE_BASE_KEY = "budget_bubby_fx_base_v1";
 const FX_CACHE_TIMESTAMP_KEY = "budget_bubby_fx_timestamp_v1";
 const FX_AS_OF_KEY = "budget_bubby_fx_as_of_v1";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+function resolveBaseCurrency(baseCurrency?: string): string {
+    const raw = (
+        baseCurrency ||
+        getHouseholdCurrency() ||
+        DEFAULT_HOUSEHOLD_CURRENCY
+    )
+        .trim()
+        .toUpperCase();
+    return raw || DEFAULT_HOUSEHOLD_CURRENCY;
+}
+
+function defaultBaseRatePerSGD(base: string): number {
+    if (base === "SGD") return 1;
+    return (
+        SUPPORTED_CURRENCIES.find((c) => c.code === base)?.defaultRatePerSGD ??
+        1
+    );
+}
 
 /** Fired on window after fresh rates are cached. */
 export const FX_RATES_UPDATED_EVENT = "budget-bubby:fx-rates-updated";
@@ -161,14 +185,45 @@ function readStorage(key: string): string | null {
     }
 }
 
-export function getCachedRates(): Record<string, number> {
+export function getCachedRates(
+    baseCurrency: string = getHouseholdCurrency(),
+): Record<string, number> {
+    const base = resolveBaseCurrency(baseCurrency);
+    const basePerSGD = defaultBaseRatePerSGD(base);
     const fallback: Record<string, number> = {};
     for (const c of SUPPORTED_CURRENCIES) {
-        fallback[c.code] = c.defaultRatePerSGD;
+        fallback[c.code] =
+            base === "SGD"
+                ? c.defaultRatePerSGD
+                : c.defaultRatePerSGD / basePerSGD;
+    }
+    fallback[base] = 1;
+
+    const cached = parseJson(
+        readStorage(FX_CACHE_KEY),
+        fxCacheSchema,
+        {} as Record<string, number>,
+    );
+    const cachedBase = (
+        readStorage(FX_CACHE_BASE_KEY) || DEFAULT_HOUSEHOLD_CURRENCY
+    ).toUpperCase();
+
+    if (cachedBase === base) {
+        return { ...fallback, ...cached, [base]: 1 };
     }
 
-    const cached = parseJson(readStorage(FX_CACHE_KEY), fxCacheSchema, {});
-    return { ...fallback, ...cached };
+    const pivot = cached[base];
+    if (pivot && pivot > 0) {
+        const rebased: Record<string, number> = {};
+        for (const [code, rate] of Object.entries(cached)) {
+            rebased[code] = rate / pivot;
+        }
+        rebased[cachedBase] = 1 / pivot;
+        rebased[base] = 1;
+        return { ...fallback, ...rebased };
+    }
+
+    return fallback;
 }
 
 export interface FxRateStatus {
@@ -178,15 +233,26 @@ export interface FxRateStatus {
     asOf: Date | null;
 }
 
-export function getRateStatus(now: number = Date.now()): FxRateStatus {
+export function getRateStatus(
+    now: number = Date.now(),
+    baseCurrency: string = getHouseholdCurrency(),
+): FxRateStatus {
+    const base = resolveBaseCurrency(baseCurrency);
+    const cachedBase = (
+        readStorage(FX_CACHE_BASE_KEY) || DEFAULT_HOUSEHOLD_CURRENCY
+    ).toUpperCase();
     const fetchedAt = parseInt(readStorage(FX_CACHE_TIMESTAMP_KEY) || "", 10);
     const asOfMs = parseInt(readStorage(FX_AS_OF_KEY) || "", 10);
     const hasCache = !!readStorage(FX_CACHE_KEY);
+    const sameBase = cachedBase === base;
     const isFresh =
-        hasCache && !isNaN(fetchedAt) && now - fetchedAt < CACHE_TTL_MS;
+        sameBase &&
+        hasCache &&
+        !isNaN(fetchedAt) &&
+        now - fetchedAt < CACHE_TTL_MS;
     return {
         source: isFresh ? "live" : "offline",
-        asOf: hasCache && !isNaN(asOfMs) ? new Date(asOfMs) : null,
+        asOf: sameBase && hasCache && !isNaN(asOfMs) ? new Date(asOfMs) : null,
     };
 }
 
@@ -196,24 +262,31 @@ export function getRatesVersion(): string {
 }
 
 let inFlight: Promise<Record<string, number>> | null = null;
+let inFlightBase: string | null = null;
 
 /**
  * Fetch latest FX rates from open.er-api.com, at most once per 24h.
  * Falls back to cached or built-in rates and never throws.
  */
-export function refreshExchangeRates(): Promise<Record<string, number>> {
+export function refreshExchangeRates(
+    baseCurrency: string = getHouseholdCurrency(),
+): Promise<Record<string, number>> {
+    const base = resolveBaseCurrency(baseCurrency);
     if (typeof window === "undefined" || !window.fetch) {
-        return Promise.resolve(getCachedRates());
+        return Promise.resolve(getCachedRates(base));
     }
-    if (getRateStatus().source === "live") {
-        return Promise.resolve(getCachedRates());
+    if (getRateStatus(Date.now(), base).source === "live") {
+        return Promise.resolve(getCachedRates(base));
     }
-    if (inFlight) return inFlight;
+    if (inFlight && inFlightBase === base) return inFlight;
 
+    inFlightBase = base;
     inFlight = (async () => {
         try {
-            const res = await fetch("https://open.er-api.com/v6/latest/SGD");
-            if (!res.ok) return getCachedRates();
+            const res = await fetch(
+                `https://open.er-api.com/v6/latest/${encodeURIComponent(base)}`,
+            );
+            if (!res.ok) return getCachedRates(base);
 
             const data = await res.json();
             if (data && data.rates) {
@@ -222,6 +295,7 @@ export function refreshExchangeRates(): Promise<Record<string, number>> {
                     const value = Number(data.rates[c.code]);
                     if (value > 0) rates[c.code] = value;
                 }
+                rates[base] = 1;
                 const asOfMs =
                     typeof data.time_last_update_unix === "number"
                         ? data.time_last_update_unix * 1000
@@ -230,6 +304,7 @@ export function refreshExchangeRates(): Promise<Record<string, number>> {
                     FX_CACHE_KEY,
                     JSON.stringify(rates),
                 );
+                window.localStorage.setItem(FX_CACHE_BASE_KEY, base);
                 window.localStorage.setItem(
                     FX_CACHE_TIMESTAMP_KEY,
                     String(Date.now()),
@@ -244,8 +319,9 @@ export function refreshExchangeRates(): Promise<Record<string, number>> {
             );
         } finally {
             inFlight = null;
+            inFlightBase = null;
         }
-        return getCachedRates();
+        return getCachedRates(base);
     })();
 
     return inFlight;
@@ -269,70 +345,89 @@ export function rateFromSGD(
 }
 
 /** Default rate for a currency (cached live rate, else built-in). */
-export function getDefaultRate(currencyCode: string): number {
-    const upper = (currencyCode || "SGD").toUpperCase();
-    if (upper === "SGD") return 1;
-    return (
-        getCachedRates()[upper] ||
-        SUPPORTED_CURRENCIES.find((c) => c.code === upper)?.defaultRatePerSGD ||
-        1
-    );
+export function getDefaultRate(
+    currencyCode: string,
+    baseCurrency: string = getHouseholdCurrency(),
+): number {
+    const base = resolveBaseCurrency(baseCurrency);
+    const upper = (currencyCode || base).toUpperCase();
+    if (upper === base) return 1;
+    const cachedRate = getCachedRates(base)[upper];
+    if (cachedRate) return cachedRate;
+
+    const targetPerSGD = SUPPORTED_CURRENCIES.find(
+        (c) => c.code === upper,
+    )?.defaultRatePerSGD;
+    if (!targetPerSGD) return 1;
+    return base === "SGD"
+        ? targetPerSGD
+        : targetPerSGD / defaultBaseRatePerSGD(base);
 }
 
 /**
- * Convert foreign currency amount to SGD.
+ * Convert foreign currency amount to household base currency (default SGD).
  * @param amount Amount in foreign currency (e.g. 250000 VND)
  * @param currencyCode Currency code (e.g. 'VND')
- * @param customRate Optional manual override rate (e.g. 1 SGD = X currency)
+ * @param customRate Optional manual override rate (e.g. 1 base = X currency)
  */
 export function convertToSGD(
     amount: number,
     currencyCode: string,
     customRate?: number | null,
+    baseCurrency: string = getHouseholdCurrency(),
 ): { amountInSGD: number; exchangeRate: number } {
-    const upper = (currencyCode || "SGD").toUpperCase();
-    if (upper === "SGD" || !amount) {
+    const base = resolveBaseCurrency(baseCurrency);
+    const upper = (currencyCode || base).toUpperCase();
+    const roundBase = (value: number) =>
+        isZeroDecimalCurrency(base)
+            ? Math.round(value)
+            : Math.round(value * 100) / 100;
+
+    if (upper === base || !amount) {
         return {
-            amountInSGD: Math.round((amount || 0) * 100) / 100,
+            amountInSGD: roundBase(amount || 0),
             exchangeRate:
-                upper === "SGD"
+                upper === base
                     ? 1
                     : customRate && customRate > 0
                       ? customRate
-                      : getDefaultRate(upper),
+                      : getDefaultRate(upper, base),
         };
     }
 
     const rate =
-        customRate && customRate > 0 ? customRate : getDefaultRate(upper);
-    const roundedSGD = Math.round((amount / rate) * 100) / 100;
-    return { amountInSGD: roundedSGD, exchangeRate: rate };
+        customRate && customRate > 0 ? customRate : getDefaultRate(upper, base);
+    const roundedBase = roundBase(amount / rate);
+    return { amountInSGD: roundedBase, exchangeRate: rate };
 }
 
 /**
- * The FX fields to save on an expense. SGD rows store null for both.
+ * The FX fields to save on an expense. Base-currency rows store null for both.
  */
 export function buildExpenseFxFields(
     amount: number,
     currencyCode: string,
     customRate?: number | null,
+    baseCurrency: string = getHouseholdCurrency(),
 ): {
     amount: number;
     original_amount: number | null;
     original_currency: string;
     exchange_rate: number | null;
 } {
-    const upper = (currencyCode || "SGD").toUpperCase();
+    const base = resolveBaseCurrency(baseCurrency);
+    const upper = (currencyCode || base).toUpperCase();
     const { amountInSGD, exchangeRate } = convertToSGD(
         amount,
         upper,
         customRate,
+        base,
     );
-    if (upper === "SGD") {
+    if (upper === base) {
         return {
             amount: amountInSGD,
             original_amount: null,
-            original_currency: "SGD",
+            original_currency: base,
             exchange_rate: null,
         };
     }
@@ -351,7 +446,7 @@ export function formatForeignAmount(
     amount: number,
     currencyCode: string,
 ): string {
-    const upper = (currencyCode || "SGD").toUpperCase();
+    const upper = (currencyCode || resolveBaseCurrency()).toUpperCase();
     const config = SUPPORTED_CURRENCIES.find((c) => c.code === upper);
     const symbol = config?.symbol || upper;
 

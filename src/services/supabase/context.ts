@@ -6,6 +6,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "../supabaseClient";
 import type { FinanceService } from "../financeService";
+import {
+    DEFAULT_HOUSEHOLD_CURRENCY,
+    DEFAULT_HOUSEHOLD_TIMEZONE,
+    setHouseholdLocale,
+    type HouseholdLocaleSettings,
+} from "../../lib/householdLocale";
+import { isMissingColumnError } from "./shared";
 import type { BonusStore } from "./bonus";
 import type { BudgetStore } from "./budget";
 
@@ -27,6 +34,7 @@ export class SupabaseContext {
     bubbySnacksTableAvailable: boolean | null = null;
     milesTablesAvailable: boolean | null = null;
     piggyTablesAvailable: boolean | null = null;
+    householdTimezoneColumnAvailable: boolean | null = null;
 
     constructor(
         private readonly clientOverride?: SupabaseClient,
@@ -97,5 +105,54 @@ export class SupabaseContext {
         throw new Error(
             `No accessible household found for authenticated user (${currentUserEmail}). Please ensure your user account is linked to a household member profile in the 'household_members' table.`,
         );
+    }
+
+    async getHouseholdSettings(): Promise<HouseholdLocaleSettings> {
+        const client = this.getClient();
+        let row: { currency?: unknown; timezone?: unknown } | null = null;
+
+        if (this.householdTimezoneColumnAvailable !== false) {
+            const { data, error } = await client
+                .from("households")
+                .select("currency, timezone")
+                .limit(1)
+                .maybeSingle();
+
+            if (error) {
+                const msg = error.message ?? "";
+                const missingTimezone =
+                    isMissingColumnError(error) || /\btimezone\b/i.test(msg);
+                if (!missingTimezone) {
+                    throw error;
+                }
+                this.householdTimezoneColumnAvailable = false;
+            } else {
+                this.householdTimezoneColumnAvailable = true;
+                row = data as { currency?: unknown; timezone?: unknown } | null;
+            }
+        }
+
+        if (this.householdTimezoneColumnAvailable === false) {
+            const { data, error } = await client
+                .from("households")
+                .select("currency")
+                .limit(1)
+                .maybeSingle();
+            if (error) throw error;
+            row = data as { currency?: unknown } | null;
+        }
+
+        const settings: HouseholdLocaleSettings = {
+            currency:
+                typeof row?.currency === "string" && row.currency.trim()
+                    ? row.currency.trim().toUpperCase()
+                    : DEFAULT_HOUSEHOLD_CURRENCY,
+            timezone:
+                typeof row?.timezone === "string" && row.timezone.trim()
+                    ? row.timezone.trim()
+                    : DEFAULT_HOUSEHOLD_TIMEZONE,
+        };
+        setHouseholdLocale(settings);
+        return settings;
     }
 }

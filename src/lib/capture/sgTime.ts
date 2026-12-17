@@ -1,14 +1,34 @@
-/** Singapore-time date and time parts of an instant. Pure. */
+/** Household-timezone date and time parts of an instant (default Asia/Singapore). Pure. */
 
-const SGT_PARTS = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Singapore",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-});
+import {
+    DEFAULT_HOUSEHOLD_TIMEZONE,
+    getHouseholdTimezone,
+} from "../householdLocale";
+
+const partsFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getPartsFormatter(timeZone: string): Intl.DateTimeFormat {
+    const tz = timeZone || DEFAULT_HOUSEHOLD_TIMEZONE;
+    const cached = partsFormatterCache.get(tz);
+    if (cached) return cached;
+
+    try {
+        const fmt = new Intl.DateTimeFormat("en-CA", {
+            timeZone: tz,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+        });
+        partsFormatterCache.set(tz, fmt);
+        return fmt;
+    } catch (err) {
+        if (tz === DEFAULT_HOUSEHOLD_TIMEZONE) throw err;
+        return getPartsFormatter(DEFAULT_HOUSEHOLD_TIMEZONE);
+    }
+}
 
 export interface SgtDateTime {
     /** "YYYY-MM-DD" */
@@ -18,11 +38,15 @@ export interface SgtDateTime {
 }
 
 /** Returns null for an unparseable input. */
-export function toSgtDateTime(value: string | Date): SgtDateTime | null {
+export function toSgtDateTime(
+    value: string | Date,
+    timeZone: string = getHouseholdTimezone(),
+): SgtDateTime | null {
     const d = typeof value === "string" ? new Date(value) : value;
     if (Number.isNaN(d.getTime())) return null;
+    const fmt = getPartsFormatter(timeZone);
     const parts: Record<string, string> = {};
-    for (const p of SGT_PARTS.formatToParts(d)) parts[p.type] = p.value;
+    for (const p of fmt.formatToParts(d)) parts[p.type] = p.value;
     return {
         date: `${parts.year}-${parts.month}-${parts.day}`,
         time: `${parts.hour}:${parts.minute}`,

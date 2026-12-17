@@ -10,6 +10,8 @@ export interface Household {
     id: string;
     name: string;
     currency: string;
+    /** IANA timezone (e.g. "Asia/Singapore"). Optional until DB migration runs. */
+    timezone?: string;
     /** Investment discount (0-100) for goals due inside the haircut window. Default 20. */
     investment_haircut_pct?: number;
     /** Goals due within this many months get the haircut. Default 24. */

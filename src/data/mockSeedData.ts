@@ -38,6 +38,7 @@ export const mockHousehold: Household = {
     id: "hh-00000000-0001",
     name: "Alex & Sam",
     currency: "SGD",
+    timezone: "Asia/Singapore",
     investment_haircut_pct: 20,
     investment_haircut_months: 24,
     created_at: "2026-01-01T00:00:00.000Z",

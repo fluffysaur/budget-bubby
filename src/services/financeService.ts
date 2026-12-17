@@ -74,10 +74,12 @@ import { supabaseFinanceService } from "./supabaseFinanceService";
 import { offlineSyncQueue, registerBackendResolver } from "./offlineSyncQueue";
 import { queryClient } from "../lib/queryClient";
 import type { InboxService } from "./inbox/inboxService";
+import type { HouseholdLocaleSettings } from "../lib/householdLocale";
 import { emitInboxEvent, type InboxEventMap } from "../lib/inbox/inboxEvents";
 import { isDayLogged } from "../lib/logging/dayLogged";
 
 export interface FinanceService extends InboxService {
+    getHouseholdSettings(): Promise<HouseholdLocaleSettings>;
     getHouseholdOverview(): Promise<HouseholdOverview>;
     updateHouseholdSettings(
         settings: HouseholdSettingsInput,
@@ -348,6 +350,8 @@ function invalidateFinanceCache() {
 }
 
 export const financeService: FinanceService = {
+    getHouseholdSettings: async () =>
+        (await getActiveService()).getHouseholdSettings(),
     getHouseholdOverview: async () =>
         (await getActiveService()).getHouseholdOverview(),
     updateHouseholdSettings: async (settings) => {
