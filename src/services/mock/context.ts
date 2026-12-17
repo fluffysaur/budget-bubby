@@ -23,7 +23,8 @@ import { findDefaultRecurringCategoryId } from "../../lib/recurringItems";
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { backfillSortOrder } from "../../lib/accountOrder";
 
-export const STORAGE_KEY = "budget_buddy_mock_dataset_v1";
+const LEGACY_STORAGE_KEY = "budget_buddy_mock_dataset_v1";
+export const STORAGE_KEY = "budget_buddy_mock_dataset_v2";
 
 export function cloneDeep<T>(data: T): T {
     return JSON.parse(JSON.stringify(data));
@@ -33,6 +34,7 @@ export function loadInitialData(): MockSeedDataset {
     let dataset: MockSeedDataset;
     if (typeof window !== "undefined" && window.localStorage) {
         try {
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
             const stored = window.localStorage.getItem(STORAGE_KEY);
             if (stored) {
                 dataset = JSON.parse(stored);

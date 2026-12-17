@@ -15,7 +15,7 @@ import type { BonusEvent } from "../src/types/finance";
 const event = (overrides: Partial<BonusEvent>): BonusEvent => ({
     id: overrides.id ?? "b1",
     household_id: "hh",
-    recipient_id: "yj",
+    recipient_id: "mem-p1",
     type: "performance",
     received_on: "2026-03-15",
     gross: 1000,
@@ -94,7 +94,7 @@ describe("summarizeBonusesForMonth", () => {
     const events = [
         event({
             id: "1",
-            recipient_id: "yj",
+            recipient_id: "mem-p1",
             received_on: "2026-03-01",
             gross: 1000,
             cpf: 200,
@@ -102,7 +102,7 @@ describe("summarizeBonusesForMonth", () => {
         }),
         event({
             id: "2",
-            recipient_id: "yj",
+            recipient_id: "mem-p1",
             received_on: "2026-03-20",
             gross: 500,
             cpf: 100,
@@ -110,7 +110,7 @@ describe("summarizeBonusesForMonth", () => {
         }),
         event({
             id: "3",
-            recipient_id: "rc",
+            recipient_id: "mem-p2",
             received_on: "2026-03-05",
             gross: 2000,
             cpf: 400,
@@ -119,7 +119,7 @@ describe("summarizeBonusesForMonth", () => {
     ];
 
     it("uses events and ignores the legacy value", () => {
-        expect(summarizeBonusesForMonth(events, "2026-03", "yj", 9999)).toEqual(
+        expect(summarizeBonusesForMonth(events, "2026-03", "mem-p1", 9999)).toEqual(
             {
                 gross: 1500,
                 cpf: 300,
@@ -137,7 +137,7 @@ describe("summarizeBonusesForMonth", () => {
     });
 
     it("falls back to the legacy column", () => {
-        expect(summarizeBonusesForMonth(events, "2026-04", "yj", 1500)).toEqual(
+        expect(summarizeBonusesForMonth(events, "2026-04", "mem-p1", 1500)).toEqual(
             {
                 gross: 1500,
                 cpf: 0,
@@ -149,7 +149,7 @@ describe("summarizeBonusesForMonth", () => {
     });
 
     it("reports none", () => {
-        expect(summarizeBonusesForMonth([], "2026-04", "yj", 0).source).toBe(
+        expect(summarizeBonusesForMonth([], "2026-04", "mem-p1", 0).source).toBe(
             "none",
         );
     });
@@ -161,12 +161,12 @@ describe("summarizeBonusesYtd", () => {
             [
                 event({
                     id: "1",
-                    recipient_id: "yj",
+                    recipient_id: "mem-p1",
                     received_on: "2026-01-10",
                 }),
                 event({
                     id: "2",
-                    recipient_id: "rc",
+                    recipient_id: "mem-p2",
                     received_on: "2026-06-10",
                     gross: 2000,
                     cpf: 400,
@@ -174,24 +174,24 @@ describe("summarizeBonusesYtd", () => {
                 }),
                 event({
                     id: "3",
-                    recipient_id: "yj",
+                    recipient_id: "mem-p1",
                     received_on: "2025-12-10",
                 }),
             ],
             2026,
             [
-                { id: "yj", display_name: "Alex" },
-                { id: "rc", display_name: "Sam" },
+                { id: "mem-p1", display_name: "Alex" },
+                { id: "mem-p2", display_name: "Sam" },
             ],
         );
         expect(ytd.members[0]).toMatchObject({
-            memberId: "yj",
+            memberId: "mem-p1",
             gross: 1000,
             net: 800,
             count: 1,
         });
         expect(ytd.members[1]).toMatchObject({
-            memberId: "rc",
+            memberId: "mem-p2",
             gross: 2000,
             net: 1600,
             count: 1,

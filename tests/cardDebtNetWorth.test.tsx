@@ -208,27 +208,27 @@ describe("calculateCardDebt", () => {
 });
 
 describe("filterStatementsForPerspective", () => {
-    const partnerOneCard = makeCard("cc-yj", "mem-yj", true);
-    const partnerOneInactiveCard = makeCard("cc-yj-old", "mem-yj", false);
-    const partnerTwoCard = makeCard("cc-rc", "mem-rc", true);
+    const partnerOneCard = makeCard("cc-p1", "mem-p1", true);
+    const partnerOneInactiveCard = makeCard("cc-p1-old", "mem-p1", false);
+    const partnerTwoCard = makeCard("cc-p2", "mem-p2", true);
 
     const statements: CreditCardStatement[] = [
         makeStmt({
-            id: "s-yj",
+            id: "s-p1",
             card_id: partnerOneCard.id,
             month: "2026-10",
             statement_amount: 842.5,
             card: partnerOneCard,
         }),
         makeStmt({
-            id: "s-yj-inactive",
+            id: "s-p1-inactive",
             card_id: partnerOneInactiveCard.id,
             month: "2026-10",
             statement_amount: 100,
             card: partnerOneInactiveCard,
         }),
         makeStmt({
-            id: "s-rc",
+            id: "s-p2",
             card_id: partnerTwoCard.id,
             month: "2026-10",
             statement_amount: 620,
@@ -252,20 +252,20 @@ describe("filterStatementsForPerspective", () => {
     it("keeps only the active member's cards (including inactive cards) and drops unresolved owners in personal views", () => {
         const partnerOneFiltered = filterStatementsForPerspective(
             statements,
-            "mem-yj",
-            "mem-yj",
+            "mem-p1",
+            "mem-p1",
         );
         expect(partnerOneFiltered.map((s) => s.id)).toEqual([
-            "s-yj",
-            "s-yj-inactive",
+            "s-p1",
+            "s-p1-inactive",
         ]);
 
         const partnerTwoFiltered = filterStatementsForPerspective(
             statements,
-            "mem-rc",
-            "mem-rc",
+            "mem-p2",
+            "mem-p2",
         );
-        expect(partnerTwoFiltered.map((s) => s.id)).toEqual(["s-rc"]);
+        expect(partnerTwoFiltered.map((s) => s.id)).toEqual(["s-p2"]);
     });
 });
 

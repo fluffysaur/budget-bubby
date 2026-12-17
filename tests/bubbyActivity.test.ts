@@ -29,31 +29,31 @@ describe("recordActivityCheckin", () => {
     it("checks in the logger for today, optimistically, and reports a first log", () => {
         const record = vi
             .spyOn(financeService, "recordDailyCheckin")
-            .mockResolvedValue(checkin("mem-r", "2026-11-05"));
+            .mockResolvedValue(checkin("mem-p2", "2026-11-05"));
         // Alex logged a dinner Sam paid for on Monday: server checked in Sam on Monday
         queryClient.setQueryData(keys.dailyCheckins.list(), [
-            checkin("mem-r", "2026-11-02"),
+            checkin("mem-p2", "2026-11-02"),
         ]);
 
         const events: AppEventMap["day:logged"][] = [];
         const off = onAppEvent("day:logged", (d) => events.push(d));
-        const result = recordActivityCheckin("mem-yj", "expense", "2026-11-05");
+        const result = recordActivityCheckin("mem-p1", "expense", "2026-11-05");
         off();
 
         expect(result).toEqual({ firstForDate: true });
-        expect(record).toHaveBeenCalledWith("mem-yj", "2026-11-05", "expense");
+        expect(record).toHaveBeenCalledWith("mem-p1", "2026-11-05", "expense");
         const cached = queryClient.getQueryData<DailyCheckin[]>(
             keys.dailyCheckins.list(),
         );
         expect(
             cached?.some(
                 (c) =>
-                    c.member_id === "mem-yj" && c.checkin_date === "2026-11-05",
+                    c.member_id === "mem-p1" && c.checkin_date === "2026-11-05",
             ),
         ).toBe(true);
         expect(events).toEqual([
             {
-                memberId: "mem-yj",
+                memberId: "mem-p1",
                 date: "2026-11-05",
                 source: "expense",
                 firstForDate: true,
@@ -64,11 +64,11 @@ describe("recordActivityCheckin", () => {
     it("skips the network when today is already logged", () => {
         const record = vi.spyOn(financeService, "recordDailyCheckin");
         queryClient.setQueryData(keys.dailyCheckins.list(), [
-            checkin("mem-yj", "2026-11-05"),
+            checkin("mem-p1", "2026-11-05"),
         ]);
 
         expect(
-            recordActivityCheckin("mem-yj", "expense", "2026-11-05"),
+            recordActivityCheckin("mem-p1", "expense", "2026-11-05"),
         ).toEqual({ firstForDate: false });
         expect(record).not.toHaveBeenCalled();
     });
@@ -76,9 +76,9 @@ describe("recordActivityCheckin", () => {
     it("records once per member per day even before the cache refetches", () => {
         const record = vi
             .spyOn(financeService, "recordDailyCheckin")
-            .mockResolvedValue(checkin("mem-yj", "2026-11-05"));
-        recordActivityCheckin("mem-yj", "inbox", "2026-11-05");
-        recordActivityCheckin("mem-yj", "inbox", "2026-11-05");
+            .mockResolvedValue(checkin("mem-p1", "2026-11-05"));
+        recordActivityCheckin("mem-p1", "inbox", "2026-11-05");
+        recordActivityCheckin("mem-p1", "inbox", "2026-11-05");
         expect(record).toHaveBeenCalledTimes(1);
     });
 

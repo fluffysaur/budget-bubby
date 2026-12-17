@@ -16,7 +16,7 @@ dist-ssr
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-!.vscode/mcp.json
+!.vscode/mcp.json.example
 .idea
 .DS_Store
 *.suo
@@ -32,9 +32,13 @@ dist-ssr
 # Environment & Private Data
 .env*
 !.env.example
+.mcp.json
+.vscode/mcp.json
 *.private.sql
 seed.private.sql
 .superpowers/
+docs/plans/
+docs/superpowers/
 
 # Supabase CLI local state (project link)
 supabase/.temp/

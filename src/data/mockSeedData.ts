@@ -166,43 +166,43 @@ export const mockBaseProfiles: BaseBudgetProfile[] = [
 export const mockBaseAllocations: BaseProfileAllocation[] = [
     // Alex Allocations (Food 15%, Lifestyle 15%, Transport 5%, Investments 35%, Savings 15%, Tithing 10%, Buffer 5%)
     {
-        id: "alloc-yj-01",
+        id: "alloc-p1-01",
         profile_id: "prof-00000000-0201",
         category_id: "cat-00000000-0101",
         target_percentage: 0.15,
     },
     {
-        id: "alloc-yj-02",
+        id: "alloc-p1-02",
         profile_id: "prof-00000000-0201",
         category_id: "cat-00000000-0102",
         target_percentage: 0.15,
     },
     {
-        id: "alloc-yj-03",
+        id: "alloc-p1-03",
         profile_id: "prof-00000000-0201",
         category_id: "cat-00000000-0103",
         target_percentage: 0.05,
     },
     {
-        id: "alloc-yj-04",
+        id: "alloc-p1-04",
         profile_id: "prof-00000000-0201",
         category_id: "cat-00000000-0104",
         target_percentage: 0.35,
     },
     {
-        id: "alloc-yj-05",
+        id: "alloc-p1-05",
         profile_id: "prof-00000000-0201",
         category_id: "cat-00000000-0105",
         target_percentage: 0.15,
     },
     {
-        id: "alloc-yj-06",
+        id: "alloc-p1-06",
         profile_id: "prof-00000000-0201",
         category_id: "cat-00000000-0106",
         target_percentage: 0.1,
     },
     {
-        id: "alloc-yj-07",
+        id: "alloc-p1-07",
         profile_id: "prof-00000000-0201",
         category_id: "cat-00000000-0107",
         target_percentage: 0.05,
@@ -210,43 +210,43 @@ export const mockBaseAllocations: BaseProfileAllocation[] = [
 
     // Sam Allocations (Food 20%, Lifestyle 20%, Transport 5%, Investments 0%, Savings 40%, Tithing 10%, Buffer 5%)
     {
-        id: "alloc-rc-01",
+        id: "alloc-p2-01",
         profile_id: "prof-00000000-0202",
         category_id: "cat-00000000-0101",
         target_percentage: 0.2,
     },
     {
-        id: "alloc-rc-02",
+        id: "alloc-p2-02",
         profile_id: "prof-00000000-0202",
         category_id: "cat-00000000-0102",
         target_percentage: 0.2,
     },
     {
-        id: "alloc-rc-03",
+        id: "alloc-p2-03",
         profile_id: "prof-00000000-0202",
         category_id: "cat-00000000-0103",
         target_percentage: 0.05,
     },
     {
-        id: "alloc-rc-04",
+        id: "alloc-p2-04",
         profile_id: "prof-00000000-0202",
         category_id: "cat-00000000-0104",
         target_percentage: 0.0,
     },
     {
-        id: "alloc-rc-05",
+        id: "alloc-p2-05",
         profile_id: "prof-00000000-0202",
         category_id: "cat-00000000-0105",
         target_percentage: 0.4,
     },
     {
-        id: "alloc-rc-06",
+        id: "alloc-p2-06",
         profile_id: "prof-00000000-0202",
         category_id: "cat-00000000-0106",
         target_percentage: 0.1,
     },
     {
-        id: "alloc-rc-07",
+        id: "alloc-p2-07",
         profile_id: "prof-00000000-0202",
         category_id: "cat-00000000-0107",
         target_percentage: 0.05,
@@ -256,7 +256,7 @@ export const mockBaseAllocations: BaseProfileAllocation[] = [
 export const mockAccounts: Account[] = [
     // Alex Accounts (13 accounts)
     {
-        id: "acc-yj-01",
+        id: "acc-p1-01",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "UOB Lady's",
@@ -268,7 +268,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-02",
+        id: "acc-p1-02",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "SGX CDP",
@@ -280,7 +280,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-03",
+        id: "acc-p1-03",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "OCBC Invest",
@@ -292,7 +292,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-04",
+        id: "acc-p1-04",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "CPF OA",
@@ -305,7 +305,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-05",
+        id: "acc-p1-05",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "CPF SA",
@@ -318,7 +318,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-06",
+        id: "acc-p1-06",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "CPF MA",
@@ -331,7 +331,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-07",
+        id: "acc-p1-07",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "Webull",
@@ -343,7 +343,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-08",
+        id: "acc-p1-08",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "Moomoo",
@@ -355,7 +355,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-09",
+        id: "acc-p1-09",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "IBKR",
@@ -367,7 +367,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-10",
+        id: "acc-p1-10",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "POSB Savings",
@@ -379,7 +379,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-11",
+        id: "acc-p1-11",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "UOB One",
@@ -391,7 +391,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-12",
+        id: "acc-p1-12",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "ESPP 2025",
@@ -403,7 +403,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-yj-13",
+        id: "acc-p1-13",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0011",
         name: "OCBC 360",
@@ -417,7 +417,7 @@ export const mockAccounts: Account[] = [
 
     // Sam Accounts (5 accounts)
     {
-        id: "acc-rc-01",
+        id: "acc-p2-01",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0012",
         name: "OCBC 360",
@@ -429,7 +429,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-rc-02",
+        id: "acc-p2-02",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0012",
         name: "POSB Savings",
@@ -441,7 +441,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-rc-03",
+        id: "acc-p2-03",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0012",
         name: "CPF OA",
@@ -454,7 +454,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-rc-04",
+        id: "acc-p2-04",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0012",
         name: "CPF SA",
@@ -467,7 +467,7 @@ export const mockAccounts: Account[] = [
         updated_at: "2026-09-15T00:00:00.000Z",
     },
     {
-        id: "acc-rc-05",
+        id: "acc-p2-05",
         household_id: "hh-00000000-0001",
         owner_id: "mem-00000000-0012",
         name: "CPF MA",
@@ -829,49 +829,49 @@ export const mockMonthlyBudgets: MonthlyBudget[] = [
 export const mockMonthlyBudgetCategories: MonthlyBudgetCategory[] = [
     // Alex Categories (Sep 2026, pool: 4308.33)
     {
-        id: "mbc-yj-01",
+        id: "mbc-p1-01",
         monthly_budget_id: "mb-00000000-0701",
         category_id: "cat-00000000-0101", // Food 15%
         percentage: 0.15,
         allocated_amount: 646.25,
     },
     {
-        id: "mbc-yj-02",
+        id: "mbc-p1-02",
         monthly_budget_id: "mb-00000000-0701",
         category_id: "cat-00000000-0102", // Lifestyle 15%
         percentage: 0.15,
         allocated_amount: 646.25,
     },
     {
-        id: "mbc-yj-03",
+        id: "mbc-p1-03",
         monthly_budget_id: "mb-00000000-0701",
         category_id: "cat-00000000-0103", // Transport 5%
         percentage: 0.05,
         allocated_amount: 215.42,
     },
     {
-        id: "mbc-yj-04",
+        id: "mbc-p1-04",
         monthly_budget_id: "mb-00000000-0701",
         category_id: "cat-00000000-0104", // Investments 35%
         percentage: 0.35,
         allocated_amount: 1507.92,
     },
     {
-        id: "mbc-yj-05",
+        id: "mbc-p1-05",
         monthly_budget_id: "mb-00000000-0701",
         category_id: "cat-00000000-0105", // Savings 15%
         percentage: 0.15,
         allocated_amount: 646.25,
     },
     {
-        id: "mbc-yj-06",
+        id: "mbc-p1-06",
         monthly_budget_id: "mb-00000000-0701",
         category_id: "cat-00000000-0106", // Tithing 10%
         percentage: 0.1,
         allocated_amount: 430.83,
     },
     {
-        id: "mbc-yj-07",
+        id: "mbc-p1-07",
         monthly_budget_id: "mb-00000000-0701",
         category_id: "cat-00000000-0107", // Buffer 5%
         percentage: 0.05,
@@ -880,49 +880,49 @@ export const mockMonthlyBudgetCategories: MonthlyBudgetCategory[] = [
 
     // Sam Categories (Sep 2026, pool: 4010.00)
     {
-        id: "mbc-rc-01",
+        id: "mbc-p2-01",
         monthly_budget_id: "mb-00000000-0702",
         category_id: "cat-00000000-0101", // Food 20%
         percentage: 0.2,
         allocated_amount: 802.0,
     },
     {
-        id: "mbc-rc-02",
+        id: "mbc-p2-02",
         monthly_budget_id: "mb-00000000-0702",
         category_id: "cat-00000000-0102", // Lifestyle 20%
         percentage: 0.2,
         allocated_amount: 802.0,
     },
     {
-        id: "mbc-rc-03",
+        id: "mbc-p2-03",
         monthly_budget_id: "mb-00000000-0702",
         category_id: "cat-00000000-0103", // Transport 5%
         percentage: 0.05,
         allocated_amount: 200.5,
     },
     {
-        id: "mbc-rc-04",
+        id: "mbc-p2-04",
         monthly_budget_id: "mb-00000000-0702",
         category_id: "cat-00000000-0104", // Investments 0%
         percentage: 0.0,
         allocated_amount: 0.0,
     },
     {
-        id: "mbc-rc-05",
+        id: "mbc-p2-05",
         monthly_budget_id: "mb-00000000-0702",
         category_id: "cat-00000000-0105", // Savings 40%
         percentage: 0.4,
         allocated_amount: 1604.0,
     },
     {
-        id: "mbc-rc-06",
+        id: "mbc-p2-06",
         monthly_budget_id: "mb-00000000-0702",
         category_id: "cat-00000000-0106", // Tithing 10%
         percentage: 0.1,
         allocated_amount: 401.0,
     },
     {
-        id: "mbc-rc-07",
+        id: "mbc-p2-07",
         monthly_budget_id: "mb-00000000-0702",
         category_id: "cat-00000000-0107", // Buffer 5%
         percentage: 0.05,

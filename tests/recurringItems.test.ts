@@ -31,14 +31,14 @@ import {
 import { calculateMemberRecurringDeductions } from "../src/lib/financialFormulas";
 import type { RecurringItem } from "../src/types/finance";
 
-const YJ = "mem-yj";
-const RC = "mem-rc";
+const P1 = "mem-p1";
+const P2 = "mem-p2";
 
 function makeItem(overrides: Partial<RecurringItem>): RecurringItem {
     return {
         id: overrides.id ?? `ri-${Math.random().toString(36).slice(2, 8)}`,
         household_id: "hh-1",
-        owner_id: YJ,
+        owner_id: P1,
         type: "subscription",
         name: "Item",
         amount: 10,
@@ -217,7 +217,7 @@ describe("Recurring item types", () => {
                 monthly_amortized_amount: 15,
             }),
         ];
-        expect(calculateMemberRecurringDeductions(items, YJ)).toEqual({
+        expect(calculateMemberRecurringDeductions(items, P1)).toEqual({
             taxesMonthly: 200,
             insuranceMonthly: 100,
         });
@@ -318,7 +318,7 @@ describe("calculateRecurringCategorySpend", () => {
         }),
         makeItem({
             id: "sam-sub",
-            owner_id: RC,
+            owner_id: P2,
             amount: 15,
             monthly_amortized_amount: 15,
             category_id: LIFESTYLE,
@@ -349,7 +349,7 @@ describe("calculateRecurringCategorySpend", () => {
 
     it("sums monthly items in full (and 50% for joint items per member) and annual items amortized per category", () => {
         const res = calculateRecurringCategorySpend(items, "2026-11", {
-            ownerId: YJ,
+            ownerId: P1,
         });
         expect(res.byCategory[LIFESTYLE].total).toBe(140); // netflix + gym
         expect(res.byCategory[UTILITIES].total).toBe(120); // power 90 + cloud 10 + joint 20 (50% of 40)
@@ -361,7 +361,7 @@ describe("calculateRecurringCategorySpend", () => {
 
     it("puts items with no category under uncategorized and counts them in total", () => {
         const res = calculateRecurringCategorySpend(items, "2026-11", {
-            ownerId: YJ,
+            ownerId: P1,
         });
         expect(res.uncategorized.total).toBe(5);
         expect(res.uncategorized.items.map((i) => i.id)).toEqual(["misc"]);
@@ -370,7 +370,7 @@ describe("calculateRecurringCategorySpend", () => {
 
     it("excludes insurance/tax and items outside their active range", () => {
         const res = calculateRecurringCategorySpend(items, "2026-11", {
-            ownerId: YJ,
+            ownerId: P1,
         });
         const ids = [
             ...Object.values(res.byCategory).flatMap((b) => b.items),
@@ -382,13 +382,13 @@ describe("calculateRecurringCategorySpend", () => {
         expect(ids).not.toContain("sam-sub");
 
         const dec = calculateRecurringCategorySpend(items, "2026-12", {
-            ownerId: YJ,
+            ownerId: P1,
         });
         expect(dec.byCategory[LIFESTYLE].items.map((i) => i.id)).toContain(
             "future",
         );
         const oct = calculateRecurringCategorySpend(items, "2026-10", {
-            ownerId: YJ,
+            ownerId: P1,
         });
         expect(oct.byCategory[LIFESTYLE].items.map((i) => i.id)).toContain(
             "ended",
@@ -397,7 +397,7 @@ describe("calculateRecurringCategorySpend", () => {
 
     it("treats categories outside the budget as uncategorized", () => {
         const res = calculateRecurringCategorySpend(items, "2026-11", {
-            ownerId: YJ,
+            ownerId: P1,
             knownCategoryIds: [LIFESTYLE],
         });
         expect(res.byCategory[UTILITIES]).toBeUndefined();
@@ -410,22 +410,22 @@ describe("calculateRecurringCategorySpend", () => {
         expect(householdRes.byCategory[LIFESTYLE].total).toBe(155);
         expect(householdRes.byCategory[UTILITIES].total).toBe(140); // power 90 + cloud 10 + joint 40 (1x)
 
-        const yjRes = calculateRecurringCategorySpend(items, "2026-11", {
-            ownerId: YJ,
+        const p1Res = calculateRecurringCategorySpend(items, "2026-11", {
+            ownerId: P1,
         });
-        const rcRes = calculateRecurringCategorySpend(items, "2026-11", {
-            ownerId: RC,
+        const p2Res = calculateRecurringCategorySpend(items, "2026-11", {
+            ownerId: P2,
         });
         expect(
             getRecurringMonthlyShare(
                 items.find((i) => i.id === "joint-bill")!,
-                YJ,
+                P1,
             ),
         ).toBe(20);
         expect(
             getRecurringMonthlyShare(
                 items.find((i) => i.id === "joint-bill")!,
-                RC,
+                P2,
             ),
         ).toBe(20);
         expect(
@@ -435,8 +435,8 @@ describe("calculateRecurringCategorySpend", () => {
             ),
         ).toBe(40);
         expect(
-            yjRes.byCategory[UTILITIES].total +
-                rcRes.byCategory[UTILITIES].total,
+            p1Res.byCategory[UTILITIES].total +
+                p2Res.byCategory[UTILITIES].total,
         ).toBe(householdRes.byCategory[UTILITIES].total);
     });
 
@@ -474,7 +474,7 @@ describe("calculateMemberRecurringDeductions with month filter and joint items (
         const deductionItems: RecurringItem[] = [
             makeItem({
                 id: "active-ins",
-                owner_id: YJ,
+                owner_id: P1,
                 type: "insurance",
                 frequency: "annually",
                 amount: 1200,
@@ -484,7 +484,7 @@ describe("calculateMemberRecurringDeductions with month filter and joint items (
             }),
             makeItem({
                 id: "ended-ins",
-                owner_id: YJ,
+                owner_id: P1,
                 type: "insurance",
                 frequency: "annually",
                 amount: 600,
@@ -494,7 +494,7 @@ describe("calculateMemberRecurringDeductions with month filter and joint items (
             }),
             makeItem({
                 id: "future-tax",
-                owner_id: YJ,
+                owner_id: P1,
                 type: "tax",
                 frequency: "monthly",
                 amount: 80,
@@ -515,22 +515,22 @@ describe("calculateMemberRecurringDeductions with month filter and joint items (
         ];
 
         // In 2026-10: ended-ins (ended 2026-06) and future-tax (starts 2026-12) are excluded
-        const yjOct = calculateMemberRecurringDeductions(
+        const p1Oct = calculateMemberRecurringDeductions(
             deductionItems,
-            YJ,
+            P1,
             "2026-10",
         );
-        expect(yjOct).toEqual({
+        expect(p1Oct).toEqual({
             insuranceMonthly: 100,
             taxesMonthly: 30, // 50% of joint-tax (60)
         });
 
-        const rcOct = calculateMemberRecurringDeductions(
+        const p2Oct = calculateMemberRecurringDeductions(
             deductionItems,
-            RC,
+            P2,
             "2026-10",
         );
-        expect(rcOct).toEqual({
+        expect(p2Oct).toEqual({
             insuranceMonthly: 0,
             taxesMonthly: 30, // 50% of joint-tax (60)
         });
@@ -545,17 +545,17 @@ describe("calculateMemberRecurringDeductions with month filter and joint items (
             insuranceMonthly: 100,
             taxesMonthly: 60,
         });
-        expect(yjOct.taxesMonthly + rcOct.taxesMonthly).toBe(
+        expect(p1Oct.taxesMonthly + p2Oct.taxesMonthly).toBe(
             hhOct.taxesMonthly,
         );
 
         // In 2026-05: ended-ins is still active
-        const yjMay = calculateMemberRecurringDeductions(
+        const p1May = calculateMemberRecurringDeductions(
             deductionItems,
-            YJ,
+            P1,
             "2026-05",
         );
-        expect(yjMay.insuranceMonthly).toBe(150);
+        expect(p1May.insuranceMonthly).toBe(150);
     });
 });
 
