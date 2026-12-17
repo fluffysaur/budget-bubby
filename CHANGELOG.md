@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.1](https://github.com/fluffysaur/budget-bubby/compare/v0.14.0...v0.14.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **a11y:** fix header menu ARIA, mobile nav active state, keyboard ledger sort, and icon button labels ([#423](https://github.com/fluffysaur/budget-bubby/issues/423)) ([06ffd76](https://github.com/fluffysaur/budget-bubby/commit/06ffd7673e87838194fa3d7ce6ce0604c82d4439))
+* **expenses:** scope unbounded expense queries and paginate monthly budget fetches ([#424](https://github.com/fluffysaur/budget-bubby/issues/424)) ([1e49174](https://github.com/fluffysaur/budget-bubby/commit/1e49174d1bff33da8a6217b23553a43ac93f32a0))
+* **security:** add atomic miles/piggy RPCs and harden client session storage ([#428](https://github.com/fluffysaur/budget-bubby/issues/428)) ([0e762b9](https://github.com/fluffysaur/budget-bubby/commit/0e762b9db9c6e056fb9f5b2352506d42f09892bd))
+* **sync:** invalidate budget detail and settle-up queries on partner realtime updates ([#420](https://github.com/fluffysaur/budget-bubby/issues/420)) ([16d4971](https://github.com/fluffysaur/budget-bubby/commit/16d49712a656dbc2f76afd4cae5e6d1d86d4249f))
+* **ui:** surface silent async errors and reset stale ConfirmModal error state ([#422](https://github.com/fluffysaur/budget-bubby/issues/422)) ([d1ea171](https://github.com/fluffysaur/budget-bubby/commit/d1ea171c02db535051af5190a8ba584fbfbe28e6))
+
 ## [0.14.0](https://github.com/fluffysaur/budget-bubby/compare/v0.13.1...v0.14.0) (2026-12-09)
 
 
