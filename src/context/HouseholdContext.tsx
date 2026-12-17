@@ -35,6 +35,7 @@ import {
     applyThemeClass,
     readStoredTheme,
 } from "../lib/theme";
+import { setHouseholdLocale } from "../lib/householdLocale";
 import { useAuth } from "./AuthContext";
 
 export interface HouseholdContextValue {
@@ -118,6 +119,14 @@ function HouseholdProviderInner({
     } = useHouseholdOverviewQuery();
 
     const overview = overviewData ?? null;
+    useEffect(() => {
+        if (overviewData?.household) {
+            setHouseholdLocale({
+                currency: overviewData.household.currency,
+                timezone: overviewData.household.timezone,
+            });
+        }
+    }, [overviewData?.household]);
     const hasOverviewMembers = Boolean(
         overviewData?.members && overviewData.members.length > 0,
     );

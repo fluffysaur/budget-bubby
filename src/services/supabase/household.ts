@@ -1,6 +1,12 @@
 /** Supabase queries for the household domain. */
 
 import { normalizeHouseholdSettings } from "../../lib/roadmap/goalSettings";
+import {
+    DEFAULT_HOUSEHOLD_CURRENCY,
+    DEFAULT_HOUSEHOLD_TIMEZONE,
+    setHouseholdLocale,
+    type HouseholdLocaleSettings,
+} from "../../lib/householdLocale";
 import type {
     Account,
     Expense,
@@ -18,6 +24,10 @@ import type { SupabaseContext } from "./context";
 export class HouseholdStore {
     constructor(private readonly ctx: SupabaseContext) {}
 
+    async getHouseholdSettings(): Promise<HouseholdLocaleSettings> {
+        return this.ctx.getHouseholdSettings();
+    }
+
     async updateHouseholdSettings(
         settings: HouseholdSettingsInput,
     ): Promise<Household> {
@@ -30,7 +40,12 @@ export class HouseholdStore {
             .select()
             .single();
         if (error) throw error;
-        return data as Household;
+        const household = data as Household;
+        setHouseholdLocale({
+            currency: household.currency,
+            timezone: household.timezone,
+        });
+        return household;
     }
 
     async getHouseholdOverview(): Promise<HouseholdOverview> {
@@ -50,10 +65,15 @@ export class HouseholdStore {
             household = {
                 id: "00000000-0000-0000-0000-000000000001",
                 name: "Household",
-                currency: "SGD",
+                currency: DEFAULT_HOUSEHOLD_CURRENCY,
+                timezone: DEFAULT_HOUSEHOLD_TIMEZONE,
                 created_at: new Date().toISOString(),
             };
         }
+        setHouseholdLocale({
+            currency: household.currency,
+            timezone: household.timezone,
+        });
 
         // 2. Fetch members
         const { data: membersData, error: memError } = await client

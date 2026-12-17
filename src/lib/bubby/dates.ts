@@ -1,22 +1,63 @@
 /**
- * Pure SGT calendar helpers for 'YYYY-MM-DD' strings.
- * Singapore is UTC+8 with no DST, so plain UTC arithmetic is exact.
+ * Pure household-timezone calendar helpers for 'YYYY-MM-DD' strings.
+ * Defaults to Asia/Singapore; uses Intl.DateTimeFormat for DST-safe conversion.
  */
 
-const SGT_OFFSET_MS = 8 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+import {
+    DEFAULT_HOUSEHOLD_TIMEZONE,
+    getHouseholdTimezone,
+} from "../householdLocale";
 
-/** SGT calendar date for an instant. */
-export function toSgtDateString(instant: Date = new Date()): string {
-    return new Date(instant.getTime() + SGT_OFFSET_MS)
-        .toISOString()
-        .slice(0, 10);
+const DAY_MS = 24 * 60 * 60 * 1000;
+const partsFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getPartsFormatter(timeZone: string): Intl.DateTimeFormat {
+    const tz = timeZone || DEFAULT_HOUSEHOLD_TIMEZONE;
+    const cached = partsFormatterCache.get(tz);
+    if (cached) return cached;
+
+    try {
+        const fmt = new Intl.DateTimeFormat("en-CA", {
+            timeZone: tz,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+        });
+        partsFormatterCache.set(tz, fmt);
+        return fmt;
+    } catch (err) {
+        if (tz === DEFAULT_HOUSEHOLD_TIMEZONE) throw err;
+        return getPartsFormatter(DEFAULT_HOUSEHOLD_TIMEZONE);
+    }
 }
 
-/** Minutes since SGT midnight for an instant. */
-export function sgtMinutesOfDay(instant: Date = new Date()): number {
-    const sg = new Date(instant.getTime() + SGT_OFFSET_MS);
-    return sg.getUTCHours() * 60 + sg.getUTCMinutes();
+function formatParts(instant: Date, timeZone: string): Record<string, string> {
+    const parts: Record<string, string> = {};
+    for (const p of getPartsFormatter(timeZone).formatToParts(instant)) {
+        parts[p.type] = p.value;
+    }
+    return parts;
+}
+
+/** Calendar date ('YYYY-MM-DD') in the household timezone for an instant. */
+export function toSgtDateString(
+    instant: Date = new Date(),
+    timeZone: string = getHouseholdTimezone(),
+): string {
+    const parts = formatParts(instant, timeZone);
+    return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/** Minutes since midnight in the household timezone for an instant. */
+export function sgtMinutesOfDay(
+    instant: Date = new Date(),
+    timeZone: string = getHouseholdTimezone(),
+): number {
+    const parts = formatParts(instant, timeZone);
+    return Number(parts.hour) * 60 + Number(parts.minute);
 }
 
 function toUtcMs(iso: string): number {

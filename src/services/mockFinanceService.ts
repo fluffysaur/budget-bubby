@@ -9,6 +9,7 @@
  */
 
 import type { FinanceService } from "./financeService";
+import { setHouseholdLocale } from "../lib/householdLocale";
 import { MockInboxStore } from "./inbox/mockInboxStore";
 import { MockContext } from "./mock/context";
 import { HouseholdStore } from "./mock/household";
@@ -82,6 +83,10 @@ class MockFinanceServiceImpl implements FinanceService {
     public resetData(): void {
         this.ctx.reset();
         this.inbox.reset();
+        setHouseholdLocale({
+            currency: this.ctx.state.household.currency,
+            timezone: this.ctx.state.household.timezone,
+        });
     }
 
     public resetState(): void {
@@ -89,6 +94,8 @@ class MockFinanceServiceImpl implements FinanceService {
     }
 
     // household
+    getHouseholdSettings: FinanceService["getHouseholdSettings"] = (...args) =>
+        this.household.getHouseholdSettings(...args);
     updateHouseholdSettings: FinanceService["updateHouseholdSettings"] = (
         ...args
     ) => this.household.updateHouseholdSettings(...args);

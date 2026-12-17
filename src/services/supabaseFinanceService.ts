@@ -91,10 +91,11 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.piggy = new PiggyStore(this.ctx, peers);
     }
 
-    /** Test hook: forget what we learned about the bonus log tables. */
+    /** Test hook: forget what we learned about optional tables/columns. */
     public resetBonusLogAvailability(): void {
         this.ctx.bonusTableAvailable = null;
         this.ctx.settleUpsTableAvailable = null;
+        this.ctx.householdTimezoneColumnAvailable = null;
     }
 
     // Capture Inbox (implemented in ./inbox/supabaseInboxStore)
@@ -122,6 +123,8 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.inbox.revokeCaptureToken(id);
 
     // household
+    getHouseholdSettings: FinanceService["getHouseholdSettings"] = (...args) =>
+        this.household.getHouseholdSettings(...args);
     updateHouseholdSettings: FinanceService["updateHouseholdSettings"] = (
         ...args
     ) => this.household.updateHouseholdSettings(...args);

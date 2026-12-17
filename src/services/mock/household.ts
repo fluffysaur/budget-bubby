@@ -1,6 +1,12 @@
 /** In-memory mock of the household domain. */
 
 import { normalizeHouseholdSettings } from "../../lib/roadmap/goalSettings";
+import {
+    DEFAULT_HOUSEHOLD_CURRENCY,
+    DEFAULT_HOUSEHOLD_TIMEZONE,
+    setHouseholdLocale,
+    type HouseholdLocaleSettings,
+} from "../../lib/householdLocale";
 import type {
     Household,
     HouseholdOverview,
@@ -13,6 +19,16 @@ import type { MockContext } from "./context";
 export class HouseholdStore {
     constructor(private readonly ctx: MockContext) {}
 
+    async getHouseholdSettings(): Promise<HouseholdLocaleSettings> {
+        const hh = this.ctx.state.household;
+        const settings: HouseholdLocaleSettings = {
+            currency: hh.currency || DEFAULT_HOUSEHOLD_CURRENCY,
+            timezone: hh.timezone || DEFAULT_HOUSEHOLD_TIMEZONE,
+        };
+        setHouseholdLocale(settings);
+        return settings;
+    }
+
     async updateHouseholdSettings(
         settings: HouseholdSettingsInput,
     ): Promise<Household> {
@@ -21,10 +37,18 @@ export class HouseholdStore {
             normalizeHouseholdSettings(settings),
         );
         this.ctx.persist();
+        setHouseholdLocale({
+            currency: this.ctx.state.household.currency,
+            timezone: this.ctx.state.household.timezone,
+        });
         return cloneDeep(this.ctx.state.household);
     }
 
     async getHouseholdOverview(): Promise<HouseholdOverview> {
+        setHouseholdLocale({
+            currency: this.ctx.state.household.currency,
+            timezone: this.ctx.state.household.timezone,
+        });
         const accounts = this.ctx.state.accounts;
         const totalAssets =
             Math.round(accounts.reduce((sum, a) => sum + a.balance, 0) * 100) /

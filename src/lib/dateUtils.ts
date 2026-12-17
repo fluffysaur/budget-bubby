@@ -1,7 +1,87 @@
 /**
- * Date and Month calculation utilities for Singapore time context (UTC+8).
+ * Date and Month calculation utilities for the household timezone (default Asia/Singapore).
  * Supports standard month format ('YYYY-MM') and ISO date strings ('YYYY-MM-DD').
  */
+
+import {
+    DEFAULT_HOUSEHOLD_TIMEZONE,
+    getHouseholdTimezone,
+} from "./householdLocale";
+
+const dateTimePartsCache = new Map<string, Intl.DateTimeFormat>();
+const monthFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getDateTimePartsFormatter(timeZone: string): Intl.DateTimeFormat {
+    const tz = timeZone || DEFAULT_HOUSEHOLD_TIMEZONE;
+    const cached = dateTimePartsCache.get(tz);
+    if (cached) return cached;
+
+    try {
+        const fmt = new Intl.DateTimeFormat("en-CA", {
+            timeZone: tz,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hourCycle: "h23",
+        });
+        dateTimePartsCache.set(tz, fmt);
+        return fmt;
+    } catch (err) {
+        if (tz === DEFAULT_HOUSEHOLD_TIMEZONE) throw err;
+        return getDateTimePartsFormatter(DEFAULT_HOUSEHOLD_TIMEZONE);
+    }
+}
+
+function getMonthFormatter(timeZone: string): Intl.DateTimeFormat {
+    const tz = timeZone || DEFAULT_HOUSEHOLD_TIMEZONE;
+    const cached = monthFormatterCache.get(tz);
+    if (cached) return cached;
+
+    try {
+        const fmt = new Intl.DateTimeFormat("en-CA", {
+            timeZone: tz,
+            year: "numeric",
+            month: "2-digit",
+        });
+        monthFormatterCache.set(tz, fmt);
+        return fmt;
+    } catch (err) {
+        if (tz === DEFAULT_HOUSEHOLD_TIMEZONE) throw err;
+        return getMonthFormatter(DEFAULT_HOUSEHOLD_TIMEZONE);
+    }
+}
+
+interface TimeZoneParts {
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+    second: number;
+}
+
+function getTimeZoneParts(date: Date, timeZone: string): TimeZoneParts {
+    const parts: Record<string, string> = {};
+    for (const p of getDateTimePartsFormatter(timeZone).formatToParts(date)) {
+        parts[p.type] = p.value;
+    }
+    return {
+        year: Number(parts.year),
+        month: Number(parts.month),
+        day: Number(parts.day),
+        hour: Number(parts.hour),
+        minute: Number(parts.minute),
+        second: Number(parts.second),
+    };
+}
+
+function wallClockUtcMs(date: Date, timeZone: string): number {
+    const p = getTimeZoneParts(date, timeZone);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
 
 export const MONTH_NAMES_SHORT = [
     "Jan",
@@ -37,57 +117,64 @@ export const MONTH_NAMES_FULL = [
 export const MONTH_NAMES = MONTH_NAMES_SHORT;
 
 /**
- * Returns current date in Singapore context.
+ * Returns current date in the household timezone (default Asia/Singapore).
  */
-export function getSingaporeDate(): Date {
-    const now = new Date();
-    // Adjust to Singapore time zone (UTC+8)
-    const sgTimeString = now.toLocaleString("en-US", {
-        timeZone: "Asia/Singapore",
-    });
-    return new Date(sgTimeString);
+export function getSingaporeDate(
+    timeZone: string = getHouseholdTimezone(),
+): Date {
+    const p = getTimeZoneParts(new Date(), timeZone);
+    return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
 }
 
-const sgtMonthFormatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Singapore",
-    year: "numeric",
-    month: "2-digit",
-});
-
-/** 'YYYY-MM' in Asia/Singapore for an ISO timestamp. */
-export function toSingaporeMonth(iso: string): string {
+/** 'YYYY-MM' in the household timezone (default Asia/Singapore) for an ISO timestamp. */
+export function toSingaporeMonth(
+    iso: string,
+    timeZone: string = getHouseholdTimezone(),
+): string {
     const date = new Date(iso);
     if (isNaN(date.getTime())) return iso.slice(0, 7);
-    return sgtMonthFormatter.format(date);
+    return getMonthFormatter(timeZone).format(date);
 }
 
 /**
  * Returns current month string in 'YYYY-MM' format.
  */
-export function getCurrentMonth(): string {
-    const d = getSingaporeDate();
+export function getCurrentMonth(
+    timeZone: string = getHouseholdTimezone(),
+): string {
+    const d = getSingaporeDate(timeZone);
     return formatMonth(d);
 }
 
-const SINGAPORE_UTC_OFFSET_MS = 8 * 60 * 60 * 1000;
-
 /**
  * Returns milliseconds from `now` until the start of the next calendar month
- * in Singapore time (UTC+8, no DST).
+ * in the household timezone (default Asia/Singapore).
  */
-export function msUntilNextMonth(now: Date = new Date()): number {
-    const sg = new Date(now.getTime() + SINGAPORE_UTC_OFFSET_MS);
-    const nextMonthStartUtc =
-        Date.UTC(sg.getUTCFullYear(), sg.getUTCMonth() + 1, 1) -
-        SINGAPORE_UTC_OFFSET_MS;
-    return nextMonthStartUtc - now.getTime();
+export function msUntilNextMonth(
+    now: Date = new Date(),
+    timeZone: string = getHouseholdTimezone(),
+): number {
+    const current = getTimeZoneParts(now, timeZone);
+    const nextYear = current.month === 12 ? current.year + 1 : current.year;
+    const nextMonth = current.month === 12 ? 1 : current.month + 1;
+    const targetWallUtc = Date.UTC(nextYear, nextMonth - 1, 1, 0, 0, 0);
+    const guessOffset =
+        wallClockUtcMs(new Date(targetWallUtc), timeZone) - targetWallUtc;
+    let candidate = targetWallUtc - guessOffset;
+    const actualWall = wallClockUtcMs(new Date(candidate), timeZone);
+    if (actualWall !== targetWallUtc) {
+        candidate += targetWallUtc - actualWall;
+    }
+    return candidate - now.getTime();
 }
 
 /**
  * Returns today's date in 'YYYY-MM-DD' format.
  */
-export function getTodayDateString(): string {
-    const d = getSingaporeDate();
+export function getTodayDateString(
+    timeZone: string = getHouseholdTimezone(),
+): string {
+    const d = getSingaporeDate(timeZone);
     return formatISODate(d);
 }
 
@@ -275,10 +362,12 @@ export function getPastMonthsList(
 }
 
 /**
- * Returns the current time in Singapore (UTC+8) in 'HH:mm' 24-hour format.
+ * Returns the current time in the household timezone (default Asia/Singapore) in 'HH:mm' 24-hour format.
  */
-export function getCurrentSingaporeTime(): string {
-    const d = getSingaporeDate();
+export function getCurrentSingaporeTime(
+    timeZone: string = getHouseholdTimezone(),
+): string {
+    const d = getSingaporeDate(timeZone);
     const h = String(d.getHours()).padStart(2, "0");
     const m = String(d.getMinutes()).padStart(2, "0");
     return `${h}:${m}`;
@@ -300,18 +389,18 @@ export function formatTime12h(timeStr?: string | null): string {
 }
 
 /**
- * Extracts 'HH:mm' in Singapore time from an ISO timestamp (e.g. created_at).
+ * Extracts 'HH:mm' in the household timezone (default Asia/Singapore) from an ISO timestamp (e.g. created_at).
  */
-export function extractTimeFromISO(isoString?: string | null): string {
+export function extractTimeFromISO(
+    isoString?: string | null,
+    timeZone: string = getHouseholdTimezone(),
+): string {
     if (!isoString) return "";
     const date = new Date(isoString);
     if (isNaN(date.getTime())) return "";
-    const sgTimeString = date.toLocaleString("en-US", {
-        timeZone: "Asia/Singapore",
-    });
-    const sgDate = new Date(sgTimeString);
-    const h = String(sgDate.getHours()).padStart(2, "0");
-    const m = String(sgDate.getMinutes()).padStart(2, "0");
+    const p = getTimeZoneParts(date, timeZone);
+    const h = String(p.hour).padStart(2, "0");
+    const m = String(p.minute).padStart(2, "0");
     return `${h}:${m}`;
 }
 
