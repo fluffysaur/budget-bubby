@@ -34,7 +34,7 @@ import type {
     MonthlyBudgetDetail,
 } from "../src/types/finance";
 
-const [YJ] = mockMembers;
+const [ALEX] = mockMembers;
 const TODAY = toSgtDateString();
 const CURRENT_MONTH = TODAY.slice(0, 7);
 
@@ -265,7 +265,7 @@ describe("DelightHost honest-log milestone", () => {
             budget: {
                 id: "mb-01",
                 household_id: "hh-01",
-                owner_id: YJ.id,
+                owner_id: ALEX.id,
                 month: CURRENT_MONTH,
                 gross_salary: 5000,
                 bonus: 0,
@@ -282,7 +282,7 @@ describe("DelightHost honest-log milestone", () => {
             uncategorizedRecurringItems: [],
         };
         queryClient.setQueryData(
-            keys.budget.detail(CURRENT_MONTH, "household", undefined, [YJ.id]),
+            keys.budget.detail(CURRENT_MONTH, "household", undefined, [ALEX.id]),
             budgetDetail,
         );
 
@@ -302,7 +302,7 @@ describe("DelightHost honest-log milestone", () => {
             emitAppEvent("expenseAdded", {
                 id: "exp-crunch-1",
                 household_id: "hh-01",
-                payer_id: YJ.id,
+                payer_id: ALEX.id,
                 category_id: "cat-food",
                 date: TODAY,
                 item: "Dinner",

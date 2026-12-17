@@ -18,7 +18,7 @@ Workflow skills (`pickup-issue`, `raise-issue`, `release-notes`, `explore-ui`, `
 
 ## Supabase MCP
 
-`.mcp.json` (Claude Code) and `.vscode/mcp.json` (Copilot) register the Supabase MCP server for the live prod DB. **It must stay `read_only=true`.** Schema changes go through migration files and user review, never through MCP. Configure other agents (e.g. Antigravity) the same way, read-only. Never commit access tokens.
+Copy `.mcp.json.example` to `.mcp.json` (Claude Code) and `.vscode/mcp.json.example` to `.vscode/mcp.json` (Copilot), replacing `YOUR_SUPABASE_PROJECT_REF` with your Supabase project ref. Both real files are gitignored so the project ref stays out of the repo. **It must stay `read_only=true`.** Schema changes go through migration files and user review, never through MCP. Configure other agents (e.g. Antigravity) the same way, read-only. Never commit access tokens.
 
 ## UI & copy (summary)
 

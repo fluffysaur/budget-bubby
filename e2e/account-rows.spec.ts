@@ -21,7 +21,7 @@ const cashNames = (page: Page) =>
 const savedCashNames = (page: Page) =>
     page.evaluate(() => {
         const dataset = JSON.parse(
-            localStorage.getItem("budget_buddy_mock_dataset_v1") ??
+            localStorage.getItem("budget_buddy_mock_dataset_v2") ??
                 '{"accounts":[]}',
         ) as {
             accounts: { type: string; name: string; sort_order: number }[];

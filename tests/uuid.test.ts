@@ -12,7 +12,7 @@ describe("isValidUuid", () => {
         expect(isValidUuid("hh-00000000-0001")).toBe(false);
         expect(isValidUuid("mem-00000000-0011")).toBe(false);
         expect(isValidUuid("prof-00000000-0201")).toBe(false);
-        expect(isValidUuid("alloc-yj-01")).toBe(false);
+        expect(isValidUuid("alloc-p1-01")).toBe(false);
         expect(isValidUuid("cat-00000000-0101")).toBe(false);
         expect(isValidUuid("mb-dyn-2026-10-mem-00000000-0011")).toBe(false);
     });

@@ -33,7 +33,7 @@ import type {
     Expense,
 } from "../src/types/finance";
 
-const [YJ, SAM] = mockMembers;
+const [ALEX, SAM] = mockMembers;
 const TODAY = toSgtDateString();
 
 function chk(member_id: string, checkin_date: string): DailyCheckin {
@@ -106,7 +106,7 @@ describe("DelightHost", () => {
     });
 
     it("checks in the logger for today after an expense is added", async () => {
-        mockData({ checkins: [chk(YJ.id, addDays(TODAY, -1))] });
+        mockData({ checkins: [chk(ALEX.id, addDays(TODAY, -1))] });
         await renderHost();
         await waitFor(() =>
             expect(financeService.getDailyCheckins).toHaveBeenCalled(),
@@ -120,7 +120,7 @@ describe("DelightHost", () => {
         });
 
         expect(financeService.recordDailyCheckin).toHaveBeenCalledWith(
-            YJ.id,
+            ALEX.id,
             TODAY,
             "expense",
         );
@@ -136,7 +136,7 @@ describe("DelightHost", () => {
 
         await act(async () => {
             emitAppEvent("expenseAdded", {
-                ...expense(YJ.id, TODAY, 2),
+                ...expense(ALEX.id, TODAY, 2),
                 source: "inbox",
             });
         });
@@ -149,7 +149,7 @@ describe("DelightHost", () => {
 
     it("plays a reunion when a feed brings Bubby back", async () => {
         writeBubbyStore({ lastMood: "teary", lastBody: "regular" });
-        mockData({ checkins: [chk(YJ.id, TODAY)] });
+        mockData({ checkins: [chk(ALEX.id, TODAY)] });
         await renderHost();
 
         expect(await screen.findByText("Welcome back! 🐧")).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("DelightHost", () => {
     it("celebrates your penguin's body change with confetti, once", async () => {
         writeBubbyStore({ lastBody: "regular", lastMood: "normal" });
         const expenses = [0, 1, 2, 3].flatMap((d) =>
-            [YJ.id, SAM.id].map((m, i) =>
+            [ALEX.id, SAM.id].map((m, i) =>
                 expense(m, addDays(TODAY, -d), d * 10 + i),
             ),
         );
@@ -176,7 +176,7 @@ describe("DelightHost", () => {
         expect(readBubbyStore().lastBody).toBe("chubby");
         // The partner's penguin was seen for the first time: recorded, no toast
         expect(readBubbyStore().lastBodies).toEqual({
-            [YJ.id]: "chubby",
+            [ALEX.id]: "chubby",
             [SAM.id]: "chubby",
         });
         expect(
@@ -187,7 +187,7 @@ describe("DelightHost", () => {
     it("names the partner's penguin when it changes body", async () => {
         writeBubbyStore({
             lastMood: "normal",
-            lastBodies: { [YJ.id]: "regular", [SAM.id]: "regular" },
+            lastBodies: { [ALEX.id]: "regular", [SAM.id]: "regular" },
         });
         // Only the partner logs: only their penguin fills up
         const expenses = [0, 1, 2, 3].map((d) =>
@@ -201,11 +201,11 @@ describe("DelightHost", () => {
                 `${SAM.display_name}'s Bubby is well fed!`,
             ),
         ).toBeInTheDocument();
-        expect(readBubbyStore().lastBodies?.[YJ.id]).toBe("regular");
+        expect(readBubbyStore().lastBodies?.[ALEX.id]).toBe("regular");
     });
 
     it("stays quiet on first run and when nothing changed", async () => {
-        mockData({ checkins: [chk(YJ.id, TODAY)] });
+        mockData({ checkins: [chk(ALEX.id, TODAY)] });
         await renderHost();
         await waitFor(() => expect(readBubbyStore().lastMood).toBe("normal"));
         expect(screen.queryByTestId("milestone-toast")).not.toBeInTheDocument();
@@ -215,9 +215,9 @@ describe("DelightHost", () => {
         writeBubbyStore({
             lastBody: "regular",
             lastMood: "normal",
-            petDays: { [YJ.id]: [TODAY] },
+            petDays: { [ALEX.id]: [TODAY] },
         });
-        mockData({ checkins: [chk(YJ.id, TODAY)] });
+        mockData({ checkins: [chk(ALEX.id, TODAY)] });
         await renderHost();
         expect(await screen.findByText("Full belly! 🍤")).toBeInTheDocument();
     });
@@ -267,7 +267,7 @@ describe("DelightHost", () => {
 
     it("cheers once when both partners have fed Bubby today", async () => {
         writeBubbyStore({ lastBody: "regular", lastMood: "normal" });
-        mockData({ checkins: [chk(YJ.id, TODAY), chk(SAM.id, TODAY)] });
+        mockData({ checkins: [chk(ALEX.id, TODAY), chk(SAM.id, TODAY)] });
         const reactions: string[] = [];
         const off = onAppEvent("bubby:react", (d) => reactions.push(d.kind));
         await renderHost();
@@ -340,7 +340,7 @@ describe("DelightHost", () => {
         await act(async () => {
             writeBubbyStore({
                 ...readBubbyStore(),
-                petDays: { [YJ.id]: [TODAY] },
+                petDays: { [ALEX.id]: [TODAY] },
             });
             emitAppEvent("bubby:store-changed", {});
         });

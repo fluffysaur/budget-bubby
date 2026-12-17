@@ -264,7 +264,7 @@ describe("supabaseFinanceService", () => {
 
             const inputAllocations: BaseProfileAllocation[] = [
                 {
-                    id: "alloc-yj-01",
+                    id: "alloc-p1-01",
                     profile_id: "prof-00000000-0201",
                     category_id: validCategoryId,
                     target_percentage: 1.0,
@@ -315,7 +315,7 @@ describe("supabaseFinanceService", () => {
             };
             const badCategoryAllocs: BaseProfileAllocation[] = [
                 {
-                    id: "alloc-yj-01",
+                    id: "alloc-p1-01",
                     profile_id: validProfileId,
                     category_id: "cat-00000000-0101",
                     target_percentage: 1.0,
