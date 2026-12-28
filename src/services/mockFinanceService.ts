@@ -51,8 +51,12 @@ class MockFinanceServiceImpl implements FinanceService {
     private readonly piggy = new PiggyStore(this.ctx, () => this.goals);
 
     // Capture Inbox (demo data in ./inbox/mockInboxStore)
-    public readonly inbox = new MockInboxStore((input) =>
-        this.addExpense(input),
+    public readonly inbox = new MockInboxStore(
+        (input) => this.addExpense(input),
+        {
+            get: () => this.cards.getCreditCardStatements(),
+            upsert: (input) => this.cards.upsertCreditCardStatement(input),
+        },
     );
     getInboxItems: FinanceService["getInboxItems"] = (status) =>
         this.inbox.getInboxItems(status);
@@ -60,6 +64,10 @@ class MockFinanceServiceImpl implements FinanceService {
         this.inbox.getInboxSummary(memberId);
     confirmInboxItem: FinanceService["confirmInboxItem"] = (itemId, expense) =>
         this.inbox.confirmInboxItem(itemId, expense);
+    confirmCardPayment: FinanceService["confirmCardPayment"] = (
+        itemId,
+        input,
+    ) => this.inbox.confirmCardPayment(itemId, input);
     resolveInboxItem: FinanceService["resolveInboxItem"] = (itemId, status) =>
         this.inbox.resolveInboxItem(itemId, status);
     getMerchantRules: FinanceService["getMerchantRules"] = () =>

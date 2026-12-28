@@ -803,6 +803,22 @@ export interface InboxItem {
     expense_id?: string | null;
     resolved_at?: string | null;
     created_at?: string;
+    /** Missing before #426's migration: read as "expense". */
+    kind?: InboxItemKind;
+    /** Card payments: the card and statement paid, set on confirm. */
+    card_id?: string | null;
+    statement_id?: string | null;
+}
+
+/** A credit card bill payment is never spend (#426). */
+export type InboxItemKind = "expense" | "card_payment";
+
+/** Confirming a card payment: pay `statementId`, or create the new statement. */
+export interface ConfirmCardPaymentInput {
+    cardId: string;
+    statementId?: string | null;
+    newMonth?: string | null;
+    newDueDate?: string | null;
 }
 
 export interface InboxItemsResult {

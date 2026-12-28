@@ -119,16 +119,19 @@ const PENDING_DUPLICATE_WINDOW_MS = 2 * 60_000;
 export function findPendingInboxDuplicate(
     item: Pick<
         InboxItem,
-        "id" | "member_id" | "amount" | "currency" | "captured_at"
+        "id" | "member_id" | "amount" | "currency" | "captured_at" | "kind"
     >,
     items: readonly InboxItem[],
 ): InboxItem | undefined {
+    const kind = item.kind ?? "expense";
     const itemMs = new Date(item.captured_at).getTime();
     if (Number.isNaN(itemMs)) return undefined;
     const amount = Number(item.amount);
     return items.find((other) => {
         if (other.id === item.id) return false;
         if (other.member_id !== item.member_id) return false;
+        // A card bill payment is never a duplicate of a purchase (#426).
+        if ((other.kind ?? "expense") !== kind) return false;
         if (other.currency !== item.currency) return false;
         if (Math.abs(Number(other.amount) - amount) >= 0.005) return false;
         const otherMs = new Date(other.captured_at).getTime();

@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
     CaptureToken,
     CaptureTokensResult,
+    ConfirmCardPaymentInput,
     CreateExpenseInput,
     InboxItem,
     InboxItemsResult,
@@ -107,9 +108,11 @@ export class SupabaseInboxStore implements InboxService {
     public async getInboxSummary(_memberId?: string): Promise<InboxSummary> {
         const ownMemberId = await this.getOwnMemberId();
         if (!ownMemberId) return summarizeInbox([]);
+        // "*" so `kind` is read once #426's migration adds it, and the
+        // query still works before.
         const { data, error } = await this.getClient()
             .from("inbox_items")
-            .select("amount, currency, captured_at")
+            .select("*")
             .eq("member_id", ownMemberId)
             .eq("status", "pending")
             .limit(INBOX_LIMIT);
@@ -122,6 +125,7 @@ export class SupabaseInboxStore implements InboxService {
                 amount: Number(row.amount),
                 currency: row.currency as string,
                 captured_at: row.captured_at as string,
+                kind: row.kind as InboxItem["kind"],
             })),
         );
     }
@@ -135,6 +139,24 @@ export class SupabaseInboxStore implements InboxService {
             {
                 p_item_id: itemId,
                 p_expense: toConfirmPayload(expense),
+            },
+        );
+        if (error) rethrow(error);
+        return data as string;
+    }
+
+    public async confirmCardPayment(
+        itemId: string,
+        input: ConfirmCardPaymentInput,
+    ): Promise<string> {
+        const { data, error } = await this.getClient().rpc(
+            "confirm_card_payment",
+            {
+                p_item_id: itemId,
+                p_card_id: input.cardId,
+                p_statement_id: input.statementId ?? null,
+                p_new_month: input.newMonth ?? null,
+                p_new_due_date: input.newDueDate ?? null,
             },
         );
         if (error) rethrow(error);

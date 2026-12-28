@@ -15,14 +15,17 @@ export function inboxItemSgd(
     return convertToSGD(Number(item.amount), item.currency).amountInSGD;
 }
 
-/** Summary of pending items (callers pass pending items only). */
+/**
+ * Summary of pending items (callers pass pending items only). Card payments
+ * count as items to review but never toward the spend total (#426).
+ */
 export function summarizeInbox(
-    pending: Pick<InboxItem, "amount" | "currency" | "captured_at">[],
+    pending: Pick<InboxItem, "amount" | "currency" | "captured_at" | "kind">[],
 ): InboxSummary {
     let total = 0;
     let oldest: string | null = null;
     for (const item of pending) {
-        total += inboxItemSgd(item);
+        if (item.kind !== "card_payment") total += inboxItemSgd(item);
         if (!oldest || item.captured_at < oldest) oldest = item.captured_at;
     }
     return {

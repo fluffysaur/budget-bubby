@@ -1,6 +1,7 @@
 import type {
     CaptureToken,
     CaptureTokensResult,
+    ConfirmCardPaymentInput,
     CreateExpenseInput,
     InboxItemsResult,
     InboxItemStatus,
@@ -25,6 +26,14 @@ export interface InboxService {
     confirmInboxItem(
         itemId: string,
         expense: CreateExpenseInput,
+    ): Promise<string>;
+    /**
+     * Marks a statement paid or part-paid and resolves the item. Never
+     * creates an expense. Idempotent. Returns the statement id.
+     */
+    confirmCardPayment(
+        itemId: string,
+        input: ConfirmCardPaymentInput,
     ): Promise<string>;
     /** `pending` undoes a discard. */
     resolveInboxItem(itemId: string, status: InboxResolveStatus): Promise<void>;
