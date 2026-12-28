@@ -131,7 +131,7 @@ describe("Section menus", () => {
         expect(screen.queryByTestId("section-menu")).not.toBeInTheDocument();
     });
 
-    it("shows a figure per row, and Soon for Loans", async () => {
+    it("shows a figure per row, and disables Loans as coming soon", async () => {
         mockViewport(true);
         render(<App initialEntries={["/plan"]} />);
         await screen.findByTestId("section-menu");
@@ -142,7 +142,10 @@ describe("Section menus", () => {
         await waitFor(() =>
             expect(row(/^Recurring/)).toHaveAccessibleName(/S\$[\d,.]+ a month/),
         );
-        expect(row(/^Loans/)).toHaveAccessibleName(/^Loans\s*Soon$/);
+        expect(row(/^Loans/)).toHaveAccessibleName(/^Loans\s*Coming soon$/);
+        expect(row(/^Loans/)).toHaveAttribute("aria-disabled", "true");
+        fireEvent.click(row(/^Loans/));
+        expect(screen.getByTestId("section-menu")).toBeInTheDocument();
     });
 
     it("still opens a page whose figure can't load", async () => {

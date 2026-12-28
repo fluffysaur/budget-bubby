@@ -49,9 +49,11 @@ import { useCurrentMonth } from "./useCurrentMonth";
 export type SectionFigure =
     | { status: "loading" }
     | { status: "none" }
+    /** Not built yet: the row is disabled. */
+    | { status: "soon" }
     /** `label` says what the number is, for screen readers. */
     | { status: "ready"; amount: number; label: string }
-    | { status: "ready"; text: string; label?: string };
+    | { status: "ready"; text: string; label: string };
 
 const LOADING: SectionFigure = { status: "loading" };
 const NONE: SectionFigure = { status: "none" };
@@ -277,6 +279,6 @@ export function usePlanFigures(): Record<PlanSubTab, SectionFigure> {
                       label: "net this year",
                   }
                 : NONE),
-        loans: { status: "ready", text: "Soon" },
+        loans: { status: "soon" },
     };
 }

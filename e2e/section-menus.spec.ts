@@ -45,6 +45,14 @@ test.describe("Section menus on phones", () => {
                 expect(box.height).toBeGreaterThanOrEqual(44);
                 expect(box.x + box.width).toBeLessThanOrEqual(360);
 
+                if (name === "Loans") {
+                    // Not built yet: shown, but opens nothing
+                    await expect(row(page, name)).toBeDisabled();
+                    await row(page, name).click({ force: true });
+                    await expect(page).toHaveURL(new RegExp(`${path}$`));
+                    continue;
+                }
+
                 await row(page, name).click();
                 await expect(title(page, name)).toBeVisible();
                 await expect(menu(page)).toBeHidden();
