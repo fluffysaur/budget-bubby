@@ -107,28 +107,16 @@ export function GoalsSkeleton({ className = "" }: PageSkeletonProps) {
         <SkeletonGroup
             label="Loading goals"
             data-testid="goals-skeleton"
-            className={`grid grid-cols-1 md:grid-cols-2 gap-6 ${className}`}
+            className={`grid grid-cols-1 gap-3 xl:grid-cols-2 ${className}`}
         >
             {Array.from({ length: 4 }, (_, i) => (
-                <Card key={i}>
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <Skeleton className="h-10 w-10 rounded-xl shrink-0" />
-                            <div className="min-w-0 flex-1 space-y-2">
-                                <Skeleton className="h-4 w-3/5" />
-                                <Skeleton className="h-3 w-2/5" />
-                            </div>
+                <Card key={i} padding="none" className="p-3.5">
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-14 w-14 shrink-0 rounded-full" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                            <Skeleton className="h-4 w-3/5" />
+                            <Skeleton className="h-6 w-2/5" />
                         </div>
-                        <Skeleton className="h-5 w-14 rounded-full shrink-0" />
-                    </div>
-                    <div className="mt-5 flex items-baseline justify-between">
-                        <Skeleton className="h-6 w-28" />
-                        <Skeleton className="h-3 w-20" />
-                    </div>
-                    <Skeleton className="mt-3 h-3 w-full rounded-full" />
-                    <div className="mt-5 grid grid-cols-2 gap-2.5">
-                        <Skeleton className="h-10 w-full rounded-xl" />
-                        <Skeleton className="h-10 w-full rounded-xl" />
                     </div>
                 </Card>
             ))}

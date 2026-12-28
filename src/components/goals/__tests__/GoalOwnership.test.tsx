@@ -62,6 +62,7 @@ describe("GoalCard ownership", () => {
                 share={{ pct: 60, householdTarget: 160000, spent: 0 }}
             />,
         );
+        fireEvent.click(screen.getByRole("button", { name: "Renovation" }));
         const caption = screen.getByTestId("goal-share-caption");
         expect(caption).toHaveTextContent("Your 60% of");
         expect(caption).toHaveTextContent("160,000");
@@ -69,6 +70,7 @@ describe("GoalCard ownership", () => {
 
     it("shows no caption without a share", () => {
         wrap(<GoalCard goal={goal} />);
+        fireEvent.click(screen.getByRole("button", { name: "Renovation" }));
         expect(
             screen.queryByTestId("goal-share-caption"),
         ).not.toBeInTheDocument();

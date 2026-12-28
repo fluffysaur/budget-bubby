@@ -186,12 +186,14 @@ describe("GoalsPage edit goal spends", () => {
 
     afterEach(() => offNotice());
 
-    const openDoneTab = () =>
+    const openDoneGoal = () => {
         fireEvent.click(screen.getByRole("tab", { name: /Done/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Tokyo Trip" }));
+    };
 
     it("opens a Done goal's spend in the edit form", () => {
         renderPage();
-        openDoneTab();
+        openDoneGoal();
 
         fireEvent.click(
             screen.getByRole("button", { name: "Edit Booking e-1" }),
@@ -204,7 +206,7 @@ describe("GoalsPage edit goal spends", () => {
 
     it("shows no toast when the spend stays on its goal", () => {
         renderPage();
-        openDoneTab();
+        openDoneGoal();
         fireEvent.click(
             screen.getByRole("button", { name: "Edit Booking e-1" }),
         );
@@ -216,7 +218,7 @@ describe("GoalsPage edit goal spends", () => {
 
     it("toasts the new goal when a spend moves to another goal", () => {
         renderPage();
-        openDoneTab();
+        openDoneGoal();
         fireEvent.click(
             screen.getByRole("button", { name: "Edit Booking e-1" }),
         );
@@ -229,7 +231,7 @@ describe("GoalsPage edit goal spends", () => {
 
     it("toasts budget when a spend moves off the goal", () => {
         renderPage();
-        openDoneTab();
+        openDoneGoal();
         fireEvent.click(
             screen.getByRole("button", { name: "Edit Booking e-1" }),
         );
@@ -242,7 +244,7 @@ describe("GoalsPage edit goal spends", () => {
 
     it("deletes a spend through the delete confirmation", () => {
         renderPage();
-        openDoneTab();
+        openDoneGoal();
         fireEvent.click(
             screen.getByRole("button", { name: "Edit Booking e-1" }),
         );

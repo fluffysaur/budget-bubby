@@ -148,6 +148,16 @@ describe("Goal Notification Navigation and Scroll", () => {
                 ).toBeInTheDocument();
             });
 
+            // The linked goal opens; the others stay closed
+            expect(
+                screen.getAllByRole("button", { expanded: true }).length,
+            ).toBe(1);
+            expect(
+                screen.getByRole("button", {
+                    name: "Edit Renovation Fund",
+                }),
+            ).toBeInTheDocument();
+
             // Should have called scrollIntoView with smooth behavior
             await waitFor(() => {
                 expect(scrollIntoViewMock).toHaveBeenCalledWith({

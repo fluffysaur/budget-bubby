@@ -70,6 +70,10 @@ function renderCard(ui: React.ReactElement) {
     );
 }
 
+/** Opens a goal's row to reach its details. */
+const openGoal = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name, expanded: false }));
+
 describe("GoalCard Match Spend", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -88,8 +92,9 @@ describe("GoalCard Match Spend", () => {
                 onMatchTargetToSpend={onMatchTargetToSpend}
             />,
         );
+        openGoal("Tokyo Trip");
 
-        expect(screen.getByText(/Spent/i)).toBeInTheDocument();
+        expect(screen.getByText(/^Spent/)).toBeInTheDocument();
         const button = screen.getByRole("button", { name: "Match Spend" });
         fireEvent.click(button);
 
@@ -107,6 +112,7 @@ describe("GoalCard Match Spend", () => {
                 onMatchTargetToSpend={vi.fn()}
             />,
         );
+        openGoal("Tokyo Trip");
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
@@ -121,6 +127,7 @@ describe("GoalCard Match Spend", () => {
                 onMatchTargetToSpend={vi.fn()}
             />,
         );
+        openGoal("Tokyo Trip");
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
@@ -135,6 +142,7 @@ describe("GoalCard Match Spend", () => {
                 onMatchTargetToSpend={vi.fn()}
             />,
         );
+        openGoal("Tokyo Trip");
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
@@ -147,6 +155,7 @@ describe("GoalCard Match Spend", () => {
                 onMatchTargetToSpend={vi.fn()}
             />,
         );
+        openGoal("Tokyo Trip");
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
@@ -165,6 +174,7 @@ describe("GoalCard Spends list", () => {
                 onEditSpend={onEditSpend}
             />,
         );
+        openGoal("Tokyo Trip");
 
         fireEvent.click(
             screen.getByRole("button", { name: "Edit Booking exp-1" }),
@@ -179,6 +189,7 @@ describe("GoalCard Spends list", () => {
                 linkedExpenses={[makeExpense("exp-1", 3200)]}
             />,
         );
+        openGoal("Tokyo Trip");
 
         expect(
             screen.queryByRole("button", { name: "Edit Booking exp-1" }),

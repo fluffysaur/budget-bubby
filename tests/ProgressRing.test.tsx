@@ -99,3 +99,13 @@ describe("ProgressRing", () => {
         );
     });
 });
+
+describe("ProgressRing colour", () => {
+    it("isn't overridden by the text colour", () => {
+        const { container } = render(<ProgressRing value={50} tone="fill" />);
+        const arc = container.querySelectorAll("circle")[1];
+        expect(arc).toHaveClass("stroke-(--pastel-lilac-dark)");
+        // stroke-current wins over every tone in the built CSS
+        expect(arc).not.toHaveClass("stroke-current");
+    });
+});

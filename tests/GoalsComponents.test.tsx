@@ -11,7 +11,6 @@ import {
     screen,
     fireEvent,
     waitFor,
-    cleanup,
     within,
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -22,7 +21,7 @@ import { AddEditGoalModal } from "../src/components/goals/AddEditGoalModal";
 import { GoalsPage } from "../src/pages/GoalsPage";
 import { financeService } from "../src/services/financeService";
 import { formatSGD } from "../src/lib/currency";
-import type { SavingsGoal } from "../src/types/finance";
+import type { Expense, SavingsGoal } from "../src/types/finance";
 import { makePlan } from "./helpers/roadmapFixtures";
 
 const WEDDING_CARD = "goal-card-goal-wedding-01";
@@ -75,6 +74,10 @@ const sampleBehindGoal: SavingsGoal = {
     created_at: "2026-01-01T00:00:00.000Z",
 };
 
+/** Opens a goal's row to reach its details. */
+const openGoal = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name, expanded: false }));
+
 describe("GoalCard Component", () => {
     const hdbPlan = makePlan(
         {
@@ -98,18 +101,32 @@ describe("GoalCard Component", () => {
         { id: sampleBehindGoal.id, title: "Renovation Fund" },
     );
 
-    it("renders emoji, title, Left to Fill and the breakdown amounts", () => {
+    const figure = () => screen.getByTestId("goal-figure");
+    const spend = (amount: number): Expense => ({
+        id: "exp-goal-1",
+        household_id: "hh-1",
+        payer_id: "user-1",
+        category_id: null,
+        date: "2026-10-15",
+        item: "Renovation deposit",
+        amount,
+        is_shared: true,
+        split_ratio: 0.5,
+        settled: false,
+        goal_id: sampleOnTrackGoal.id,
+    });
+
+    it("shows only the emoji, title and one figure until tapped", () => {
         render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
 
         expect(screen.getByText("🏠")).toBeInTheDocument();
-        expect(screen.getByText("HDB Down Payment")).toBeInTheDocument();
+        expect(figure()).toHaveTextContent("S$90,000.00 left to fill");
+        expect(screen.queryByText(/2027/)).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole("button", { name: /spend from/i }),
+        ).not.toBeInTheDocument();
 
-        // Left to Fill = stillNeeded - fundedToday, "of <target>"
-        expect(screen.getByText("Left to Fill")).toBeInTheDocument();
-        expect(screen.getByText(formatSGD(90000))).toBeInTheDocument();
-        expect(screen.getByText(/^of/)).toHaveTextContent("S$190,000");
-
-        fireEvent.click(screen.getByRole("button", { name: /breakdown/i }));
+        openGoal("HDB Down Payment");
         expect(screen.getByText("Target Amount")).toBeInTheDocument();
         expect(screen.getByText("Covered Today")).toBeInTheDocument();
         expect(screen.getByText(formatSGD(100000))).toBeInTheDocument();
@@ -118,74 +135,127 @@ describe("GoalCard Component", () => {
         expect(screen.getByText("Fills May 2027")).toBeInTheDocument();
     });
 
-    it("shows goal spend in the breakdown without changing Left to Fill", () => {
-        const mockExpense = {
-            id: "exp-goal-1",
-            household_id: "hh-1",
-            payer_id: "user-1",
-            category_id: null,
-            date: "2026-10-15",
-            item: "Renovation deposit",
-            amount: 15000.0,
-            is_shared: true,
-            split_ratio: 0.5,
-            settled: false,
-            goal_id: sampleOnTrackGoal.id,
-        };
+    it("closes again on a second tap", async () => {
+        render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
+        openGoal("HDB Down Payment");
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "HDB Down Payment",
+                expanded: true,
+            }),
+        );
+        await waitFor(() =>
+            expect(screen.queryByText("Target Amount")).not.toBeInTheDocument(),
+        );
+    });
 
+    it("shows the date without a countdown", () => {
+        render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
+        openGoal("HDB Down Payment");
+        expect(screen.getByText("July 2027")).toBeInTheDocument();
+        expect(screen.queryByText(/left$/)).not.toBeInTheDocument();
+        expect(screen.queryByText("•")).not.toBeInTheDocument();
+    });
+
+    it("switches to left to spend once filled, and drains the ring", () => {
         render(
             <GoalCard
                 goal={sampleOnTrackGoal}
-                plan={hdbPlan}
-                linkedExpenses={[mockExpense]}
+                plan={makePlan({
+                    status: "funded",
+                    stillNeeded: 47500,
+                    fundedToday: 47500,
+                    progress: 1,
+                })}
+                linkedExpenses={[spend(142500)]}
             />,
         );
-        fireEvent.click(screen.getByRole("button", { name: /breakdown/i }));
-
-        // Goal spend: 15,000 (appears in the breakdown and linked expenses list)
-        expect(screen.getAllByText(formatSGD(15000.0)).length).toBeGreaterThan(
-            0,
+        expect(figure()).toHaveTextContent("S$47,500.00 left to spend");
+        expect(screen.getByRole("progressbar")).toHaveAttribute(
+            "aria-valuenow",
+            "25",
         );
-        expect(screen.getByText(formatSGD(90000))).toBeInTheDocument();
     });
 
-    it("renders accessible progress bar with the plan's percentage", () => {
+    it("shows what a goal went over by", () => {
+        render(
+            <GoalCard
+                goal={sampleOnTrackGoal}
+                plan={makePlan({
+                    status: "funded",
+                    stillNeeded: 0,
+                    fundedToday: 0,
+                    progress: 1,
+                })}
+                linkedExpenses={[spend(190120)]}
+            />,
+        );
+        expect(figure()).toHaveTextContent("S$120.00 over");
+    });
+
+    it("scales the figure to the member's share", () => {
+        render(
+            <GoalCard
+                goal={sampleOnTrackGoal}
+                plan={makePlan({
+                    status: "funded",
+                    stillNeeded: 113000,
+                    fundedToday: 113000,
+                    progress: 1,
+                })}
+                share={{ pct: 60, householdTarget: 190000, spent: 1000 }}
+                linkedExpenses={[spend(2000)]}
+            />,
+        );
+        // 60% of 190,000 is 114,000, less the member's own 1,000
+        expect(figure()).toHaveTextContent("S$113,000.00 left to spend");
+    });
+
+    it("shows a filling goal's progress on the ring", () => {
         render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
 
         // 100,000 / 190,000 = 52.6% -> 53%
-        const progressBar = screen.getByRole("progressbar");
-        expect(progressBar).toHaveAttribute("aria-valuenow", "53");
-        expect(screen.getByText("53%")).toBeInTheDocument();
+        const ring = screen.getByRole("progressbar");
+        expect(ring).toHaveAttribute("aria-valuenow", "53");
+        expect(ring).toHaveAccessibleName("HDB Down Payment, left to fill");
     });
 
-    it("renders 100% progress and Target for a done goal", () => {
-        render(<GoalCard goal={sampleAchievedGoal} />);
+    it("shows what a done goal spent, or its target if nothing was", () => {
+        const { rerender } = render(
+            <GoalCard
+                goal={sampleAchievedGoal}
+                linkedExpenses={[spend(54000)]}
+            />,
+        );
+        expect(figure()).toHaveTextContent("S$54,000.00 spent");
+        expect(screen.getByRole("progressbar")).toHaveAttribute(
+            "aria-valuenow",
+            "100",
+        );
 
-        const progressBar = screen.getByRole("progressbar");
-        expect(progressBar).toHaveAttribute("aria-valuenow", "100");
-        expect(screen.getByText("100%")).toBeInTheDocument();
-        expect(screen.getByText("Target")).toBeInTheDocument();
-        expect(screen.queryByText("Left to Fill")).not.toBeInTheDocument();
+        rerender(<GoalCard goal={sampleAchievedGoal} />);
+        expect(figure()).toHaveTextContent("S$55,000 target");
     });
 
-    it("renders status badges from the plan: Done, Covered, On Track, Short, Paid for?", () => {
+    it("shows a badge only when the goal needs attention", () => {
         const { rerender } = render(<GoalCard goal={sampleAchievedGoal} />);
-        expect(screen.getAllByText("Done").length).toBeGreaterThanOrEqual(1);
-
+        const noBadge = () => {
+            for (const label of ["Done", "Covered", "On Track", "Short"])
+                expect(screen.queryByText(label)).not.toBeInTheDocument();
+        };
+        noBadge();
         rerender(
             <GoalCard
                 goal={sampleOnTrackGoal}
                 plan={makePlan({ status: "funded" })}
             />,
         );
-        expect(screen.getByText("Covered")).toBeInTheDocument();
-
+        noBadge();
         rerender(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
-        expect(screen.getByText("On Track")).toBeInTheDocument();
+        noBadge();
 
         rerender(<GoalCard goal={sampleBehindGoal} plan={renoPlan} />);
         expect(screen.getByText("Short")).toBeInTheDocument();
-
         rerender(
             <GoalCard
                 goal={sampleBehindGoal}
@@ -195,9 +265,9 @@ describe("GoalCard Component", () => {
         expect(screen.getByText("Paid for?")).toBeInTheDocument();
     });
 
-    it("shows the monthly shortfall to the cent in the Pace cell when short", () => {
+    it("shows the monthly shortfall in whole dollars in the Pace cell", () => {
         render(<GoalCard goal={sampleBehindGoal} plan={renoPlan} />);
-        fireEvent.click(screen.getByRole("button", { name: /breakdown/i }));
+        openGoal("Renovation Fund");
 
         expect(screen.getByText("Short S$920/mo")).toBeInTheDocument();
     });
@@ -211,27 +281,29 @@ describe("GoalCard Component", () => {
                 onMarkDone={onMarkDone}
             />,
         );
+        openGoal("Renovation Fund");
 
-        expect(screen.getByText(/Paid for\? Mark it done\./)).toBeVisible();
-        expect(screen.getByText("Date passed")).toBeInTheDocument();
+        expect(
+            screen.getByText(/Paid for\? Mark it done\./),
+        ).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Mark Done" }));
         expect(onMarkDone).toHaveBeenCalledWith(sampleBehindGoal);
     });
 
-    it("displays target date and remaining months countdown", () => {
-        render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
-
-        expect(screen.getByText(/2027/)).toBeInTheDocument();
-        expect(screen.getByText("8 mos left")).toBeInTheDocument();
-
-        cleanup();
-        render(
+    it("opens when highlighted, and stays open after the highlight fades", () => {
+        const card = (isHighlighted: boolean) => (
             <GoalCard
                 goal={sampleOnTrackGoal}
-                plan={makePlan({ monthsLeft: 1 })}
-            />,
+                plan={hdbPlan}
+                isHighlighted={isHighlighted}
+            />
         );
-        expect(screen.getByText("1 mo left")).toBeInTheDocument();
+        const { rerender } = render(card(false));
+        expect(screen.queryByText("Target Amount")).not.toBeInTheDocument();
+        rerender(card(true));
+        expect(screen.getByText("Target Amount")).toBeInTheDocument();
+        rerender(card(false));
+        expect(screen.getByText("Target Amount")).toBeInTheDocument();
     });
 
     it("fires onEdit, onSpendFromGoal and onMarkDone callbacks", () => {
@@ -248,6 +320,7 @@ describe("GoalCard Component", () => {
                 onMarkDone={onMarkDone}
             />,
         );
+        openGoal("HDB Down Payment");
 
         fireEvent.click(
             screen.getByRole("button", { name: /edit hdb down payment/i }),
@@ -275,6 +348,7 @@ describe("GoalCard Component", () => {
     it("offers Reopen instead of Done for a done goal", () => {
         const onReopen = vi.fn();
         render(<GoalCard goal={sampleAchievedGoal} onReopen={onReopen} />);
+        openGoal("Wedding Fund");
 
         expect(
             screen.queryByRole("button", { name: /Mark Wedding Fund done/ }),
@@ -687,6 +761,7 @@ describe("GoalsPage Integration", () => {
         await waitFor(() => {
             expect(screen.getByTestId(HDB_CARD)).toBeInTheDocument();
         });
+        openGoal("HDB Down Payment");
         fireEvent.click(
             screen.getByRole("button", {
                 name: "Mark HDB Down Payment done",
@@ -720,6 +795,7 @@ describe("GoalsPage Integration", () => {
         await waitFor(() => {
             expect(screen.getByTestId(WEDDING_CARD)).toBeInTheDocument();
         });
+        openGoal("Wedding Fund");
         fireEvent.click(
             screen.getByRole("button", { name: "Reopen Wedding Fund" }),
         );
