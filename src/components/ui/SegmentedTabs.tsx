@@ -22,11 +22,12 @@ export interface SegmentedTabsProps<T extends string = string> {
     layoutId?: string;
 }
 
+// The label is the indicator's sibling, so its colour goes on the button
 const accentMap = {
-    lilac: "bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm border-2 border-(--border-ink)",
-    butter: "bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm border-2 border-(--border-ink)",
-    mint: "bg-(--pastel-mint) text-(--text-on-pastel) shadow-cute-sm border-2 border-(--border-ink)",
-    white: "bg-(--bg-card) text-(--text-ink) shadow-cute-sm border-2 border-(--border-ink)",
+    lilac: { fill: "bg-(--pastel-lilac)", text: "text-(--text-on-pastel)" },
+    butter: { fill: "bg-(--pastel-butter)", text: "text-(--text-on-pastel)" },
+    mint: { fill: "bg-(--pastel-mint)", text: "text-(--text-on-pastel)" },
+    white: { fill: "bg-(--bg-card)", text: "text-(--text-ink)" },
 };
 
 export function SegmentedTabs<T extends string = string>({
@@ -64,14 +65,14 @@ export function SegmentedTabs<T extends string = string>({
                         onClick={() => onChange(tab.id)}
                         className={`relative after:absolute after:-inset-2 after:content-[''] flex flex-1 sm:flex-initial justify-center items-center gap-1.5 rounded-xl font-bold whitespace-nowrap transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer border-2 border-transparent ${sizeStyles} ${tabClassName} ${
                             isActive
-                                ? "text-(--text-ink)"
+                                ? accentMap[accent].text
                                 : "text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card)/60"
                         }`}
                     >
                         {isActive && (
                             <m.div
                                 layoutId={`segmented-indicator-${activeLayoutId}`}
-                                className={`absolute inset-0 rounded-xl ${accentMap[accent]}`}
+                                className={`pointer-events-none absolute inset-0 rounded-xl shadow-cute-sm border-2 border-(--border-ink) ${accentMap[accent].fill}`}
                                 transition={springSnappy}
                             />
                         )}

@@ -214,18 +214,13 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
     const search = page.getByPlaceholder(/Search merchant/i);
     await search.fill("a");
     const main = page.locator("main");
-    // Real mouse clicks, as Playwright's click() may scroll the page itself.
-    // Retried because the sliding highlight can cover a tab just after a switch.
-    const switchTo = (name: string, url: RegExp) =>
-        expect(async () => {
-            const tab = page.getByRole("tab", { name });
-            const box = (await tab.boundingBox())!;
-            await page.mouse.click(
-                box.x + box.width / 2,
-                box.y + box.height / 2,
-            );
-            await expect(page).toHaveURL(url, { timeout: 500 });
-        }).toPass({ timeout: 5000 });
+    // Real mouse clicks, as Playwright's click() may scroll the page itself
+    const switchTo = async (name: string, url: RegExp) => {
+        const tab = page.getByRole("tab", { name });
+        const box = (await tab.boundingBox())!;
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await expect(page).toHaveURL(url);
+    };
     // Until the list has loaded, the page is too short to scroll
     await expect
         .poll(() =>
@@ -239,4 +234,26 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
     await switchTo("Expenses", /\/spend\/expenses$/);
     await expect(search).toHaveValue("a");
     expect(await main.evaluate((el) => el.scrollTop)).toBe(60);
+});
+
+test("desktop switches back on a quick second tab click", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/spend");
+    const centre = async (name: string) => {
+        const box = (await page.getByRole("tab", { name }).boundingBox())!;
+        return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    const expenses = await centre("Expenses");
+    const budget = await centre("Budget");
+    // Held briefly like a real click: the pressed tab then sits under the
+    // highlight, which is still sliding off it after a switch
+    const press = { delay: 50 };
+    for (let round = 0; round < 5; round++) {
+        await page.mouse.click(...budget, press);
+        await expect(page).toHaveURL(/\/spend\/budget$/);
+        await page.mouse.click(...expenses, press);
+        await expect(page).toHaveURL(/\/spend\/expenses$/);
+        // Let the highlight settle before the next round
+        await page.waitForTimeout(600);
+    }
 });
