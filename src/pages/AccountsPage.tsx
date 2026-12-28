@@ -6,12 +6,12 @@
  * - Net Worth progression chart (NetWorthChart)
  * - Grouped account listings with Notion-style table/card view (AccountGroupList)
  * - Quick individual balance update modal (UpdateBalanceModal)
- * - Accounts, Credit Cards and Miles, synced with the URL (?tab=)
+ * - Accounts, Credit Cards and Miles, synced with the URL (/accounts/miles)
  * - Phones have no tabs: the page name and a back arrow to the Accounts menu
  */
 
 import { useState, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { TrendingUp, CalendarCheck, Plus } from "lucide-react";
 import { m } from "motion/react";
 import { getFadeRise } from "../lib/motion";
@@ -59,6 +59,7 @@ import {
     toggleAccountType,
 } from "../lib/accountTypeFilter";
 import { ACCOUNTS_PAGES } from "../lib/sectionNav";
+import { resolveSection, sectionPagePath } from "../lib/sectionPaths";
 import type { Account, AccountType } from "../types/finance";
 
 export interface AccountsPageProps {
@@ -70,11 +71,11 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
     const { invalidateAccounts } = useInvalidateFinance();
     useEnsureCpfAccounts();
 
-    const [searchParams, setSearchParams] = useSearchParams();
+    const { pathname } = useLocation();
     const navigate = useNavigate();
     const isPhone = usePhoneLayout();
     const activePage =
-        ACCOUNTS_PAGES.find((p) => p.id === searchParams.get("tab")) ??
+        ACCOUNTS_PAGES.find((p) => p.id === resolveSection(pathname)?.page) ??
         ACCOUNTS_PAGES[0];
     const activeTab = activePage.id;
     const currentMonth = useCurrentMonth();
@@ -197,7 +198,9 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                     })}
                     activeTab={activeTab}
                     onChange={(id) =>
-                        setSearchParams({ tab: id }, { replace: true })
+                        navigate(sectionPagePath("accounts", id), {
+                            replace: true,
+                        })
                     }
                 />
             )}

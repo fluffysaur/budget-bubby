@@ -84,6 +84,7 @@ import { PiggyCoinHistorySection } from "../components/piggy/PiggyCoinHistorySec
 import { PiggyHistoryModal } from "../components/piggy/PiggyHistoryModal";
 import { PiggyShelf } from "../components/piggy/PiggyShelf";
 import { PiggySmashStage } from "../components/piggy/PiggySmashStage";
+import { goalPath } from "../lib/sectionPaths";
 
 const NO_PIGGIES: PiggyBank[] = [];
 const NO_COINS: PiggyCoin[] = [];
@@ -844,7 +845,7 @@ export function PiggyBankPage({
                 total={smashTarget?.total ?? 0}
                 mode={smashTarget?.mode ?? "full"}
                 onConfirmSmash={handleConfirmSmash}
-                onSeeGoal={(goal) => navigate(`/goals?goalId=${goal.id}`)}
+                onSeeGoal={(goal) => navigate(goalPath(goal.id))}
                 onStartNew={handleOpenCreate}
                 onClose={() => setSmashTarget(null)}
             />

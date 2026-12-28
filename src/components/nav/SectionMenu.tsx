@@ -13,11 +13,8 @@ import {
 } from "../../hooks/useSectionFigures";
 import { feedback } from "../../lib/delight/feedback";
 import { MONEY_BASE_CLASSES } from "../../lib/moneyStyles";
-import {
-    SECTIONS,
-    sectionPagePath,
-    type SectionId,
-} from "../../lib/sectionNav";
+import { SECTIONS } from "../../lib/sectionNav";
+import { sectionPagePath, type SectionId } from "../../lib/sectionPaths";
 import { SortAlertCard } from "../inbox/SortAlertCard";
 import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";

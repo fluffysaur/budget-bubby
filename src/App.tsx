@@ -70,7 +70,11 @@ import { useSgtClock } from "./hooks/useBubby";
 import { timeBandKey } from "./lib/bubby/greeting";
 import { setBaseThemeColor } from "./lib/theme";
 import { emitAppEvent, onAppEvent } from "./lib/appEvents";
-import { resolveSection } from "./lib/sectionNav";
+import {
+    redirectOldLink,
+    resolveSection,
+    sectionPagePath,
+} from "./lib/sectionPaths";
 import {
     applyOnboardingDebugReset,
     completeOnboardingTask,
@@ -142,7 +146,7 @@ function InboxRouteOpener({ onOpen }: { onOpen: () => void }) {
     useEffect(() => {
         onOpen();
     }, [onOpen]);
-    return <Navigate to="/spend?tab=expenses" replace />;
+    return <Navigate to={sectionPagePath("spend", "expenses")} replace />;
 }
 
 function AppLayoutInner() {
@@ -157,16 +161,24 @@ function AppLayoutInner() {
 
     // Phones open a bare section URL (/spend, /accounts, /plan) on its menu
     const isPhone = usePhoneLayout();
-    const sectionLocation = useMemo(
-        () => resolveSection(location.pathname, location.search),
+    // Links from before pages had their own path redirect to it
+    const redirect = useMemo(
+        () => redirectOldLink(location.pathname, location.search),
         [location.pathname, location.search],
+    );
+    const sectionLocation = useMemo(
+        () => resolveSection(redirect?.pathname ?? location.pathname),
+        [redirect, location.pathname],
     );
     const menuSection =
         isPhone && sectionLocation && !sectionLocation.page
             ? sectionLocation.section
             : null;
-    // The menu and its pages can share a pathname but are separate screens
-    const screenKey = menuSection ? `${menuSection}-menu` : location.pathname;
+    // A section's pages share one screen, so switching tabs keeps their state
+    // and scroll. Its phone menu is a separate screen.
+    const screenKey = menuSection
+        ? `${menuSection}-menu`
+        : (sectionLocation?.section ?? location.pathname);
 
     useEffect(() => {
         isMountedRef.current = true;
@@ -189,11 +201,27 @@ function AppLayoutInner() {
         return () => main.removeEventListener("scroll", handleScroll);
     }, [screenKey]);
 
-    // Restore scroll position on POP or scroll to top on PUSH; focus page h1
+    // Phones have no tabs, so a link from one page to another in the same
+    // section (e.g. a notification) starts at the top
+    const isPhoneRef = useRef(isPhone);
+    useEffect(() => {
+        isPhoneRef.current = isPhone;
+    }, [isPhone]);
+    useEffect(() => {
+        const main = document.querySelector("main");
+        if (main && isPhoneRef.current) main.scrollTop = 0;
+    }, [sectionLocation?.page]);
+
+    // Restore scroll position on POP or scroll to top on PUSH; focus page h1.
+    // Only on a new screen: a tab switch can change navType alone.
+    const navTypeRef = useRef(navType);
+    useEffect(() => {
+        navTypeRef.current = navType;
+    }, [navType]);
     useEffect(() => {
         const main = document.querySelector("main");
         if (main) {
-            if (navType === "POP") {
+            if (navTypeRef.current === "POP") {
                 const saved = scrollPositions.current.get(screenKey) ?? 0;
                 main.scrollTop = saved;
                 // In case transition animation or lazy-load sizes the container in the next frame
@@ -209,7 +237,7 @@ function AppLayoutInner() {
             h1.setAttribute("tabIndex", "-1");
             h1.focus({ preventScroll: true });
         }
-    }, [screenKey, navType]);
+    }, [screenKey]);
 
     // Preload lazy page chunks after first paint (browser idle only; skip during test runs)
     useEffect(() => {
@@ -274,14 +302,12 @@ function AppLayoutInner() {
 
     // Extract active tab id from route path
     const activeTab = useMemo(() => {
+        if (sectionLocation) return sectionLocation.section;
         const segment = location.pathname.replace(/^\//, "").split("/")[0];
         if (!segment || segment === "dashboard") return "dashboard";
-        if (["goals", "piggy", "loans", "recurring"].includes(segment))
-            return "plan";
-        if (["spend", "expenses", "budget", "inbox"].includes(segment))
-            return "spend";
+        if (segment === "inbox") return "spend";
         return segment;
-    }, [location.pathname]);
+    }, [sectionLocation, location.pathname]);
 
     // Switching tabs: the header penguins waddle along (not on first load)
     const lastTab = useRef(activeTab);
@@ -310,11 +336,16 @@ function AppLayoutInner() {
             } else if (tabId === "dashboard") {
                 navigate("/", { replace: true });
             } else if (tabId === "budget") {
-                navigate("/spend?tab=budget", { replace: true });
+                navigate(sectionPagePath("spend", "budget"), { replace: true });
             } else if (tabId === "expenses") {
-                navigate("/spend?tab=expenses", { replace: true });
+                navigate(sectionPagePath("spend", "expenses"), {
+                    replace: true,
+                });
             } else {
-                navigate(`/${tabId}`, { replace: true });
+                // A tab id, or a full path such as /plan/bonus
+                navigate(tabId.startsWith("/") ? tabId : `/${tabId}`, {
+                    replace: true,
+                });
             }
         },
         [navigate],
@@ -468,19 +499,12 @@ function AppLayoutInner() {
     // Auto-complete visit-based starter quests per member as user explores Budget / Plan
     const meId = me?.id;
     useEffect(() => {
-        const path = location.pathname;
-        const params = new URLSearchParams(location.search);
-        if (
-            path === "/budget" ||
-            (path === "/spend" && params.get("tab") === "budget")
-        ) {
+        if (sectionLocation?.page === "budget") {
             completeOnboardingTask("budget", meId);
-        } else if (
-            ["/plan", "/goals", "/piggy", "/loans", "/recurring"].includes(path)
-        ) {
+        } else if (sectionLocation?.section === "plan") {
             completeOnboardingTask("plan", meId);
         }
-    }, [location.pathname, location.search, meId]);
+    }, [sectionLocation, meId]);
 
     return (
         <div className="flex h-full bg-(--bg-canvas) text-(--text-ink) overflow-hidden font-sans">
@@ -528,142 +552,96 @@ function AppLayoutInner() {
                                 {...getFadeRise()}
                                 className="w-full"
                             >
-                                <Routes>
-                                    <Route
-                                        path="/"
-                                        element={
-                                            <DashboardPage
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
+                                {redirect ? (
+                                    <Navigate
+                                        to={{
+                                            ...redirect,
+                                            hash: location.hash,
+                                        }}
+                                        replace
                                     />
-                                    <Route
-                                        path="/dashboard"
-                                        element={
-                                            <DashboardPage
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/spend"
-                                        element={
-                                            menuSection ? (
-                                                <SectionMenu section="spend" />
-                                            ) : (
-                                                <SpendPage
+                                ) : (
+                                    <Routes>
+                                        <Route
+                                            path="/"
+                                            element={
+                                                <DashboardPage
                                                     onNavigateTab={handleSelectTab}
                                                 />
-                                            )
-                                        }
-                                    />
-                                    <Route
-                                        path="/budget"
-                                        element={
-                                            <SpendPage
-                                                initialTab="budget"
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/expenses"
-                                        element={
-                                            <SpendPage
-                                                initialTab="expenses"
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/fast-log"
-                                        element={
-                                            <FastLogPage
-                                                onOpenQuickAdd={
-                                                    handleOpenQuickAdd
-                                                }
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/inbox"
-                                        element={
-                                            <InboxRouteOpener
-                                                onOpen={handleOpenInbox}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/accounts"
-                                        element={
-                                            menuSection ? (
-                                                <SectionMenu section="accounts" />
-                                            ) : (
-                                                <AccountsPage />
-                                            )
-                                        }
-                                    />
-                                    <Route
-                                        path="/goals"
-                                        element={
-                                            <PlanPage
-                                                initialTab="goals"
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/piggy"
-                                        element={
-                                            <PlanPage
-                                                initialTab="piggy"
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/loans"
-                                        element={
-                                            <PlanPage
-                                                initialTab="loans"
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/recurring"
-                                        element={
-                                            <PlanPage
-                                                initialTab="recurring"
-                                                onNavigateTab={handleSelectTab}
-                                            />
-                                        }
-                                    />
-                                    <Route
-                                        path="/plan"
-                                        element={
-                                            menuSection ? (
-                                                <SectionMenu section="plan" />
-                                            ) : (
-                                                <PlanPage
+                                            }
+                                        />
+                                        <Route
+                                            path="/dashboard"
+                                            element={
+                                                <DashboardPage
                                                     onNavigateTab={handleSelectTab}
                                                 />
-                                            )
-                                        }
-                                    />
-                                    <Route
-                                        path="/settings/*"
-                                        element={<SettingsPage />}
-                                    />
-                                    <Route
-                                        path={OPENROUTER_CALLBACK_PATH}
-                                        element={<RouteSkeletonLoader />}
-                                    />
-                                    <Route
-                                        path="*"
-                                        element={<Navigate to="/" replace />}
-                                    />
-                                </Routes>
+                                            }
+                                        />
+                                        <Route
+                                            path="/spend/:page?"
+                                            element={
+                                                menuSection ? (
+                                                    <SectionMenu section="spend" />
+                                                ) : (
+                                                    <SpendPage
+                                                        onNavigateTab={handleSelectTab}
+                                                    />
+                                                )
+                                            }
+                                        />
+                                        <Route
+                                            path="/fast-log"
+                                            element={
+                                                <FastLogPage
+                                                    onOpenQuickAdd={
+                                                        handleOpenQuickAdd
+                                                    }
+                                                />
+                                            }
+                                        />
+                                        <Route
+                                            path="/inbox"
+                                            element={
+                                                <InboxRouteOpener
+                                                    onOpen={handleOpenInbox}
+                                                />
+                                            }
+                                        />
+                                        <Route
+                                            path="/accounts/:page?"
+                                            element={
+                                                menuSection ? (
+                                                    <SectionMenu section="accounts" />
+                                                ) : (
+                                                    <AccountsPage />
+                                                )
+                                            }
+                                        />
+                                        <Route
+                                            path="/plan/:page?"
+                                            element={
+                                                menuSection ? (
+                                                    <SectionMenu section="plan" />
+                                                ) : (
+                                                    <PlanPage />
+                                                )
+                                            }
+                                        />
+                                        <Route
+                                            path="/settings/*"
+                                            element={<SettingsPage />}
+                                        />
+                                        <Route
+                                            path={OPENROUTER_CALLBACK_PATH}
+                                            element={<RouteSkeletonLoader />}
+                                        />
+                                        <Route
+                                            path="*"
+                                            element={<Navigate to="/" replace />}
+                                        />
+                                    </Routes>
+                                )}
                             </m.div>
                         </Suspense>
                     </div>

@@ -90,7 +90,7 @@ describe("App Integration & Routing", () => {
         });
     });
 
-    it("navigates to /spend?tab=budget and activates budget sub-tab", async () => {
+    it("redirects /spend?tab=budget and activates budget sub-tab", async () => {
         render(<App initialEntries={["/spend?tab=budget"]} />);
 
         await waitFor(() => {

@@ -66,9 +66,9 @@ describe("useQuestActions", () => {
     });
 
     it.each<[Quest["id"], string]>([
-        ["balances", "/accounts?tab=accounts"],
-        ["cards", "/accounts?tab=credit_cards"],
-        ["sweep", "/expenses"],
+        ["balances", "/accounts/balances"],
+        ["cards", "/accounts/cards"],
+        ["sweep", "/spend/expenses"],
     ])("navigates for the %s quest", (id, path) => {
         const onDone = vi.fn();
         const { result } = renderActions(onDone);

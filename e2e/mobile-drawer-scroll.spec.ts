@@ -6,7 +6,7 @@ test.describe("Mobile Drawer Scrolling & Viewport Layout", () => {
     }) => {
         // Test on a small mobile device viewport (iPhone SE size: 375x667)
         await page.setViewportSize({ width: 375, height: 667 });
-        await page.goto("/accounts?tab=accounts");
+        await page.goto("/accounts/balances");
 
         const addBtn = page
             .getByRole("button", { name: "Add Account" })
@@ -80,7 +80,7 @@ test.describe("Mobile Drawer Scrolling & Viewport Layout", () => {
         page,
     }) => {
         await page.setViewportSize({ width: 375, height: 667 });
-        await page.goto("/expenses");
+        await page.goto("/spend/expenses");
 
         const quickAddBtn = page
             .getByRole("navigation", { name: "Mobile Navigation" })

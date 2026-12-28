@@ -123,7 +123,7 @@ describe("Section menus", () => {
 
     it("skips the menu for a link to one page", async () => {
         mockViewport(true);
-        render(<App initialEntries={["/accounts?tab=miles"]} />);
+        render(<App initialEntries={["/accounts/miles"]} />);
 
         expect(
             await screen.findByRole("heading", { level: 1, name: "Miles" }),

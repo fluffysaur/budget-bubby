@@ -60,6 +60,7 @@ import { CumulativeSurplusCard } from "../components/budget/CumulativeSurplusCar
 import { UncategorizedRecurringRow } from "../components/budget/UncategorizedRecurringRow";
 import type { BaseBudgetProfile, DailyCheckin } from "../types/finance";
 import { CurrencyText } from "../components/ui/CurrencyText";
+import { sectionPagePath } from "../lib/sectionPaths";
 
 const EMPTY_CHECKINS: DailyCheckin[] = [];
 
@@ -291,9 +292,9 @@ export function BudgetPage({
 
     const handleViewBonus = () =>
         onNavigateTab
-            ? onNavigateTab("plan?tab=bonus")
+            ? onNavigateTab(sectionPagePath("plan", "bonus"))
             : typeof window !== "undefined"
-              ? window.location.assign("/plan?tab=bonus")
+              ? window.location.assign(sectionPagePath("plan", "bonus"))
               : undefined;
     const spendableAllocated =
         budgetDetail?.spendableAllocated ??
@@ -602,9 +603,11 @@ export function BudgetPage({
                     recurringItems={recurringItemsData || []}
                     onManageRecurring={() =>
                         onNavigateTab
-                            ? onNavigateTab("recurring")
+                            ? onNavigateTab(sectionPagePath("plan", "recurring"))
                             : typeof window !== "undefined"
-                              ? window.location.assign("/plan?tab=recurring")
+                              ? window.location.assign(
+                                    sectionPagePath("plan", "recurring"),
+                                )
                               : undefined
                     }
                     initialTaxes={budgetDetail?.budget.taxes_deduction}

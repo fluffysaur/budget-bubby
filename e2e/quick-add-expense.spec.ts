@@ -5,7 +5,7 @@ test.describe("Quick Add Expense Flow", () => {
         page,
         isMobile,
     }) => {
-        await page.goto("/expenses");
+        await page.goto("/spend/expenses");
 
         // Inline "Add Expense" shows from md up; phones use the bottom-nav Add button
         if (isMobile) {

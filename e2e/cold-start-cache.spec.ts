@@ -35,7 +35,7 @@ test.describe("Cold start cache & Demo Mode isolation", () => {
         );
 
         // Navigate to Expenses and reload
-        await page.goto("/expenses");
+        await page.goto("/spend/expenses");
         await expect(page.getByText("Spendable")).toBeVisible();
         await page.reload();
         await expect(page.getByText("Spendable")).toBeVisible();

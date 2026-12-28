@@ -41,7 +41,7 @@ describe("openrouterAuth", () => {
     it("stores PKCE state and navigates to OpenRouter auth URL", async () => {
         const navigate = vi.fn();
 
-        await startOpenRouterOAuth("chat", "/spend?tab=budget", navigate);
+        await startOpenRouterOAuth("chat", "/spend/budget", navigate);
 
         expect(navigate).toHaveBeenCalledTimes(1);
         const targetUrl = new URL(navigate.mock.calls[0][0] as string);
@@ -63,7 +63,7 @@ describe("openrouterAuth", () => {
             returnPath: string;
         };
         expect(stored.returnTo).toBe("chat");
-        expect(stored.returnPath).toBe("/spend?tab=budget");
+        expect(stored.returnPath).toBe("/spend/budget");
         expect(await deriveCodeChallenge(stored.verifier)).toBe(
             targetUrl.searchParams.get("code_challenge"),
         );

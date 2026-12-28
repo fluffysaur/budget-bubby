@@ -6,12 +6,13 @@
 import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { emitAppEvent } from "../lib/appEvents";
+import { sectionPagePath } from "../lib/sectionPaths";
 
 export function InboxPage() {
     useEffect(() => {
         emitAppEvent("inbox:open", {});
     }, []);
-    return <Navigate to="/spend?tab=expenses" replace />;
+    return <Navigate to={sectionPagePath("spend", "expenses")} replace />;
 }
 
 export default InboxPage;

@@ -31,7 +31,7 @@ test.describe("Mobile header layout", () => {
     test("spend: month picker full width with Edit Budget below", async ({
         page,
     }) => {
-        await page.goto("/spend?tab=budget");
+        await page.goto("/spend/budget");
 
         const picker = page.getByTestId("spend-month-picker");
         const actions = page.getByTestId("spend-tab-actions");
@@ -47,7 +47,7 @@ test.describe("Mobile header layout", () => {
     test("credit cards: month stepper full width with Add Card below", async ({
         page,
     }) => {
-        await page.goto("/accounts?tab=credit_cards");
+        await page.goto("/accounts/cards");
 
         const actions = page.getByTestId("credit-card-header-actions");
         await expect(actions).toBeVisible();

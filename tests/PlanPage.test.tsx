@@ -71,7 +71,7 @@ describe("PlanPage Component", () => {
             events: [],
         });
         render(
-            <MemoryRouter initialEntries={["/plan?tab=bonus"]}>
+            <MemoryRouter initialEntries={["/plan/bonus"]}>
                 <HouseholdProvider>
                     <PlanPage />
                 </HouseholdProvider>

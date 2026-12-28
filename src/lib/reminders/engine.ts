@@ -18,6 +18,7 @@ import {
     goalStatusChanges,
     type GoalStatusChange,
 } from "../roadmap";
+import { goalPath, sectionPagePath } from "../sectionPaths";
 import {
     checkBubbyReminder,
     checkInboxReminder,
@@ -157,22 +158,20 @@ async function safeGoalStatusChanges(
 export function getReminderUrl(reminder: AppReminder): string {
     switch (reminder.actionType) {
         case "update_balances":
-            return "/accounts?tab=accounts";
+            return sectionPagePath("accounts", "accounts");
         case "view_cc":
-            return "/accounts?tab=credit_cards";
+            return sectionPagePath("accounts", "credit_cards");
         case "view_expenses":
-            return "/expenses";
+            return sectionPagePath("spend", "expenses");
         case "view_budget":
-            return "/budget";
+            return sectionPagePath("spend", "budget");
         case "view_inbox":
             return "/inbox";
         case "view_recurring":
-            return "/recurring";
+            return sectionPagePath("plan", "recurring");
         case "view_goals": {
             const goalId = reminder.data?.goalId;
-            return typeof goalId === "string"
-                ? `/goals?goalId=${encodeURIComponent(goalId)}`
-                : "/goals";
+            return goalPath(typeof goalId === "string" ? goalId : undefined);
         }
         case "check_in":
         case "view_settlement":

@@ -89,7 +89,7 @@ describe("Goal Notification Navigation and Scroll", () => {
     });
 
     describe("NotificationCenterPopover - View Goal action", () => {
-        it("triggers navigation to /goals?goalId=... and calls onNavigateTab when View Goal is tapped", async () => {
+        it("triggers navigation to /plan/goals?goalId=... and calls onNavigateTab when View Goal is tapped", async () => {
             // An achieved goal generates a "Goal Reached" reminder
             vi.spyOn(financeService, "getGoals").mockResolvedValue([
                 mockGoals[0],
@@ -122,7 +122,7 @@ describe("Goal Notification Navigation and Scroll", () => {
             });
 
             expect(onNavigateTab).toHaveBeenCalledWith(
-                "goals?goalId=goal-wedding-01",
+                "/plan/goals?goalId=goal-wedding-01",
             );
         });
     });
@@ -132,7 +132,7 @@ describe("Goal Notification Navigation and Scroll", () => {
             const scrollIntoViewMock = vi.fn();
             window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
 
-            renderWithProviders(<GoalsPage />, ["/goals?goalId=goal-reno-02"]);
+            renderWithProviders(<GoalsPage />, ["/plan/goals?goalId=goal-reno-02"]);
 
             // Wait for goals to render
             await waitFor(() => {
@@ -177,7 +177,7 @@ describe("Goal Notification Navigation and Scroll", () => {
 
             // Target achieved goal (Wedding Fund), but user starts on in_progress filter
             renderWithProviders(<GoalsPage />, [
-                "/goals?goalId=goal-wedding-01",
+                "/plan/goals?goalId=goal-wedding-01",
             ]);
 
             // Since Wedding Fund is achieved, GoalsPage should ensure it is displayed
@@ -204,7 +204,7 @@ describe("Goal Notification Navigation and Scroll", () => {
             render(
                 <QueryClientProvider client={queryClient}>
                     <MemoryRouter
-                        initialEntries={["/goals?goalId=goal-reno-02"]}
+                        initialEntries={["/plan/goals?goalId=goal-reno-02"]}
                     >
                         <AuthProvider
                             initialAuthenticated={true}
@@ -236,9 +236,9 @@ describe("Goal Notification Navigation and Scroll", () => {
     });
 
     describe("PlanPage - Sub-tab routing with goalId param", () => {
-        it("automatically activates 'goals' subtab when goalId param is present even if initialTab was another tab", async () => {
-            renderWithProviders(<PlanPage initialTab="recurring" />, [
-                "/plan?goalId=goal-reno-02",
+        it("opens Goals on the linked goal", async () => {
+            renderWithProviders(<PlanPage />, [
+                "/plan/goals?goalId=goal-reno-02",
             ]);
 
             // GoalsPage should be rendered inside PlanPage

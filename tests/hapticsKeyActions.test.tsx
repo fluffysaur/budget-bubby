@@ -241,9 +241,9 @@ describe("Haptics on Key Actions (Issue #49)", () => {
 
         it("SpendPage: fires light haptic when switching sub-tabs", async () => {
             const lightTapSpy = vi.spyOn(haptics, "lightTap");
-            renderWithProviders(<SpendPage initialTab="expenses" />, {
+            renderWithProviders(<SpendPage />, {
                 initialEntry: "/spend",
-                path: "/spend",
+                path: "/spend/*",
             });
 
             const budgetSubTab = screen.getByRole("tab", { name: /budget/i });
@@ -261,9 +261,9 @@ describe("Haptics on Key Actions (Issue #49)", () => {
 
         it("PlanPage: fires light haptic when switching sub-tabs", async () => {
             const lightTapSpy = vi.spyOn(haptics, "lightTap");
-            renderWithProviders(<PlanPage initialTab="goals" />, {
+            renderWithProviders(<PlanPage />, {
                 initialEntry: "/plan",
-                path: "/plan",
+                path: "/plan/*",
             });
 
             const recurringSubTab = screen.getByRole("tab", { name: /recurring/i });

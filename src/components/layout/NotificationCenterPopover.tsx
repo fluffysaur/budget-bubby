@@ -49,6 +49,7 @@ import { useHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { useNotificationPermission } from "../../hooks/useNotificationPermission";
 import { SideSheetHeader } from "./SideSheetHeader";
+import { goalPath, sectionPagePath } from "../../lib/sectionPaths";
 
 function useIsMobile(breakpoint = 640): boolean {
     const [isMobile, setIsMobile] = useState<boolean>(() => {
@@ -358,12 +359,14 @@ export function NotificationCenterPopover({
                 if (onOpenUpdateBalances) {
                     onOpenUpdateBalances();
                 } else if (onNavigateTab) {
-                    onNavigateTab("accounts?tab=accounts");
+                    onNavigateTab(sectionPagePath("accounts", "accounts"));
                 }
             } else if (reminder.actionType === "view_cc") {
                 setIsOpen(false);
                 if (onNavigateTab) {
-                    onNavigateTab("accounts?tab=credit_cards");
+                    onNavigateTab(
+                        sectionPagePath("accounts", "credit_cards"),
+                    );
                 }
             } else if (reminder.actionType === "view_expenses") {
                 setIsOpen(false);
@@ -388,7 +391,7 @@ export function NotificationCenterPopover({
             } else if (reminder.actionType === "view_recurring") {
                 setIsOpen(false);
                 if (onNavigateTab) {
-                    onNavigateTab("recurring");
+                    onNavigateTab(sectionPagePath("plan", "recurring"));
                 }
             } else if (reminder.actionType === "view_goals") {
                 setIsOpen(false);
@@ -396,12 +399,10 @@ export function NotificationCenterPopover({
                     typeof reminder.data?.goalId === "string"
                         ? reminder.data.goalId
                         : undefined;
-                const query = goalId
-                    ? `?goalId=${encodeURIComponent(goalId)}`
-                    : "";
-                navigate(`/goals${query}`);
+                const path = goalPath(goalId);
+                navigate(path);
                 if (onNavigateTab) {
-                    onNavigateTab(`goals${query}`);
+                    onNavigateTab(path);
                 }
             }
         } catch (err) {

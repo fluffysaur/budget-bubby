@@ -51,6 +51,7 @@ import { FIELD_LABEL_CLASS } from "../ui/fieldStyles";
 import { TooltipPopover } from "../ui/TooltipPopover";
 import { CurrencyText } from "../ui/CurrencyText";
 import { MetaList } from "../ui/MetaList";
+import { goalPath } from "../../lib/sectionPaths";
 
 const GOAL_CHIP_LIMIT = 4;
 
@@ -433,12 +434,12 @@ export function ExpenseFormFields({
                                     Create a goal to link this expense.
                                 </p>
                                 <a
-                                    href="/goals"
+                                    href={goalPath()}
                                     onClick={(e) => {
                                         e.preventDefault();
                                         onNavigateToGoals?.();
                                         if (typeof window !== "undefined") {
-                                            window.location.href = "/goals";
+                                            window.location.href = goalPath();
                                         }
                                     }}
                                     className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-purple-700 hover:underline dark:text-purple-400"

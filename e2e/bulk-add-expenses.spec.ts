@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function openBulkAdd(page: Page) {
-    await page.goto("/expenses");
+    await page.goto("/spend/expenses");
     await page
         .getByRole("button", { name: /Bulk Add/i })
         .first()

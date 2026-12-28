@@ -39,6 +39,7 @@ import {
     useQuestActions,
 } from "../../hooks/useQuestActions";
 import { SnackShelf } from "./SnackShelf";
+import { goalPath, sectionPagePath } from "../../lib/sectionPaths";
 
 /** Let the sheet slide in before the yawn. */
 const SHEET_YAWN_DELAY_MS = 350;
@@ -296,13 +297,13 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
         (id: OnboardingTaskId) => {
             onClose();
             if (id === "budget") {
-                navigate?.("/spend?tab=budget");
+                navigate?.(sectionPagePath("spend", "budget"));
             } else if (id === "account") {
-                navigate?.("/accounts?tab=accounts");
+                navigate?.(sectionPagePath("accounts", "accounts"));
             } else if (id === "expense") {
                 window.dispatchEvent(new Event("openQuickAdd"));
             } else if (id === "plan") {
-                navigate?.("/plan?tab=goals");
+                navigate?.(goalPath());
             }
         },
         [navigate, onClose],

@@ -11,6 +11,7 @@ import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
 import { toSgtDateString } from "../lib/bubby/dates";
 import { emitAppEvent, requestHomeRecap } from "../lib/appEvents";
+import { sectionPagePath } from "../lib/sectionPaths";
 
 /**
  * Whether a pending quest can be acted on right now. The recap quest needs the
@@ -41,13 +42,13 @@ export function useQuestActions(onDone?: () => void) {
                     emitAppEvent("inbox:open", {});
                     break;
                 case "balances":
-                    navigate?.("/accounts?tab=accounts");
+                    navigate?.(sectionPagePath("accounts", "accounts"));
                     break;
                 case "cards":
-                    navigate?.("/accounts?tab=credit_cards");
+                    navigate?.(sectionPagePath("accounts", "credit_cards"));
                     break;
                 case "sweep":
-                    navigate?.("/expenses");
+                    navigate?.(sectionPagePath("spend", "expenses"));
                     break;
                 case "recap":
                     // The recap lives in a sheet on Home: go there, then ask

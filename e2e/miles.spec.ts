@@ -5,7 +5,7 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         page,
     }) => {
         await page.clock.setFixedTime(new Date("2026-11-30T12:00:00+08:00"));
-        await page.goto("/accounts?tab=miles");
+        await page.goto("/accounts/miles");
 
         // Seeded goals, hero, and expiry alert are visible
         await expect(

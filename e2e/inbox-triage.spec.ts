@@ -71,7 +71,7 @@ test.describe("Inbox triage", () => {
     }) => {
         await freshInbox(page);
         for (const tab of ["expenses", "budget"]) {
-            await page.goto(`/spend?tab=${tab}`);
+            await page.goto(`/spend/${tab}`);
             await expect(
                 page.getByRole("group", { name: "3 to sort" }),
             ).toBeInViewport();
