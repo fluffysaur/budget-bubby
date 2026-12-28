@@ -74,6 +74,8 @@ describe("section paths in the app", () => {
         const main = screen.getByRole("main");
         const search = await within(main).findByPlaceholderText(/Search merchant/i);
         fireEvent.change(search, { target: { value: "coffee" } });
+        // The first load sets scroll again on the next frame; let that pass first
+        await act(() => new Promise((done) => requestAnimationFrame(done)));
         main.scrollTop = 120;
 
         fireEvent.click(await tab("Budget"));
