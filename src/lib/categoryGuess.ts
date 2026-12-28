@@ -1,5 +1,5 @@
 import type { Category } from "../types/finance";
-import { isLoggableCategory } from "./financialFormulas";
+import { isGuessableCategory } from "./financialFormulas";
 
 export interface CategoryKeywordRule {
     keywords: string[];
@@ -119,13 +119,13 @@ export function guessCategory(
     return undefined;
 }
 
-/** Same as guessCategory but returns only the category id. */
+/** Same as guessCategory but returns only the category id, never Savings. */
 export function guessCategoryId(
     text: string,
     categories: readonly Category[],
 ): string | undefined {
     return guessCategory(
         text,
-        categories.filter((c) => isLoggableCategory(c)),
+        categories.filter((c) => isGuessableCategory(c)),
     )?.id;
 }

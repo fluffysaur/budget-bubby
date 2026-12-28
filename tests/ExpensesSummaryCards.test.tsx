@@ -85,7 +85,7 @@ describe("Expenses summary cards", () => {
 
     it("shows the Budget card with remaining and the month spent line", async () => {
         renderPage();
-        expect(await screen.findByText(/^Spendable$/)).toBeInTheDocument();
+        expect(await screen.findByText(/^Left to Spend$/)).toBeInTheDocument();
         expect(
             await screen.findByText(
                 spentLine(/S\$140(\.00)? spent · 2 expenses$/),
@@ -107,10 +107,30 @@ describe("Expenses summary cards", () => {
     it("hides the Shared card with fewer than 2 members", async () => {
         memberLimit.value = 1;
         renderPage();
-        expect(await screen.findByText(/^Spendable$/)).toBeInTheDocument();
+        expect(await screen.findByText(/^Left to Spend$/)).toBeInTheDocument();
         await screen.findByText(spentLine(/spent · 2 expenses$/));
         expect(screen.queryByText(/^Unsettled$/)).not.toBeInTheDocument();
         expect(screen.queryByText(/shared this month/)).not.toBeInTheDocument();
+    });
+
+    it("leaves set-aside entries out of the spent line but in the list", async () => {
+        vi.mocked(financeService.getExpenses).mockImplementation((filter) =>
+            Promise.resolve(
+                [
+                    ...all,
+                    make("c", "December ETF", 500, false, "cat-00000000-0104"),
+                    make("d", "Emergency Pot", 300, false, "cat-00000000-0105"),
+                ].filter((e) => matchesExpenseFilter(e, filter)),
+            ),
+        );
+        renderPage();
+        expect(
+            await screen.findByText(
+                spentLine(/S\$140(\.00)? spent · 2 expenses$/),
+            ),
+        ).toBeInTheDocument();
+        expect(await screen.findByText("December ETF")).toBeInTheDocument();
+        expect(screen.getByText("Emergency Pot")).toBeInTheDocument();
     });
 
     it("keeps whole-month stats while a search narrows the list", async () => {

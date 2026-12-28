@@ -189,7 +189,7 @@ export function ExpenseTrendsCard({
                                 average, green means under.
                             </li>
                             <li>
-                                Counts spendable categories plus subscriptions.
+                                Counts Spend categories plus subscriptions.
                                 Buffer includes overages it covered from other
                                 categories. Personal view uses your share.
                             </li>

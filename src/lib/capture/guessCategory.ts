@@ -6,7 +6,7 @@
  */
 
 import { guessCategoryId } from "../categoryGuess";
-import { isLoggableCategory, isSpendableCategory } from "../financialFormulas";
+import { isGuessableCategory, isSpendableCategory } from "../financialFormulas";
 import { normalizeMerchant } from "./merchant";
 import { shiftIsoDate, toSgtDateTime } from "./sgTime";
 import type {
@@ -44,7 +44,7 @@ export function guessInboxCategory({
     categories,
 }: GuessInput): InboxCategoryGuess {
     const known = new Set(
-        categories.filter((c) => isLoggableCategory(c)).map((c) => c.id),
+        categories.filter((c) => isGuessableCategory(c)).map((c) => c.id),
     );
 
     const rule = rules.find(
@@ -160,7 +160,7 @@ export function topCategoriesForMember(
         counts.set(e.category_id, (counts.get(e.category_id) ?? 0) + 1);
     }
     const spendable = categories.filter(
-        (c) => isSpendableCategory(c) && isLoggableCategory(c),
+        (c) => isSpendableCategory(c) && isGuessableCategory(c),
     );
     const ranked = [...spendable].sort(
         (a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0),

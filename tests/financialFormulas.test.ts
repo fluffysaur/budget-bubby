@@ -8,7 +8,8 @@ import {
     calculateSpendablePacing,
     isBufferCategory,
     isSavingsCategory,
-    isLoggableCategory,
+    isGuessableCategory,
+    getMemberSpendShare,
     computeBufferRemainder,
     computeSavingsBreakdown,
     computeBufferAbsorption,
@@ -586,10 +587,53 @@ describe("buffer and savings helpers", () => {
         expect(isSavingsCategory(null)).toBe(false);
     });
 
-    it("excludes only Savings from loggable categories", () => {
-        expect(isLoggableCategory(cat("Savings", "allocation"))).toBe(false);
-        expect(isLoggableCategory(cat("Buffer", "spendable"))).toBe(true);
-        expect(isLoggableCategory(cat("Tithing", "allocation"))).toBe(true);
+    it("lets the app pick any category except Savings", () => {
+        expect(isGuessableCategory(cat("Savings", "allocation"))).toBe(false);
+        expect(isGuessableCategory(cat("Buffer", "spendable"))).toBe(true);
+        expect(isGuessableCategory(cat("Tithing", "allocation"))).toBe(true);
+    });
+
+    describe("getMemberSpendShare", () => {
+        const food = cat("Food", "spendable");
+        const invest = cat("Investments", "allocation");
+        const cats = [food, invest];
+        const expense = (over: Partial<Expense>): Expense => ({
+            id: "e1",
+            household_id: "hh",
+            payer_id: "a",
+            category_id: food.id,
+            date: "2026-11-05",
+            item: "Thing",
+            amount: 100,
+            is_shared: false,
+            split_ratio: 0,
+            settled: false,
+            ...over,
+        });
+
+        it("counts spending and leaves set-aside entries out", () => {
+            expect(getMemberSpendShare(expense({}), cats, "a", "a")).toBe(100);
+            const setAside = expense({ category_id: invest.id });
+            expect(getMemberSpendShare(setAside, cats, "a", "a")).toBe(0);
+            expect(getMemberSpendShare(setAside, cats)).toBe(0);
+        });
+
+        it("counts an expense with no known category", () => {
+            expect(
+                getMemberSpendShare(expense({ category_id: null }), cats),
+            ).toBe(100);
+        });
+
+        it("follows each partner's own category on a shared expense", () => {
+            const shared = expense({
+                is_shared: true,
+                split_ratio: 0.4,
+                partner_category_id: invest.id,
+            });
+            expect(getMemberSpendShare(shared, cats, "a", "a")).toBe(60);
+            expect(getMemberSpendShare(shared, cats, "b", "b")).toBe(0);
+            expect(getMemberSpendShare(shared, cats)).toBe(60);
+        });
     });
 
     it("computes the buffer remainder, clamped at zero", () => {

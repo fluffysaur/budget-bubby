@@ -183,7 +183,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
         {
             key: "allocation_funding_alerts",
             testId: "toggle-allocation-funding",
-            title: "Fund Allocations",
+            title: "Set aside",
             description: "Nudge after payday to set money aside",
             icon: <PiggyBank className="h-4 w-4 shrink-0 text-emerald-500" />,
             defaultOn: true,

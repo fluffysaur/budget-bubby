@@ -413,7 +413,7 @@ export function AllocationSheet({
                             <DetailRow label="Spent" amount={spent} />
                         ) : (
                             spent > 0 && (
-                                <DetailRow label="Funded" amount={spent} />
+                                <DetailRow label="Done" amount={spent} />
                             )
                         )}
                         {detail?.recurringItems?.map((item) => (

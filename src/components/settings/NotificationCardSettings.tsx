@@ -220,7 +220,7 @@ export function BudgetWarningSetting({ notif }: CardSettingsProps) {
     );
 }
 
-/** Fund Allocations: payday and days after it before the nudge. */
+/** Set aside: payday and days after it before the nudge. */
 export function FundingTimingSetting({ notif }: CardSettingsProps) {
     const { prefs, update } = notif;
     return (

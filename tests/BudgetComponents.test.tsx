@@ -352,7 +352,7 @@ describe("BudgetWaterfall", () => {
         expect(onEdit).toHaveBeenCalled();
     });
 
-    it("renders rows in order: Gross, CPF, Deductions, Take-home, Allocations", () => {
+    it("renders rows in order: Gross, CPF, Deductions, Take-home, Categories", () => {
         render(
             <BudgetWaterfall
                 budget={sampleBudget}
@@ -365,7 +365,7 @@ describe("BudgetWaterfall", () => {
             "CPF",
             "Deductions",
             "Take-home",
-            "Allocations",
+            "Categories",
         ].map((l) => screen.getByText(new RegExp(`^${l}$`)));
         for (let i = 0; i < labels.length - 1; i++) {
             expect(
@@ -1009,7 +1009,7 @@ describe("BudgetPage", () => {
         expect(savedProfile.household_id).not.toBe("hh-00000000-0001");
     });
 
-    it("unifies the top Left hero card and the Spendable total", async () => {
+    it("unifies the top Left hero card and the Spend total", async () => {
         vi.spyOn(supabaseClientModule, "isSupabaseConfigured").mockReturnValue(
             true,
         );
@@ -1074,7 +1074,7 @@ describe("BudgetPage", () => {
 
         await waitFor(() => {
             expect(
-                screen.getByRole("heading", { name: "Spendable" })
+                screen.getByRole("heading", { name: "Spend" })
                     .nextElementSibling,
             ).toHaveTextContent(/^S\$1,508$/);
         });

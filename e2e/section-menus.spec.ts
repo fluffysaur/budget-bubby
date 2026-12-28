@@ -150,7 +150,7 @@ test.describe("Section menus on phones", () => {
         await page.goto("/spend");
         const left = await figure("Budget");
         await page.goto("/spend/expenses");
-        // Spendable on Expenses is the same number as Budget's amount left
+        // Left to Spend on Expenses is the same number as Budget's amount left
         await expect(main).toContainText(left);
     });
 });

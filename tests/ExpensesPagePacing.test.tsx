@@ -28,22 +28,22 @@ describe("ExpensesPage Pacing & 2-Card Summary Strip", () => {
         vi.restoreAllMocks();
     });
 
-    it("renders Spendable and Unsettled in a 2-card summary strip", async () => {
+    it("renders Left to Spend and Unsettled in a 2-card summary strip", async () => {
         renderWithProviders(<ExpensesPage />);
 
         await waitFor(() => {
-            expect(screen.getByText(/^Spendable$/i)).toBeInTheDocument();
+            expect(screen.getByText(/^Left to Spend$/i)).toBeInTheDocument();
             expect(screen.getByText(/^Unsettled$/i)).toBeInTheDocument();
         });
     });
 
-    it("displays dynamic daily pace and meter progress in the Spendable Remaining card", async () => {
+    it("displays dynamic daily pace and meter progress in the Left to Spend card", async () => {
         renderWithProviders(<ExpensesPage />);
 
         await waitFor(() => {
             expect(screen.getByText(/\d+d left/i)).toBeInTheDocument();
             expect(
-                screen.getByRole("progressbar", { name: /spendable/i }),
+                screen.getByRole("progressbar", { name: /spend budget/i }),
             ).toBeInTheDocument();
         });
     });
