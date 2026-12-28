@@ -1,6 +1,5 @@
+import { CurrencyInput } from "../../ui/CurrencyInput";
 import { Input } from "../../ui/Input";
-import { isZeroDecimalCurrency } from "../../../lib/currencyConverter";
-import { sanitizeAmount } from "../../../lib/bulkAddRows";
 import type { BulkAction, BulkRow } from "../../../lib/bulkAddRows";
 
 export type RowField = "amount" | "item" | "category";
@@ -44,30 +43,24 @@ export function RowAmountInput({
     const errorId = `bulk-amount-error-${row.id}`;
     return (
         <>
-            <Input
+            <CurrencyInput
                 ref={(el) => registerRef(row.id, "amount", el)}
                 aria-label={`Amount for row ${index + 1}`}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? errorId : undefined}
-                placeholder="0.00"
-                inputMode={
-                    isZeroDecimalCurrency(row.currency) ? "numeric" : "decimal"
-                }
+                entry="cents"
+                currency={row.currency}
+                hideSymbol
+                sizeVariant="sm"
+                quiet={quiet}
                 enterKeyHint="next"
-                autoComplete="off"
                 disabled={disabled}
                 value={row.amount}
-                className={`${fieldClass(quiet, error)} font-black ${quiet ? "text-right" : ""}`}
-                onChange={(e) =>
+                onValueChange={(amount) =>
                     dispatch({
                         type: "updateRow",
                         id: row.id,
-                        patch: {
-                            amount: sanitizeAmount(
-                                e.target.value,
-                                row.currency,
-                            ),
-                        },
+                        patch: { amount },
                     })
                 }
                 onBlur={() =>

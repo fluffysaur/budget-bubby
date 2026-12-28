@@ -21,6 +21,7 @@ import {
     ModalBody,
     ModalFooter,
     ModalHeader,
+    NumberField,
     Select,
     StackedBar,
     Textarea,
@@ -344,19 +345,15 @@ export function AddEditMilesGoalModal({
                     />
 
                     <div className="grid grid-cols-1 gap-3">
-                        <Input
+                        <NumberField
                             label="Target Miles"
-                            type="number"
-                            min="1"
-                            step="1"
-                            mono
+                            suffix="miles"
                             value={targetMiles}
-                            onChange={(e) => {
-                                setTargetMiles(e.target.value);
+                            onValueChange={(v) => {
+                                setTargetMiles(v);
                                 clearErrors("targetMiles");
                             }}
                             error={errors.targetMiles}
-                            placeholder="208000"
                             required
                         />
                     </div>

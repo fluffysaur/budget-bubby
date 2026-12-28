@@ -681,7 +681,9 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             expect(screen.getByLabelText("Amount for row 1")).toHaveValue("");
 
             fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-            expect(screen.getByLabelText("Amount for row 1")).toHaveValue("10");
+            expect(screen.getByLabelText("Amount for row 1")).toHaveValue(
+                "10.00",
+            );
 
             fireEvent.click(
                 screen.getByRole("button", { name: "Add to Today" }),

@@ -466,11 +466,13 @@ export function UpdateBalanceModal({
                                 <div className="space-y-1.5">
                                     <CurrencyInput
                                         id="single-balance-input"
+                                        entry="cents"
+                                        allowNegative
                                         ref={singleBalanceRef}
                                         label="Balance"
                                         value={singleBalance}
-                                        onChange={(e) => {
-                                            setSingleBalance(e.target.value);
+                                        onValueChange={(v) => {
+                                            setSingleBalance(v);
                                             clearErrors("_form");
                                         }}
                                         error={errors._form}
@@ -643,7 +645,7 @@ export function UpdateBalanceModal({
                             {filteredAccounts.map((acc) => {
                                 const currentVal = acc.balance;
                                 const enteredVal = parseFloat(
-                                    balancesMap[acc.id] || "0",
+                                    balancesMap[acc.id] ?? "",
                                 );
                                 const isModified =
                                     !isNaN(enteredVal) &&
@@ -655,7 +657,7 @@ export function UpdateBalanceModal({
                                 return (
                                     <li
                                         key={acc.id}
-                                        className={`flex items-center gap-2.5 px-4 sm:px-5 py-2 transition-colors ${
+                                        className={`flex flex-wrap items-center gap-2.5 px-4 sm:px-5 py-2.5 transition-colors ${
                                             isModified
                                                 ? "bg-(--pastel-lilac-light)"
                                                 : ""
@@ -702,18 +704,18 @@ export function UpdateBalanceModal({
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="w-32 shrink-0">
+                                        <div className="basis-full">
                                             <CurrencyInput
                                                 aria-label={`Balance for ${acc.name}`}
-                                                sizeVariant="sm"
+                                                entry="cents"
+                                                allowNegative
                                                 value={
                                                     balancesMap[acc.id] ?? ""
                                                 }
-                                                onChange={(e) => {
+                                                onValueChange={(v) => {
                                                     setBalancesMap((prev) => ({
                                                         ...prev,
-                                                        [acc.id]:
-                                                            e.target.value,
+                                                        [acc.id]: v,
                                                     }));
                                                     setRowErrors((prev) => {
                                                         if (!(acc.id in prev))

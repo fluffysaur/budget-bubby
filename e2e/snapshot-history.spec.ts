@@ -35,11 +35,15 @@ test.describe("Snapshot history", () => {
             .first()
             .click();
         await shot(page, "history-edit");
-        const balance = dialog.getByLabel("Snapshot balance");
+        const balance = dialog.getByLabel("Snapshot balance", {
+            exact: true,
+        });
         await balance.fill("12345.67");
         await dialog.getByRole("button", { name: "Save", exact: true }).click();
 
-        await expect(dialog.getByLabel("Snapshot balance")).toHaveCount(0);
+        await expect(dialog.getByLabel("Snapshot balance", {
+            exact: true,
+        })).toHaveCount(0);
         await expect(dialog.locator("li").first()).toContainText("12,345.67");
 
         // The live balance on the Accounts page follows the newest snapshot.

@@ -396,14 +396,14 @@ describe("AddEditGoalModal Component", () => {
 
         fireEvent.click(screen.getByRole("radio", { name: /Buffer/ }));
         expect(screen.getByLabelText(/Goal Title/i)).toHaveValue("Buffer");
-        expect(screen.getByLabelText(/^Target \*/i)).toHaveValue(15000);
+        expect(screen.getByLabelText(/^Target \*/i)).toHaveValue("15,000");
         expect(screen.queryByRole("button", { name: /Goal emoji/ })).toBeNull();
         expect(screen.queryByText("Use CPF OA")).toBeNull();
 
         fireEvent.change(screen.getByLabelText(/Months of spending/i), {
             target: { value: "3" },
         });
-        expect(screen.getByLabelText(/^Target \*/i)).toHaveValue(7500);
+        expect(screen.getByLabelText(/^Target \*/i)).toHaveValue("7,500");
         fireEvent.click(screen.getByRole("button", { name: /Create/i }));
 
         await waitFor(() =>
@@ -444,9 +444,9 @@ describe("AddEditGoalModal Component", () => {
             />,
         );
         const target = screen.getByLabelText(/^Target \*/i);
-        expect(target).toHaveValue(8000);
+        expect(target).toHaveValue("8,000");
         fireEvent.click(screen.getByRole("button", { name: /Refresh target/ }));
-        expect(target).toHaveValue(12000);
+        expect(target).toHaveValue("12,000");
     });
 
     it("validates required fields before submitting", async () => {

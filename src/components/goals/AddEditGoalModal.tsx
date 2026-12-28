@@ -25,6 +25,7 @@ import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Switch } from "../ui/Switch";
 import { Input } from "../ui/Input";
+import { NumberField } from "../ui/NumberField";
 import { EmojiPicker } from "../ui/EmojiPicker";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { FilterChip } from "../ui/FilterChip";
@@ -44,8 +45,6 @@ import { formatSGDEstimate, formatSGDTarget } from "../../lib/currency";
 import { memberSharePct, splitsFromPct } from "../../lib/goalShares";
 import {
     BUFFER_EMOJI,
-    BUFFER_MAX_MONTHS,
-    BUFFER_MIN_MONTHS,
     DEFAULT_BUFFER_MONTHS,
     bufferTarget,
     clampBufferMonths,
@@ -426,20 +425,16 @@ export function AddEditGoalModal({
                                 Months of spending
                             </label>
                             <div className="flex items-center gap-2">
-                                <Input
+                                <NumberField
                                     id="goal-buffer-months"
+                                    aria-label="Months of spending"
                                     containerClassName="w-20 shrink-0"
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={BUFFER_MIN_MONTHS}
-                                    max={BUFFER_MAX_MONTHS}
-                                    step={1}
-                                    value={bufferMonths}
-                                    onChange={(e) =>
-                                        snapshotBuffer(Number(e.target.value))
-                                    }
-                                    mono
-                                    className="text-center"
+                                    clearable={false}
+                                    value={String(bufferMonths)}
+                                    onValueChange={(v) => {
+                                        // Blank mid-edit keeps the last months.
+                                        if (v !== "") snapshotBuffer(Number(v));
+                                    }}
                                 />
                                 <span className="min-w-0 flex-1 text-xs text-(--text-muted)">
                                     ×{" "}
@@ -500,12 +495,10 @@ export function AddEditGoalModal({
                         <CurrencyInput
                             id="goal-target"
                             label="Target *"
-                            min="0.01"
-                            placeholder="20,000"
                             value={targetAmount}
                             readOnly={isBuffer}
-                            onChange={(e) => {
-                                setTargetAmount(e.target.value);
+                            onValueChange={(v) => {
+                                setTargetAmount(v);
                                 clearErrors("target");
                             }}
                             error={errors.target}
@@ -608,12 +601,9 @@ export function AddEditGoalModal({
                                     <CurrencyInput
                                         id="goal-cpf-cap"
                                         label="Up to"
-                                        min="0"
                                         placeholder="No cap"
                                         value={cpfOaCap}
-                                        onChange={(e) =>
-                                            setCpfOaCap(e.target.value)
-                                        }
+                                        onValueChange={setCpfOaCap}
                                     />
                                     <a
                                         href="https://www.cpf.gov.sg/member/tools-and-services/calculators"

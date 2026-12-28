@@ -68,7 +68,9 @@ describe("BudgetEditorModal tabs and header", () => {
 
         expect(incomeTab).toHaveAttribute("aria-selected", "true");
         expect(screen.getByRole("tabpanel", { name: "Income" })).toBeVisible();
-        expect(screen.getByLabelText(/gross salary/i)).toBeVisible();
+        expect(
+            screen.getByLabelText(/gross salary/i, { selector: "input" }),
+        ).toBeVisible();
     });
 
     it("shows the member name as subtitle and no chips outside Combined view", () => {
@@ -109,7 +111,7 @@ describe("BudgetEditorModal tabs and header", () => {
         const other = mockBaseProfiles[1];
         const view = renderModal({ showMemberSwitcher: true, onSelectMember });
 
-        fireEvent.change(screen.getByLabelText(/gross salary/i), {
+        fireEvent.change(screen.getByLabelText(/gross salary/i, { selector: "input" }), {
             target: { value: "7100" },
         });
         fireEvent.click(screen.getByTestId(`member-chip-${other.owner_id}`));
@@ -146,7 +148,7 @@ describe("BudgetEditorModal tabs and header", () => {
         const onSelectMember = vi.fn();
         renderModal({ showMemberSwitcher: true, onSelectMember });
 
-        fireEvent.change(screen.getByLabelText(/gross salary/i), {
+        fireEvent.change(screen.getByLabelText(/gross salary/i, { selector: "input" }), {
             target: { value: "7100" },
         });
         fireEvent.click(screen.getByTestId(`member-chip-${mockMembers[1].id}`));
@@ -364,7 +366,7 @@ describe("BudgetEditorModal income tab and cross-tab validation", () => {
 
         // Break gross on the Income tab, then return to Allocations
         fireEvent.click(screen.getByRole("tab", { name: /income/i }));
-        fireEvent.change(screen.getByLabelText(/gross salary/i), {
+        fireEvent.change(screen.getByLabelText(/gross salary/i, { selector: "input" }), {
             target: { value: "0" },
         });
         fireEvent.click(screen.getByRole("tab", { name: /allocations/i }));
@@ -378,7 +380,9 @@ describe("BudgetEditorModal income tab and cross-tab validation", () => {
             ).toHaveAttribute("aria-selected", "true"),
         );
         expect(screen.getAllByText("Enter a salary").length).toBeGreaterThan(0);
-        expect(screen.getByLabelText(/gross salary/i)).toHaveFocus();
+        expect(
+            screen.getByLabelText(/gross salary/i, { selector: "input" }),
+        ).toHaveFocus();
         expect(
             within(screen.getByRole("tab", { name: /income/i })).getByRole(
                 "img",
@@ -388,7 +392,7 @@ describe("BudgetEditorModal income tab and cross-tab validation", () => {
         expect(updateSpy).not.toHaveBeenCalled();
 
         // Fixing the field clears the dot
-        fireEvent.change(screen.getByLabelText(/gross salary/i), {
+        fireEvent.change(screen.getByLabelText(/gross salary/i, { selector: "input" }), {
             target: { value: "6000" },
         });
         expect(screen.queryByRole("img", { name: "Has errors" })).toBeNull();

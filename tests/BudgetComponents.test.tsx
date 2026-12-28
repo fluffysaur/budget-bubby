@@ -492,8 +492,12 @@ describe("BudgetEditorModal", () => {
         );
 
         expect(screen.getByRole("dialog")).toBeInTheDocument();
-        expect(screen.getByLabelText(/gross salary/i)).toBeInTheDocument();
-        expect(screen.getByLabelText(/cpf.*rate/i)).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(/gross salary/i, { selector: "input" }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByLabelText(/cpf.*rate/i, { selector: "input" }),
+        ).toBeInTheDocument();
         expect(screen.getByText(/total:\s*100%/i)).toBeInTheDocument();
     });
 
@@ -570,7 +574,7 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        const salaryInput = screen.getByLabelText(/gross salary/i);
+        const salaryInput = screen.getByLabelText(/gross salary/i, { selector: "input" });
         fireEvent.change(salaryInput, { target: { value: "6500" } });
 
         const saveBtn = screen.getByRole("button", {
@@ -603,9 +607,9 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        const salaryInput = screen.getByLabelText(/gross salary/i);
+        const salaryInput = screen.getByLabelText(/gross salary/i, { selector: "input" });
         fireEvent.change(salaryInput, { target: { value: "8888" } });
-        expect((salaryInput as HTMLInputElement).value).toBe("8888");
+        expect((salaryInput as HTMLInputElement).value).toBe("8,888");
 
         // Rerender with new array references (e.g. from parent re-render or query re-fetch)
         rerender(
@@ -619,7 +623,7 @@ describe("BudgetEditorModal", () => {
         );
 
         // Form value must remain intact
-        expect((salaryInput as HTMLInputElement).value).toBe("8888");
+        expect((salaryInput as HTMLInputElement).value).toBe("8,888");
     });
 
     it("allows erasing category percentage input to empty string and entering decimals", () => {

@@ -37,6 +37,8 @@ import {
     type SelectOption,
 } from "../ui/dropdown";
 import { Input } from "../ui/Input";
+import { DAY_STEPPER } from "../../lib/numberText";
+import { NumberField } from "../ui/NumberField";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Textarea } from "../ui/Textarea";
 import { formatShortMonth, MONTH_NAMES_FULL } from "../../lib/dateUtils";
@@ -415,11 +417,9 @@ export function AddRecurringModal({
                         <CurrencyInput
                             id="recurring-amount"
                             label="Amount *"
-                            min="0.01"
-                            placeholder="1200.00"
                             value={amount}
-                            onChange={(e) => {
-                                setAmount(e.target.value);
+                            onValueChange={(v) => {
+                                setAmount(v);
                                 clearErrors("amount");
                             }}
                             error={errors.amount}
@@ -455,26 +455,21 @@ export function AddRecurringModal({
                             </div>
                         )}
                         <div>
-                            <Input
+                            <NumberField
                                 id="recurring-due-day"
                                 label={
                                     frequency === "monthly"
                                         ? "Due Day *"
                                         : "Due Day (Optional)"
                                 }
-                                type="number"
-                                inputMode="numeric"
-                                min={1}
-                                max={31}
-                                step={1}
+                                stepper={DAY_STEPPER}
                                 placeholder="1-31"
                                 value={dueDay}
-                                onChange={(e) => {
-                                    setDueDay(e.target.value);
+                                onValueChange={(v) => {
+                                    setDueDay(v);
                                     clearErrors("dueDay");
                                 }}
                                 error={errors.dueDay}
-                                mono
                             />
                         </div>
                     </div>

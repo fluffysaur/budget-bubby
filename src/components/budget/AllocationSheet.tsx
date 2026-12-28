@@ -7,7 +7,6 @@
  */
 
 import { useId, useMemo, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
 import {
     AnimatedModal,
     ModalBody,
@@ -20,7 +19,6 @@ import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { CurrencyText } from "../ui/CurrencyText";
 import { useSaveBudgetPlan } from "../../hooks/finance/budgetPlan";
-import { getCurrencySymbol } from "../../lib/currency";
 import { feedback } from "../../lib/delight/feedback";
 import {
     computeSpendableCategoryViews,
@@ -29,6 +27,7 @@ import {
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import {
+    ALLOCATION_STEP,
     buildPlanAllocations,
     changeAllocation,
     getAllocationPlan,
@@ -322,47 +321,20 @@ export function AllocationSheet({
                                             </span>
                                         </div>
                                     )}
-                                    <div className="flex items-center gap-2.5">
-                                        <Button
-                                            variant="secondary"
-                                            size="icon-md"
-                                            aria-label={`Decrease ${label}`}
-                                            disabled={
-                                                isSaving || p.amount <= 0
-                                            }
-                                            onClick={() => step(-1)}
-                                        >
-                                            <Minus className="h-4 w-4" />
-                                        </Button>
-                                        <div className="min-w-0 flex-1">
-                                            <CurrencyInput
-                                                aria-label={label}
-                                                currencySymbol={getCurrencySymbol()}
-                                                min="0"
-                                                value={p.text}
-                                                disabled={isSaving}
-                                                aria-invalid={p.isTooHigh}
-                                                onChange={(e) =>
-                                                    setText(
-                                                        memberId,
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                        <Button
-                                            variant="secondary"
-                                            size="icon-md"
-                                            aria-label={`Increase ${label}`}
-                                            disabled={
-                                                isSaving ||
-                                                p.amount >= p.change.max
-                                            }
-                                            onClick={() => step(1)}
-                                        >
-                                            <Plus className="h-4 w-4" />
-                                        </Button>
-                                    </div>
+                                    <CurrencyInput
+                                        aria-label={label}
+                                        value={p.text}
+                                        disabled={isSaving}
+                                        aria-invalid={p.isTooHigh}
+                                        stepper={{
+                                            step: ALLOCATION_STEP,
+                                            max: p.change.max,
+                                            onStep: step,
+                                        }}
+                                        onValueChange={(v) =>
+                                            setText(memberId, v)
+                                        }
+                                    />
                                     <div
                                         aria-live="polite"
                                         className="flex items-center justify-between gap-3 text-sm text-(--text-muted)"

@@ -16,8 +16,10 @@ async function logSamBonus(page: Page) {
 
     await pickOption(modal, "Recipient", "Sam");
     await modal.getByRole("button", { name: "Performance" }).click();
-    await modal.getByLabel("Gross").fill("10000");
-    await expect(modal.getByLabel("CPF")).toHaveValue("2000");
+    await modal.getByLabel("Gross", { exact: true }).fill("10000");
+    await expect(modal.getByLabel("CPF", { exact: true })).toHaveValue(
+        "2,000.00",
+    );
     await modal.getByRole("button", { name: "Next" }).click();
 
     await expect(modal.getByTestId("bonus-split-goals")).toContainText(
@@ -57,7 +59,7 @@ test.describe("Bonus Log", () => {
         await expect(
             modal.getByRole("heading", { level: 2, name: "Edit Bonus" }),
         ).toBeVisible();
-        await modal.getByLabel("Gross").fill("5000");
+        await modal.getByLabel("Gross", { exact: true }).fill("5000");
         await modal.getByRole("button", { name: "Next" }).click();
         await modal.getByRole("button", { name: "Save" }).click();
         await expect(modal).not.toBeVisible();

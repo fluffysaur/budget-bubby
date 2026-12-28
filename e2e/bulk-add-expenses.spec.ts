@@ -45,7 +45,7 @@ test.describe("Bulk Add Expenses", () => {
     test("shows inline errors after Add", async ({ page }) => {
         const modal = await openBulkAdd(page);
         await expect(modal.getByRole("alert")).toHaveCount(0);
-        await modal.getByLabel("Amount for row 1").fill("5");
+        await modal.getByLabel("Amount for row 1").fill("5.00");
 
         await modal.getByRole("button", { name: "Add", exact: true }).click();
         await expect(modal.getByText("Add description")).toBeVisible();
@@ -54,11 +54,11 @@ test.describe("Bulk Add Expenses", () => {
 
     test("Cancel asks before discarding filled rows", async ({ page }) => {
         const modal = await openBulkAdd(page);
-        await modal.getByLabel("Amount for row 1").fill("5");
+        await modal.getByLabel("Amount for row 1").fill("5.00");
         await modal.getByRole("button", { name: "Cancel" }).click();
         await expect(page.getByText("Discard 1 row?")).toBeVisible();
         await page.getByRole("button", { name: "Keep editing" }).click();
-        await expect(modal.getByLabel("Amount for row 1")).toHaveValue("5");
+        await expect(modal.getByLabel("Amount for row 1")).toHaveValue("5.00");
     });
 
     test("mobile layout keeps Add visible and inputs zoom-safe", async ({
@@ -83,9 +83,9 @@ test.describe("Bulk Add Expenses", () => {
         expect(viewport).not.toBeNull();
         expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
 
-        // Decimal keypad and 16px font prevent iOS zoom on focus
+        // Digits-only keypad (cents fill in) and 16px font prevent iOS zoom on focus
         const amount = modal.getByLabel("Amount for row 6");
-        await expect(amount).toHaveAttribute("inputmode", "decimal");
+        await expect(amount).toHaveAttribute("inputmode", "numeric");
         const fontSize = await amount.evaluate(
             (el) => getComputedStyle(el).fontSize,
         );

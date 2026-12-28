@@ -14,7 +14,6 @@ import {
     createBalanceDraft,
     getBalanceChange,
     groupPoolsForUpdate,
-    parseBalanceInput,
     type BalanceDraft,
 } from "../../../lib/milesBalanceUpdate";
 import {
@@ -34,6 +33,7 @@ import {
     ModalBody,
     ModalFooter,
     ModalHeader,
+    NumberField,
     TruncatedText,
 } from "../../ui";
 
@@ -63,13 +63,6 @@ function needsExpiryAttention(pool: MilesPool): boolean {
     return status === "expiring_soon" || status === "expired";
 }
 
-/** Whole numbers get thousands separators; anything else stays as typed. */
-function formatBalanceDraft(raw: string): string {
-    const value = parseBalanceInput(raw);
-    if (value === null || !Number.isInteger(value)) return raw;
-    return value.toLocaleString("en-US");
-}
-
 interface PoolRowProps {
     pool: MilesPool;
     draft: BalanceDraft;
@@ -77,8 +70,6 @@ interface PoolRowProps {
     expiryOpen: boolean;
     onToggleExpiry: () => void;
     onChange: (patch: Partial<BalanceDraft>) => void;
-    /** Reformats the balance without marking the row as edited. */
-    onBalanceBlur: () => void;
 }
 
 function PoolRow({
@@ -88,7 +79,6 @@ function PoolRow({
     expiryOpen,
     onToggleExpiry,
     onChange,
-    onBalanceBlur,
 }: PoolRowProps) {
     const change = getBalanceChange(pool, draft.balance);
     const freshness = getBalanceFreshness([pool]);
@@ -173,17 +163,12 @@ function PoolRow({
                         </div>
                     )}
                 </div>
-                <Input
-                    type="text"
-                    inputMode="decimal"
-                    mono
+                <NumberField
                     sizeVariant="sm"
                     containerClassName="w-30 shrink-0"
-                    className="text-right"
                     aria-label={`${pool.name} balance`}
                     value={draft.balance}
-                    onChange={(e) => onChange({ balance: e.target.value })}
-                    onBlur={onBalanceBlur}
+                    onValueChange={(balance) => onChange({ balance })}
                 />
             </div>
 
@@ -204,18 +189,13 @@ function PoolRow({
                                         })
                                     }
                                 />
-                                <Input
+                                <NumberField
                                     label="Expiring Amount"
-                                    type="text"
-                                    inputMode="decimal"
                                     sizeVariant="sm"
-                                    mono
                                     aria-label={`${pool.name} expiring amount`}
                                     value={draft.expiringPoints}
-                                    onChange={(e) =>
-                                        onChange({
-                                            expiringPoints: e.target.value,
-                                        })
+                                    onValueChange={(expiringPoints) =>
+                                        onChange({ expiringPoints })
                                     }
                                 />
                             </div>
@@ -278,11 +258,7 @@ export function UpdateMilesBalancesModal({
         const current = poolsRef.current;
         const nextDrafts: Record<string, BalanceDraft> = {};
         for (const pool of current) {
-            const draft = createBalanceDraft(pool);
-            nextDrafts[pool.id] = {
-                ...draft,
-                balance: formatBalanceDraft(draft.balance),
-            };
+            nextDrafts[pool.id] = createBalanceDraft(pool);
         }
         const focusInOthers =
             focusPoolId !== null &&
@@ -320,19 +296,6 @@ export function UpdateMilesBalancesModal({
 
     const getDraft = (pool: MilesPool): BalanceDraft =>
         drafts[pool.id] ?? createBalanceDraft(pool);
-
-    const handleBalanceBlur = (pool: MilesPool) => {
-        setDrafts((prev) => {
-            const current = prev[pool.id];
-            if (!current) return prev;
-            const formatted = formatBalanceDraft(current.balance);
-            if (formatted === current.balance) return prev;
-            return {
-                ...prev,
-                [pool.id]: { ...current, balance: formatted },
-            };
-        });
-    };
 
     const handleChange = (pool: MilesPool, patch: Partial<BalanceDraft>) => {
         setDrafts((prev) => ({
@@ -401,7 +364,6 @@ export function UpdateMilesBalancesModal({
                     ? memberNameById.get(pool.owner_id)
                     : undefined
             }
-            onBalanceBlur={() => handleBalanceBlur(pool)}
             expiryOpen={expiryOpen[pool.id] ?? false}
             onToggleExpiry={() => handleToggleExpiry(pool)}
             onChange={(patch) => handleChange(pool, patch)}

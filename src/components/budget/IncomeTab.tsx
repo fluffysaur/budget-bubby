@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { CurrencyText } from "../ui/CurrencyText";
-import { Input } from "../ui/Input";
+import { NumberField } from "../ui/NumberField";
 
 export interface IncomeTabProps {
     grossSalary: string;
@@ -95,33 +95,23 @@ export function IncomeTab({
                 <CurrencyInput
                     id="gross-salary-input"
                     label="Gross"
-                    step="any"
-                    min="0"
                     required
                     value={grossSalary}
-                    onChange={(e) => onGrossChange(e.target.value)}
+                    onValueChange={onGrossChange}
                     aria-label="Gross Salary"
-                    placeholder=""
                     error={grossError}
                 />
 
-                <Input
+                <NumberField
                     id="cpf-rate-input"
                     label="CPF Rate"
-                    type="number"
-                    step="any"
-                    min="0"
-                    max="100"
+                    decimals={2}
+                    suffix="%"
                     required
                     value={cpfRate}
-                    onChange={(e) => onCpfRateChange(e.target.value)}
+                    onValueChange={onCpfRateChange}
                     aria-label="CPF Employee Rate"
                     error={cpfRateError}
-                    rightElement={
-                        <span className="text-xs font-bold text-(--text-muted)">
-                            %
-                        </span>
-                    }
                 />
             </div>
 

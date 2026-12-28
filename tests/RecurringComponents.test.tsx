@@ -714,7 +714,7 @@ describe("AddRecurringModal Component", () => {
         expect(onSave).not.toHaveBeenCalled();
         expect(screen.getByText(/Due day is required/i)).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText(/Due Day/i), {
+        fireEvent.change(screen.getByLabelText(/Due Day/i, { selector: "input" }), {
             target: { value: "32" },
         });
         await act(async () => {
@@ -728,7 +728,7 @@ describe("AddRecurringModal Component", () => {
         expect(onSave).not.toHaveBeenCalled();
         expect(screen.getByText(/between 1 and 31/i)).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText(/Due Day/i), {
+        fireEvent.change(screen.getByLabelText(/Due Day/i, { selector: "input" }), {
             target: { value: "31" },
         });
         await act(async () => {
@@ -813,7 +813,7 @@ describe("AddRecurringModal Component", () => {
             target: { value: "120" },
         });
         await selectOption(/Frequency/i, "Monthly");
-        fireEvent.change(screen.getByLabelText(/Due Day/i), {
+        fireEvent.change(screen.getByLabelText(/Due Day/i, { selector: "input" }), {
             target: { value: "5" },
         });
         await act(async () => {
@@ -878,7 +878,7 @@ describe("AddRecurringModal Component", () => {
         const amountInput = screen.getByLabelText(
             /^Amount/i,
         ) as HTMLInputElement;
-        expect(amountInput.value).toBe("3200");
+        expect(amountInput.value).toBe("3,200");
     });
 });
 

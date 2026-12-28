@@ -11,7 +11,7 @@
  */
 
 import { useState, useEffect, type FormEvent } from "react";
-import { CreditCard, Building, Calendar, Palette, Trash2 } from "lucide-react";
+import { CreditCard, Building, Palette, Trash2 } from "lucide-react";
 import {
     AnimatedModal,
     ModalHeader,
@@ -19,6 +19,8 @@ import {
     ModalFooter,
 } from "../ui/AnimatedModal";
 import { Input } from "../ui/Input";
+import { DAY_STEPPER } from "../../lib/numberText";
+import { NumberField } from "../ui/NumberField";
 import { Select, memberToSelectOption } from "../ui/dropdown";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Alert } from "../ui/Alert";
@@ -269,45 +271,29 @@ export function AddEditCreditCardModal({
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            <Input
+                            <NumberField
                                 id="card-billing-day"
                                 label="Statement Day"
-                                type="number"
-                                min={1}
-                                max={31}
-                                mono
-                                value={billingDay}
-                                onChange={(e) => {
-                                    setBillingDay(e.target.value);
+                                stepper={DAY_STEPPER}
+                                clearable={false}
+                                value={String(billingDay)}
+                                onValueChange={(v) => {
+                                    setBillingDay(v);
                                     clearErrors("billingDay");
                                 }}
                                 error={errors.billingDay}
-                                leftIcon={
-                                    <Calendar
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
                             />
-                            <Input
+                            <NumberField
                                 id="card-due-day"
                                 label="Payment Due Day"
-                                type="number"
-                                min={1}
-                                max={31}
-                                mono
-                                value={dueDay}
-                                onChange={(e) => {
-                                    setDueDay(e.target.value);
+                                stepper={DAY_STEPPER}
+                                clearable={false}
+                                value={String(dueDay)}
+                                onValueChange={(v) => {
+                                    setDueDay(v);
                                     clearErrors("dueDay");
                                 }}
                                 error={errors.dueDay}
-                                leftIcon={
-                                    <Calendar
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
                             />
                         </div>
 
@@ -315,15 +301,12 @@ export function AddEditCreditCardModal({
                             <CurrencyInput
                                 id="card-limit"
                                 label="Credit Limit"
-                                step="100"
-                                min="0"
                                 value={creditLimit}
-                                onChange={(e) => {
-                                    setCreditLimit(e.target.value);
+                                onValueChange={(v) => {
+                                    setCreditLimit(v);
                                     clearErrors("creditLimit");
                                 }}
                                 error={errors.creditLimit}
-                                placeholder="e.g. 10000"
                             />
                             <Select
                                 id="card-owner"

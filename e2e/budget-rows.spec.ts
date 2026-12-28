@@ -24,7 +24,7 @@ async function openAsMember(page: Page) {
     await page.getByRole("option", { name: /Alex/ }).click();
     await expect(row(page, "Food")).toBeVisible();
     await row(page, "Food").getByRole("button").click();
-    await expect(sheet(page).getByRole("spinbutton")).toHaveCount(1);
+    await expect(sheet(page).getByRole("textbox")).toHaveCount(1);
     await sheet(page).getByRole("button", { name: "Close modal" }).click();
     await expect(sheet(page)).toBeHidden();
 }
@@ -66,12 +66,14 @@ test.describe("Budget rows on a phone", () => {
         await row(page, "Food")
             .getByRole("progressbar")
             .click({ force: true });
-        const amount = sheet(page).getByRole("spinbutton");
+        const amount = sheet(page).getByRole("textbox");
         await amount.fill(String(food + 30));
         await sheet(page)
             .getByRole("button", { name: /Increase/ })
             .click();
-        const next = Number(await amount.inputValue());
+        const next = Number(
+            (await amount.inputValue()).replace(/,/g, ""),
+        );
         expect(next % 10).toBe(0);
         await sheet(page).getByRole("button", { name: "Done" }).click();
         await expect(sheet(page)).toBeHidden();
@@ -85,13 +87,13 @@ test.describe("Budget rows on a phone", () => {
 
         // Saved, not just shown: the plan reopens with the exact amount
         await row(page, "Food").getByRole("button").click();
-        await expect(amount).toHaveValue(String(next));
+        await expect(amount).toHaveValue(next.toLocaleString("en-SG"));
     });
 
     test("an empty Buffer leads to the full editor", async ({ page }) => {
         await openAsMember(page);
         await row(page, "Food").getByRole("button").click();
-        await sheet(page).getByRole("spinbutton").fill("99999");
+        await sheet(page).getByRole("textbox").fill("99999");
         await expect(
             sheet(page).getByRole("button", { name: "Done" }),
         ).toBeDisabled();
@@ -112,13 +114,13 @@ test.describe("Budget rows on a phone", () => {
     }) => {
         await page.goto("/spend/budget");
         await row(page, "Food").getByRole("button").click();
-        await expect(sheet(page).getByRole("spinbutton")).toHaveCount(2);
+        await expect(sheet(page).getByRole("textbox")).toHaveCount(2);
         await sheet(page).getByRole("button", { name: "Close modal" }).click();
         await expect(sheet(page)).toBeHidden();
 
         await row(page, "Buffer").getByRole("button").click();
         await expect(sheet(page).getByText("Budget")).toBeVisible();
-        await expect(sheet(page).getByRole("spinbutton")).toHaveCount(0);
+        await expect(sheet(page).getByRole("textbox")).toHaveCount(0);
     });
 
     test("past months are view-only", async ({ page }) => {
@@ -126,6 +128,6 @@ test.describe("Budget rows on a phone", () => {
         await page.getByRole("button", { name: /previous month/i }).click();
         await row(page, "Food").getByRole("button").click();
         await expect(sheet(page).getByText("Budget")).toBeVisible();
-        await expect(sheet(page).getByRole("spinbutton")).toHaveCount(0);
+        await expect(sheet(page).getByRole("textbox")).toHaveCount(0);
     });
 });

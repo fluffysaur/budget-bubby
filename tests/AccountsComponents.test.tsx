@@ -238,9 +238,10 @@ describe("UpdateBalanceModal", () => {
         // Input fields
         const balanceInput = screen.getByLabelText(
             /balance/i,
+            { selector: "input" },
         ) as HTMLInputElement;
         expect(balanceInput).toBeInTheDocument();
-        expect(Number(balanceInput.value)).toBe(10000);
+        expect(balanceInput.value).toBe("10,000.00");
 
         const dateInput = screen.getByLabelText(
             /snapshot date/i,
@@ -253,6 +254,34 @@ describe("UpdateBalanceModal", () => {
         ) as HTMLInputElement;
         expect(notesInput).toBeInTheDocument();
         expect(notesInput.value).toBe("Emergency fund stash");
+    });
+
+    it("treats a cleared balance as unchanged in Update Balances, but saves a typed 0", async () => {
+        const bulkSpy = vi
+            .spyOn(financeService, "bulkUpdateAccountBalances")
+            .mockResolvedValueOnce([]);
+        const [first] = sampleAccounts;
+        render(
+            <UpdateBalanceModal
+                isOpen={true}
+                accounts={sampleAccounts}
+                onClose={vi.fn()}
+            />,
+        );
+        const balance = screen.getByLabelText(`Balance for ${first.name}`);
+        const save = screen.getByRole("button", { name: /^save/i });
+
+        fireEvent.change(balance, { target: { value: "" } });
+        expect(balance).toHaveValue("");
+        expect(save).toBeDisabled();
+        expect(balance.closest("li")).toHaveTextContent("Prev");
+
+        fireEvent.change(balance, { target: { value: "0" } });
+        fireEvent.click(save);
+        await waitFor(() => expect(bulkSpy).toHaveBeenCalled());
+        expect(bulkSpy.mock.calls[0][0]).toEqual([
+            expect.objectContaining({ accountId: first.id, balance: 0 }),
+        ]);
     });
 
     it("calls financeService.updateAccountBalance and triggers onBalanceUpdated on submit", async () => {
@@ -275,7 +304,7 @@ describe("UpdateBalanceModal", () => {
             />,
         );
 
-        const balanceInput = screen.getByLabelText(/balance/i);
+        const balanceInput = screen.getByLabelText(/balance/i, { selector: "input" });
         fireEvent.change(balanceInput, { target: { value: "12500.50" } });
 
         const notesInput = screen.getByLabelText(/notes|remarks/i);
@@ -559,7 +588,7 @@ describe("AccountsPage", () => {
             fireEvent.change(screen.getByLabelText(/bank/i), {
                 target: { value: "DBS" },
             });
-            fireEvent.change(screen.getByLabelText(/balance/i), {
+            fireEvent.change(screen.getByLabelText(/balance/i, { selector: "input" }), {
                 target: { value: "5000" },
             });
             fireEvent.click(screen.getByRole("radio", { name: "New account" }));
@@ -604,12 +633,12 @@ describe("AccountsPage", () => {
             fireEvent.change(screen.getByLabelText(/account name/i), {
                 target: { value: "Savings" },
             });
-            fireEvent.change(screen.getByLabelText(/balance/i), {
+            fireEvent.change(screen.getByLabelText(/balance/i, { selector: "input" }), {
                 target: { value: "0" },
             });
             expect(screen.queryByTestId("account-origin")).toBeNull();
 
-            fireEvent.change(screen.getByLabelText(/balance/i), {
+            fireEvent.change(screen.getByLabelText(/balance/i, { selector: "input" }), {
                 target: { value: "800" },
             });
             expect(
@@ -640,7 +669,7 @@ describe("AccountsPage", () => {
                     ]}
                 />,
             );
-            fireEvent.change(screen.getByLabelText(/balance/i), {
+            fireEvent.change(screen.getByLabelText(/balance/i, { selector: "input" }), {
                 target: { value: "800" },
             });
             expect(screen.queryByTestId("account-origin")).toBeNull();

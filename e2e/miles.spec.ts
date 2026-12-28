@@ -80,7 +80,7 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         const addPoolDialog = page.getByRole("dialog");
         await addPoolDialog.getByLabel("Search").fill("OCBC");
         await addPoolDialog.getByRole("button", { name: /OCBC\$/ }).click();
-        await addPoolDialog.getByLabel("Balance").fill("52000");
+        await addPoolDialog.getByLabel("Balance", { exact: true }).fill("52000");
         await addPoolDialog.getByRole("button", { name: "Add Pool" }).click();
         await expect(addPoolDialog).toBeHidden();
         await expect(poolList.getByText("52,000")).toBeVisible();

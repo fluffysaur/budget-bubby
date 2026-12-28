@@ -140,10 +140,9 @@ function StatementPaidForm({
                         <m.div key="partial-amount" {...collapse}>
                             <CurrencyInput
                                 label="Amount Paid"
-                                min="0"
+                                entry="cents"
                                 value={amount}
-                                onChange={(e) => setAmount(e.target.value)}
-                                placeholder="0.00"
+                                onValueChange={setAmount}
                                 autoFocus
                             />
                         </m.div>

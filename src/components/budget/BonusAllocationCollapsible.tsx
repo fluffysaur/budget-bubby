@@ -51,11 +51,8 @@ export function BonusAllocationCollapsible({
                         <CurrencyInput
                             id="bonus-gross-input"
                             label="Gross"
-                            step="100"
-                            min="0"
-                            placeholder=""
                             value={grossInput}
-                            onChange={(e) => setGrossInput(e.target.value)}
+                            onValueChange={setGrossInput}
                         />
                     </div>
 

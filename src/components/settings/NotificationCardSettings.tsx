@@ -16,6 +16,7 @@ import {
 } from "../../lib/reminders/rules";
 import type { NotificationPrefsState } from "../../hooks/useNotificationPrefs";
 import { Input } from "../ui/Input";
+import { NumberField } from "../ui/NumberField";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { FilterChip } from "../ui/FilterChip";
 import { Select, type SelectOption } from "../ui/dropdown";
@@ -163,14 +164,10 @@ export function SettlementCapSetting({ notif }: CardSettingsProps) {
                 <CurrencyInput
                     id="settlement-threshold-input"
                     sizeVariant="sm"
-                    currencySymbol="SGD"
-                    min={50}
-                    step={50}
-                    placeholder=""
                     value={settlementThresholdDraft}
                     data-testid="input-settlement-threshold"
-                    onChange={(e) =>
-                        setSettlementThresholdDraft(e.target.value)
+                    onValueChange={(v) =>
+                        setSettlementThresholdDraft(v)
                     }
                     onBlur={commitSettlementThreshold}
                     onKeyDown={(e) => {
@@ -199,15 +196,13 @@ export function BudgetWarningSetting({ notif }: CardSettingsProps) {
             </label>
             <div className="flex items-center gap-1.5">
                 <div className="w-20 shrink-0">
-                    <Input
+                    <NumberField
                         id="budget-warning-pct-input"
                         sizeVariant="sm"
-                        type="number"
-                        min={50}
-                        max={99}
+                        suffix="%"
                         value={budgetWarningDraft}
                         data-testid="input-budget-warning-pct"
-                        onChange={(e) => setBudgetWarningDraft(e.target.value)}
+                        onValueChange={setBudgetWarningDraft}
                         onBlur={commitBudgetWarningPct}
                         onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -218,7 +213,7 @@ export function BudgetWarningSetting({ notif }: CardSettingsProps) {
                     />
                 </div>
                 <span className="text-[11px] font-bold text-(--text-muted)">
-                    % of cap
+                    of cap
                 </span>
             </div>
         </div>

@@ -9,7 +9,7 @@ import { ActionMenu } from "../ui/ActionMenu";
 import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { CurrencyText } from "../ui/CurrencyText";
-import { Input } from "../ui/Input";
+import { NumberField } from "../ui/NumberField";
 import { RangeSlider } from "../ui/RangeSlider";
 import { TruncatedText } from "../ui/TruncatedText";
 import type { AllocationUnit } from "../../lib/allocationUnitPref";
@@ -40,6 +40,9 @@ export interface AllocationRowProps {
     onConfirmDelete: (id: string) => void;
     onCancelDelete: () => void;
 }
+
+/** "$300" typed as a share is converted to a percentage by the editor. */
+const isDollarText = (text: string) => text.includes("$");
 
 function formatPercentInput(
     rawText: string | undefined,
@@ -100,31 +103,24 @@ export function AllocationRow({
 
                 {unit === "percent" ? (
                     <div className="w-20 shrink-0">
-                        <Input
+                        <NumberField
                             id={`cat-alloc-${cat.id}`}
                             sizeVariant="sm"
-                            mono
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="0"
+                            decimals={2}
+                            suffix="%"
+                            isShortcut={isDollarText}
                             aria-label={`${cat.name} allocation`}
                             value={formatPercentInput(
                                 rawPercentText,
                                 percentValue,
                             )}
-                            onChange={(e) =>
-                                onPercentChange(cat.id, e.target.value, true)
+                            onValueChange={(v) =>
+                                onPercentChange(cat.id, v, true)
                             }
                             onBlur={() => onPercentBlur(cat.id)}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter") onPercentBlur(cat.id);
                             }}
-                            className="text-right"
-                            rightElement={
-                                <span className="text-[11px] font-bold text-(--text-muted)">
-                                    %
-                                </span>
-                            }
                         />
                     </div>
                 ) : (
@@ -136,9 +132,6 @@ export function AllocationRow({
                             id={`cat-dollar-input-${cat.id}`}
                             data-testid={`cat-dollar-input-${cat.id}`}
                             sizeVariant="sm"
-                            step="any"
-                            min="0"
-                            placeholder="0"
                             value={
                                 dollarOverride !== undefined
                                     ? dollarOverride
@@ -146,8 +139,8 @@ export function AllocationRow({
                                       ? "0"
                                       : String(dollarEquivalent)
                             }
-                            onChange={(e) =>
-                                onDollarChange(cat.id, e.target.value)
+                            onValueChange={(v) =>
+                                onDollarChange(cat.id, v)
                             }
                             aria-label="Monthly dollar amount"
                             title={`Monthly dollar amount for ${cat.name}`}

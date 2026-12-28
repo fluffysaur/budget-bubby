@@ -5,6 +5,7 @@ export * from "./Input";
 export * from "./dropdown";
 export * from "./Textarea";
 export * from "./CurrencyInput";
+export * from "./NumberField";
 export * from "./FilterChip";
 export * from "./Switch";
 export * from "./fieldStyles";

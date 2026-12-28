@@ -13,7 +13,7 @@ import {
     ModalFooter,
 } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
-import { Input } from "../ui/Input";
+import { CurrencyInput } from "../ui/CurrencyInput";
 import { Alert } from "../ui/Alert";
 import { financeService } from "../../services/financeService";
 import { feedback } from "../../lib/delight/feedback";
@@ -166,21 +166,16 @@ function MarkCardPaidForm({
                 )}
 
                 <div className="space-y-2">
-                    <Input
+                    <CurrencyInput
                         id="paid-amount"
                         label="Amount Paid"
-                        type="number"
-                        inputMode="decimal"
-                        step="0.01"
-                        min="0"
-                        mono
+                        entry="cents"
                         value={amount}
-                        onChange={(e) => {
-                            setAmount(e.target.value);
+                        onValueChange={(v) => {
+                            setAmount(v);
                             clearErrors("_form");
                         }}
                         error={errors._form}
-                        placeholder="e.g. 842.50"
                         required
                         autoFocus
                     />
