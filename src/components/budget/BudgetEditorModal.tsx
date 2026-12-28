@@ -22,10 +22,7 @@ import {
     financeService,
     isMockModeActive,
 } from "../../services/financeService";
-import {
-    useUpdateBaseProfileMutation,
-    useUpdateMonthlyBudgetMutation,
-} from "../../hooks/finance/budget";
+import { useSaveBudgetPlan } from "../../hooks/finance/budgetPlan";
 import {
     useAddCategoryMutation,
     useUpdateCategoryMutation,
@@ -61,7 +58,7 @@ import {
     autoBalanceAllocations,
     filterCategoriesForMember,
 } from "../../lib/financialFormulas";
-import { isValidUuid } from "../../lib/uuid";
+import { buildPlanAllocations } from "../../lib/budgetPlan";
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { PRESET_COLORS, PRESET_ICONS } from "../../lib/categoryPresets";
 import { checkContainerDirty } from "../../lib/domUtils";
@@ -151,8 +148,7 @@ export function BudgetEditorModal({
     const addCategoryMutation = useAddCategoryMutation();
     const updateCategoryMutation = useUpdateCategoryMutation();
     const deleteCategoryMutation = useDeleteCategoryMutation();
-    const updateBaseProfileMutation = useUpdateBaseProfileMutation();
-    const updateMonthlyBudgetMutation = useUpdateMonthlyBudgetMutation();
+    const saveBudgetPlan = useSaveBudgetPlan();
 
     const isMock = isMockModeActive();
     const { categories: mockCategories } = useLazyMockDefaults(
@@ -737,95 +733,28 @@ export function BudgetEditorModal({
         const parsedGross = parsed.data.grossSalary;
 
         const parsedCpf = (parseFloat(cpfRate) || 0) / 100;
-        const parsedTaxes = effectiveTaxes;
-        const parsedInsurance = effectiveInsurance;
 
         try {
             setIsSubmitting(true);
             setErrorMessage(null);
 
-            const updatedProfile: BaseBudgetProfile = {
-                ...profile,
-                gross_salary: parsedGross,
-                cpf_employee_rate: parsedCpf,
-                updated_at: new Date().toISOString(),
-            };
-
-            const updatedAllocations: BaseProfileAllocation[] =
-                localCategories.map((cat) => {
-                    const existing = allocations.find(
-                        (a) => a.category_id === cat.id,
-                    );
-                    const targetPct =
-                        (parseFloat(categoryPercentages[cat.id] || "0") || 0) /
-                        100;
-                    let allocId: string;
-                    if (existing?.id && isValidUuid(existing.id)) {
-                        allocId = existing.id;
-                    } else if (
-                        typeof crypto !== "undefined" &&
-                        crypto.randomUUID
-                    ) {
-                        allocId = crypto.randomUUID();
-                    } else {
-                        allocId = existing
-                            ? existing.id
-                            : `alloc-${profile.id}-${cat.id}`;
-                    }
-                    return {
-                        id: allocId,
-                        profile_id: profile.id,
-                        category_id: cat.id,
-                        target_percentage: targetPct,
-                    };
-                });
-
-            await updateBaseProfileMutation.mutateAsync({
-                profile: updatedProfile,
-                allocations: updatedAllocations,
+            await saveBudgetPlan({
+                profile: {
+                    ...profile,
+                    gross_salary: parsedGross,
+                    cpf_employee_rate: parsedCpf,
+                },
+                allocations: buildPlanAllocations(
+                    profile.id,
+                    localCategories,
+                    allocations,
+                    (id) => (parseFloat(categoryPercentages[id] || "0") || 0) / 100,
+                ),
+                taxes: effectiveTaxes,
+                insurance: effectiveInsurance,
+                selectedMonth,
+                monthlyBudgetId,
             });
-
-            const cpfDeduction = calculateCPFAndNetPay(
-                parsedGross,
-                parsedCpf,
-            ).cpfDeduction;
-
-            const currentMonth = getCurrentMonth();
-            const isTargetMonthPast = selectedMonth
-                ? selectedMonth < currentMonth
-                : false;
-
-            if (!isTargetMonthPast) {
-                let targetBudgetId = monthlyBudgetId;
-                if (!targetBudgetId && selectedMonth) {
-                    try {
-                        const monthDetail =
-                            await financeService.getMonthlyBudget(
-                                selectedMonth,
-                                profile.owner_id,
-                            );
-                        targetBudgetId = monthDetail?.budget?.id;
-                    } catch {
-                        // ignore if lookup fails
-                    }
-                }
-
-                const isValidTarget =
-                    targetBudgetId &&
-                    (isMockModeActive()
-                        ? targetBudgetId.length > 0
-                        : isValidUuid(targetBudgetId));
-
-                if (targetBudgetId && isValidTarget) {
-                    await updateMonthlyBudgetMutation.mutateAsync({
-                        id: targetBudgetId,
-                        gross_salary: parsedGross,
-                        cpf_deduction: cpfDeduction,
-                        taxes_deduction: parsedTaxes,
-                        insurance_deduction: parsedInsurance,
-                    });
-                }
-            }
 
             feedback.routine("save");
             onSaveSuccess?.();

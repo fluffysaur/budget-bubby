@@ -1,10 +1,53 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
+import { AllocationSheet } from "../src/components/budget/AllocationSheet";
 import { CategoryProgressList } from "../src/components/budget/CategoryProgressList";
 import type {
     Category,
     MonthlyBudgetCategoryDetail,
 } from "../src/types/finance";
+
+/** The figure on a category's row, e.g. "S$100.00 over". */
+const figure = (id: string) =>
+    within(screen.getByTestId(`budget-row-${id}`)).getByTestId("budget-figure")
+        .textContent;
+
+const isAlert = (id: string) =>
+    screen
+        .getByTestId(`budget-row-${id}`)
+        .className.includes("pastel-coral-light");
+
+/** Label → amount pairs in a category's sheet. */
+function sheetDetails(
+    categories: MonthlyBudgetCategoryDetail[],
+    categoryId: string,
+) {
+    const { unmount } = render(
+        <AllocationSheet
+            isOpen
+            onClose={() => {}}
+            categoryId={categoryId}
+            details={categories}
+            members={[]}
+            categories={[]}
+            profiles={[]}
+            allocations={[]}
+            selectedMonth="2026-09"
+            readOnly
+            onOpenEditor={() => {}}
+        />,
+    );
+    const pairs = Object.fromEntries(
+        screen
+            .getAllByRole("term")
+            .map((dt) => [
+                dt.textContent,
+                dt.nextElementSibling?.textContent,
+            ]),
+    );
+    unmount();
+    return pairs;
+}
 
 describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
     const foodCategory: Category = {
@@ -37,7 +80,7 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         household_id: "hh-01",
     };
 
-    it("displays 'Covered by Buffer' badge and cushions deficit without alarming alert banner", () => {
+    it("shows what Buffer covers and cushions deficit without alarming alert banner", () => {
         const categories: MonthlyBudgetCategoryDetail[] = [
             {
                 id: "mbc-food",
@@ -61,38 +104,21 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
 
         render(<CategoryProgressList categories={categories} />);
 
-        // Food category retains visibility of spending and overage
-        expect(screen.getByText("Food")).toBeInTheDocument();
-        expect(screen.getByText("S$100.00")).toBeInTheDocument();
-        expect(
-            screen.getByText(
-                (content, el) =>
-                    el?.tagName.toLowerCase() === "span" &&
-                    content.trim() === "over",
-            ),
-        ).toBeInTheDocument();
+        // Food keeps showing its overage, without the alert tint
+        expect(figure("cat-food")).toBe("S$100.00 over");
+        expect(isAlert("cat-food")).toBe(false);
+        expect(sheetDetails(categories, "cat-food")).toMatchObject({
+            "Covered by Buffer": "S$100.00",
+            Over: "S$100.00",
+        });
 
-        // Food displays 'Covered by Buffer' icon trigger
-        expect(
-            screen.getByRole("button", { name: "Covered by Buffer" }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByTestId("badge-covered-cat-food"),
-        ).toBeInTheDocument();
-
-        // Buffer category card deducts absorbed overages from remaining balance
         // Allocated $300 - direct $50 - absorbed $100 = $150 remaining
-        expect(screen.getByText("S$150.00")).toBeInTheDocument();
-        expect(
-            screen.getByRole("button", { name: "Cushioning" }),
-        ).toBeInTheDocument();
-
-        // Buffer details popover shows direct spending alongside absorbed overages
-        fireEvent.click(
-            screen.getByRole("button", { name: /buffer budget breakdown/i }),
-        );
-        expect(screen.getByText(/Direct spent:/i)).toBeInTheDocument();
-        expect(screen.getByText("Absorbed overages:")).toBeInTheDocument();
+        expect(figure("cat-buf")).toBe("S$150.00 left");
+        expect(sheetDetails(categories, "cat-buf")).toMatchObject({
+            Spent: "S$50.00",
+            "Covering Food": "S$100.00",
+            Left: "S$150.00",
+        });
     });
 
     it("handles multiple overspent categories comfortably cushioned by Buffer", () => {
@@ -128,16 +154,14 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
 
         render(<CategoryProgressList categories={categories} />);
 
-        const coveredBadges = screen.getAllByRole("button", {
-            name: "Covered by Buffer",
-        });
-        expect(coveredBadges).toHaveLength(2);
-
+        expect(isAlert("cat-food")).toBe(false);
+        expect(isAlert("cat-transport")).toBe(false);
         // Buffer allocated $400 - direct $100 - absorbed $120 = $180 remaining
-        expect(screen.getByText("S$180.00")).toBeInTheDocument();
-        expect(
-            screen.getByRole("button", { name: "Cushioning" }),
-        ).toBeInTheDocument();
+        expect(figure("cat-buf")).toBe("S$180.00 left");
+        expect(sheetDetails(categories, "cat-buf")).toMatchObject({
+            "Covering Food": "S$80.00",
+            "Covering Transport": "S$40.00",
+        });
     });
 
     it("handles partial depletion when total category overages exceed available Buffer", () => {
@@ -173,33 +197,20 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
 
         render(<CategoryProgressList categories={categories} />);
 
-        // Buffer hits $0 remaining with a Depleted alert state
-        expect(
-            screen.getByRole("button", { name: "Buffer depleted" }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByTestId("badge-depleted-cat-buf"),
-        ).toBeInTheDocument();
-        expect(screen.getByText("S$0.00")).toBeInTheDocument();
-
-        // Affected categories indicate 'Partially covered' icon triggers
-        const partiallyCovered = screen.getAllByRole("button", {
-            name: "Partially covered",
-        });
-        expect(partiallyCovered).toHaveLength(2);
-
-        // Tap each trigger to verify uncovered breakdown in popover
-        fireEvent.click(partiallyCovered[0]);
-        expect(screen.getAllByText(/S\$46\.67/).length).toBeGreaterThanOrEqual(
-            2,
+        // Buffer is used up, so it and both categories are flagged
+        expect(figure("cat-buf")).toBe("S$0.00 left");
+        for (const id of ["cat-buf", "cat-food", "cat-transport"]) {
+            expect(isAlert(id)).toBe(true);
+        }
+        expect(sheetDetails(categories, "cat-food")["Not covered"]).toBe(
+            "S$46.67",
         );
-        fireEvent.click(partiallyCovered[1]);
-        expect(screen.getAllByText(/S\$23\.33/).length).toBeGreaterThanOrEqual(
-            2,
+        expect(sheetDetails(categories, "cat-transport")["Not covered"]).toBe(
+            "S$23.33",
         );
     });
 
-    it("displays 'Uncovered by $X' when Buffer has $0 available capacity", () => {
+    it("shows the uncovered amount when Buffer has $0 available capacity", () => {
         const categories: MonthlyBudgetCategoryDetail[] = [
             {
                 id: "mbc-food",
@@ -223,22 +234,14 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
 
         render(<CategoryProgressList categories={categories} />);
 
-        expect(
-            screen.getByRole("button", { name: "Buffer depleted" }),
-        ).toBeInTheDocument();
-        const uncoveredTrigger = screen.getByTestId("badge-uncovered-cat-food");
-        // Used-up Buffer shows a shield (not an alert circle) on both cards
-        expect(uncoveredTrigger.querySelector(".lucide-shield")).not.toBeNull();
-        expect(
-            screen
-                .getByTestId("badge-depleted-cat-buf")
-                .querySelector(".lucide-shield"),
-        ).not.toBeNull();
-        fireEvent.click(uncoveredTrigger);
-        expect(screen.getByText(/Uncovered by/i)).toBeInTheDocument();
+        expect(isAlert("cat-buf")).toBe(true);
+        expect(isAlert("cat-food")).toBe(true);
+        const details = sheetDetails(categories, "cat-food");
+        expect(details["Not covered"]).toBe("S$50.00");
+        expect(details).not.toHaveProperty("Covered by Buffer");
     });
 
-    it("displays cushion breakdown in Buffer details popover", () => {
+    it("lists what Buffer covers in its details", () => {
         const categories: MonthlyBudgetCategoryDetail[] = [
             {
                 id: "mbc-food",
@@ -262,20 +265,11 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
 
         render(<CategoryProgressList categories={categories} />);
 
-        const bufferPopoverBtn = screen.getByRole("button", {
-            name: /buffer budget breakdown/i,
+        expect(sheetDetails(categories, "cat-buf")).toEqual({
+            Budget: "S$200.00",
+            Spent: "S$20.00",
+            "Covering Food": "S$50.00",
+            Left: "S$130.00",
         });
-        fireEvent.click(bufferPopoverBtn);
-
-        expect(screen.getByText("Buffer Details")).toBeInTheDocument();
-        expect(screen.getByText("Remaining cushion:")).toBeInTheDocument();
-        expect(
-            screen.getByText((_, el) =>
-                Boolean(
-                    el?.tagName.toLowerCase() === "li" &&
-                    el.textContent?.includes("Food: S$50.00"),
-                ),
-            ),
-        ).toBeInTheDocument();
     });
 });

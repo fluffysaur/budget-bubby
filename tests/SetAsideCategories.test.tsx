@@ -1,7 +1,7 @@
 /**
  * Set-aside (allocation) categories never warn:
  * - isSpendableCategory name hints and explicit group precedence
- * - CategoryProgressList shows Set aside / Funded, no status icon
+ * - CategoryProgressList shows the set-aside amount only
  * - CategoryLimitToastHost fires no sound or toast
  * - checkBudgetLimitReminders skips allocation categories
  */
@@ -85,27 +85,27 @@ describe("isSpendableCategory", () => {
 });
 
 describe("CategoryProgressList set-aside rows", () => {
-    it("shows Set aside / Funded with no warnings when over cap", () => {
+    it("shows only the set-aside amount, with no warnings when over cap", () => {
         const allowance = detail(cat("Allowance"), 200, 350);
         render(<CategoryProgressList categories={[allowance]} />);
 
         expect(screen.queryByText(/exceeded budget/i)).not.toBeInTheDocument();
         expect(screen.queryByText(/Over by/i)).not.toBeInTheDocument();
-        expect(screen.getAllByText("Set aside").length).toBeGreaterThanOrEqual(
-            1,
+        expect(screen.getByTestId("budget-figure")).toHaveTextContent(
+            /^S\$200$/,
         );
-        expect(screen.getByText("Funded")).toBeInTheDocument();
-        expect(screen.getByText("S$350.00")).toBeInTheDocument();
-        expect(screen.queryByText("Remaining")).not.toBeInTheDocument();
+        expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     });
 
-    it("hides Funded when nothing is funded and hides the bar at zero allocation", () => {
+    it("shows a zero amount without a bar", () => {
         render(
             <CategoryProgressList
                 categories={[detail(cat("Savings"), 0, 0)]}
             />,
         );
-        expect(screen.queryByText("Funded")).not.toBeInTheDocument();
+        expect(screen.getByTestId("budget-figure")).toHaveTextContent(
+            /^S\$0$/,
+        );
         expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     });
 

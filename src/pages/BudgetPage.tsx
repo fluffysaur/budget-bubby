@@ -5,8 +5,8 @@
  * - Selected month navigation ('YYYY-MM')
  * - Active perspective (Combined Household vs each member)
  * - High-level financial metric cards
- * - Spendable Category spending meters (Food, Lifestyle, Transport, Buffer) with recurring item tooltips
- * - Collapsible Wealth & Fixed Allocations (Investments, Savings, Tithing)
+ * - Every allocation as a row, grouped Spendable (incl. Buffer) and Set Aside;
+ *   tapping one opens its details and amount
  * - Visual Budget Waterfall breakdown
  * - Bonus income shown outside category caps (logged in Plan › Bonus)
  * - Base profile editor modal
@@ -15,7 +15,7 @@
 import { useState, useMemo } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Settings, DollarSign, Wallet, PiggyBank, Tag } from "lucide-react";
+import { Settings, DollarSign, Wallet, Tag } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
@@ -52,6 +52,7 @@ import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
 import { MonthPicker } from "../components/budget/MonthPicker";
 import { BudgetWaterfall } from "../components/budget/BudgetWaterfall";
 import { CategoriesHeader } from "../components/budget/CategoriesHeader";
+import { AllocationSheet } from "../components/budget/AllocationSheet";
 import { CategoryProgressList } from "../components/budget/CategoryProgressList";
 import { BudgetEditorModal } from "../components/budget/BudgetEditorModal";
 import { CategoryLimitToastHost } from "../components/budget/CategoryLimitToast";
@@ -146,6 +147,12 @@ export function BudgetPage({
     const [editingProfileMemberId, setEditingProfileMemberId] = useState<
         string | null
     >(null);
+    // The category stays set while the sheet animates out; n remounts it fresh
+    const [sheet, setSheet] = useState<{
+        categoryId: string;
+        isOpen: boolean;
+        n: number;
+    } | null>(null);
     const [isSeedingPresets, setIsSeedingPresets] = useState<boolean>(false);
     const [presetsError, setPresetsError] = useState<string | null>(null);
 
@@ -177,6 +184,18 @@ export function BudgetPage({
         setEditingProfileMemberId(targetId);
         setIsEditorOpen(true);
     };
+
+    const handleOpenCategory = (categoryId: string) =>
+        setSheet((prev) => ({
+            categoryId,
+            isOpen: true,
+            n: (prev?.n ?? 0) + 1,
+        }));
+    const sheetMembers = useMemo(() => {
+        if (perspective === "household") return members;
+        const member = activeMember ?? currentMember;
+        return member ? [member] : [];
+    }, [perspective, members, activeMember, currentMember]);
 
     // Find profile to edit
     const activeProfile = useMemo((): BaseBudgetProfile => {
@@ -451,78 +470,98 @@ export function BudgetPage({
                             <BudgetContentSkeleton />
                         ) : (
                             <>
-                                {/* Section: Spendable Category Spending Meters (Food, Lifestyle, Transport, Buffer) */}
-                                <div className="space-y-3">
-                                    <CategoriesHeader
-                                        allocated={spendableAllocated}
-                                        spent={spendableSpent}
-                                    />
+                                {presetsError && (
+                                    <Alert
+                                        variant="danger"
+                                        title="Couldn't restore presets"
+                                        onClose={() => setPresetsError(null)}
+                                    >
+                                        {presetsError}
+                                    </Alert>
+                                )}
 
-                                    {presetsError && (
-                                        <Alert
-                                            variant="danger"
-                                            title="Couldn't restore presets"
-                                            onClose={() =>
-                                                setPresetsError(null)
-                                            }
-                                        >
-                                            {presetsError}
-                                        </Alert>
-                                    )}
-
-                                    {categories.length === 0 ? (
-                                        <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center">
-                                            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
-                                                <Tag className="h-5 w-5" />
-                                            </div>
-                                            <h3 className="mt-2.5 text-sm font-bold text-slate-800 dark:text-slate-200">
-                                                No Categories
-                                            </h3>
-                                            <p className="mt-1 text-xs text-slate-500 dark:text-(--text-faint)">
-                                                Add categories or restore
-                                                presets to start tracking.
-                                            </p>
-                                            <div className="mt-3 flex items-center justify-center gap-2.5">
-                                                <Button
-                                                    variant="primary"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        handleOpenEditor()
-                                                    }
-                                                >
-                                                    Add Category
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    isLoading={isSeedingPresets}
-                                                    onClick={handleSeedPresets}
-                                                >
-                                                    Presets
-                                                </Button>
-                                            </div>
+                                {categories.length === 0 ? (
+                                    <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center">
+                                        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
+                                            <Tag className="h-5 w-5" />
                                         </div>
-                                    ) : (
-                                        <CategoryProgressList
-                                            categories={
-                                                spendableCats.length > 0
-                                                    ? spendableCats
-                                                    : budgetDetail?.categories ||
-                                                      []
-                                            }
-                                        />
-                                    )}
+                                        <h3 className="mt-2.5 text-sm font-bold text-slate-800 dark:text-slate-200">
+                                            No Categories
+                                        </h3>
+                                        <p className="mt-1 text-xs text-slate-500 dark:text-(--text-faint)">
+                                            Add categories or restore presets to
+                                            start tracking.
+                                        </p>
+                                        <div className="mt-3 flex items-center justify-center gap-2.5">
+                                            <Button
+                                                variant="primary"
+                                                size="sm"
+                                                onClick={() =>
+                                                    handleOpenEditor()
+                                                }
+                                            >
+                                                Add Category
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                isLoading={isSeedingPresets}
+                                                onClick={handleSeedPresets}
+                                            >
+                                                Presets
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+                                        {(spendableCats.length > 0 ||
+                                            allocationCats.length === 0) && (
+                                            <section className="min-w-0 space-y-3">
+                                                <CategoriesHeader
+                                                    title="Spendable"
+                                                    allocated={
+                                                        spendableAllocated
+                                                    }
+                                                />
+                                                <CategoryProgressList
+                                                    categories={spendableCats}
+                                                    onCategoryClick={
+                                                        handleOpenCategory
+                                                    }
+                                                />
+                                            </section>
+                                        )}
+                                        {allocationCats.length > 0 && (
+                                            <section className="min-w-0 space-y-3">
+                                                <CategoriesHeader
+                                                    title="Set Aside"
+                                                    allocated={allocationCats.reduce(
+                                                        (s, c) =>
+                                                            s +
+                                                            c.allocated_amount,
+                                                        0,
+                                                    )}
+                                                />
+                                                <CategoryProgressList
+                                                    categories={allocationCats}
+                                                    onCategoryClick={
+                                                        handleOpenCategory
+                                                    }
+                                                />
+                                            </section>
+                                        )}
+                                    </div>
+                                )}
 
-                                    <UncategorizedRecurringRow
-                                        amount={
-                                            budgetDetail?.uncategorizedRecurringSpent ??
-                                            0
-                                        }
-                                        items={
-                                            budgetDetail?.uncategorizedRecurringItems
-                                        }
-                                    />
-                                </div>
+                                <UncategorizedRecurringRow
+                                    amount={
+                                        budgetDetail?.uncategorizedRecurringSpent ??
+                                        0
+                                    }
+                                    items={
+                                        budgetDetail?.uncategorizedRecurringItems
+                                    }
+                                />
 
                                 {/* Cumulative Spending Surplus / Deficit Card */}
                                 <CumulativeSurplusCard
@@ -542,29 +581,6 @@ export function BudgetPage({
                                         spendableAllocated={spendableAllocated}
                                         spendableSpent={spendableSpent}
                                     />
-                                )}
-
-                                {/* Collapsible: Wealth & Fixed Allocations (Savings, Investments, Tithing) */}
-                                {allocationCats.length > 0 && (
-                                    <CollapsibleSection
-                                        title="Allocations"
-                                        subtitle={`${formatSGD(
-                                            allocationCats.reduce(
-                                                (s, c) =>
-                                                    s + c.allocated_amount,
-                                                0,
-                                            ),
-                                        )}/mo`}
-                                        icon={
-                                            <PiggyBank className="h-5 w-5 text-purple-700 dark:text-purple-300" />
-                                        }
-                                        defaultOpen={false}
-                                    >
-                                        <CategoryProgressList
-                                            categories={allocationCats}
-                                            compact
-                                        />
-                                    </CollapsibleSection>
                                 )}
 
                                 {/* Collapsible: Budget Waterfall Breakdown */}
@@ -589,6 +605,30 @@ export function BudgetPage({
                         )}
                     </div>
                 </>
+            )}
+
+            {sheet && (
+                <AllocationSheet
+                    key={sheet.n}
+                    isOpen={sheet.isOpen}
+                    onClose={() =>
+                        setSheet((prev) => prev && { ...prev, isOpen: false })
+                    }
+                    categoryId={sheet.categoryId}
+                    details={budgetDetail?.categories ?? []}
+                    members={sheetMembers}
+                    categories={categories}
+                    profiles={baseProfiles}
+                    allocations={baseAllocations}
+                    recurringItems={recurringItemsData}
+                    selectedMonth={selectedMonth}
+                    readOnly={
+                        selectedMonth < getCurrentMonth() ||
+                        Boolean(budgetDetail?.budget.is_locked)
+                    }
+                    onOpenEditor={handleOpenEditor}
+                    onSaved={handleProfileSaved}
+                />
             )}
 
             {/* Unified Budget & Categories Editor Modal */}

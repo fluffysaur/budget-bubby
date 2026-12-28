@@ -3,20 +3,9 @@ import { describe, it, expect } from "vitest";
 import { CategoriesHeader } from "../src/components/budget/CategoriesHeader";
 
 describe("CategoriesHeader", () => {
-    it.each([
-        ["under", 500, "S$500.00 / S$1,000.00"],
-        ["over", 1200, "S$1,200.00 / S$1,000.00"],
-    ])(
-        "shows spent / allocated in ink with no bar when %s cap",
-        (_, spent, text) => {
-            render(<CategoriesHeader allocated={1000} spent={spent} />);
-            const figures = screen.getByRole("heading").nextElementSibling;
-            expect(figures?.textContent?.replace(/\s+/g, " ").trim()).toBe(
-                text,
-            );
-            expect(figures?.innerHTML).toContain("text-(--text-ink)");
-            expect(figures?.innerHTML).not.toContain("accent-coral");
-            expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-        },
-    );
+    it("shows the group's name and whole-dollar total", () => {
+        render(<CategoriesHeader title="Set Aside" allocated={1400.4} />);
+        const heading = screen.getByRole("heading", { name: "Set Aside" });
+        expect(heading.nextElementSibling).toHaveTextContent(/^S\$1,400$/);
+    });
 });
