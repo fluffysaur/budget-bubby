@@ -8,7 +8,7 @@ async function shot(page: Page, name: string) {
 
 async function openFirstAccount(page: Page) {
     await page.setViewportSize({ width: 360, height: 780 });
-    await page.goto("/accounts");
+    await page.goto("/accounts?tab=accounts");
     const trigger = page
         .getByRole("button", { name: /^Update balance for / })
         .first();

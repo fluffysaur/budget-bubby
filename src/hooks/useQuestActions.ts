@@ -41,10 +41,10 @@ export function useQuestActions(onDone?: () => void) {
                     emitAppEvent("inbox:open", {});
                     break;
                 case "balances":
-                    navigate?.("/accounts");
+                    navigate?.("/accounts?tab=accounts");
                     break;
                 case "cards":
-                    navigate?.("/accounts");
+                    navigate?.("/accounts?tab=credit_cards");
                     break;
                 case "sweep":
                     navigate?.("/expenses");

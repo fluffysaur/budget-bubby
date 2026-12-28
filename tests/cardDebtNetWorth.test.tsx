@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { toSingaporeMonth } from "../src/lib/dateUtils";
 import {
@@ -383,7 +384,9 @@ describe("AccountsPage card debt integration", () => {
         // Combined Net Worth = 544,200.00 - 1,192.70 = 543,007.30
         render(
             <HouseholdProvider initialPerspective="household">
-                <AccountsPage />
+                <MemoryRouter>
+                    <AccountsPage />
+                </MemoryRouter>
             </HouseholdProvider>,
         );
 
@@ -441,7 +444,9 @@ describe("AccountsPage card debt integration", () => {
         // Sam's only card statement (UOB One S$620) is already paid
         render(
             <HouseholdProvider initialPerspective="mem-00000000-0012">
-                <AccountsPage />
+                <MemoryRouter>
+                    <AccountsPage />
+                </MemoryRouter>
             </HouseholdProvider>,
         );
 

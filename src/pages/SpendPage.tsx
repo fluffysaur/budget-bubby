@@ -8,16 +8,17 @@
  * - One month picker for both tabs, on the title row (above the tabs on
  *   mobile). It docks into the header once it scrolls under it.
  * - The Sort alert sits above the tabs while captures are waiting
+ * - Phones have no tabs: the page name and a back arrow to the Spend menu
  * - The open tab renders its actions into a slot beside the tabs
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Receipt, PieChart } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { m } from "motion/react";
 import { DURATION, EASE_OUT_SOFT } from "../lib/motion";
 import { getCurrentMonth } from "../lib/dateUtils";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import {
     setSpendMonthDockRegistration,
     useObserveSpendMonthPicker,
@@ -29,8 +30,7 @@ import { PageHeader, SegmentedTabs } from "../components/ui";
 import { ExpensesPage } from "./ExpensesPage";
 import { BudgetPage } from "./BudgetPage";
 import { feedback } from "../lib/delight/feedback";
-
-export type SpendSubTab = "expenses" | "budget";
+import { SPEND_PAGES, type SpendSubTab } from "../lib/sectionNav";
 
 export interface SpendPageProps {
     initialTab?: SpendSubTab;
@@ -38,17 +38,14 @@ export interface SpendPageProps {
     className?: string;
 }
 
-const SUB_TABS: { id: SpendSubTab; label: string; icon: typeof Receipt }[] = [
-    { id: "expenses", label: "Expenses", icon: Receipt },
-    { id: "budget", label: "Budget", icon: PieChart },
-];
-
 export function SpendPage({
     initialTab = "expenses",
     onNavigateTab,
     className = "",
 }: SpendPageProps) {
     const [searchParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
+    const isPhone = usePhoneLayout();
     const tabParam = searchParams.get("tab") as SpendSubTab | null;
     const validTab =
         tabParam === "expenses" || tabParam === "budget" ? tabParam : null;
@@ -121,7 +118,17 @@ export function SpendPage({
             {/* Page Header: title + shared month picker (stacked on mobile) */}
             <div>
                 <PageHeader
-                    title="Spend"
+                    title={
+                        isPhone
+                            ? SPEND_PAGES.find((p) => p.id === activeTab)?.label
+                            : "Spend"
+                    }
+                    onBack={
+                        isPhone
+                            ? () => navigate("/spend", { replace: true })
+                            : undefined
+                    }
+                    backLabel="Back to Spend"
                     actions={
                         <div
                             ref={monthPickerRef}
@@ -143,19 +150,21 @@ export function SpendPage({
 
             {/* Sub-tabs, with the open tab's actions beside them (below on mobile) */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <SegmentedTabs
-                tabs={SUB_TABS.map((tab) => {
-                    const Icon = tab.icon;
-                    return {
-                        id: tab.id,
-                        label: tab.label,
-                        icon: <Icon className="h-4 w-4" />,
-                    };
-                })}
-                activeTab={activeTab}
-                accent="butter"
-                onChange={handleTabChange}
-                />
+                {!isPhone && (
+                    <SegmentedTabs
+                        tabs={SPEND_PAGES.map((tab) => {
+                            const Icon = tab.icon;
+                            return {
+                                id: tab.id,
+                                label: tab.label,
+                                icon: <Icon className="h-4 w-4" />,
+                            };
+                        })}
+                        activeTab={activeTab}
+                        accent="butter"
+                        onChange={handleTabChange}
+                    />
+                )}
                 <div
                     ref={setActionsSlot}
                     data-testid="spend-tab-actions"

@@ -298,11 +298,11 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
             if (id === "budget") {
                 navigate?.("/spend?tab=budget");
             } else if (id === "account") {
-                navigate?.("/accounts");
+                navigate?.("/accounts?tab=accounts");
             } else if (id === "expense") {
                 window.dispatchEvent(new Event("openQuickAdd"));
             } else if (id === "plan") {
-                navigate?.("/plan");
+                navigate?.("/plan?tab=goals");
             }
         },
         [navigate, onClose],
