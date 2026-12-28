@@ -1,0 +1,131 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/** Budget allocations as rows, edited by tapping one. */
+
+const row = (page: Page, name: string) =>
+    page
+        .locator("[data-testid^='budget-row-']")
+        .filter({ has: page.getByRole("button", { name, exact: true }) });
+
+/** The "of S$800" amount on a spendable row. */
+const allocated = async (page: Page, name: string) => {
+    const text = await row(page, name).innerText();
+    return Number(text.split("of S$")[1].trim().replace(",", ""));
+};
+
+const sheet = (page: Page) => page.getByTestId("allocation-sheet");
+
+/** One person's view, so the sheet has a single amount. */
+async function openAsMember(page: Page) {
+    await page.goto("/spend/budget");
+    await page
+        .getByRole("button", { name: "Select Financial Perspective" })
+        .click();
+    await page.getByRole("option", { name: /Alex/ }).click();
+    await expect(row(page, "Food")).toBeVisible();
+    await row(page, "Food").getByRole("button").click();
+    await expect(sheet(page).getByRole("spinbutton")).toHaveCount(1);
+    await sheet(page).getByRole("button", { name: "Close modal" }).click();
+    await expect(sheet(page)).toBeHidden();
+}
+
+test.describe("Budget rows on a phone", () => {
+    test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 800 });
+    });
+
+    test("show both groups and fit the screen", async ({ page }) => {
+        await page.goto("/spend/budget");
+        await expect(
+            page.getByRole("heading", { name: "Spendable" }),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("heading", { name: "Set Aside" }),
+        ).toBeVisible();
+        const boxes = await page
+            .locator("[data-testid^='budget-row-']")
+            .evaluateAll((els) =>
+                els.map((el) => el.getBoundingClientRect().toJSON()),
+            );
+        expect(boxes.length).toBeGreaterThan(4);
+        for (const box of boxes) {
+            expect(box.right).toBeLessThanOrEqual(360);
+            expect(box.height).toBeGreaterThanOrEqual(44);
+            expect(box.height).toBeLessThan(90);
+        }
+    });
+
+    test("change one amount and Buffer takes the difference", async ({
+        page,
+    }) => {
+        await openAsMember(page);
+        const food = await allocated(page, "Food");
+        const buffer = await allocated(page, "Buffer");
+
+        // Anywhere on the row opens it, including the meter
+        await row(page, "Food")
+            .getByRole("progressbar")
+            .click({ force: true });
+        const amount = sheet(page).getByRole("spinbutton");
+        await amount.fill(String(food + 30));
+        await sheet(page)
+            .getByRole("button", { name: /Increase/ })
+            .click();
+        const next = Number(await amount.inputValue());
+        expect(next % 10).toBe(0);
+        await sheet(page).getByRole("button", { name: "Done" }).click();
+        await expect(sheet(page)).toBeHidden();
+
+        await expect(row(page, "Food")).toContainText(
+            `of S$${next.toLocaleString("en-SG")}`,
+        );
+        // Both rows round to whole dollars
+        const moved = buffer - (await allocated(page, "Buffer"));
+        expect(Math.abs(moved - (next - food))).toBeLessThanOrEqual(1);
+
+        // Saved, not just shown: the plan reopens with the exact amount
+        await row(page, "Food").getByRole("button").click();
+        await expect(amount).toHaveValue(String(next));
+    });
+
+    test("an empty Buffer leads to the full editor", async ({ page }) => {
+        await openAsMember(page);
+        await row(page, "Food").getByRole("button").click();
+        await sheet(page).getByRole("spinbutton").fill("99999");
+        await expect(
+            sheet(page).getByRole("button", { name: "Done" }),
+        ).toBeDisabled();
+        await sheet(page)
+            .getByRole("button", { name: "Move from another category" })
+            .click();
+        await expect(sheet(page)).toBeHidden();
+        const editor = page.getByRole("dialog");
+        await expect(editor.getByText("Allocations")).toBeVisible();
+        // Still there once the sheet has finished closing
+        await page.waitForTimeout(600);
+        await expect(editor).toBeVisible();
+        expect(new URL(page.url()).pathname).toBe("/spend/budget");
+    });
+
+    test("Combined shows an amount per person; Buffer is view-only", async ({
+        page,
+    }) => {
+        await page.goto("/spend/budget");
+        await row(page, "Food").getByRole("button").click();
+        await expect(sheet(page).getByRole("spinbutton")).toHaveCount(2);
+        await sheet(page).getByRole("button", { name: "Close modal" }).click();
+        await expect(sheet(page)).toBeHidden();
+
+        await row(page, "Buffer").getByRole("button").click();
+        await expect(sheet(page).getByText("Budget")).toBeVisible();
+        await expect(sheet(page).getByRole("spinbutton")).toHaveCount(0);
+    });
+
+    test("past months are view-only", async ({ page }) => {
+        await page.goto("/spend/budget");
+        await page.getByRole("button", { name: /previous month/i }).click();
+        await row(page, "Food").getByRole("button").click();
+        await expect(sheet(page).getByText("Budget")).toBeVisible();
+        await expect(sheet(page).getByRole("spinbutton")).toHaveCount(0);
+    });
+});

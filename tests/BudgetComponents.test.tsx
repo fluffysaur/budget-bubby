@@ -1005,7 +1005,7 @@ describe("BudgetPage", () => {
         expect(savedProfile.household_id).not.toBe("hh-00000000-0001");
     });
 
-    it("unifies the top Left hero card and CategoriesHeader around spendable totals", async () => {
+    it("unifies the top Left hero card and the Spendable total", async () => {
         vi.spyOn(supabaseClientModule, "isSupabaseConfigured").mockReturnValue(
             true,
         );
@@ -1070,13 +1070,9 @@ describe("BudgetPage", () => {
 
         await waitFor(() => {
             expect(
-                screen.getByText(
-                    (_content, node) =>
-                        node?.tagName === "P" &&
-                        node?.textContent?.replace(/\s+/g, " ").trim() ===
-                            "S$1,140.00 / S$1,507.92",
-                ),
-            ).toBeInTheDocument();
+                screen.getByRole("heading", { name: "Spendable" })
+                    .nextElementSibling,
+            ).toHaveTextContent(/^S\$1,508$/);
         });
 
         // Hero card must show spendable remaining (S$367.92), not totalRemaining (~S$3,168)

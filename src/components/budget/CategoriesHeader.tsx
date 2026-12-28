@@ -1,30 +1,24 @@
 /**
  * CategoriesHeader
- * Heading for the spendable categories list: bold spent amount and muted
- * allocation. The summary card above carries the spent / cap meter.
+ * Heading for one group of budget rows: name and the group's monthly total.
  */
 
 import { CurrencyText } from "../ui/CurrencyText";
+import { formatSGDEstimate } from "../../lib/currency";
 
 export interface CategoriesHeaderProps {
+    title: string;
     allocated: number;
-    spent: number;
 }
 
-export function CategoriesHeader({ allocated, spent }: CategoriesHeaderProps) {
+export function CategoriesHeader({ title, allocated }: CategoriesHeaderProps) {
     return (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="text-base sm:text-lg font-bold tracking-tight text-(--text-ink)">
-                Categories
+        <div className="flex items-baseline justify-between gap-3">
+            <h2 className="min-w-0 flex-1 text-base sm:text-lg font-bold tracking-tight text-(--text-ink)">
+                {title}
             </h2>
-            <p className="min-w-0 text-sm wrap-break-word">
-                <span className="font-black font-display text-(--text-ink)">
-                    <CurrencyText amount={spent} />
-                </span>
-                <span className="text-(--text-muted)">
-                    {" / "}
-                    <CurrencyText amount={allocated} />
-                </span>
+            <p className="shrink-0 text-sm font-bold text-(--text-muted)">
+                <CurrencyText formatted={formatSGDEstimate(allocated)} />
             </p>
         </div>
     );
