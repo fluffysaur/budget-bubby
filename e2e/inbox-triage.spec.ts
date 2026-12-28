@@ -65,4 +65,28 @@ test.describe("Inbox triage", () => {
         await page.goto("/");
         await expect(page.getByTestId("spend-inbox-badge")).toHaveText("2");
     });
+
+    test("Spend shows the Sort alert on both tabs until everything is sorted", async ({
+        page,
+    }) => {
+        await freshInbox(page);
+        for (const tab of ["expenses", "budget"]) {
+            await page.goto(`/spend?tab=${tab}`);
+            await expect(
+                page.getByRole("group", { name: "3 to sort" }),
+            ).toBeInViewport();
+        }
+
+        await page
+            .getByTestId("sort-alert")
+            .getByRole("button", { name: "Sort" })
+            .click();
+        for (const left of [2, 1]) {
+            await page.getByRole("button", { name: "Discard" }).click();
+            await expect(page.getByText(`${left} to sort`)).toBeVisible();
+        }
+        await page.getByRole("button", { name: "Discard" }).click();
+        await expect(page.getByText("No Captures")).toBeVisible();
+        await expect(page.getByTestId("sort-alert")).toHaveCount(0);
+    });
 });

@@ -78,6 +78,8 @@ export interface AppEventMap {
     "bubby:open-sheet": Record<string, never>;
     /** Open the Inbox ("To sort") sheet globally over the current page. */
     "inbox:open": Record<string, never>;
+    /** The Inbox sheet was closed. */
+    "inbox:closed": Record<string, never>;
     /** Open the Last Week recap sheet on Home (needs a recap week to exist). */
     "home:open-recap": Record<string, never>;
     /** Open the onboarding guide modal on demand. */

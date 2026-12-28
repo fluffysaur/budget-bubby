@@ -442,6 +442,79 @@ describe("HomeAlertsCarousel", () => {
         expect(screen.queryByTestId("home-alerts-count")).toBeNull();
     });
 
+    describe("return to the first alert", () => {
+        const count = () => screen.getByTestId("home-alerts-count");
+        const setup = (
+            props: Partial<
+                React.ComponentProps<typeof HomeAlertsCarousel>
+            > = {},
+        ) => {
+            const result = renderCarousel({
+                categories: [cat("near", 100, 90), cat("over", 100, 150)],
+                cards: [card],
+                ...props,
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
+            fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
+            expect(count()).toHaveTextContent(/^3\//);
+            return result;
+        };
+
+        it("when the app comes back to the foreground", () => {
+            setup();
+            fireEvent(document, new Event("visibilitychange"));
+            expect(count()).toHaveTextContent("1/4");
+        });
+
+        it("when a new alert or more captures arrive", async () => {
+            const { rerenderWith } = setup({ inboxPending: 0 });
+            rerenderWith({ inboxPending: 1 });
+            await waitFor(() => expect(count()).toHaveTextContent("1/4"));
+
+            fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
+            rerenderWith({ inboxPending: 2 });
+            await waitFor(() => expect(count()).toHaveTextContent("1/4"));
+        });
+
+        it("waits while the user is swiping", async () => {
+            const { rerenderWith } = setup();
+            const strip = screen
+                .getByTestId("home-alert-inbox")
+                .closest("section")!
+                .querySelector(".snap-x")!;
+            fireEvent.touchStart(strip);
+            rerenderWith({ inboxPending: 5 });
+            expect(count()).toHaveTextContent("3/4");
+            fireEvent.touchEnd(strip);
+            await waitFor(() => expect(count()).toHaveTextContent("1/4"));
+        });
+
+        it("when Sort or a payment closes", async () => {
+            setup();
+            act(() => emitAppEvent("inbox:closed", {}));
+            expect(count()).toHaveTextContent("1/4");
+
+            fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
+            fireEvent.click(screen.getByRole("button", { name: "Pay" }));
+            fireEvent.click(
+                await screen.findByRole("button", { name: "Cancel" }),
+            );
+            await waitFor(() => expect(count()).toHaveTextContent("1/4"));
+        });
+
+        it("not when an alert is dismissed or captures are sorted", async () => {
+            const { rerenderWith } = setup();
+            rerenderWith({ inboxPending: 1 });
+            expect(count()).toHaveTextContent("3/4");
+            fireEvent.click(
+                within(
+                    screen.getByTestId("home-alert-cap:household:near"),
+                ).getByRole("button", { name: "Dismiss" }),
+            );
+            await waitFor(() => expect(count()).toHaveTextContent("3/3"));
+        });
+    });
+
     describe("recap sheet", () => {
         beforeEach(() => {
             vi.spyOn(financeService, "getExpenses").mockResolvedValue([]);
