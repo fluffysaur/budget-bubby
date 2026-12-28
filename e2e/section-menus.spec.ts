@@ -214,6 +214,18 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
     const search = page.getByPlaceholder(/Search merchant/i);
     await search.fill("a");
     const main = page.locator("main");
+    // Real mouse clicks, as Playwright's click() may scroll the page itself.
+    // Retried because the sliding highlight can cover a tab just after a switch.
+    const switchTo = (name: string, url: RegExp) =>
+        expect(async () => {
+            const tab = page.getByRole("tab", { name });
+            const box = (await tab.boundingBox())!;
+            await page.mouse.click(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+            );
+            await expect(page).toHaveURL(url, { timeout: 500 });
+        }).toPass({ timeout: 5000 });
     // Until the list has loaded, the page is too short to scroll
     await expect
         .poll(() =>
@@ -223,10 +235,8 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
             }),
         )
         .toBe(60);
-    await page.getByRole("tab", { name: "Budget" }).click();
-    await expect(page).toHaveURL(/\/spend\/budget$/);
-    await page.getByRole("tab", { name: "Expenses" }).click();
-    await expect(page).toHaveURL(/\/spend\/expenses$/);
+    await switchTo("Budget", /\/spend\/budget$/);
+    await switchTo("Expenses", /\/spend\/expenses$/);
     await expect(search).toHaveValue("a");
     expect(await main.evaluate((el) => el.scrollTop)).toBe(60);
 });
