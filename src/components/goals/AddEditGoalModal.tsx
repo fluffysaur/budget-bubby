@@ -216,7 +216,7 @@ export function AddEditGoalModal({
                 <span className="flex items-center gap-1.5">
                     <span
                         aria-hidden="true"
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-(--border-ink) bg-(--bg-card) sm:border-2"
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-(--border-ink) bg-(--bg-card) text-(--text-ink) sm:border-2"
                     >
                         <Home className="h-3 w-3" strokeWidth={2.5} />
                     </span>
