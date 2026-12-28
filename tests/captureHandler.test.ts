@@ -694,3 +694,169 @@ describe("createSupabaseCaptureDeps", () => {
         );
     });
 });
+
+describe("handleCapture card payments (#426)", () => {
+    const payerAlert = {
+        raw_text:
+            "We transferred SGD 1,234.56 from your 360 Account to My Citi Rewards (-001234).",
+        app: "OCBC",
+    };
+    const cardAlert = {
+        raw_text:
+            "We have received a payment of SGD1,234.56 to your Citi Rewards Card ending 1234. Thank you.",
+        app: "Citi Mobile",
+    };
+
+    it("inserts a pending card payment on the payer channel without spend checks", async () => {
+        const deps = makeDeps();
+        const res = await handleCapture(deps, req(payerAlert));
+        expect(res.status).toBe(201);
+        expect(deps.findRule).not.toHaveBeenCalled();
+        expect(deps.findLikelyDuplicate).not.toHaveBeenCalled();
+        expect(deps.insertItem).toHaveBeenCalledWith(
+            expect.objectContaining({
+                kind: "card_payment",
+                source: "payer",
+                merchant: "Citi Rewards",
+                card_name: "Citi Rewards ••1234",
+                amount: 1234.56,
+                likely_duplicate_of: null,
+                suggested_category_id: null,
+            }),
+        );
+    });
+
+    it("looks for the other side within 10 minutes", async () => {
+        const deps = makeDeps();
+        await handleCapture(deps, req(cardAlert));
+        expect(deps.findRecentCaptures).toHaveBeenCalledWith(
+            expect.objectContaining({
+                fromIso: "2026-11-05T03:50:00.000Z",
+                toIso: "2026-11-05T04:10:00.000Z",
+            }),
+        );
+        expect(deps.insertItem).toHaveBeenCalledWith(
+            expect.objectContaining({ source: "card", merchant: "Citibank card" }),
+        );
+    });
+
+    it("merges a card-side alert into the payer side and keeps the payer's name", async () => {
+        const deps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-payer",
+                    source: "payer",
+                    merchant: "Citi Rewards",
+                    card_name: "Citi Rewards ••1234",
+                    status: "pending",
+                    kind: "card_payment",
+                },
+            ]),
+        });
+        const res = await handleCapture(deps, req(cardAlert));
+        expect(res).toEqual({
+            status: 200,
+            body: { status: "duplicate", id: "item-payer" },
+        });
+        expect(deps.updateCapturedItem).toHaveBeenCalledWith(
+            "item-payer",
+            "m1",
+            { source: "card_payer" },
+        );
+        expect(deps.insertItem).not.toHaveBeenCalled();
+    });
+
+    it("merges a payer side with no digits by bank and adds the card's last 4", async () => {
+        const deps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "item-card",
+                    source: "card",
+                    merchant: "Citibank card",
+                    card_name: "Citibank ••1234",
+                    status: "pending",
+                    kind: "card_payment",
+                },
+            ]),
+        });
+        await handleCapture(
+            deps,
+            req({
+                raw_text:
+                    "OCBC: You have transferred SGD 1,234.56 to Citi Rewards card.",
+            }),
+        );
+        expect(deps.updateCapturedItem).toHaveBeenCalledWith(
+            "item-card",
+            "m1",
+            {
+                source: "card_payer",
+                merchant: "Citi Rewards card",
+                merchant_key: "citi rewards card",
+                card_name: "Citi Rewards card ••1234",
+            },
+        );
+    });
+
+    it("never merges two alerts from the same side, a different card, or an expense", async () => {
+        const deps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "same-side",
+                    source: "card",
+                    merchant: "Citibank card",
+                    card_name: "Citibank ••1234",
+                    status: "pending",
+                    kind: "card_payment",
+                },
+                {
+                    id: "other-card",
+                    source: "payer",
+                    merchant: "Citi PremierMiles",
+                    card_name: "Citi PremierMiles ••5678",
+                    status: "pending",
+                    kind: "card_payment",
+                },
+                {
+                    id: "expense",
+                    source: "wallet",
+                    merchant: "Sample Shop",
+                    card_name: "Citi Rewards ••1234",
+                    status: "pending",
+                },
+            ]),
+        });
+        const res = await handleCapture(deps, req(cardAlert));
+        expect(res.status).toBe(201);
+        expect(deps.updateCapturedItem).not.toHaveBeenCalled();
+        expect(deps.insertItem).toHaveBeenCalled();
+    });
+
+    it("never merges a charge into a card payment", async () => {
+        const deps = makeDeps({
+            findRecentCaptures: vi.fn(async () => [
+                {
+                    id: "payment",
+                    source: "payer",
+                    merchant: "Citi Rewards",
+                    card_name: "Citi Rewards ••1234",
+                    status: "pending",
+                    kind: "card_payment",
+                },
+            ]),
+        });
+        const res = await handleCapture(
+            deps,
+            req({
+                raw_text:
+                    "There was a charge of SGD12.50 on your Card ending 1234 by SAMPLE CAFE on 05/11/26 11:58.",
+                app: "Google Wallet",
+            }),
+        );
+        expect(res.status).toBe(201);
+        expect(deps.updateCapturedItem).not.toHaveBeenCalled();
+        expect(deps.insertItem).toHaveBeenCalledWith(
+            expect.not.objectContaining({ kind: "card_payment" }),
+        );
+    });
+});

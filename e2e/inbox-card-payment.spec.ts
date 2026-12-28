@@ -1,0 +1,107 @@
+import { test, expect, type Page } from "@playwright/test";
+
+// Card bill payments in the Inbox (#426), on demo data. The demo has a DBS
+// card ending 4128 with an unpaid October statement of S$842.50, and a UOB
+// card whose October statement is already paid.
+
+const HOUSEHOLD = "hh-00000000-0001";
+const ME = "mem-00000000-0011";
+
+function payment(
+    id: string,
+    cardName: string,
+    amount: number,
+    minutesAgo: number,
+    now = Date.now(),
+) {
+    const at = new Date(now - minutesAgo * 60_000).toISOString();
+    return {
+        id,
+        household_id: HOUSEHOLD,
+        member_id: ME,
+        source: "payer",
+        kind: "card_payment",
+        merchant: cardName,
+        merchant_key: cardName.toLowerCase(),
+        amount,
+        currency: "SGD",
+        raw_amount: null,
+        card_name: cardName,
+        captured_at: at,
+        status: "pending",
+        suggested_category_id: null,
+        likely_duplicate_of: null,
+        expense_id: null,
+        created_at: at,
+    };
+}
+
+async function openInboxWith(page: Page, items: unknown[]) {
+    await page.goto("/");
+    await page.evaluate(
+        (state) =>
+            localStorage.setItem(
+                "budget_bubby_mock_inbox_v1",
+                JSON.stringify(state),
+            ),
+        { items, rules: [], tokens: [] },
+    );
+    await page.goto("/inbox");
+    await expect(page.getByTestId("inbox-card")).toBeVisible();
+}
+
+test.describe("Inbox card payments", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("part-pays the matched card's statement, then creates one for a picked card", async ({
+        page,
+    }) => {
+        await openInboxWith(page, [
+            payment("pay-dbs", "DBS ••4128", 500, 5),
+            payment("pay-citi", "Citibank card", 120, 60),
+        ]);
+        const card = page.getByTestId("inbox-card");
+
+        // Matched by last 4: part-pays October's S$842.50
+        await expect(card.getByText("DBS Altitude Visa")).toBeVisible();
+        await expect(card.getByText("Card payment")).toBeVisible();
+        await expect(card.getByText("Part-paid")).toBeVisible();
+        await expect(card.getByText("left")).toContainText("342.50");
+        await page.getByRole("button", { name: "Confirm" }).click();
+        await expect(page.getByText("1 to sort")).toBeVisible();
+
+        // No Citibank card: pick one, and it has no unpaid statement
+        await expect(card.getByText("Which card?")).toBeVisible();
+        await expect(page.getByRole("button", { name: "Confirm" })).toBeDisabled();
+        await card.getByRole("radio", { name: /UOB One Card/ }).click();
+        await expect(card.getByText("No statement")).toBeVisible();
+        await expect(card.getByLabel("Month")).not.toHaveValue("");
+        await page.getByRole("button", { name: "Create & Pay" }).click();
+        await expect(page.getByText("No Captures")).toBeVisible();
+    });
+
+    test("adds a second payment to the part-paid statement", async ({
+        page,
+    }) => {
+        // October is the DBS card's current cycle, so its balance is still due.
+        const now = new Date("2026-11-02T12:00:00+08:00");
+        await page.clock.setFixedTime(now);
+        await openInboxWith(page, [
+            payment("pay-1", "DBS ••4128", 500, 5, now.getTime()),
+            payment("pay-2", "DBS ••4128", 342.5, 60, now.getTime()),
+        ]);
+        const card = page.getByTestId("inbox-card");
+        await expect(card.getByText("Part-paid")).toBeVisible();
+        await page.getByRole("button", { name: "Confirm" }).click();
+        await expect(page.getByText("1 to sort")).toBeVisible();
+
+        // Finishes October rather than offering a new statement
+        await expect(card.getByTestId("card-payment-statement")).toContainText(
+            "Oct",
+        );
+        await expect(card.getByText("Paid", { exact: true })).toBeVisible();
+        await expect(card.getByText("No statement")).toHaveCount(0);
+        await page.getByRole("button", { name: "Confirm" }).click();
+        await expect(page.getByText("No Captures")).toBeVisible();
+    });
+});

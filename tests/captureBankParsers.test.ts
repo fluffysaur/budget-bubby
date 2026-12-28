@@ -8,7 +8,7 @@ const NOW = new Date("2026-11-11T07:00:00Z");
 function charge(text: string) {
     const res = parseBankAlert(text, NOW);
     if (res.kind !== "charge") {
-        throw new Error(`expected a charge, got ignore:${res.reason}`);
+        throw new Error(`expected a charge, got ${res.kind === "ignore" ? res.reason : res.kind}`);
     }
     return res;
 }
@@ -396,5 +396,101 @@ describe("parseBankAlert: digital banks and notification context", () => {
             "Card ending 1234: SGD 10.00 spent at STREETWISE CAFE. Do not trust unsolicited calls.",
         );
         expect(res.bank).toBeNull();
+    });
+});
+
+describe("parseBankAlert: credit card bill payments (#426)", () => {
+    function cardPayment(text: string, context?: { title?: string; app?: string }) {
+        const res = parseBankAlert(text, NOW, context);
+        if (res.kind !== "card_payment") {
+            throw new Error(`expected a card payment, got ${JSON.stringify(res)}`);
+        }
+        return res;
+    }
+
+    it("reads a bank transfer to a card as the payer side, with the card's bank", () => {
+        const res = cardPayment(
+            "We transferred SGD 1,234.56 from your 360 Account to My Citi Rewards (-001234) on 11 Nov 2026 at 09:42 SGT.",
+            { app: "OCBC" },
+        );
+        expect(res).toMatchObject({
+            amount: 1234.56,
+            currency: "SGD",
+            bank: "Citibank",
+            cardName: "Citi Rewards",
+            cardLast4: "1234",
+            side: "payer",
+        });
+    });
+
+    it("reads an AXS bill payment to a card", () => {
+        const res = cardPayment(
+            "AXS: Payment of SGD 642.10 to Citibank Credit Card (Acct ending 9012) is successful. Receipt no 00000000.",
+        );
+        expect(res).toMatchObject({
+            amount: 642.1,
+            bank: "Citibank",
+            cardName: "Citibank Credit Card",
+            cardLast4: "9012",
+            side: "payer",
+        });
+    });
+
+    it("reads a card's payment received alert as the card side", () => {
+        const res = cardPayment(
+            "We have received a payment of SGD1,234.56 to your Citi Rewards Card ending 1234. Thank you.",
+        );
+        expect(res).toMatchObject({
+            amount: 1234.56,
+            bank: "Citibank",
+            cardName: null,
+            cardLast4: "1234",
+            side: "card",
+        });
+    });
+
+    it("takes the card side's bank from the app when the text names none", () => {
+        const res = cardPayment(
+            "Payment of SGD 300.00 received for your card ending 5678.",
+            { app: "UOB TMRW" },
+        );
+        expect(res).toMatchObject({ bank: "UOB", cardLast4: "5678", side: "card" });
+    });
+
+    it.each([
+        "DBS: Your payment of SGD 800.00 has been credited to your card ending 4128.",
+        "UOB: Thank you. We received your payment of SGD 300.00 on your UOB One Card ending 8832.",
+        "Citi Alert: SGD1,234.56 payment received on 10 Nov 2026 for Citi Rewards Card ending 1234",
+    ])("reads other payment received wordings: %s", (text) => {
+        expect(cardPayment(text).side).toBe("card");
+    });
+
+    it("leaves last 4 empty when the payee has no digits", () => {
+        const res = cardPayment(
+            "OCBC: You have transferred SGD 50.00 to DBS Altitude card.",
+        );
+        expect(res).toMatchObject({ bank: "DBS", cardLast4: null, side: "payer" });
+    });
+
+    it.each([
+        "DBS: SGD 5.00 was charged to your DBS card ending 1234 at SAMPLE SHOP.",
+        "Your OCBC card ending 1234 was used for SGD32.00 at SAMPLE MART on 11/11/2026 13:15.",
+        "DBS: You made a PayNow transfer of SGD 20.00 to ALEX DEMO on 11 Nov 14:00.",
+        "UOB: FAST transfer of SGD 300.00 to Acc ending 5678 (JORDAN TEST) was successful.",
+        "Your payment of SGD 12.50 to SAMPLE CAFE with your DBS card ending 1234 is complete.",
+        "Your card payment of SGD 30.00 at SAMPLE MART has been posted. DBS card ending 1234",
+    ])("keeps charges and person transfers as charges: %s", (text) => {
+        expect(parseBankAlert(text, NOW).kind).toBe("charge");
+    });
+
+    it.each([
+        "Refund of SGD 12.00 from SAMPLE SHOP has been processed to your card ending 1234.",
+        "You have received SGD 25.00 from ALEX DEMO via PayNow on 11 Nov 12:00.",
+        "Cashback of SGD 5.00 has been credited to your card ending 1234 as a payment rebate.",
+        "We have received your payment of SGD 45.00 by card ending 1234. Thank you, SAMPLE CLINIC.",
+        "Payment received: SGD 20.00 from Visa card ending 1234 for SAMPLE SHOP.",
+        "We received SGD 45.00. Thank you for your card payment, SAMPLE CLINIC.",
+    ])("keeps other incoming credits ignored: %s", (text) => {
+        expect(parseBankAlert(text, NOW)).toEqual({ kind: "ignore", reason: "incoming" });
     });
 });

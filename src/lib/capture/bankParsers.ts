@@ -40,6 +40,21 @@ export type BankAlert =
           /** Last 4 digits of the card when present in the alert, or null. */
           cardLast4: string | null;
       }
+    | {
+          /** A credit card bill payment: never spend (#426). */
+          kind: "card_payment";
+          amount: number;
+          currency: string;
+          rawAmount: string;
+          occurredAt: Date | null;
+          /** The card's bank (Citibank for an OCBC transfer to a Citi card). */
+          bank: string | null;
+          /** The card as the paying bank names it ("Citi Rewards"), or null. */
+          cardName: string | null;
+          cardLast4: string | null;
+          /** "payer": the paying bank or AXS. "card": the card's own bank. */
+          side: "payer" | "card";
+      }
     | { kind: "ignore"; reason: IgnoreReason };
 
 // Checked in order: an OTP for a purchase also names an amount and merchant.
@@ -148,7 +163,18 @@ function normalizeText(raw: string): string {
     );
 }
 
-function detectBank(text: string): string | null {
+const CARD_LAST4_IN_NAME = /(?:•{2,}|\*{2,}|[xX]{2,}|ending\s+)\s*(\d{4})\b/i;
+
+/** Last 4 digits in a stored card name ("Citi Rewards ••1234"), or null. */
+export function extractCardLast4(
+    cardName: string | null | undefined,
+): string | null {
+    if (!cardName) return null;
+    return cardName.match(CARD_LAST4_IN_NAME)?.[1] ?? null;
+}
+
+/** Canonical bank name found in free text ("Citi Rewards" -> "Citibank"). */
+export function detectBank(text: string): string | null {
     for (const [pattern, name] of BANKS) {
         if (pattern.test(text)) return name;
     }
@@ -309,6 +335,106 @@ function findDate(text: string, now: Date): Date | null {
     return null;
 }
 
+// Card bill payments (#426) --------------------------------------------------
+// Words that mark a payee as a credit card rather than a person or account.
+const CARD_HINT =
+    /\b(?:card|credit|visa|mastercard|amex|rewards?|miles|premiermiles|cashback|cash\s?back|platinum|signature|infinite|prestige|krisflyer|altitude)\b/i;
+// Card side: "We have received a payment of SGD1,234.56 to your ... Card ending 1234"
+const CARD_SIDE_PAYMENT =
+    /\b(?:received|credited|posted)\b(?:[^.]|\.\d){0,40}\bpayment\b|\bpayment\b(?:[^.]|\.\d){0,60}\b(?:received|credited|posted)\b/i;
+// The card must be where the money goes: "to / for / on your ... card", not
+// "with / by / from your card" (a purchase or a shop's receipt).
+const TO_A_CARD =
+    /\b(?:to|for|on|towards)\s+(?:(?!\b(?:to|for|on|with|by|using|via|from|at)\b)[^.]){0,50}?\bcard\b(?!\s+(?:payment|transaction|purchase))/i;
+const NOT_A_BILL_PAYMENT = /\b(?:refund(?:ed)?|cashback|reversal|reversed|rebate)\b/i;
+const AXS = /\baxs\b/i;
+const PAYING_VERB = /\b(?:transfer(?:red)?|paid|payment|bill|sent)\b/i;
+// "charged to your DBS card ending 1234 at SHOP" is a purchase, not a bill payment.
+const CARD_PURCHASE = /\b(?:used|charged|charge of|spent|purchase)\b/i;
+const PAYEE_START = /\bto\b\s*:?\s*/gi;
+const PAYEE_END =
+    /\.(?:\s|$)|[;!?]|\s+on\s+\d|\s+(?:was|is|has|have|were|successful|via|from|ref|using|with|by|at)\b|$/i;
+const PAYEE_OWNER = /^(?:my|your|the)\s+/i;
+const PAYEE_ACCOUNT_TAIL =
+    /\s*(?:\([^)]*\)|\b(?:acc(?:oun)?t|a\/c|card)?\s*(?:no\.?\s*)?ending\s+(?:in\s+)?\d{4}\b)\s*$/i;
+// "(-001234)", "(Acct ending 1234)", "(xxxx-1234)": the last 4 digits.
+const PAYEE_DIGITS = /\(([^)]*\d{4}[^)]*)\)|\bending\s+(?:in\s+)?(?:[•*xX]+\s*)?(\d{4})\b/i;
+
+/** The payee after "to" when it names a bank's credit card, or null. */
+function findCardPayee(
+    text: string,
+): { name: string; bank: string; last4: string | null } | null {
+    for (const start of text.matchAll(PAYEE_START)) {
+        const rest = text.slice((start.index ?? 0) + start[0].length);
+        const end = rest.search(PAYEE_END);
+        const raw = rest.slice(0, end === -1 ? undefined : end).trim();
+        const bank = detectBank(raw);
+        if (!raw || !bank || !CARD_HINT.test(raw)) continue;
+        const digits = raw.match(PAYEE_DIGITS);
+        const allDigits = (digits?.[1] ?? digits?.[2] ?? "").replace(/\D/g, "");
+        const name = trimMerchantTail(
+            raw.replace(PAYEE_OWNER, "").replace(PAYEE_ACCOUNT_TAIL, ""),
+        );
+        return {
+            name: name || bank,
+            bank,
+            last4: allDigits.length >= 4 ? allDigits.slice(-4) : null,
+        };
+    }
+    return null;
+}
+
+function readAmount(text: string, title: string) {
+    const match = text.match(AMOUNT) ?? title.match(AMOUNT);
+    if (!match) return null;
+    const rawAmount = match[0].trim();
+    const amount = parseCapturedAmount(rawAmount);
+    return amount.ok ? { ...amount, rawAmount } : null;
+}
+
+function findCardPayment(
+    text: string,
+    title: string,
+    context: string[],
+    now: Date,
+): BankAlert | null {
+    const combined = [title, text].filter(Boolean).join(". ");
+    if (NOT_A_BILL_PAYMENT.test(combined)) return null;
+
+    let side: "payer" | "card";
+    let payee: ReturnType<typeof findCardPayee> = null;
+    if (CARD_SIDE_PAYMENT.test(combined) && TO_A_CARD.test(combined)) {
+        side = "card";
+    } else if (
+        (PAYING_VERB.test(combined) || AXS.test(combined)) &&
+        !CARD_PURCHASE.test(combined)
+    ) {
+        payee = findCardPayee(text) ?? findCardPayee(title);
+        if (!payee) return null;
+        side = "payer";
+    } else {
+        return null;
+    }
+
+    const amount = readAmount(text, title);
+    if (!amount) return null;
+    return {
+        kind: "card_payment",
+        amount: amount.amount,
+        currency: amount.currency,
+        rawAmount: amount.rawAmount,
+        occurredAt: findDate(text, now) ?? findDate(title, now),
+        bank:
+            payee?.bank ??
+            [text, title, ...context].map(detectBank).find(Boolean) ??
+            null,
+        cardName: payee?.name ?? null,
+        cardLast4:
+            payee?.last4 ?? findCardLast4(text) ?? findCardLast4(title),
+        side,
+    };
+}
+
 export function parseBankAlert(
     raw: string,
     now: Date,
@@ -322,6 +448,8 @@ export function parseBankAlert(
 
     if (OTP.test(combined)) return { kind: "ignore", reason: "otp" };
     if (DECLINED.test(combined)) return { kind: "ignore", reason: "declined" };
+    const cardPayment = findCardPayment(text, title, [app, sender], now);
+    if (cardPayment) return cardPayment;
     if (INCOMING.test(combined)) return { kind: "ignore", reason: "incoming" };
 
     const walletMatch = text.match(GOOGLE_WALLET_BODY);

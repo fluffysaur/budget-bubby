@@ -18,6 +18,7 @@ import { useSafeQueryClient } from "./shared";
 import type { InboxEventMap } from "../../lib/inbox/inboxEvents";
 import type {
     CaptureTokensResult,
+    ConfirmCardPaymentInput,
     CreateExpenseInput,
     InboxItem,
     InboxItemsResult,
@@ -204,6 +205,33 @@ export function useConfirmInboxItemMutation() {
                         invalidateDomain(queryClient, "goals");
                     }
                 }
+            },
+        },
+        queryClient,
+    );
+}
+
+export interface ConfirmCardPaymentParams {
+    itemId: string;
+    input: ConfirmCardPaymentInput;
+}
+
+/**
+ * Confirms a card bill payment (#426): marks the statement paid or part-paid.
+ * Not optimistic, so the card stays on screen with its error if saving fails.
+ */
+export function useConfirmCardPaymentMutation() {
+    const queryClient = useSafeQueryClient();
+    return useMutation<string, Error, ConfirmCardPaymentParams>(
+        {
+            mutationFn: ({ itemId, input }) =>
+                financeService.confirmCardPayment(itemId, input),
+            onSuccess: () => {
+                queryClient.invalidateQueries({
+                    queryKey: keys.inbox.all,
+                    refetchType: "all",
+                });
+                invalidateDomain(queryClient, "cards");
             },
         },
         queryClient,

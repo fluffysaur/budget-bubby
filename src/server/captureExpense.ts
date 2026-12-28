@@ -36,6 +36,8 @@ import { captureBodySchema, type CaptureBody } from "../lib/schemas/capture";
 import {
     parseBankAlert,
     MAX_RAW_TEXT_LENGTH,
+    detectBank,
+    extractCardLast4,
     type BankAlert,
 } from "../lib/capture/bankParsers";
 
@@ -46,6 +48,10 @@ const MAX_CARD_LENGTH = 80;
 const PAST_WINDOW_MS = 7 * 86_400_000;
 const FUTURE_WINDOW_MS = 10 * 60_000;
 const IDEMPOTENCY_WINDOW_MS = 2 * 60_000;
+/** The payer's and the card's alerts for one bill payment can be minutes apart. */
+const CARD_PAYMENT_WINDOW_MS = 10 * 60_000;
+
+export type InboxItemKind = "expense" | "card_payment";
 
 export interface CaptureTokenRow {
     id: string;
@@ -68,6 +74,8 @@ export interface InboxInsertRow {
     idempotency_key: string;
     suggested_category_id: string | null;
     likely_duplicate_of: string | null;
+    /** Only sent for card payments, so expense inserts work before #426's migration. */
+    kind?: "card_payment";
 }
 
 export interface DuplicateQuery {
@@ -93,6 +101,8 @@ export interface RecentCaptureRow {
     merchant: string;
     card_name: string | null;
     status: string;
+    /** Missing before #426's migration: read as "expense". */
+    kind?: string | null;
 }
 
 export interface CaptureItemUpdate {
@@ -100,6 +110,7 @@ export interface CaptureItemUpdate {
     merchant?: string;
     merchant_key?: string;
     suggested_category_id?: string | null;
+    card_name?: string | null;
 }
 
 /** Everything the handler may touch. Kept small on purpose (see test). */
@@ -207,13 +218,7 @@ function mergeChannelIntoSource(source: string, channel: string): string {
     return channels.join("_").slice(0, 24);
 }
 
-const CARD_LAST4_IN_NAME = /(?:•{2,}|\*{2,}|[xX]{2,}|ending\s+)\s*(\d{4})\b/i;
-
-export function extractCardLast4(cardName: string | null): string | null {
-    if (!cardName) return null;
-    const match = cardName.match(CARD_LAST4_IN_NAME);
-    return match?.[1] ?? null;
-}
+export { extractCardLast4 };
 
 function isFallbackAlertName(merchant: string): boolean {
     return /\balert$/i.test(merchant.trim());
@@ -238,6 +243,33 @@ export function shouldReplaceMerchant(
         candLower.startsWith(keptLower) &&
         candTrimmed.length > keptTrimmed.length
     );
+}
+
+/**
+ * Best name for a merged card payment: the paying bank names the card as you
+ * saved it ("Citi Rewards"), and the card's own alert has its last 4.
+ */
+export function mergeCardPaymentNames(
+    kept: Pick<RecentCaptureRow, "merchant" | "card_name">,
+    channel: string,
+    merchant: string,
+    merchantKey: string,
+    cardName: string | null,
+    cardLast4: string | null,
+): Partial<CaptureItemUpdate> {
+    const keptLast4 = extractCardLast4(kept.card_name);
+    const last4 = keptLast4 ?? cardLast4;
+    const base = channel === "payer" ? merchant : kept.merchant;
+    const patch: Partial<CaptureItemUpdate> = {};
+    if (channel === "payer" && merchant !== kept.merchant) {
+        patch.merchant = merchant;
+        patch.merchant_key = merchantKey;
+    }
+    const nextCardName = last4
+        ? `${base} ••${last4}`.slice(0, MAX_CARD_LENGTH)
+        : (cardName ?? kept.card_name);
+    if (nextCardName !== kept.card_name) patch.card_name = nextCardName;
+    return patch;
 }
 
 /**
@@ -389,7 +421,7 @@ export async function handleCapture(
             app: alertApp,
         } = body;
 
-        let alert: Extract<BankAlert, { kind: "charge" }> | null = null;
+        let alert: Exclude<BankAlert, { kind: "ignore" }> | null = null;
         if (rawAlertText || alertTitle) {
             const parsedAlert = parseBankAlert(
                 rawAlertText.slice(0, MAX_RAW_TEXT_LENGTH),
@@ -420,16 +452,25 @@ export async function handleCapture(
             return reply(400, { error: "invalid_amount" });
         }
 
-        const merchant =
-            cleanMerchant(body.merchant) ??
-            (alert
-                ? (cleanMerchant(alert.merchant ?? "") ??
-                  `${alert.bank ?? "Bank"} alert`)
-                : null);
+        // A card bill payment is never spend: no merchant rule, no expense
+        // duplicate check, and it never merges with an expense (#426).
+        const cardPayment = alert?.kind === "card_payment" ? alert : null;
+        const kind: InboxItemKind = cardPayment ? "card_payment" : "expense";
+
+        const merchant = cardPayment
+            ? (cleanMerchant(cardPayment.cardName ?? "") ??
+              `${cardPayment.bank ?? "Credit"} card`)
+            : (cleanMerchant(body.merchant) ??
+              (alert?.kind === "charge"
+                  ? (cleanMerchant(alert.merchant ?? "") ??
+                    `${alert.bank ?? "Bank"} alert`)
+                  : null));
         if (!merchant) return reply(400, { error: "invalid_merchant" });
         const merchantKey = normalizeMerchant(merchant);
 
-        const rule = await deps.findRule(tokenRow.household_id, merchantKey);
+        const rule = cardPayment
+            ? null
+            : await deps.findRule(tokenRow.household_id, merchantKey);
         if (rule?.action === "ignore") return reply(200, { status: "ignored" });
 
         const capturedAt = resolveCapturedAt(
@@ -438,7 +479,14 @@ export async function handleCapture(
                 alert?.occurredAt?.toISOString(),
             now,
         );
-        const channel = deriveChannel(alertApp, alertSender, body.source);
+        // The paying bank's and the card's alerts both come from bank apps, so
+        // card payments use their side as the channel to merge one of each.
+        const channel =
+            cardPayment?.side ??
+            deriveChannel(alertApp, alertSender, body.source);
+        const mergeWindowMs = cardPayment
+            ? CARD_PAYMENT_WINDOW_MS
+            : IDEMPOTENCY_WINDOW_MS;
 
         const explicitCard = pickString(body.card, MAX_CARD_LENGTH);
         const parsedCardBase = pickString(
@@ -489,22 +537,42 @@ export async function handleCapture(
             amount: amount.amount,
             currency: amount.currency,
             fromIso: new Date(
-                capturedAt.getTime() - IDEMPOTENCY_WINDOW_MS,
+                capturedAt.getTime() - mergeWindowMs,
             ).toISOString(),
             toIso: new Date(
-                capturedAt.getTime() + IDEMPOTENCY_WINDOW_MS,
+                capturedAt.getTime() + mergeWindowMs,
             ).toISOString(),
         });
 
         const crossChannelCandidates = recentCaptures.filter(
-            (row) => !sourceHasChannel(row.source, channel),
+            (row) =>
+                (row.kind ?? "expense") === kind &&
+                !sourceHasChannel(row.source, channel),
         );
+        const cardBank = cardPayment
+            ? (cardPayment.bank ?? detectBank(merchant))
+            : null;
 
         let exactCardMatch: RecentCaptureRow | null = null;
         let possibleDuplicateOf: string | null = null;
 
         for (const row of crossChannelCandidates) {
             const rowLast4 = extractCardLast4(row.card_name);
+            if (cardPayment) {
+                // One payer-side and one card-side alert for the same card:
+                // the same last 4, or the same bank when either has no digits.
+                const sameCard =
+                    cardLast4 && rowLast4
+                        ? cardLast4 === rowLast4
+                        : cardBank !== null &&
+                          detectBank(`${row.card_name ?? ""} ${row.merchant}`) ===
+                              cardBank;
+                if (sameCard) {
+                    exactCardMatch = row;
+                    break;
+                }
+                continue;
+            }
             if (cardLast4 && rowLast4) {
                 if (cardLast4 === rowLast4) {
                     exactCardMatch = row;
@@ -523,7 +591,21 @@ export async function handleCapture(
                         channel,
                     ),
                 };
-                if (shouldReplaceMerchant(exactCardMatch.merchant, merchant)) {
+                if (cardPayment) {
+                    Object.assign(
+                        patch,
+                        mergeCardPaymentNames(
+                            exactCardMatch,
+                            channel,
+                            merchant,
+                            merchantKey,
+                            cardName,
+                            cardLast4,
+                        ),
+                    );
+                } else if (
+                    shouldReplaceMerchant(exactCardMatch.merchant, merchant)
+                ) {
                     patch.merchant = merchant;
                     patch.merchant_key = merchantKey;
                     if (rule?.action === "categorise") {
@@ -543,13 +625,15 @@ export async function handleCapture(
         const sgtDate =
             toSgtDateTime(capturedAt)?.date ??
             capturedAt.toISOString().slice(0, 10);
-        const duplicateOf = await deps.findLikelyDuplicate({
-            memberId: tokenRow.member_id,
-            amount: amount.amount,
-            currency: amount.currency,
-            dateFrom: shiftIsoDate(sgtDate, -1),
-            dateTo: shiftIsoDate(sgtDate, 1),
-        });
+        const duplicateOf = cardPayment
+            ? null
+            : await deps.findLikelyDuplicate({
+                  memberId: tokenRow.member_id,
+                  amount: amount.amount,
+                  currency: amount.currency,
+                  dateFrom: shiftIsoDate(sgtDate, -1),
+                  dateTo: shiftIsoDate(sgtDate, 1),
+              });
 
         const rawAmount =
             typeof body.amount === "string"
@@ -574,6 +658,7 @@ export async function handleCapture(
             suggested_category_id:
                 rule?.action === "categorise" ? rule.category_id : null,
             likely_duplicate_of: duplicateOf,
+            ...(cardPayment ? { kind: "card_payment" as const } : {}),
         });
 
         await deps.touchToken(tokenRow.id, now.toISOString());
@@ -680,7 +765,7 @@ export function createSupabaseCaptureDeps(client: SupabaseClient): CaptureDeps {
         }) {
             const { data, error } = await client
                 .from("inbox_items")
-                .select("id, source, merchant, card_name, status")
+                .select("*")
                 .eq("member_id", memberId)
                 .eq("amount", amount)
                 .eq("currency", currency)

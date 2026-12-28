@@ -2,7 +2,8 @@
  * InboxSheet: sort captured purchases one card at a time inside a mobile
  * bottom sheet / desktop dialog without leaving the current page.
  * Swipe right (or Confirm) saves with the inline form fields, swipe left (or
- * Discard) drops it with Undo. Household-wide: either partner can sort
+ * Discard) drops it with Undo. A card bill payment (#426) confirms by marking
+ * its statement paid, never as an expense. Household-wide: either partner can sort
  * both inboxes.
  *
  * Keyboard (while open): ← discard, → / Enter confirm, ↑ / [ prev, ↓ / ] next, 1-5 pick chip, z undo.
@@ -28,12 +29,25 @@ import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
 import { useGoalsQuery } from "../../hooks/finance/goals";
 import {
+    useCreditCardsQuery,
+    useCreditCardStatementsQuery,
+} from "../../hooks/finance/cards";
+import {
     useCaptureTokensQuery,
     useInboxQuery,
     useMerchantRulesQuery,
+    useConfirmCardPaymentMutation,
     useConfirmInboxItemMutation,
     useResolveInboxItemMutation,
 } from "../../hooks/finance/inbox";
+import {
+    matchPaymentCard,
+    planStatementPayment,
+    type CardMatch,
+    type StatementPlan,
+} from "../../lib/capture/cardPaymentMatch";
+import { extractCardLast4 } from "../../lib/capture/bankParsers";
+import type { NewStatementDraft } from "./CardPaymentDetails";
 import {
     guessInboxCategory,
     findLikelyDuplicate,
@@ -69,6 +83,8 @@ import { InboxCard, InboxCardSkeleton } from "./InboxCard";
 import { useSwipeCard, type SwipeDirection } from "./useSwipeCard";
 import type {
     Category,
+    CreditCard,
+    CreditCardStatement,
     Expense,
     ExpenseFilter,
     InboxItem,
@@ -82,6 +98,10 @@ const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_EXPENSES: Expense[] = [];
 const EMPTY_RULES: MerchantRule[] = [];
 const EMPTY_GOALS: SavingsGoal[] = [];
+const EMPTY_CARDS: CreditCard[] = [];
+const EMPTY_STATEMENTS: CreditCardStatement[] = [];
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UNDO_MS = 5000;
 const COMMIT_ANIMATION_MS = 160;
 const NUDGE_SESSION_KEY = "bb:inbox:swipe-nudge-shown";
@@ -108,6 +128,14 @@ interface ItemView {
     needsRateCheck: boolean;
     canConfirm: boolean;
     amountSgd: number;
+    cardPayment?: CardPaymentView;
+}
+
+interface CardPaymentView {
+    match: CardMatch;
+    card: CreditCard | null;
+    plan: StatementPlan | null;
+    newStatement: NewStatementDraft | null;
 }
 
 export interface InboxSheetProps {
@@ -151,16 +179,25 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
     const { data: rulesData } = useMerchantRulesQuery();
     const { data: goalsData } = useGoalsQuery();
     const { data: tokensData } = useCaptureTokensQuery(me?.id);
+    const { data: cardsData } = useCreditCardsQuery();
+    const { data: statementsData } = useCreditCardStatementsQuery();
     const confirmInboxMutation = useConfirmInboxItemMutation();
+    const confirmCardPaymentMutation = useConfirmCardPaymentMutation();
     const resolveInboxMutation = useResolveInboxItemMutation();
 
     const categories = categoriesData ?? EMPTY_CATEGORIES;
     const expenses = expensesData ?? EMPTY_EXPENSES;
     const rules = rulesData ?? EMPTY_RULES;
     const goals = goalsData ?? EMPTY_GOALS;
+    const cards = cardsData ?? EMPTY_CARDS;
+    const statements = statementsData ?? EMPTY_STATEMENTS;
     const hasToken = (tokensData?.tokens.length ?? 0) > 0;
 
     const [drafts, setDrafts] = useState<Record<string, ExpenseFormDraft>>({});
+    const [pickedCards, setPickedCards] = useState<Record<string, string>>({});
+    const [newStatements, setNewStatements] = useState<
+        Record<string, Partial<NewStatementDraft>>
+    >({});
     const [activeIndex, setActiveIndex] = useState(0);
     const [error, setError] = useState<FailedAction | null>(null);
     const [undoItem, setUndoItem] = useState<InboxItem | null>(null);
@@ -172,7 +209,17 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
 
     const views = useMemo<ItemView[]>(
         () =>
-            items.map((item) => {
+            items.map((item): ItemView => {
+                if (item.kind === "card_payment") {
+                    return cardPaymentView(
+                        item,
+                        cards,
+                        statements,
+                        pickedCards[item.id],
+                        newStatements[item.id],
+                        todayDate,
+                    );
+                }
                 const guess = guessInboxCategory({
                     merchant: item.merchant,
                     merchantKey: item.merchant_key,
@@ -243,7 +290,19 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                     amountSgd: inboxItemSgd(item),
                 };
             }),
-        [items, rules, expenses, categories, drafts, lastSplit],
+        [
+            items,
+            rules,
+            expenses,
+            categories,
+            drafts,
+            lastSplit,
+            cards,
+            statements,
+            pickedCards,
+            newStatements,
+            todayDate,
+        ],
     );
 
     const clampedIndex =
@@ -305,6 +364,34 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
         async (view: ItemView, via: Via): Promise<boolean> => {
             if (!view.canConfirm) return false;
             setError(null);
+            const payment = view.cardPayment;
+            if (payment?.card) {
+                haptics.lightTap();
+                try {
+                    await confirmCardPaymentMutation.mutateAsync({
+                        itemId: view.item.id,
+                        input: {
+                            cardId: payment.card.id,
+                            statementId:
+                                payment.plan?.kind === "existing"
+                                    ? payment.plan.statement.id
+                                    : null,
+                            newMonth: payment.newStatement?.month ?? null,
+                            newDueDate: payment.newStatement?.dueDate ?? null,
+                        },
+                    });
+                    return true;
+                } catch (err) {
+                    setError({
+                        message:
+                            err instanceof Error ? err.message : "Try again.",
+                        kind: "confirm",
+                        view,
+                        via,
+                    });
+                    return false;
+                }
+            }
             const input = buildExpenseInputFromDraft(
                 view.draft,
                 view.item.household_id,
@@ -331,7 +418,7 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                 return false;
             }
         },
-        [confirmInboxMutation],
+        [confirmInboxMutation, confirmCardPaymentMutation],
     );
 
     const resolveView = useCallback(
@@ -476,7 +563,7 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
             } else if (e.key === "ArrowDown" || e.key === "]") {
                 e.preventDefault();
                 setActiveIndex((i) => Math.min(views.length - 1, i + 1));
-            } else if (/^[1-5]$/.test(e.key)) {
+            } else if (/^[1-5]$/.test(e.key) && !top.cardPayment) {
                 const cat = chipCategories[Number(e.key) - 1];
                 if (cat) {
                     e.preventDefault();
@@ -701,6 +788,46 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                                     confirmTintRef={swipe.confirmTintRef}
                                     discardTintRef={swipe.discardTintRef}
                                     swipeHandlers={swipe.handlers}
+                                    cardPayment={
+                                        top.cardPayment
+                                            ? {
+                                                  ...top.cardPayment,
+                                                  amount: Number(
+                                                      top.item.amount,
+                                                  ),
+                                                  title:
+                                                      top.cardPayment.card
+                                                          ?.name ??
+                                                      top.item.merchant,
+                                                  last4:
+                                                      top.cardPayment.card
+                                                          ?.last4 ??
+                                                      extractCardLast4(
+                                                          top.item.card_name,
+                                                      ),
+                                                  onPickCard: (cardId) =>
+                                                      setPickedCards((prev) => ({
+                                                          ...prev,
+                                                          [top.item.id]: cardId,
+                                                      })),
+                                                  onNewStatementChange: (
+                                                      patch,
+                                                  ) =>
+                                                      setNewStatements(
+                                                          (prev) => ({
+                                                              ...prev,
+                                                              [top.item.id]: {
+                                                                  ...prev[
+                                                                      top.item
+                                                                          .id
+                                                                  ],
+                                                                  ...patch,
+                                                              },
+                                                          }),
+                                                      ),
+                                              }
+                                            : undefined
+                                    }
                                 />
                             </m.div>
                         </div>
@@ -751,7 +878,9 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                                     />
                                 }
                             >
-                                Confirm
+                                {top.cardPayment?.plan?.kind === "new"
+                                    ? "Create & Pay"
+                                    : "Confirm"}
                             </Button>
                         </div>
 
@@ -809,6 +938,68 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
             </ModalBody>
         </AnimatedModal>
     );
+}
+
+/** A card bill payment's view: its card, statement and whether it can confirm. */
+function cardPaymentView(
+    item: InboxItem,
+    cards: CreditCard[],
+    statements: CreditCardStatement[],
+    pickedCardId: string | undefined,
+    newStatementEdits: Partial<NewStatementDraft> | undefined,
+    todayDate: string,
+): ItemView {
+    const amount = Number(item.amount);
+    const match = matchPaymentCard(item, cards);
+    const card =
+        (pickedCardId && cards.find((c) => c.id === pickedCardId)) ||
+        (match.status === "matched" ? match.card : null);
+    const plan = card
+        ? planStatementPayment(card, statements, amount, todayDate)
+        : null;
+    const newStatement =
+        plan?.kind === "new"
+            ? {
+                  month: newStatementEdits?.month ?? plan.month,
+                  dueDate: newStatementEdits?.dueDate ?? plan.dueDate,
+              }
+            : null;
+    const canConfirm =
+        Boolean(card) &&
+        item.currency === "SGD" &&
+        amount > 0 &&
+        (plan?.kind === "existing" ||
+            (newStatement !== null &&
+                MONTH_RE.test(newStatement.month) &&
+                DATE_RE.test(newStatement.dueDate)));
+    return {
+        item,
+        guessId: null,
+        isRuleMatch: false,
+        initialShowMoreCategories: false,
+        // Unused for card payments; kept so ItemView stays one shape.
+        draft: {
+            amount,
+            currencyCode: item.currency || "SGD",
+            customExchangeRate: undefined,
+            item: item.merchant,
+            categoryId: "",
+            categoryManuallySelected: false,
+            isGoalSpend: false,
+            selectedGoalId: "",
+            payerId: item.member_id,
+            isShared: false,
+            splitRatio: 0.5,
+            date: item.captured_at.slice(0, 10),
+            time: "",
+            remarks: "",
+            tags: [],
+        },
+        needsRateCheck: false,
+        canConfirm,
+        amountSgd: 0,
+        cardPayment: { match, card, plan, newStatement },
+    };
 }
 
 export default InboxSheet;

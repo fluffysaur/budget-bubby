@@ -652,6 +652,15 @@ export const financeService: FinanceService = {
         invalidateFinanceCache();
         return res;
     },
+    // Online only: a card payment changes a statement, so it is not queued.
+    confirmCardPayment: async (itemId, input) => {
+        const res = await (await getActiveService()).confirmCardPayment(
+            itemId,
+            input,
+        );
+        invalidateFinanceCache();
+        return res;
+    },
     resolveInboxItem: async (itemId, status) => {
         if (offlineSyncQueue.isReplaying()) {
             await (await getActiveService()).resolveInboxItem(itemId, status);

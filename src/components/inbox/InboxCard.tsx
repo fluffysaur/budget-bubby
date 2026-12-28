@@ -1,6 +1,7 @@
 /**
  * One inbox item on the triage stack: merchant, card and time header,
- * duplicate/rate hints, and inline ExpenseFormFields. Swipe handlers come from
+ * duplicate/rate hints, and inline ExpenseFormFields. A card bill payment
+ * (#426) shows its card and statement instead of the expense form. Swipe handlers come from
  * useSwipeCard; every action also has a button on the page.
  */
 
@@ -23,6 +24,16 @@ import type {
     SavingsGoal,
 } from "../../types/finance";
 import { ExpenseFormFields } from "../expenses/ExpenseFormFields";
+import {
+    CardPaymentDetails,
+    type CardPaymentDetailsProps,
+} from "./CardPaymentDetails";
+
+export interface InboxCardPayment extends CardPaymentDetailsProps {
+    /** The matched or picked card's name, else the captured name. */
+    title: string;
+    last4: string | null;
+}
 
 export interface InboxCardProps {
     item: InboxItem;
@@ -44,6 +55,8 @@ export interface InboxCardProps {
     confirmTintRef?: Ref<HTMLDivElement>;
     discardTintRef?: Ref<HTMLDivElement>;
     swipeHandlers?: React.HTMLAttributes<HTMLDivElement>;
+    /** Set for a card bill payment: replaces the expense form. */
+    cardPayment?: InboxCardPayment;
 }
 
 export function InboxCard({
@@ -65,6 +78,7 @@ export function InboxCard({
     confirmTintRef,
     discardTintRef,
     swipeHandlers,
+    cardPayment,
 }: InboxCardProps) {
     const sgt = toSgtDateTime(item.captured_at);
     const dayLabel = sgt
@@ -110,7 +124,7 @@ export function InboxCard({
                         <div className="flex items-start gap-2">
                             <div className="min-w-0 flex-1">
                                 <TruncatedText
-                                    text={item.merchant}
+                                    text={cardPayment?.title ?? item.merchant}
                                     as="div"
                                     className="font-display text-base font-black text-(--text-ink)"
                                 />
@@ -129,73 +143,105 @@ export function InboxCard({
                             </span>
                         </div>
 
-                        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                            {item.card_name && (
-                                <TruncatedText
-                                    text={item.card_name}
-                                    className="min-w-0"
-                                />
-                            )}
-                            {item.card_name && <MetaRule className="mx-0.5" />}
-                            <span className="shrink-0">{dayLabel}</span>
-                        </div>
+                        {cardPayment ? (
+                            <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                <Badge
+                                    variant="mint"
+                                    size="sm"
+                                    className="shrink-0 normal-case tracking-normal"
+                                >
+                                    Card payment
+                                </Badge>
+                                {cardPayment.last4 && (
+                                    <>
+                                        <span className="shrink-0 font-mono-num">
+                                            ••{cardPayment.last4}
+                                        </span>
+                                        <MetaRule className="mx-0.5" />
+                                    </>
+                                )}
+                                <span className="shrink-0">{dayLabel}</span>
+                            </div>
+                        ) : (
+                            <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                {item.card_name && (
+                                    <TruncatedText
+                                        text={item.card_name}
+                                        className="min-w-0"
+                                    />
+                                )}
+                                {item.card_name && (
+                                    <MetaRule className="mx-0.5" />
+                                )}
+                                <span className="shrink-0">{dayLabel}</span>
+                            </div>
+                        )}
                     </div>
 
-                    {duplicate && (
-                        <Alert
-                            variant="warning"
-                            title="Looks logged already"
-                            action={
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={onSameOne}
+                    {cardPayment ? (
+                        <CardPaymentDetails {...cardPayment} />
+                    ) : (
+                        <>
+                            {duplicate && (
+                                <Alert
+                                    variant="warning"
+                                    title="Looks logged already"
+                                    action={
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            size="sm"
+                                            onClick={onSameOne}
+                                        >
+                                            Same One
+                                        </Button>
+                                    }
                                 >
-                                    Same One
-                                </Button>
-                            }
-                        >
-                            <CurrencyText amount={duplicate.amount} /> on{" "}
-                            {formatDisplayDate(duplicate.date)}.
-                        </Alert>
-                    )}
+                                    <CurrencyText amount={duplicate.amount} />{" "}
+                                    on {formatDisplayDate(duplicate.date)}.
+                                </Alert>
+                            )}
 
-                    {!duplicate && pendingDuplicate && (
-                        <Alert
-                            variant="warning"
-                            title="Possible duplicate"
-                            action={
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={onSameOne}
+                            {!duplicate && pendingDuplicate && (
+                                <Alert
+                                    variant="warning"
+                                    title="Possible duplicate"
+                                    action={
+                                        <Button
+                                            type="button"
+                                            variant="secondary"
+                                            size="sm"
+                                            onClick={onSameOne}
+                                        >
+                                            Same One
+                                        </Button>
+                                    }
                                 >
-                                    Same One
-                                </Button>
-                            }
-                        >
-                            Matches {pendingDuplicate.merchant} in Inbox.
-                        </Alert>
-                    )}
+                                    Matches {pendingDuplicate.merchant} in
+                                    Inbox.
+                                </Alert>
+                            )}
 
-                    {needsRateCheck && (
-                        <Alert variant="info" title="Check rate">
-                            Set the exchange rate in More to confirm.
-                        </Alert>
-                    )}
+                            {needsRateCheck && (
+                                <Alert variant="info" title="Check rate">
+                                    Set the exchange rate in More to confirm.
+                                </Alert>
+                            )}
 
-                    <ExpenseFormFields
-                        draft={draft}
-                        onChange={onDraftChange}
-                        categories={allCategories}
-                        members={members}
-                        goals={goals}
-                        idPrefix="inbox-expense"
-                        initialShowMoreCategories={initialShowMoreCategories}
-                        resetKey={item.id}
-                    />
+                            <ExpenseFormFields
+                                draft={draft}
+                                onChange={onDraftChange}
+                                categories={allCategories}
+                                members={members}
+                                goals={goals}
+                                idPrefix="inbox-expense"
+                                initialShowMoreCategories={
+                                    initialShowMoreCategories
+                                }
+                                resetKey={item.id}
+                            />
+                        </>
+                    )}
                 </div>
             </Card>
         </div>

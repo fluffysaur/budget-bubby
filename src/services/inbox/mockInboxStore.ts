@@ -7,7 +7,9 @@
 import type {
     CaptureToken,
     CaptureTokensResult,
+    ConfirmCardPaymentInput,
     CreateExpenseInput,
+    CreditCardStatement,
     Expense,
     InboxItem,
     InboxItemsResult,
@@ -15,6 +17,7 @@ import type {
     InboxResolveStatus,
     InboxSummary,
     MerchantRule,
+    UpsertCreditCardStatementInput,
     UpsertMerchantRuleInput,
 } from "../../types/finance";
 import { generateCaptureToken } from "../../lib/capture/token";
@@ -26,6 +29,14 @@ import {
     MAX_ACTIVE_CAPTURE_TOKENS,
 } from "./inboxErrors";
 import { summarizeInbox } from "./inboxSummary";
+import { isPartialPayment } from "../../lib/creditCardPayments";
+import { paidStatementFields } from "../../lib/capture/cardPaymentMatch";
+
+/** The demo's statements, for confirming card payments. */
+export interface MockStatementAccess {
+    get(): Promise<CreditCardStatement[]>;
+    upsert(input: UpsertCreditCardStatementInput): Promise<CreditCardStatement>;
+}
 
 export const MOCK_INBOX_STORAGE_KEY = "budget_bubby_mock_inbox_v1";
 
@@ -141,6 +152,7 @@ export class MockInboxStore implements InboxService {
         private readonly addExpense: (
             input: CreateExpenseInput,
         ) => Promise<Expense>,
+        private readonly statements?: MockStatementAccess,
     ) {}
 
     private get data(): MockInboxState {
@@ -219,6 +231,55 @@ export class MockInboxStore implements InboxService {
         item.resolved_at = new Date().toISOString();
         this.persist();
         return created.id;
+    }
+
+    public async confirmCardPayment(
+        itemId: string,
+        input: ConfirmCardPaymentInput,
+    ): Promise<string> {
+        const item = this.data.items.find((i) => i.id === itemId);
+        if (!item) throw new Error("inbox_item_not_found");
+        if (item.kind !== "card_payment") throw new Error("not_a_card_payment");
+        if (item.status === "confirmed" && item.statement_id)
+            return item.statement_id;
+        if (item.status !== "pending") throw new Error("inbox_item_resolved");
+        if (!this.statements) throw new Error("statements_unavailable");
+
+        const paidAt = new Date().toISOString();
+        let saved: CreditCardStatement;
+        if (input.statementId) {
+            const existing = (await this.statements.get()).find(
+                (s) => s.id === input.statementId && s.card_id === input.cardId,
+            );
+            if (!existing) throw new Error("statement_not_found");
+            if (existing.is_paid && !isPartialPayment(existing))
+                throw new Error("statement_already_paid");
+            saved = await this.statements.upsert({
+                ...existing,
+                card: undefined,
+                ...paidStatementFields(existing, item.amount),
+                paid_at: paidAt,
+            } as UpsertCreditCardStatementInput);
+        } else {
+            if (!input.newMonth || !input.newDueDate)
+                throw new Error("statement_required");
+            saved = await this.statements.upsert({
+                card_id: input.cardId,
+                month: input.newMonth,
+                due_date: input.newDueDate,
+                statement_amount: item.amount,
+                is_paid: true,
+                paid_at: paidAt,
+                amount_paid: null,
+            });
+        }
+
+        item.status = "confirmed";
+        item.card_id = input.cardId;
+        item.statement_id = saved.id;
+        item.resolved_at = paidAt;
+        this.persist();
+        return saved.id;
     }
 
     public async resolveInboxItem(
