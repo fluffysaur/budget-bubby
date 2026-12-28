@@ -41,7 +41,7 @@ test.describe("Account rows", () => {
             page,
         }) => {
             await page.setViewportSize({ width: 360, height: 780 });
-            await page.goto("/accounts");
+            await page.goto("/accounts?tab=accounts");
             const rows = page.getByTestId("account-row");
             await expect(rows.first()).toBeVisible();
             await expect(
@@ -80,7 +80,7 @@ test.describe("Account rows", () => {
     });
 
     test("reorders with the keyboard and keeps the order", async ({ page }) => {
-        await page.goto("/accounts");
+        await page.goto("/accounts?tab=accounts");
         await page.getByRole("button", { name: "Edit", exact: true }).click();
         const before = await cashNames(page);
         expect(before.length).toBeGreaterThan(1);
@@ -109,7 +109,7 @@ test.describe("Account rows", () => {
     });
 
     test("reorders by dragging the handle", async ({ page }) => {
-        await page.goto("/accounts");
+        await page.goto("/accounts?tab=accounts");
         await page.getByRole("button", { name: "Edit", exact: true }).click();
         const before = await cashNames(page);
         const handles = page.getByTestId("account-drag-handle");
@@ -151,7 +151,7 @@ test.describe("Account rows", () => {
         isMobile,
     }) => {
         await page.setViewportSize({ width: 320, height: 780 });
-        await page.goto("/accounts");
+        await page.goto("/accounts?tab=accounts");
         const info = page
             .getByRole("button", { name: /^show full name:/i })
             .first();
@@ -166,7 +166,7 @@ test.describe("Account rows", () => {
         page,
     }) => {
         await page.setViewportSize({ width: 360, height: 800 });
-        await page.goto("/accounts");
+        await page.goto("/accounts?tab=accounts");
 
         const firstRow = page.getByTestId("account-row").first();
         await firstRow.scrollIntoViewIfNeeded();

@@ -6,17 +6,13 @@
  * - Net Worth progression chart (NetWorthChart)
  * - Grouped account listings with Notion-style table/card view (AccountGroupList)
  * - Quick individual balance update modal (UpdateBalanceModal)
+ * - Accounts, Credit Cards and Miles, synced with the URL (?tab=)
+ * - Phones have no tabs: the page name and a back arrow to the Accounts menu
  */
 
 import { useState, useMemo } from "react";
-import {
-    Wallet,
-    TrendingUp,
-    CalendarCheck,
-    Plus,
-    ReceiptText,
-    Plane,
-} from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { TrendingUp, CalendarCheck, Plus } from "lucide-react";
 import { m } from "motion/react";
 import { getFadeRise } from "../lib/motion";
 import { useHousehold } from "../context/HouseholdContext";
@@ -36,6 +32,7 @@ import {
 import { useCreditCardStatementsQuery } from "../hooks/finance/cards";
 import { useInvalidateFinance } from "../hooks/finance/shared";
 import { useCurrentMonth } from "../hooks/useCurrentMonth";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import { formatSGD } from "../lib/currency";
 import {
     calculateCardDebt,
@@ -61,24 +58,25 @@ import {
     includesCardDebt,
     toggleAccountType,
 } from "../lib/accountTypeFilter";
+import { ACCOUNTS_PAGES } from "../lib/sectionNav";
 import type { Account, AccountType } from "../types/finance";
 
 export interface AccountsPageProps {
     className?: string;
-    defaultTab?: "accounts" | "credit_cards" | "miles";
 }
 
-export function AccountsPage({
-    className = "",
-    defaultTab = "accounts",
-}: AccountsPageProps) {
+export function AccountsPage({ className = "" }: AccountsPageProps) {
     const { perspective, activeMember, members } = useHousehold();
     const { invalidateAccounts } = useInvalidateFinance();
     useEnsureCpfAccounts();
 
-    const [activeTab, setActiveTab] = useState<
-        "accounts" | "credit_cards" | "miles"
-    >(defaultTab);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
+    const isPhone = usePhoneLayout();
+    const activePage =
+        ACCOUNTS_PAGES.find((p) => p.id === searchParams.get("tab")) ??
+        ACCOUNTS_PAGES[0];
+    const activeTab = activePage.id;
     const currentMonth = useCurrentMonth();
 
     // TanStack Query Cached Data Hooks
@@ -176,32 +174,33 @@ export function AccountsPage({
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
             {/* Page Header */}
-            <PageHeader title="Accounts" />
+            <PageHeader
+                title={isPhone ? activePage.label : "Accounts"}
+                onBack={
+                    isPhone
+                        ? () => navigate("/accounts", { replace: true })
+                        : undefined
+                }
+                backLabel="Back to Accounts"
+            />
 
             {/* Sub-Tab Navigation Bar */}
-            <SegmentedTabs
-                tabs={[
-                    {
-                        id: "accounts",
-                        label: "Accounts",
-                        icon: <Wallet className="h-4 w-4" />,
-                    },
-                    {
-                        id: "credit_cards",
-                        label: "Credit Cards",
-                        icon: <ReceiptText className="h-4 w-4" />,
-                    },
-                    {
-                        id: "miles",
-                        label: "Miles",
-                        icon: <Plane className="h-4 w-4" />,
-                    },
-                ]}
-                activeTab={activeTab}
-                onChange={(id) =>
-                    setActiveTab(id as "accounts" | "credit_cards" | "miles")
-                }
-            />
+            {!isPhone && (
+                <SegmentedTabs
+                    tabs={ACCOUNTS_PAGES.map((tab) => {
+                        const Icon = tab.icon;
+                        return {
+                            id: tab.id,
+                            label: tab.label,
+                            icon: <Icon className="h-4 w-4" />,
+                        };
+                    })}
+                    activeTab={activeTab}
+                    onChange={(id) =>
+                        setSearchParams({ tab: id }, { replace: true })
+                    }
+                />
+            )}
 
             {/* Embedded Sub-Tab Content with fadeRise animation */}
             <m.div key={activeTab} {...getFadeRise()} className="pt-1">

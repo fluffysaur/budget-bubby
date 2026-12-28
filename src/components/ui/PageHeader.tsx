@@ -1,4 +1,5 @@
 import React from "react";
+import { ArrowLeft } from "lucide-react";
 import { TooltipPopover } from "./TooltipPopover";
 
 export interface PageHeaderProps {
@@ -9,6 +10,10 @@ export interface PageHeaderProps {
     badge?: React.ReactNode;
     icon?: React.ReactNode;
     actions?: React.ReactNode;
+    /** Shows a back button before the title. */
+    onBack?: () => void;
+    /** Accessible name of the back button, e.g. "Back to Spend". */
+    backLabel?: string;
     className?: string;
 }
 
@@ -20,6 +25,8 @@ export function PageHeader({
     badge,
     icon,
     actions,
+    onBack,
+    backLabel = "Back",
     className = "",
 }: PageHeaderProps) {
     return (
@@ -28,6 +35,16 @@ export function PageHeader({
         >
             <div className="min-w-0">
                 <div className="flex items-center gap-2.5 flex-wrap">
+                    {onBack && (
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            aria-label={backLabel}
+                            className="-my-2 -ml-3 -mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-(--text-ink) transition-colors hover:bg-(--bg-cream)"
+                        >
+                            <ArrowLeft className="h-5 w-5" strokeWidth={2.5} />
+                        </button>
+                    )}
                     {icon && <div className="shrink-0">{icon}</div>}
                     <h1 className="text-xl sm:text-2xl font-black tracking-tight text-(--text-ink) font-display">
                         {title}

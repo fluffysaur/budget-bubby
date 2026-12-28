@@ -11,7 +11,7 @@ export function InboxPage() {
     useEffect(() => {
         emitAppEvent("inbox:open", {});
     }, []);
-    return <Navigate to="/spend" replace />;
+    return <Navigate to="/spend?tab=expenses" replace />;
 }
 
 export default InboxPage;

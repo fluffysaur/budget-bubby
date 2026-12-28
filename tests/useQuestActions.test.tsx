@@ -66,8 +66,8 @@ describe("useQuestActions", () => {
     });
 
     it.each<[Quest["id"], string]>([
-        ["balances", "/accounts"],
-        ["cards", "/accounts"],
+        ["balances", "/accounts?tab=accounts"],
+        ["cards", "/accounts?tab=credit_cards"],
         ["sweep", "/expenses"],
     ])("navigates for the %s quest", (id, path) => {
         const onDone = vi.fn();
@@ -77,7 +77,8 @@ describe("useQuestActions", () => {
 
         expect(onDone).toHaveBeenCalledTimes(1);
         // MemoryRouter's navigator pushes onto its history
-        expect(result.current.loc.pathname).toBe(path);
+        const { pathname, search } = result.current.loc;
+        expect(pathname + search).toBe(path);
     });
 
     it("opens the Inbox sheet for the inbox quest without navigating", () => {

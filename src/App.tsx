@@ -70,6 +70,7 @@ import { useSgtClock } from "./hooks/useBubby";
 import { timeBandKey } from "./lib/bubby/greeting";
 import { setBaseThemeColor } from "./lib/theme";
 import { emitAppEvent, onAppEvent } from "./lib/appEvents";
+import { resolveSection } from "./lib/sectionNav";
 import {
     applyOnboardingDebugReset,
     completeOnboardingTask,
@@ -79,6 +80,7 @@ import {
 } from "./lib/onboarding";
 import { useLoggedInMember } from "./hooks/useLoggedInMember";
 import { useResetPageScroll } from "./hooks/useResetPageScroll";
+import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import { LEGAL_PATHS } from "./data/legalContent";
 import { isSettingsPath, settingsPath } from "./lib/settingsRoutes";
 import {
@@ -96,6 +98,7 @@ const SpendPage = lazy(() => import("./pages/SpendPage"));
 const AccountsPage = lazy(() => import("./pages/AccountsPage"));
 const PlanPage = lazy(() => import("./pages/PlanPage"));
 const FastLogPage = lazy(() => import("./pages/FastLogPage"));
+const SectionMenu = lazy(() => import("./components/nav/SectionMenu"));
 const InboxSheet = lazy(() => import("./components/inbox/InboxSheet"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
@@ -139,7 +142,7 @@ function InboxRouteOpener({ onOpen }: { onOpen: () => void }) {
     useEffect(() => {
         onOpen();
     }, [onOpen]);
-    return <Navigate to="/spend" replace />;
+    return <Navigate to="/spend?tab=expenses" replace />;
 }
 
 function AppLayoutInner() {
@@ -151,6 +154,19 @@ function AppLayoutInner() {
     const scrollPositions = useRef<Map<string, number>>(new Map());
     const processedOAuthCallbackRef = useRef<string | null>(null);
     const isMountedRef = useRef(true);
+
+    // Phones open a bare section URL (/spend, /accounts, /plan) on its menu
+    const isPhone = usePhoneLayout();
+    const sectionLocation = useMemo(
+        () => resolveSection(location.pathname, location.search),
+        [location.pathname, location.search],
+    );
+    const menuSection =
+        isPhone && sectionLocation && !sectionLocation.page
+            ? sectionLocation.section
+            : null;
+    // The menu and its pages can share a pathname but are separate screens
+    const screenKey = menuSection ? `${menuSection}-menu` : location.pathname;
 
     useEffect(() => {
         isMountedRef.current = true;
@@ -167,19 +183,18 @@ function AppLayoutInner() {
         const main = document.querySelector("main");
         if (!main) return;
         const handleScroll = () => {
-            scrollPositions.current.set(location.pathname, main.scrollTop);
+            scrollPositions.current.set(screenKey, main.scrollTop);
         };
         main.addEventListener("scroll", handleScroll, { passive: true });
         return () => main.removeEventListener("scroll", handleScroll);
-    }, [location.pathname]);
+    }, [screenKey]);
 
     // Restore scroll position on POP or scroll to top on PUSH; focus page h1
     useEffect(() => {
         const main = document.querySelector("main");
         if (main) {
             if (navType === "POP") {
-                const saved =
-                    scrollPositions.current.get(location.pathname) ?? 0;
+                const saved = scrollPositions.current.get(screenKey) ?? 0;
                 main.scrollTop = saved;
                 // In case transition animation or lazy-load sizes the container in the next frame
                 requestAnimationFrame(() => {
@@ -194,7 +209,7 @@ function AppLayoutInner() {
             h1.setAttribute("tabIndex", "-1");
             h1.focus({ preventScroll: true });
         }
-    }, [location.pathname, navType]);
+    }, [screenKey, navType]);
 
     // Preload lazy page chunks after first paint (browser idle only; skip during test runs)
     useEffect(() => {
@@ -206,6 +221,7 @@ function AppLayoutInner() {
             import("./pages/AccountsPage");
             import("./pages/PlanPage");
             import("./pages/FastLogPage");
+            import("./components/nav/SectionMenu");
             import("./components/inbox/InboxSheet");
             // So the first Bubby tap opens the sheet without a chunk fetch
             import("./components/bubby/BubbySheet");
@@ -306,23 +322,29 @@ function AppLayoutInner() {
 
     // Native back navigation:
     // - On Home: keep a guard entry so back does nothing.
+    // - On a phone page opened from a section menu: back goes to that menu.
     // - On any other navbar-visible page: back goes to Home.
     // - On Settings: preserve normal step-back (section -> index -> previous).
     const routeKindRef = useRef({
         isHome: isHomeRoute,
         isSettings: isSettingsRoute,
+        menuPath: null as string | null,
     });
+    const menuPath =
+        isPhone && sectionLocation?.page ? `/${sectionLocation.section}` : null;
     useEffect(() => {
         routeKindRef.current = {
             isHome: isHomeRoute,
             isSettings: isSettingsRoute,
+            menuPath,
         };
         if (isHomeRoute) {
             pushHomeGuardState();
         } else if (!isSettingsRoute) {
             pushTabGuardState();
         }
-    }, [isHomeRoute, isSettingsRoute, location.pathname]);
+        // location.key: replacing the URL drops the guard, so add it again
+    }, [isHomeRoute, isSettingsRoute, menuPath, location.key]);
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -331,13 +353,13 @@ function AppLayoutInner() {
             if (isModalHandledPopstate()) return;
             if (isModalHistoryState()) return;
 
-            const { isHome, isSettings } = routeKindRef.current;
+            const { isHome, isSettings, menuPath } = routeKindRef.current;
             if (isHome) {
                 pushHomeGuardState();
                 return;
             }
             if (!isSettings) {
-                navigate("/", { replace: true });
+                navigate(menuPath ?? "/", { replace: true });
             }
         };
         window.addEventListener("popstate", handlePopState);
@@ -501,7 +523,7 @@ function AppLayoutInner() {
                     >
                         <Suspense fallback={<RouteSkeletonLoader />}>
                             <m.div
-                                key={location.pathname}
+                                key={screenKey}
                                 data-testid="route-wrapper"
                                 {...getFadeRise()}
                                 className="w-full"
@@ -526,9 +548,13 @@ function AppLayoutInner() {
                                     <Route
                                         path="/spend"
                                         element={
-                                            <SpendPage
-                                                onNavigateTab={handleSelectTab}
-                                            />
+                                            menuSection ? (
+                                                <SectionMenu section="spend" />
+                                            ) : (
+                                                <SpendPage
+                                                    onNavigateTab={handleSelectTab}
+                                                />
+                                            )
                                         }
                                     />
                                     <Route
@@ -569,7 +595,13 @@ function AppLayoutInner() {
                                     />
                                     <Route
                                         path="/accounts"
-                                        element={<AccountsPage />}
+                                        element={
+                                            menuSection ? (
+                                                <SectionMenu section="accounts" />
+                                            ) : (
+                                                <AccountsPage />
+                                            )
+                                        }
                                     />
                                     <Route
                                         path="/goals"
@@ -610,9 +642,13 @@ function AppLayoutInner() {
                                     <Route
                                         path="/plan"
                                         element={
-                                            <PlanPage
-                                                onNavigateTab={handleSelectTab}
-                                            />
+                                            menuSection ? (
+                                                <SectionMenu section="plan" />
+                                            ) : (
+                                                <PlanPage
+                                                    onNavigateTab={handleSelectTab}
+                                                />
+                                            )
                                         }
                                     />
                                     <Route

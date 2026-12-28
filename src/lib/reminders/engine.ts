@@ -157,8 +157,9 @@ async function safeGoalStatusChanges(
 export function getReminderUrl(reminder: AppReminder): string {
     switch (reminder.actionType) {
         case "update_balances":
-            return "/accounts";
+            return "/accounts?tab=accounts";
         case "view_cc":
+            return "/accounts?tab=credit_cards";
         case "view_expenses":
             return "/expenses";
         case "view_budget":

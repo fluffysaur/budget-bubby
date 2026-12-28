@@ -358,12 +358,12 @@ export function NotificationCenterPopover({
                 if (onOpenUpdateBalances) {
                     onOpenUpdateBalances();
                 } else if (onNavigateTab) {
-                    onNavigateTab("accounts");
+                    onNavigateTab("accounts?tab=accounts");
                 }
             } else if (reminder.actionType === "view_cc") {
                 setIsOpen(false);
                 if (onNavigateTab) {
-                    onNavigateTab("expenses");
+                    onNavigateTab("accounts?tab=credit_cards");
                 }
             } else if (reminder.actionType === "view_expenses") {
                 setIsOpen(false);
@@ -388,7 +388,7 @@ export function NotificationCenterPopover({
             } else if (reminder.actionType === "view_recurring") {
                 setIsOpen(false);
                 if (onNavigateTab) {
-                    onNavigateTab("plan");
+                    onNavigateTab("recurring");
                 }
             } else if (reminder.actionType === "view_goals") {
                 setIsOpen(false);

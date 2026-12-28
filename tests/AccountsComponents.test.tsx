@@ -14,6 +14,7 @@ import {
     waitFor,
     act,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { getSelectTrigger } from "./helpers/select";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
@@ -347,7 +348,9 @@ describe("AccountsPage", () => {
         await act(async () => {
             render(
                 <HouseholdProvider>
-                    <AccountsPage />
+                    <MemoryRouter>
+                        <AccountsPage />
+                    </MemoryRouter>
                 </HouseholdProvider>,
             );
         });
@@ -375,7 +378,9 @@ describe("AccountsPage", () => {
         await act(async () => {
             render(
                 <HouseholdProvider>
-                    <AccountsPage />
+                    <MemoryRouter>
+                        <AccountsPage />
+                    </MemoryRouter>
                 </HouseholdProvider>,
             );
         });
@@ -413,7 +418,9 @@ describe("AccountsPage", () => {
 
         const { rerender } = render(
             <HouseholdProvider initialPerspective="household">
-                <AccountsPage />
+                <MemoryRouter>
+                    <AccountsPage />
+                </MemoryRouter>
             </HouseholdProvider>,
         );
 
@@ -424,7 +431,9 @@ describe("AccountsPage", () => {
         await act(async () => {
             rerender(
                 <HouseholdProvider initialPerspective="mem-00000000-0011">
-                    <AccountsPage />
+                    <MemoryRouter>
+                        <AccountsPage />
+                    </MemoryRouter>
                 </HouseholdProvider>,
             );
         });

@@ -195,7 +195,10 @@ describe("push selection", () => {
         ).toBe("/goals?goalId=g%201");
         expect(
             getReminderUrl(reminder({ actionType: "update_balances" })),
-        ).toBe("/accounts");
+        ).toBe("/accounts?tab=accounts");
+        expect(getReminderUrl(reminder({ actionType: "view_cc" }))).toBe(
+            "/accounts?tab=credit_cards",
+        );
         expect(withReadKeys("/budget", ["a", "b"])).toBe("/budget?read=a%2Cb");
         expect(withReadKeys("/goals?goalId=g", ["a"])).toBe(
             "/goals?goalId=g&read=a",

@@ -1,5 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
+/** Phones title the page itself; desktop titles the section. */
+const SPEND_TITLE = /^(Spend|Expenses)$/;
+
 /**
  * Navigates client-side and returns every inline transform the new route
  * wrapper had, starting from the one it mounted with.
@@ -45,7 +48,7 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
     }) => {
         await page.goto("/spend?tab=expenses");
         await expect(
-            page.getByRole("heading", { level: 1, name: /^Spend$/i }),
+            page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();
 
         // Scroll main down
@@ -74,7 +77,7 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
         await page.goBack();
         await expect(page).toHaveURL(/\/spend/);
         await expect(
-            page.getByRole("heading", { level: 1, name: /^Spend$/i }),
+            page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();
 
         // Check scroll position is restored
@@ -90,7 +93,7 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
     }) => {
         await page.goto("/spend?tab=expenses");
         await expect(
-            page.getByRole("heading", { level: 1, name: /^Spend$/i }),
+            page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();
 
         // Switch month to Oct 2026 where mock seed data is populated
@@ -124,12 +127,23 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
 
     test("reduced-motion preference is respected without transforms", async ({
         page,
+        isMobile,
     }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto("/spend?tab=expenses");
         await expect(
-            page.getByRole("heading", { level: 1, name: /^Spend$/i }),
+            page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();
+
+        if (isMobile) {
+            // Phones switch pages through the menu
+            await page.getByRole("button", { name: "Back to Spend" }).click();
+            await page.getByRole("link", { name: /^Budget/ }).click();
+            await expect(
+                page.getByRole("heading", { level: 1, name: "Budget" }),
+            ).toBeVisible();
+            return;
+        }
 
         // Pull down indicator or segmented tab doesn't have transition-all
         const tab = page.getByRole("tab", { name: /Budget/i });
