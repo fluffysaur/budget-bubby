@@ -289,9 +289,11 @@ export function GoalsPage({
         }
     }, [targetGoalId]);
 
-    // Cleanup timers on unmount
+    // Cleanup timers on unmount. StrictMode remounts once in dev, so forget the
+    // processed goal too, or its scroll never runs.
     useEffect(() => {
         return () => {
+            processedGoalIdRef.current = null;
             if (scrollTimerRef.current) {
                 clearTimeout(scrollTimerRef.current);
             }
@@ -581,7 +583,7 @@ export function GoalsPage({
                         <div
                             id="goals-tabpanel"
                             role="tabpanel"
-                            className="grid grid-cols-1 xl:grid-cols-2 gap-6"
+                            className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2"
                         >
                             <AnimatePresence initial={false}>
                                 {displayedGoals.map((goal) => (

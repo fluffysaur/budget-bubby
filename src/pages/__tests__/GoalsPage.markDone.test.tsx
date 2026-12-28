@@ -171,6 +171,7 @@ describe("GoalsPage Mark Done & Match Spend", () => {
 
         renderPage();
 
+        fireEvent.click(screen.getByRole("button", { name: goal.title }));
         fireEvent.click(
             screen.getByRole("button", { name: `Mark ${goal.title} done` }),
         );
@@ -201,6 +202,7 @@ describe("GoalsPage Mark Done & Match Spend", () => {
 
         renderPage();
 
+        fireEvent.click(screen.getByRole("button", { name: goal.title }));
         fireEvent.click(
             screen.getByRole("button", { name: `Mark ${goal.title} done` }),
         );
@@ -231,6 +233,7 @@ describe("GoalsPage Mark Done & Match Spend", () => {
 
         renderPage();
 
+        fireEvent.click(screen.getByRole("button", { name: zeroGoal.title }));
         fireEvent.click(
             screen.getByRole("button", {
                 name: `Mark ${zeroGoal.title} done`,
@@ -240,6 +243,7 @@ describe("GoalsPage Mark Done & Match Spend", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
+        fireEvent.click(screen.getByRole("button", { name: fullGoal.title }));
         fireEvent.click(
             screen.getByRole("button", {
                 name: `Mark ${fullGoal.title} done`,
@@ -257,6 +261,7 @@ describe("GoalsPage Mark Done & Match Spend", () => {
 
         fireEvent.click(screen.getByRole("tab", { name: /Done/i }));
 
+        fireEvent.click(screen.getByRole("button", { name: doneGoal.title }));
         const matchBtn = screen.getByRole("button", { name: "Match Spend" });
         fireEvent.click(matchBtn);
 

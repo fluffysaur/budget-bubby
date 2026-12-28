@@ -70,7 +70,9 @@ describe("Big-Ticket Goals Sinking Fund & Drawdown", () => {
                 linkedExpenses={weddingLinkedExpenses}
             />,
         );
-        fireEvent.click(screen.getByRole("button", { name: /breakdown/i }));
+        fireEvent.click(
+            screen.getByRole("button", { name: weddingGoal.title }),
+        );
 
         // Breakdown metric labels
         expect(screen.getByText("Target Amount")).toBeInTheDocument();

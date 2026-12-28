@@ -120,6 +120,9 @@ describe("GoalsPage handleReopen error handling", () => {
         // Switch to the Done tab to see the achieved goal
         fireEvent.click(screen.getByRole("tab", { name: /Done/i }));
 
+        fireEvent.click(
+            screen.getByRole("button", { name: achievedGoal.title }),
+        );
         const reopenBtn = screen.getByRole("button", {
             name: `Reopen ${achievedGoal.title}`,
         });

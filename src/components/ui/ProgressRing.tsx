@@ -2,19 +2,24 @@ import React from "react";
 import { m, useReducedMotion } from "motion/react";
 import { getSpendTone, type SpendTone } from "../../lib/spendTone";
 
+export type ProgressRingTone = SpendTone | "fill" | "spend";
+
 export interface ProgressRingProps {
     value: number; // 0–100 or ratio
     max?: number;
     size?: number;
     strokeWidth?: number;
-    tone?: SpendTone;
+    /** Spend tones, or for a goal: "fill" while saving, "spend" once covered. */
+    tone?: ProgressRingTone;
     centerContent?: React.ReactNode;
     children?: React.ReactNode;
     className?: string;
     "aria-label"?: string;
 }
 
-const TONE_STROKE_CLASSES: Record<SpendTone, string> = {
+const TONE_STROKE_CLASSES: Record<ProgressRingTone, string> = {
+    fill: "stroke-(--pastel-lilac-dark)",
+    spend: "stroke-green-400",
     ok: "stroke-(--tone-ok)",
     near: "stroke-(--tone-near)",
     over: "stroke-(--tone-over)",
@@ -94,7 +99,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
                             : { duration: 0.4, ease: [0.16, 1, 0.3, 1] }
                     }
                     strokeLinecap="round"
-                    className={`stroke-current ${TONE_STROKE_CLASSES[computedTone]}`}
+                    className={TONE_STROKE_CLASSES[computedTone]}
                 />
             </svg>
             {content && (
