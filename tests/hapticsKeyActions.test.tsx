@@ -399,7 +399,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                 fireEvent.change(screen.getByPlaceholderText(/e\.g\. Wedding Banquet/i), {
                     target: { value: "Tokyo Trip" },
                 });
-                fireEvent.change(screen.getByPlaceholderText("20,000"), {
+                fireEvent.change(screen.getByLabelText("Target *"), {
                     target: { value: "3000" },
                 });
                 fireEvent.change(screen.getByLabelText(/target date/i), {
@@ -431,7 +431,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                 fireEvent.change(screen.getByLabelText(/name \*/i), {
                     target: { value: "Netflix" },
                 });
-                fireEvent.change(screen.getByPlaceholderText("1200.00"), {
+                fireEvent.change(screen.getByLabelText("Amount *"), {
                     target: { value: "22.98" },
                 });
 
@@ -689,7 +689,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                 const logStmtBtn = await screen.findByRole("button", { name: /log statement/i });
                 fireEvent.click(logStmtBtn);
 
-                const amtInput = screen.getByPlaceholderText("e.g. 842.50");
+                const amtInput = screen.getByPlaceholderText("0.00");
                 fireEvent.change(amtInput, { target: { value: "450" } });
 
                 const saveStmtBtn = screen.getByRole("button", { name: /save statement/i });

@@ -28,6 +28,7 @@ import {
     ModalBody,
     ModalFooter,
     ModalHeader,
+    NumberField,
     SegmentedTabs,
     Select,
     Switch,
@@ -336,19 +337,15 @@ export function AddEditMilesPoolModal({
                                         />
                                     </div>
 
-                                    <Input
+                                    <NumberField
                                         label="Balance"
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        mono
+                                        suffix={unitLabel}
                                         value={balance}
-                                        onChange={(e) => {
-                                            setBalance(e.target.value);
+                                        onValueChange={(v) => {
+                                            setBalance(v);
                                             clearErrors("balance");
                                         }}
                                         error={errors.balance}
-                                        placeholder="0"
                                     />
 
                                     <div className="rounded-xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3 space-y-3">
@@ -371,17 +368,11 @@ export function AddEditMilesPoolModal({
                                                         )
                                                     }
                                                 />
-                                                <Input
+                                                <NumberField
                                                     label="Expiring Amount"
-                                                    type="number"
-                                                    min="0"
-                                                    step="1"
-                                                    mono
                                                     value={expiringPoints}
-                                                    onChange={(e) => {
-                                                        setExpiringPoints(
-                                                            e.target.value,
-                                                        );
+                                                    onValueChange={(v) => {
+                                                        setExpiringPoints(v);
                                                         clearErrors(
                                                             "expiringPoints",
                                                         );
@@ -540,91 +531,61 @@ export function AddEditMilesPoolModal({
                                                                     </div>
 
                                                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                                                        <Input
+                                                                        <NumberField
                                                                             label="Pts / Mile"
-                                                                            type="number"
-                                                                            step="any"
-                                                                            min="0.01"
                                                                             sizeVariant="sm"
-                                                                            mono
+                                                                            decimals={4}
                                                                             value={String(
                                                                                 rule.points_per_mile,
                                                                             )}
-                                                                            onChange={(
-                                                                                e,
-                                                                            ) =>
+                                                                            onValueChange={(v) =>
                                                                                 handleRuleChange(
                                                                                     idx,
                                                                                     "points_per_mile",
-                                                                                    e
-                                                                                        .target
-                                                                                        .value,
+                                                                                    v,
                                                                                 )
                                                                             }
                                                                         />
-                                                                        <Input
+                                                                        <NumberField
                                                                             label="Min Block"
-                                                                            type="number"
-                                                                            step="1"
-                                                                            min="1"
                                                                             sizeVariant="sm"
-                                                                            mono
                                                                             value={String(
                                                                                 rule.min_block_points,
                                                                             )}
-                                                                            onChange={(
-                                                                                e,
-                                                                            ) =>
+                                                                            onValueChange={(v) =>
                                                                                 handleRuleChange(
                                                                                     idx,
                                                                                     "min_block_points",
-                                                                                    e
-                                                                                        .target
-                                                                                        .value,
+                                                                                    v,
                                                                                 )
                                                                             }
                                                                         />
-                                                                        <Input
+                                                                        <NumberField
                                                                             label="Step"
-                                                                            type="number"
-                                                                            step="1"
-                                                                            min="1"
                                                                             sizeVariant="sm"
-                                                                            mono
                                                                             value={String(
                                                                                 rule.step_points,
                                                                             )}
-                                                                            onChange={(
-                                                                                e,
-                                                                            ) =>
+                                                                            onValueChange={(v) =>
                                                                                 handleRuleChange(
                                                                                     idx,
                                                                                     "step_points",
-                                                                                    e
-                                                                                        .target
-                                                                                        .value,
+                                                                                    v,
                                                                                 )
                                                                             }
                                                                         />
-                                                                        <Input
+                                                                        <NumberField
                                                                             label="Fee (S$)"
-                                                                            type="number"
-                                                                            step="any"
-                                                                            min="0"
                                                                             sizeVariant="sm"
-                                                                            mono
+                                                                            decimals={2}
                                                                             value={String(
                                                                                 rule.fee_sgd,
                                                                             )}
-                                                                            onChange={(
-                                                                                e,
-                                                                            ) =>
+                                                                            onValueChange={(v) =>
                                                                                 handleRuleChange(
                                                                                     idx,
                                                                                     "fee_sgd",
-                                                                                    e
-                                                                                        .target
-                                                                                        .value,
+                                                                                    v,
                                                                                 )
                                                                             }
                                                                         />

@@ -222,11 +222,13 @@ export function AddAccountModal({
                         {/* Balance */}
                         <CurrencyInput
                             id="initial-balance"
+                            entry="cents"
+                            allowNegative
                             label="Balance *"
                             required
                             value={balance}
-                            onChange={(e) => {
-                                setBalance(e.target.value);
+                            onValueChange={(v) => {
+                                setBalance(v);
                                 clearErrors("balance", "originChosen");
                             }}
                             error={errors.balance}

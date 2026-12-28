@@ -166,14 +166,13 @@ export function AddEditPiggyModal({
                         </label>
                         <CurrencyInput
                             id="piggy-target-input"
+                            aria-label="Target amount"
                             value={target}
-                            onChange={(e) => {
-                                setTarget(e.target.value);
+                            onValueChange={(v) => {
+                                setTarget(v);
                                 clearErrors("target");
                             }}
                             error={errors.target}
-                            min="1"
-                            placeholder="200.00"
                             required
                         />
                     </div>

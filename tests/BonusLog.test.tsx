@@ -77,7 +77,7 @@ describe("BonusLogPanel", () => {
             target: { value: "10000" },
         });
         const cpfInput = screen.getByLabelText("CPF") as HTMLInputElement;
-        expect(cpfInput.value).toBe("2000");
+        expect(cpfInput.value).toBe("2,000.00");
         expect(screen.getByText("Auto")).toBeInTheDocument();
 
         // Override, then reset back to auto
@@ -85,7 +85,7 @@ describe("BonusLogPanel", () => {
         expect(screen.getByTestId("bonus-net")).toHaveTextContent("8,500.00");
         fireEvent.click(screen.getByRole("button", { name: "Reset" }));
         expect((screen.getByLabelText("CPF") as HTMLInputElement).value).toBe(
-            "2000",
+            "2,000.00",
         );
         expect(screen.getByTestId("bonus-net")).toHaveTextContent("8,000.00");
 
@@ -159,7 +159,7 @@ describe("BonusLogPanel", () => {
         );
         expect(await screen.findByText("Edit Bonus")).toBeInTheDocument();
         expect((screen.getByLabelText("Gross") as HTMLInputElement).value).toBe(
-            "10000",
+            "10,000.00",
         );
         expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe(
             "FY26 Performance",

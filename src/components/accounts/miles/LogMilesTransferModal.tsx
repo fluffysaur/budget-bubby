@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, Minus, Plus } from "lucide-react";
+import { ArrowRightLeft } from "lucide-react";
 import type { HouseholdMember, MilesPool } from "../../../types/finance";
 import {
     calculateMilesFromPoints,
@@ -13,6 +13,7 @@ import { useLogMilesTransferMutation } from "../../../hooks/finance/miles";
 import {
     Alert,
     AnimatedModal,
+    CurrencyInput,
     Button,
     Input,
     MetaFigure,
@@ -20,6 +21,7 @@ import {
     ModalBody,
     ModalFooter,
     ModalHeader,
+    NumberField,
     Select,
     Textarea,
 } from "../../ui";
@@ -272,49 +274,27 @@ export function LogMilesTransferModal({
                         <div className="space-y-2">
                             <div className="flex items-end gap-2">
                                 <div className="min-w-0 flex-1">
-                                    <Input
+                                    <NumberField
                                         label={`Points to Convert (${sourcePool.unit_label})`}
-                                        type="number"
-                                        min={transferOptions.minPoints}
-                                        max={transferOptions.maxPoints}
-                                        step={transferOptions.stepPoints}
-                                        mono
+                                        stepper={{
+                                            step: transferOptions.stepPoints,
+                                            min: transferOptions.minPoints,
+                                            max: transferOptions.maxPoints,
+                                            onStep: handleStep,
+                                            decreaseLabel:
+                                                "Decrease by one block",
+                                            increaseLabel:
+                                                "Increase by one block",
+                                        }}
                                         value={pointsSpent}
-                                        onChange={(e) =>
-                                            setPointsSpent(e.target.value)
-                                        }
+                                        onValueChange={setPointsSpent}
                                     />
                                 </div>
                                 <Button
                                     type="button"
-                                    variant="secondary"
-                                    size="icon-md"
-                                    aria-label="Decrease by one block"
-                                    onClick={() => handleStep(-1)}
-                                    disabled={
-                                        parsedPoints <=
-                                        transferOptions.minPoints
-                                    }
-                                >
-                                    <Minus className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="icon-md"
-                                    aria-label="Increase by one block"
-                                    onClick={() => handleStep(1)}
-                                    disabled={
-                                        parsedPoints >=
-                                        transferOptions.maxPoints
-                                    }
-                                >
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    type="button"
                                     variant="outline"
                                     size="sm"
+                                    className="min-h-12"
                                     onClick={() =>
                                         setPointsSpent(
                                             String(transferOptions.maxPoints),
@@ -392,15 +372,12 @@ export function LogMilesTransferModal({
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Input
-                            label="Transfer Fee (S$)"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            mono
+                        <CurrencyInput
+                            label="Transfer Fee"
+                            entry="cents"
                             value={feeSgd}
-                            onChange={(e) => {
-                                setFeeSgd(e.target.value);
+                            onValueChange={(v) => {
+                                setFeeSgd(v);
                                 clearErrors("fee");
                             }}
                             error={errors.fee}

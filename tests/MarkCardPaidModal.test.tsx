@@ -77,8 +77,8 @@ describe("MarkCardPaidModal", () => {
         });
         fireEvent.click(noSpendBtn);
 
-        const input = screen.getByLabelText(/amount paid/i) as HTMLInputElement;
-        expect(input.value).toBe("0");
+        const input = screen.getByLabelText("Amount Paid") as HTMLInputElement;
+        expect(input.value).toBe("0.00");
 
         fireEvent.click(screen.getByRole("button", { name: "Mark Paid" }));
 

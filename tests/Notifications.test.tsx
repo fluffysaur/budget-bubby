@@ -1631,7 +1631,7 @@ describe("Notifications Engine", () => {
                 "input-budget-warning-pct",
             );
             expect(budgetWarningInput).toBeInTheDocument();
-            expect(budgetWarningInput).toHaveValue(80);
+            expect(budgetWarningInput).toHaveValue("80");
 
             const updateSpy = vi.spyOn(
                 financeService,
@@ -1795,22 +1795,22 @@ describe("Notifications Engine", () => {
             renderSettings("/settings/notifications");
 
             const input = await screen.findByTestId("input-budget-warning-pct");
-            expect(input).toHaveValue(80);
+            expect(input).toHaveValue("80");
             updateSpy.mockClear();
 
             // Clear and type "6" then "65"
             fireEvent.change(input, { target: { value: "" } });
             fireEvent.change(input, { target: { value: "6" } });
-            expect(input).toHaveValue(6);
+            expect(input).toHaveValue("6");
             fireEvent.change(input, { target: { value: "65" } });
-            expect(input).toHaveValue(65);
+            expect(input).toHaveValue("65");
             expect(updateSpy).not.toHaveBeenCalled();
 
             // Save on blur
             await act(async () => {
                 fireEvent.blur(input);
             });
-            expect(input).toHaveValue(65);
+            expect(input).toHaveValue("65");
             expect(updateSpy).toHaveBeenCalledWith(
                 MEMBER_ID,
                 expect.objectContaining({ budget_warning_pct: 65 }),
@@ -1819,11 +1819,11 @@ describe("Notifications Engine", () => {
             // Clamp and save on Enter
             updateSpy.mockClear();
             fireEvent.change(input, { target: { value: "30" } });
-            expect(input).toHaveValue(30);
+            expect(input).toHaveValue("30");
             await act(async () => {
                 fireEvent.keyDown(input, { key: "Enter" });
             });
-            expect(input).toHaveValue(50);
+            expect(input).toHaveValue("50");
             expect(updateSpy).toHaveBeenCalledWith(
                 MEMBER_ID,
                 expect.objectContaining({ budget_warning_pct: 50 }),

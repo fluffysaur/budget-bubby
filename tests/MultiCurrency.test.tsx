@@ -56,8 +56,8 @@ describe("ExpenseFormModal (edit mode) multi-currency", () => {
 
     it("shows the saved custom rate, not the default rate", () => {
         renderEdit();
-        expect(screen.getByLabelText(/Exchange rate/i)).toHaveValue(100);
-        expect(screen.getByLabelText(/Converted SGD/i)).toHaveValue(20);
+        expect(screen.getByLabelText(/Exchange rate/i)).toHaveValue("100");
+        expect(screen.getByLabelText(/Converted SGD/i)).toHaveValue("20");
     });
 
     it("keeps the saved rate and SGD amount when editing another field", async () => {
@@ -93,7 +93,7 @@ describe("ExpenseFormModal (edit mode) multi-currency", () => {
         fireEvent.change(screen.getByLabelText(/Converted SGD/i), {
             target: { value: "16" },
         });
-        expect(screen.getByLabelText(/Exchange rate/i)).toHaveValue(125);
+        expect(screen.getByLabelText(/Exchange rate/i)).toHaveValue("125");
 
         fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
         await waitFor(() => {

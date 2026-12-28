@@ -1046,16 +1046,15 @@ export function CreditCardTrackerSection({
 
                         <CurrencyInput
                             id="stmt-amount"
+                            entry="cents"
                             label={
                                 <span className="flex items-center gap-1">
                                     <DollarSign className="h-3.5 w-3.5" />
                                     <span>Balance *</span>
                                 </span>
                             }
-                            min="0"
                             value={stmtAmountInput}
-                            onChange={(e) => setStmtAmountInput(e.target.value)}
-                            placeholder="e.g. 842.50"
+                            onValueChange={setStmtAmountInput}
                             required
                             autoFocus
                         />

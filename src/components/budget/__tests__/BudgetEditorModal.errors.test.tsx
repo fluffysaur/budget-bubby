@@ -28,7 +28,7 @@ function renderModal() {
 
 function submitWithBlankSalary() {
     fireEvent.click(screen.getByRole("tab", { name: /income/i }));
-    const gross = screen.getByLabelText(/gross salary/i);
+    const gross = screen.getByLabelText(/gross salary/i, { selector: "input" });
     fireEvent.change(gross, { target: { value: "" } });
     fireEvent.submit(gross.closest("form") as HTMLFormElement);
     return gross;

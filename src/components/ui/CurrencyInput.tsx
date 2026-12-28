@@ -1,44 +1,46 @@
 /**
- * CurrencyInput: the one money field for the app.
- * Currency prefix, decimal keypad on mobile, mono digits, standard field style.
- * Value stays a string so callers keep control of parsing and empty states.
+ * CurrencyInput: the money version of NumberField.
+ * Adds the currency symbol and the right decimals. Pick `entry="cents"` for
+ * money that has moved (payments, balances) and leave it out for planned
+ * amounts (goals, budgets). Values stay plain number strings.
  */
 
 import { forwardRef } from "react";
-import { Input, type InputProps } from "./Input";
+import { getCurrencySymbol } from "../../lib/currency";
+import { isZeroDecimalCurrency } from "../../lib/currencyConverter";
+import { getHouseholdCurrency } from "../../lib/householdLocale";
+import { NumberField, type NumberFieldProps } from "./NumberField";
 
 export interface CurrencyInputProps extends Omit<
-    InputProps,
-    "type" | "leftIcon" | "mono" | "inputMode"
+    NumberFieldProps,
+    "prefix" | "suffix" | "decimals"
 > {
-    /** Prefix shown inside the field. Defaults to S$. */
+    /** Defaults to the household currency. */
+    currency?: string;
+    /** Overrides the symbol shown before the number. */
     currencySymbol?: string;
+    /** Hide the symbol where a label or column already shows it. */
+    hideSymbol?: boolean;
 }
 
 export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     (
         {
-            currencySymbol = "S$",
-            placeholder = "0.00",
-            step = "0.01",
-            className = "",
+            currency = getHouseholdCurrency(),
+            currencySymbol,
+            hideSymbol = false,
             ...props
         },
         ref,
     ) => (
-        <Input
+        <NumberField
             ref={ref}
-            type="number"
-            inputMode="decimal"
-            step={step}
-            placeholder={placeholder}
-            mono
-            leftIcon={
-                <span className="font-mono-num text-xs font-bold text-(--text-muted)">
-                    {currencySymbol}
-                </span>
+            decimals={isZeroDecimalCurrency(currency) ? 0 : 2}
+            prefix={
+                hideSymbol
+                    ? undefined
+                    : (currencySymbol ?? getCurrencySymbol(currency))
             }
-            className={`text-right sm:text-left ${className}`}
             {...props}
         />
     ),

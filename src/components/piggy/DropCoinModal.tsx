@@ -125,13 +125,14 @@ export function DropCoinModal({
                         </label>
                         <CurrencyInput
                             id="piggy-drop-amount"
+                            aria-label="Amount"
+                            entry="cents"
                             value={amount}
-                            onChange={(e) => {
-                                setAmount(e.target.value);
+                            onValueChange={(v) => {
+                                setAmount(v);
                                 clearErrors("_form");
                             }}
                             error={errors._form}
-                            min="0.01"
                             autoFocus
                             required
                         />

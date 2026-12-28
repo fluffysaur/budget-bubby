@@ -16,7 +16,7 @@ import {
     roundRate,
 } from "../../lib/currencyConverter";
 import { MONTH_NAMES_SHORT } from "../../lib/dateUtils";
-import { Input } from "../ui/Input";
+import { NumberField } from "../ui/NumberField";
 
 interface FxRateInputProps {
     currencyCode: string;
@@ -37,22 +37,17 @@ export function FxRateInput({
         <label className="flex items-center gap-1.5">
             <span className="text-2xs text-(--text-muted)">1 SGD =</span>
             <div className="w-20 shrink-0">
-                <Input
+                <NumberField
                     sizeVariant="sm"
-                    mono
-                    type="number"
-                    inputMode="decimal"
-                    step="any"
-                    min="0"
+                    decimals={6}
                     aria-label={`Exchange rate ${currencyCode}`}
-                    value={draft ?? roundRate(effectiveRate)}
-                    onChange={(e) => {
-                        setDraft(e.target.value);
-                        const val = parseFloat(e.target.value);
+                    value={draft ?? String(roundRate(effectiveRate))}
+                    onValueChange={(v) => {
+                        setDraft(v);
+                        const val = parseFloat(v);
                         if (val > 0) onCustomRateChange(roundRate(val));
                     }}
                     onBlur={() => setDraft(null)}
-                    className="text-center"
                 />
             </div>
             <span className="text-2xs font-semibold">{currencyCode}</span>
@@ -98,26 +93,21 @@ export function FxRateField({
                 <label className="flex items-center gap-1.5 font-bold">
                     <span>≈ S$</span>
                     <div className="w-24 shrink-0">
-                        <Input
+                        <NumberField
                             sizeVariant="sm"
-                            mono
-                            type="number"
-                            inputMode="decimal"
-                            step="any"
-                            min="0"
+                            decimals={2}
                             aria-label="Converted SGD"
                             disabled={!(foreignAmount > 0)}
-                            value={sgdDraft ?? amountInSGD}
-                            onChange={(e) => {
-                                setSgdDraft(e.target.value);
+                            value={sgdDraft ?? String(amountInSGD)}
+                            onValueChange={(v) => {
+                                setSgdDraft(v);
                                 const rate = rateFromSGD(
                                     foreignAmount,
-                                    parseFloat(e.target.value),
+                                    parseFloat(v),
                                 );
                                 if (rate) onCustomRateChange(rate);
                             }}
                             onBlur={() => setSgdDraft(null)}
-                            className="text-center"
                         />
                     </div>
                 </label>

@@ -13,14 +13,16 @@ import {
     AnimatedModal,
     Badge,
     Button,
+    CurrencyInput,
     CurrencyText,
     Input,
+    memberToSelectOption,
     ModalBody,
     ModalFooter,
     ModalHeader,
+    NumberField,
     SegmentedTabs,
     Select,
-    memberToSelectOption,
     Switch,
     TruncatedText,
 } from "../ui";
@@ -435,23 +437,31 @@ export function BonusFormModal({
                             </div>
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <Input
+                                <CurrencyInput
                                     label="Gross"
                                     id="bonus-gross"
-                                    inputMode="decimal"
-                                    mono
-                                    placeholder="0.00"
+                                    entry="cents"
                                     value={grossInput}
-                                    onChange={(e) =>
-                                        setGrossInput(e.target.value)
-                                    }
+                                    onValueChange={setGrossInput}
                                 />
                                 <div className="space-y-1.5">
-                                    <Input
-                                        label="CPF"
+                                    <CurrencyInput
+                                        label={
+                                            <span className="flex items-center gap-1.5">
+                                                CPF
+                                                {cpfAuto && (
+                                                    <Badge
+                                                        variant="mint"
+                                                        size="sm"
+                                                    >
+                                                        Auto
+                                                    </Badge>
+                                                )}
+                                            </span>
+                                        }
+                                        aria-label="CPF"
                                         id="bonus-cpf"
-                                        inputMode="decimal"
-                                        mono
+                                        entry="cents"
                                         value={
                                             cpfAuto
                                                 ? gross > 0
@@ -459,19 +469,11 @@ export function BonusFormModal({
                                                     : ""
                                                 : cpfInput
                                         }
-                                        placeholder="0.00"
                                         error={detailErrors.cpf}
-                                        onChange={(e) => {
+                                        onValueChange={(v) => {
                                             setCpfAuto(false);
-                                            setCpfInput(e.target.value);
+                                            setCpfInput(v);
                                         }}
-                                        rightElement={
-                                            cpfAuto ? (
-                                                <Badge variant="mint" size="sm">
-                                                    Auto
-                                                </Badge>
-                                            ) : undefined
-                                        }
                                     />
                                     {!cpfAuto && (
                                         <Button
@@ -552,24 +554,20 @@ export function BonusFormModal({
                                                 />
                                             </div>
                                             <div className="w-20 shrink-0">
-                                                <Input
+                                                <NumberField
                                                     id={`bonus-pct-${bucket.key}`}
                                                     aria-label={`${bucket.label} %`}
-                                                    inputMode="decimal"
-                                                    mono
+                                                    sizeVariant="sm"
+                                                    decimals={2}
+                                                    suffix="%"
                                                     value={
                                                         pctInputs[bucket.key]
                                                     }
-                                                    onChange={(e) =>
+                                                    onValueChange={(v) =>
                                                         handlePctChange(
                                                             bucket.key,
-                                                            e.target.value,
+                                                            v,
                                                         )
-                                                    }
-                                                    rightElement={
-                                                        <span className="text-xs text-(--text-muted)">
-                                                            %
-                                                        </span>
                                                     }
                                                 />
                                             </div>

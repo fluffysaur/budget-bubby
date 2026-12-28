@@ -14,12 +14,11 @@ import {
 } from "../ui/AnimatedModal";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
-import { Input } from "../ui/Input";
+import { NumberField } from "../ui/NumberField";
 import { useUpdateHouseholdSettingsMutation } from "../../hooks/finance/budget";
 import {
     DEFAULT_HAIRCUT_PERCENT,
     DEFAULT_HAIRCUT_WINDOW_MONTHS,
-    MAX_HAIRCUT_WINDOW_MONTHS,
 } from "../../lib/roadmap/goalSettings";
 import { haircutFormSchema } from "../../lib/schemas/goals";
 import { useFieldErrors } from "../../hooks/useFieldErrors";
@@ -109,34 +108,24 @@ export function HaircutSettingsModal({
                         count them at a discount.
                     </p>
                     <div className="grid grid-cols-2 gap-3">
-                        <Input
+                        <NumberField
                             id="haircut-pct"
-                            label="Discount %"
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            max={100}
-                            step="any"
-                            mono
+                            label="Discount"
+                            decimals={1}
+                            suffix="%"
                             value={pct}
-                            onChange={(e) => {
-                                setPct(e.target.value);
+                            onValueChange={(v) => {
+                                setPct(v);
                                 clearErrors("pct");
                             }}
                             error={errors.pct}
                         />
-                        <Input
+                        <NumberField
                             id="haircut-months"
                             label="Within months"
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            max={MAX_HAIRCUT_WINDOW_MONTHS}
-                            step={1}
-                            mono
                             value={months}
-                            onChange={(e) => {
-                                setMonths(e.target.value);
+                            onValueChange={(v) => {
+                                setMonths(v);
                                 clearErrors("months");
                             }}
                             error={errors.months}

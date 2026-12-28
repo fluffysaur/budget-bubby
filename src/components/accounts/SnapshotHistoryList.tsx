@@ -135,7 +135,7 @@ export function SnapshotHistoryList({
                                 key={snap.id}
                                 className="space-y-2 bg-(--pastel-lilac-light) px-4 py-2.5 sm:px-5"
                             >
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                     <Input
                                         type="date"
                                         aria-label="Snapshot date"
@@ -150,10 +150,12 @@ export function SnapshotHistoryList({
                                     />
                                     <CurrencyInput
                                         aria-label="Snapshot balance"
+                                        entry="cents"
+                                        allowNegative
                                         sizeVariant="sm"
                                         value={draftBalance}
-                                        onChange={(e) => {
-                                            setDraftBalance(e.target.value);
+                                        onValueChange={(v) => {
+                                            setDraftBalance(v);
                                             clearErrors("balance");
                                         }}
                                         error={errors.balance}

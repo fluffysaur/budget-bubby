@@ -108,7 +108,7 @@ function open(props: Partial<AllocationSheetProps> = {}) {
 
 const editor = (id = "m1") =>
     within(screen.getByTestId(`allocation-editor-${id}`));
-const input = (id?: string) => editor(id).getByRole("spinbutton");
+const input = (id?: string) => editor(id).getByRole("textbox");
 const type = (value: string, id?: string) =>
     fireEvent.change(input(id), { target: { value } });
 const plus = () => editor().getByRole("button", { name: /Increase/ });
@@ -135,17 +135,17 @@ describe("AllocationSheet", () => {
 
     it("moves Buffer as the amount changes and saves once on Done", async () => {
         open();
-        expect(input()).toHaveValue(800);
+        expect(input()).toHaveValue("800");
         fireEvent.click(plus());
         fireEvent.click(plus());
-        expect(input()).toHaveValue(820);
+        expect(input()).toHaveValue("820");
         expect(editor().getByText("S$380.00")).toBeInTheDocument();
         // S$820 less the S$100 already spent
         expect(
             screen.getByText("Left").nextElementSibling,
         ).toHaveTextContent("S$720.00");
         fireEvent.click(minus());
-        expect(input()).toHaveValue(810);
+        expect(input()).toHaveValue("810");
         expect(save).not.toHaveBeenCalled();
 
         fireEvent.click(done());
@@ -174,7 +174,7 @@ describe("AllocationSheet", () => {
         ).not.toBeInTheDocument();
         type("1195");
         fireEvent.click(plus());
-        expect(input()).toHaveValue(1200);
+        expect(input()).toHaveValue("1,200");
         expect(editor().getByText("S$0.00")).toBeInTheDocument();
         expect(plus()).toBeDisabled();
         expect(done()).toBeEnabled();
@@ -205,8 +205,8 @@ describe("AllocationSheet", () => {
 
     it("shows one amount per person in Combined and saves only who changed", async () => {
         open({ members: [ALEX, SAM] });
-        expect(input("m1")).toHaveValue(800);
-        expect(input("m2")).toHaveValue(800);
+        expect(input("m1")).toHaveValue("800");
+        expect(input("m2")).toHaveValue("800");
         type("900", "m2");
         // Sam's own Buffer: S$400 - S$100. Alex's stays S$400.
         expect(editor("m2").getByText("S$300.00")).toBeInTheDocument();
@@ -248,7 +248,7 @@ describe("AllocationSheet", () => {
         expect(
             screen.queryByTestId("allocation-editor-m1"),
         ).not.toBeInTheDocument();
-        expect(input("m2")).toHaveValue(0);
+        expect(input("m2")).toHaveValue("0");
     });
 
     it.each([
@@ -256,7 +256,7 @@ describe("AllocationSheet", () => {
         ["a past month", { readOnly: true }],
     ])("is view-only for %s", (_, props) => {
         open(props);
-        expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
         expect(
             screen.queryByRole("button", { name: "Done" }),
         ).not.toBeInTheDocument();
@@ -265,7 +265,7 @@ describe("AllocationSheet", () => {
 
     it("points to the full editor when there is no Buffer category", () => {
         open({ categories: CATEGORIES.slice(0, 2) });
-        expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
         expect(screen.getByText(/Add a Buffer category/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Edit Budget" }));
         expect(onOpenEditor).toHaveBeenCalledWith("m1");
@@ -273,7 +273,7 @@ describe("AllocationSheet", () => {
 
     it("points to the full editor when no budget is saved yet", () => {
         open({ allocations: [] });
-        expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
         expect(screen.getByText("Set up a budget first.")).toBeInTheDocument();
     });
 });

@@ -575,27 +575,31 @@ describe("Credit Card Statements & Due Date Tracker", () => {
                 />,
             );
 
-            const billingDayInput = screen.getByLabelText(/Statement Day/i);
-            const dueDayInput = screen.getByLabelText(/Payment Due Day/i);
+            const billingDayInput = screen.getByLabelText(/Statement Day/i, {
+                selector: "input",
+            });
+            const dueDayInput = screen.getByLabelText(/Payment Due Day/i, {
+                selector: "input",
+            });
 
             // Verify defaults
-            expect(billingDayInput).toHaveValue(15);
-            expect(dueDayInput).toHaveValue(5);
+            expect(billingDayInput).toHaveValue("15");
+            expect(dueDayInput).toHaveValue("5");
 
             // Clearing input sets it to empty without forcing it to 1
             fireEvent.change(billingDayInput, { target: { value: "" } });
-            expect(billingDayInput).toHaveValue(null);
+            expect(billingDayInput).toHaveValue("");
 
             // Retype value
             fireEvent.change(billingDayInput, { target: { value: "25" } });
-            expect(billingDayInput).toHaveValue(25);
+            expect(billingDayInput).toHaveValue("25");
 
             // Same for due day
             fireEvent.change(dueDayInput, { target: { value: "" } });
-            expect(dueDayInput).toHaveValue(null);
+            expect(dueDayInput).toHaveValue("");
 
             fireEvent.change(dueDayInput, { target: { value: "18" } });
-            expect(dueDayInput).toHaveValue(18);
+            expect(dueDayInput).toHaveValue("18");
 
             // Fill in required name and save
             fireEvent.change(screen.getByLabelText(/Card Name \*/i), {
@@ -637,9 +641,10 @@ describe("Credit Card Statements & Due Date Tracker", () => {
             });
 
             // Clear billing day
-            fireEvent.change(screen.getByLabelText(/Statement Day/i), {
-                target: { value: "" },
-            });
+            fireEvent.change(
+                screen.getByLabelText(/Statement Day/i, { selector: "input" }),
+                { target: { value: "" } },
+            );
 
             fireEvent.click(screen.getByRole("button", { name: "Add Card" }));
 
