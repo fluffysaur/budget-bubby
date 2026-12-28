@@ -499,9 +499,7 @@ describe("Notifications Engine", () => {
             await act(async () => {
                 fireEvent.click(ccActionBtns[0]);
             });
-            expect(onNavigateTab).toHaveBeenCalledWith(
-                "accounts?tab=credit_cards",
-            );
+            expect(onNavigateTab).toHaveBeenCalledWith("/accounts/cards");
         });
 
         it("renders mobile full-screen notification overlay on mobile viewports, does NOT close when clicking inside, and allows closing via close button", async () => {

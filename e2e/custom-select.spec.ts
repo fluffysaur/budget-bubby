@@ -5,7 +5,7 @@ import { pickOption } from "./helpers/select";
 // field is the first call site on the custom Select.
 
 async function openAddRecurring(page: Page) {
-    await page.goto("/plan?tab=recurring");
+    await page.goto("/plan/recurring");
     await page.getByRole("button", { name: "Add Recurring" }).first().click();
     const modal = page
         .getByRole("dialog")

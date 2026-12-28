@@ -3,12 +3,12 @@
  * Consolidated 5th navigation hub for Long-Term Financial Planning:
  * - Segmented sub-tabs: Goals | Recurring | Bonus | Loans
  * - Embeds GoalsPage, RecurringPage, the Bonus log, and a Loans placeholder
+ * - The open tab comes from the URL (/plan/goals)
  * - Phones have no tabs: the page name and a back arrow to the Plan menu
  * - Eliminates scattered sidebar links while preserving route compatibility
  */
 
-import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { m } from "motion/react";
 import { getFadeRise } from "../lib/motion";
 import { usePhoneLayout } from "../hooks/usePhoneLayout";
@@ -19,49 +19,27 @@ import { PiggyBankPage } from "./PiggyBankPage";
 import { BonusLogPanel } from "../components/bonus/BonusLogPanel";
 import { LoansPlaceholder } from "../components/loans/LoansPlaceholder";
 import { feedback } from "../lib/delight/feedback";
-import { PLAN_PAGES, type PlanSubTab } from "../lib/sectionNav";
+import { PLAN_PAGES } from "../lib/sectionNav";
+import { resolveSection, sectionPagePath } from "../lib/sectionPaths";
 
 export interface PlanPageProps {
-    initialTab?: PlanSubTab;
-    onNavigateTab?: (tab: string) => void;
     className?: string;
 }
 
-export function PlanPage({
-    initialTab = "goals",
-    className = "",
-}: PlanPageProps) {
-    const [searchParams] = useSearchParams();
+export function PlanPage({ className = "" }: PlanPageProps) {
+    const { pathname } = useLocation();
     const navigate = useNavigate();
     const isPhone = usePhoneLayout();
-    const tabParam = searchParams.get("tab") as PlanSubTab | null;
-    const goalIdParam = searchParams.get("goalId");
-    const validTab =
-        tabParam && PLAN_PAGES.some((t) => t.id === tabParam) ? tabParam : null;
-
-    const [activeTab, setActiveTab] = useState<PlanSubTab>(
-        goalIdParam ? "goals" : validTab || initialTab,
-    );
-
-    useEffect(() => {
-        if (goalIdParam) {
-            setActiveTab("goals");
-        } else if (validTab) {
-            setActiveTab(validTab);
-        } else if (initialTab) {
-            setActiveTab(initialTab);
-        }
-    }, [goalIdParam, validTab, initialTab]);
+    const activePage =
+        PLAN_PAGES.find((p) => p.id === resolveSection(pathname)?.page) ??
+        PLAN_PAGES[0];
+    const activeTab = activePage.id;
 
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
             {/* Page Header */}
             <PageHeader
-                title={
-                    isPhone
-                        ? PLAN_PAGES.find((p) => p.id === activeTab)?.label
-                        : "Plan"
-                }
+                title={isPhone ? activePage.label : "Plan"}
                 onBack={
                     isPhone
                         ? () => navigate("/plan", { replace: true })
@@ -86,7 +64,9 @@ export function PlanPage({
                         if (id !== activeTab) {
                             feedback.routine("tab");
                         }
-                        setActiveTab(id);
+                        navigate(sectionPagePath("plan", id), {
+                            replace: true,
+                        });
                     }}
                 />
             )}

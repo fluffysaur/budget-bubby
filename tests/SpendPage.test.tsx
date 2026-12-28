@@ -36,7 +36,7 @@ function renderWithProviders(ui: React.ReactElement, initialEntry = "/spend") {
             <HouseholdProvider>
                 <MemoryRouter initialEntries={[initialEntry]}>
                     <Routes>
-                        <Route path="/spend" element={ui} />
+                        <Route path="/spend/*" element={ui} />
                     </Routes>
                 </MemoryRouter>
             </HouseholdProvider>
@@ -99,19 +99,8 @@ describe("SpendPage Component & Sub-Tab Navigation", () => {
         });
     });
 
-    it("respects initialTab prop when set to budget", async () => {
-        renderWithProviders(<SpendPage initialTab="budget" />);
-
-        const budgetTab = screen.getByRole("tab", { name: /Budget/i });
-        expect(budgetTab).toHaveAttribute("aria-selected", "true");
-
-        await waitFor(() => {
-            expect(screen.getByText(/^Income Flow$/i)).toBeInTheDocument();
-        });
-    });
-
-    it("respects ?tab=budget query parameter from initial URL", async () => {
-        renderWithProviders(<SpendPage />, "/spend?tab=budget");
+    it("opens the tab in the URL", async () => {
+        renderWithProviders(<SpendPage />, "/spend/budget");
 
         const budgetTab = screen.getByRole("tab", { name: /Budget/i });
         expect(budgetTab).toHaveAttribute("aria-selected", "true");
@@ -134,7 +123,7 @@ describe("Sort alert on Spend", () => {
         async (tab) => {
             const opened = vi.fn();
             const off = onAppEvent("inbox:open", opened);
-            renderWithProviders(<SpendPage />, `/spend?tab=${tab}`);
+            renderWithProviders(<SpendPage />, `/spend/${tab}`);
             const alert = await screen.findByRole("group", {
                 name: "3 to sort",
             });

@@ -9,7 +9,7 @@ test.describe("Multi-select category filter", () => {
         page,
         isMobile,
     }) => {
-        await page.goto("/expenses");
+        await page.goto("/spend/expenses");
 
         // Switch month to Oct 2026 where mock seed expenses live.
         await page

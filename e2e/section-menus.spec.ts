@@ -104,7 +104,7 @@ test.describe("Section menus on phones", () => {
     });
 
     test("direct links skip the menu, then back opens it", async ({ page }) => {
-        await page.goto("/goals");
+        await page.goto("/plan/goals");
         await expect(title(page, "Goals")).toBeVisible();
         await page.goBack();
         await expect(menu(page)).toBeVisible();
@@ -112,7 +112,7 @@ test.describe("Section menus on phones", () => {
     });
 
     test("tapping the open tab again returns to its menu", async ({ page }) => {
-        await page.goto("/spend?tab=budget");
+        await page.goto("/spend/budget");
         await expect(title(page, "Budget")).toBeVisible();
         await bottomTab(page, "Spend").click();
         await expect(menu(page)).toBeVisible();
@@ -149,7 +149,7 @@ test.describe("Section menus on phones", () => {
         await pin("2026-10-28");
         await page.goto("/spend");
         const left = await figure("Budget");
-        await page.goto("/expenses");
+        await page.goto("/spend/expenses");
         // Spendable on Expenses is the same number as Budget's amount left
         await expect(main).toContainText(left);
     });
@@ -162,9 +162,81 @@ test("desktop keeps the tabs, with a URL per Accounts tab", async ({
     await page.goto("/accounts");
     await expect(menu(page)).toBeHidden();
     await page.getByRole("tab", { name: "Credit Cards" }).click();
-    await expect(page).toHaveURL(/\/accounts\?tab=credit_cards$/);
+    await expect(page).toHaveURL(/\/accounts\/cards$/);
     await page.reload();
     await expect(
         page.getByRole("tab", { name: "Credit Cards" }),
     ).toHaveAttribute("aria-selected", "true");
+});
+
+test("old links redirect and keep their other params", async ({ page }) => {
+    const moved: [string, RegExp][] = [
+        ["/budget", /\/spend\/budget$/],
+        ["/piggy", /\/plan\/piggy$/],
+        ["/recurring", /\/plan\/recurring$/],
+        ["/loans", /\/plan\/loans$/],
+        ["/accounts?tab=miles", /\/accounts\/miles$/],
+        ["/plan?tab=goals&goalId=nope", /\/plan\/goals(\?goalId=nope)?$/],
+    ];
+    for (const [from, to] of moved) {
+        await page.goto(from);
+        await expect(page).toHaveURL(to);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
+
+    // The capture shortcut's prefilled Add Expense
+    await page.goto("/expenses?action=new&amount=12.50&merchant=Grab");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(
+        page.getByRole("dialog").locator("input[value='Grab']"),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/spend\/expenses$/);
+});
+
+test("phone back from an old link opens the menu, then Home", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/goals");
+    await expect(page).toHaveURL(/\/plan\/goals$/);
+    await expect(title(page, "Goals")).toBeVisible();
+    await page.goBack();
+    await expect(menu(page)).toBeVisible();
+    await page.goBack();
+    await expect(title(page, "Home")).toBeVisible();
+});
+
+test("desktop keeps filters and scroll between Expenses and Budget", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/spend");
+    const search = page.getByPlaceholder(/Search merchant/i);
+    await search.fill("a");
+    const main = page.locator("main");
+    // Real mouse clicks, as Playwright's click() may scroll the page itself.
+    // Retried because the sliding highlight can cover a tab just after a switch.
+    const switchTo = (name: string, url: RegExp) =>
+        expect(async () => {
+            const tab = page.getByRole("tab", { name });
+            const box = (await tab.boundingBox())!;
+            await page.mouse.click(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+            );
+            await expect(page).toHaveURL(url, { timeout: 500 });
+        }).toPass({ timeout: 5000 });
+    // Until the list has loaded, the page is too short to scroll
+    await expect
+        .poll(() =>
+            main.evaluate((el) => {
+                el.scrollTop = 60;
+                return el.scrollTop;
+            }),
+        )
+        .toBe(60);
+    await switchTo("Budget", /\/spend\/budget$/);
+    await switchTo("Expenses", /\/spend\/expenses$/);
+    await expect(search).toHaveValue("a");
+    expect(await main.evaluate((el) => el.scrollTop)).toBe(60);
 });

@@ -23,7 +23,7 @@ test.describe("Offline Queue Sync Flow", () => {
         context,
         isMobile,
     }) => {
-        await page.goto("/expenses");
+        await page.goto("/spend/expenses");
 
         // 1. Add a baseline expense while online so it exists in the current month view
         const initialModal = await openAddExpenseModal(page, isMobile);

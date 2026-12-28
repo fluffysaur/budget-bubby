@@ -36,7 +36,7 @@ test.describe("Bubby", () => {
         // Home hides the header Bubby while the greeting penguin is on screen
         await expect(page.getByTestId("bubby-avatar")).toHaveCount(0);
 
-        await page.goto("/goals");
+        await page.goto("/plan/goals");
         const avatar = page.getByTestId("bubby-avatar");
         await expect(avatar).toBeVisible();
 
@@ -88,7 +88,7 @@ test.describe("Bubby", () => {
     test("tapping Bubby opens the sheet, and petting a penguin there ticks the quest", async ({
         page,
     }) => {
-        await page.goto("/goals");
+        await page.goto("/plan/goals");
         await (await readyAvatar(page)).click();
 
         const sheet = page.getByRole("dialog");
@@ -119,7 +119,7 @@ test.describe("Bubby with reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("runs no animations on Bubby", async ({ page }) => {
-        await page.goto("/goals");
+        await page.goto("/plan/goals");
         const avatar = await readyAvatar(page);
         await avatar.click();
         await page.keyboard.press("Escape");

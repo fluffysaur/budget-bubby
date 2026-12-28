@@ -46,7 +46,7 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
         page,
         isMobile,
     }) => {
-        await page.goto("/spend?tab=expenses");
+        await page.goto("/spend/expenses");
         await expect(
             page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();
@@ -91,7 +91,7 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
     test("deleting an expense row removes it from the table", async ({
         page,
     }) => {
-        await page.goto("/spend?tab=expenses");
+        await page.goto("/spend/expenses");
         await expect(
             page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();
@@ -130,7 +130,7 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
         isMobile,
     }) => {
         await page.emulateMedia({ reducedMotion: "reduce" });
-        await page.goto("/spend?tab=expenses");
+        await page.goto("/spend/expenses");
         await expect(
             page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();

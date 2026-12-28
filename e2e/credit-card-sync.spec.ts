@@ -8,7 +8,7 @@ test.describe("Credit Card Paid Cycle Sync", () => {
         // billing day, otherwise the current cycle has no logged statement.
         await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+08:00"));
 
-        await page.goto("/accounts?tab=credit_cards");
+        await page.goto("/accounts/cards");
 
         // Default view is Current
         await expect(page.getByTestId("credit-card-period-label")).toHaveText(
@@ -41,7 +41,7 @@ test.describe("Credit Card Paid Cycle Sync", () => {
         ).not.toBeVisible();
 
         // Unmark OCBC 365 back in Credit Cards tab -> reappears on Home
-        await page.goto("/accounts?tab=credit_cards");
+        await page.goto("/accounts/cards");
         await page
             .getByRole("button", {
                 name: /Mark OCBC 365 Dining & Groceries statement as Unpaid/i,

@@ -121,14 +121,14 @@ export default defineConfig({
                         name: "Add Expense",
                         short_name: "Add",
                         description: "Log a new household or personal expense",
-                        url: "/expenses?action=new",
+                        url: "/spend/expenses?action=new",
                         icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }],
                     },
                     {
                         name: "Expenses",
                         short_name: "Expenses",
                         description: "View household expenses list",
-                        url: "/expenses",
+                        url: "/spend/expenses",
                         icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }],
                     },
                     {

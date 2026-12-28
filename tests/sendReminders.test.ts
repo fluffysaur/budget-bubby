@@ -159,7 +159,7 @@ describe("push selection", () => {
         expect(messages).toHaveLength(2);
         expect(messages[0]).toMatchObject({
             title: "Dining Over Budget",
-            url: "/budget",
+            url: "/spend/budget",
             keys: ["u"],
         });
         expect(messages[1]).toMatchObject({
@@ -182,7 +182,7 @@ describe("push selection", () => {
             expect.objectContaining({
                 title: "Citi Due in 3 Days",
                 keys: ["d1"],
-                url: "/recurring",
+                url: "/plan/recurring",
             }),
         ]);
     });
@@ -192,16 +192,16 @@ describe("push selection", () => {
             getReminderUrl(
                 reminder({ actionType: "view_goals", data: { goalId: "g 1" } }),
             ),
-        ).toBe("/goals?goalId=g%201");
+        ).toBe("/plan/goals?goalId=g%201");
         expect(
             getReminderUrl(reminder({ actionType: "update_balances" })),
-        ).toBe("/accounts?tab=accounts");
+        ).toBe("/accounts/balances");
         expect(getReminderUrl(reminder({ actionType: "view_cc" }))).toBe(
-            "/accounts?tab=credit_cards",
+            "/accounts/cards",
         );
-        expect(withReadKeys("/budget", ["a", "b"])).toBe("/budget?read=a%2Cb");
-        expect(withReadKeys("/goals?goalId=g", ["a"])).toBe(
-            "/goals?goalId=g&read=a",
+        expect(withReadKeys("/spend/budget", ["a", "b"])).toBe("/spend/budget?read=a%2Cb");
+        expect(withReadKeys("/plan/goals?goalId=g", ["a"])).toBe(
+            "/plan/goals?goalId=g&read=a",
         );
         expect(withReadKeys("/", [])).toBe("/");
     });

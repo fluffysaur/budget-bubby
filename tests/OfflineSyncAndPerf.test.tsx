@@ -533,7 +533,7 @@ describe("Offline-First Sync Queue & Fast Lazy Loading", () => {
 
         it("navigates and renders lazy pages across routes seamlessly", async () => {
             const { unmount: unmountBudget } = render(
-                <App initialEntries={["/budget"]} />,
+                <App initialEntries={["/spend/budget"]} />,
             );
             await waitFor(
                 () => {
@@ -546,7 +546,7 @@ describe("Offline-First Sync Queue & Fast Lazy Loading", () => {
             unmountBudget();
 
             const { unmount: unmountExpenses } = render(
-                <App initialEntries={["/expenses"]} />,
+                <App initialEntries={["/spend/expenses"]} />,
             );
             await waitFor(
                 () => {

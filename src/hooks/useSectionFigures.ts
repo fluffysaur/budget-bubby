@@ -34,7 +34,7 @@ import type {
     AccountsSubTab,
     PlanSubTab,
     SpendSubTab,
-} from "../lib/sectionNav";
+} from "../lib/sectionPaths";
 import type { CreditCard, CreditCardStatement } from "../types/finance";
 import { useAccountsQuery } from "./finance/accounts";
 import { useBudgetDetailQuery, useRecurringItemsQuery } from "./finance/budget";

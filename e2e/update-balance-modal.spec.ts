@@ -4,7 +4,7 @@ test.describe("Update balance modal", () => {
     test("never jumps above the viewport while opening and never flashes the bulk list while closing", async ({
         page,
     }) => {
-        await page.goto("/accounts?tab=accounts");
+        await page.goto("/accounts/balances");
         await page
             .getByRole("button", { name: /update balance for/i })
             .first()
@@ -43,7 +43,7 @@ test.describe("Update balance modal", () => {
     test("table has no inline edit; tapping the balance opens the modal", async ({
         page,
     }) => {
-        await page.goto("/accounts?tab=accounts");
+        await page.goto("/accounts/balances");
         await page
             .getByRole("button", { name: /update balance for/i })
             .first()

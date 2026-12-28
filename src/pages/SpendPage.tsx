@@ -4,7 +4,7 @@
  * - Segmented sub-tabs: Expenses (Ledger, Filters & Trends) | Budget (Caps, Allocations & Waterfall)
  * - Embeds ExpensesPage and BudgetPage seamlessly
  * - Eliminates duplicate navigation between desktop and mobile viewports
- * - Synchronizes active sub-tab with URL (?tab=expenses | ?tab=budget)
+ * - Synchronizes active sub-tab with URL (/spend/expenses | /spend/budget)
  * - One month picker for both tabs, on the title row (above the tabs on
  *   mobile). It docks into the header once it scrolls under it.
  * - The Sort alert sits above the tabs while captures are waiting
@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { m } from "motion/react";
 import { DURATION, EASE_OUT_SOFT } from "../lib/motion";
 import { getCurrentMonth } from "../lib/dateUtils";
@@ -30,28 +30,26 @@ import { PageHeader, SegmentedTabs } from "../components/ui";
 import { ExpensesPage } from "./ExpensesPage";
 import { BudgetPage } from "./BudgetPage";
 import { feedback } from "../lib/delight/feedback";
-import { SPEND_PAGES, type SpendSubTab } from "../lib/sectionNav";
+import { SPEND_PAGES } from "../lib/sectionNav";
+import {
+    resolveSection,
+    sectionPagePath,
+    type SpendSubTab,
+} from "../lib/sectionPaths";
 
 export interface SpendPageProps {
-    initialTab?: SpendSubTab;
     onNavigateTab?: (tab: string) => void;
     className?: string;
 }
 
-export function SpendPage({
-    initialTab = "expenses",
-    onNavigateTab,
-    className = "",
-}: SpendPageProps) {
-    const [searchParams, setSearchParams] = useSearchParams();
+export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
+    const { pathname } = useLocation();
     const navigate = useNavigate();
     const isPhone = usePhoneLayout();
-    const tabParam = searchParams.get("tab") as SpendSubTab | null;
-    const validTab =
-        tabParam === "expenses" || tabParam === "budget" ? tabParam : null;
 
-    // Derived directly from URL searchParams to eliminate state-sync ping-pong
-    const activeTab: SpendSubTab = validTab ?? initialTab;
+    // Derived directly from the URL to eliminate state-sync ping-pong
+    const activeTab: SpendSubTab =
+        resolveSection(pathname)?.page === "budget" ? "budget" : "expenses";
 
     // Shared month state synced between Expenses and Budget
     const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonth);
@@ -108,9 +106,9 @@ export function SpendPage({
             if (nextTab !== activeTab) {
                 feedback.routine("tab");
             }
-            setSearchParams({ tab: nextTab }, { replace: true });
+            navigate(sectionPagePath("spend", nextTab), { replace: true });
         },
-        [activeTab, setSearchParams],
+        [activeTab, navigate],
     );
 
     return (

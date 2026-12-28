@@ -5,7 +5,7 @@ import { pickOption } from "./helpers/select";
 // A S$10,000.00 bonus at 20% CPF leaves S$8,000.00 net; Goals 40% = S$3,200.00.
 
 async function logSamBonus(page: Page) {
-    await page.goto("/plan?tab=bonus");
+    await page.goto("/plan/bonus");
     await expect(page.getByText("No Bonuses")).toBeVisible();
 
     await page.getByRole("button", { name: "Log Bonus" }).first().click();
@@ -43,7 +43,7 @@ test.describe("Bonus Log", () => {
         );
 
         // Budget: Income Flow shows the bonus outside caps
-        await page.goto("/spend?tab=budget");
+        await page.goto("/spend/budget");
         await page.getByRole("button", { name: "Income Flow" }).click();
         const strip = page.getByTestId("waterfall-bonus-strip");
         await expect(strip).toBeVisible();
@@ -51,7 +51,7 @@ test.describe("Bonus Log", () => {
         await expect(strip).toContainText("S$8,000.00");
 
         // Edit: change gross, save
-        await page.goto("/plan?tab=bonus");
+        await page.goto("/plan/bonus");
         await page.getByRole("button", { name: "Edit bonus" }).click();
         const modal = page.getByRole("dialog");
         await expect(

@@ -145,7 +145,7 @@ describe("ProjectionCard", () => {
     it("summarises unlinked changes and links to Recurring", () => {
         renderCard(state([], [linkedCare, hbo, childcare]));
         const link = screen.getByRole("link", { name: /Also counts 2 other/ });
-        expect(link).toHaveAttribute("href", "/recurring");
+        expect(link).toHaveAttribute("href", "/plan/recurring");
         expect(link).toHaveTextContent("net −S$809.65/mo");
     });
 

@@ -39,6 +39,7 @@ import {
     type ProjectionMilestone,
 } from "../../lib/roadmap";
 import { useMoneyMask } from "../../hooks/useMoneyMask";
+import { sectionPagePath } from "../../lib/sectionPaths";
 import type { RoadmapState } from "../../hooks/useRoadmap";
 import {
     CurrencyText,
@@ -406,7 +407,7 @@ export function ProjectionCard({
                 )}
                 {otherLabel && (
                     <Link
-                        to="/recurring"
+                        to={sectionPagePath("plan", "recurring")}
                         className="flex min-h-11 items-center gap-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink)"
                     >
                         <MetaList

@@ -1,7 +1,7 @@
 /**
- * The three sections with more than one page (Spend, Accounts, Plan): their
- * pages, links, and which page a URL opens. On phones a bare section URL
- * (`/spend`, `/accounts`, `/plan`) opens the section's menu instead of a page.
+ * The three sections with more than one page (Spend, Accounts, Plan) and their
+ * page names and icons. Their links live in `sectionPaths.ts`. On phones a bare
+ * section URL (`/spend`, `/accounts`, `/plan`) opens the section's menu.
  */
 
 import type { LucideIcon } from "lucide-react";
@@ -17,8 +17,13 @@ import {
     Target,
     Wallet,
 } from "lucide-react";
-
-export type SectionId = "spend" | "accounts" | "plan";
+import type {
+    AccountsSubTab,
+    PlanSubTab,
+    SectionId,
+    SectionPageIds,
+    SpendSubTab,
+} from "./sectionPaths";
 
 export interface SectionPage<T extends string = string> {
     id: T;
@@ -26,9 +31,6 @@ export interface SectionPage<T extends string = string> {
     icon: LucideIcon;
 }
 
-export type SpendSubTab = "expenses" | "budget";
-export type AccountsSubTab = "accounts" | "credit_cards" | "miles";
-export type PlanSubTab = "goals" | "piggy" | "recurring" | "bonus" | "loans";
 
 export const SPEND_PAGES: SectionPage<SpendSubTab>[] = [
     { id: "expenses", label: "Expenses", icon: Receipt },
@@ -49,54 +51,13 @@ export const PLAN_PAGES: SectionPage<PlanSubTab>[] = [
     { id: "loans", label: "Loans", icon: CreditCard },
 ];
 
-export const SECTIONS: Record<
-    SectionId,
-    { title: string; pages: SectionPage[] }
-> = {
+export const SECTIONS: {
+    [S in SectionId]: {
+        title: string;
+        pages: SectionPage<SectionPageIds[S]>[];
+    };
+} = {
     spend: { title: "Spend", pages: SPEND_PAGES },
     accounts: { title: "Accounts", pages: ACCOUNTS_PAGES },
     plan: { title: "Plan", pages: PLAN_PAGES },
 };
-
-/** Paths that open one page of a section without a `tab` param. */
-const DIRECT_PATHS: Record<string, { section: SectionId; page: string }> = {
-    "/expenses": { section: "spend", page: "expenses" },
-    "/budget": { section: "spend", page: "budget" },
-    "/goals": { section: "plan", page: "goals" },
-    "/piggy": { section: "plan", page: "piggy" },
-    "/recurring": { section: "plan", page: "recurring" },
-    "/loans": { section: "plan", page: "loans" },
-};
-
-export interface SectionLocation {
-    section: SectionId;
-    /** Null for a bare section URL: the menu on phones, the first tab on desktop. */
-    page: string | null;
-}
-
-/** The section and page a URL opens, or null outside the three sections. */
-export function resolveSection(
-    pathname: string,
-    search = "",
-): SectionLocation | null {
-    const path = pathname.replace(/\/+$/, "");
-    const params = new URLSearchParams(search);
-    const tab = params.get("tab");
-    const direct = DIRECT_PATHS[path];
-    const section =
-        direct?.section ??
-        (Object.keys(SECTIONS) as SectionId[]).find((id) => path === `/${id}`);
-    if (!section) return null;
-
-    // Same precedence as the pages: a goal link, then ?tab=, then the path
-    if (section === "plan" && params.get("goalId")) {
-        return { section, page: "goals" };
-    }
-    const fromTab = SECTIONS[section].pages.find((p) => p.id === tab)?.id;
-    return { section, page: fromTab ?? direct?.page ?? null };
-}
-
-/** Link that opens a page directly, skipping the menu. */
-export function sectionPagePath(section: SectionId, page: string): string {
-    return `/${section}?tab=${page}`;
-}
