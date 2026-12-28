@@ -13,6 +13,7 @@ let modalHandledTimer: ReturnType<typeof setTimeout> | null = null;
 let programmaticBackCount = 0;
 let programmaticBackClearScheduled = false;
 let programmaticBackFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+const openDialogs = new Set<string>();
 const pendingModalPops = new Map<string, ReturnType<typeof setTimeout>>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -94,6 +95,23 @@ export function pushTabGuardState(): void {
     );
 }
 
+/** Tracks an open dialog until the returned cleanup runs. */
+export function registerOpenDialog(modalKey: string): () => void {
+    openDialogs.add(modalKey);
+    return () => {
+        openDialogs.delete(modalKey);
+    };
+}
+
+/**
+ * Listeners that run before the dialog's own must check this: it has not yet
+ * marked the `popstate` as handled, and Chromium keeps `window` listeners in
+ * registration order even when one asks for the capture phase.
+ */
+export function isDialogOpen(): boolean {
+    return openDialogs.size > 0;
+}
+
 /** Marks that the current `popstate` event was handled by an open modal. */
 export function markModalHandledPopstate(): void {
     modalHandledPopstate = true;
@@ -146,6 +164,7 @@ export function resetNativeBackState(): void {
         clearTimeout(modalHandledTimer);
         modalHandledTimer = null;
     }
+    openDialogs.clear();
     programmaticBackCount = 0;
     programmaticBackClearScheduled = false;
     if (programmaticBackFallbackTimer) {

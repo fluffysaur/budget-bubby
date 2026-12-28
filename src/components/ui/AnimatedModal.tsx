@@ -26,6 +26,7 @@ import {
     markModalHandledPopstate,
     popModalHistoryState,
     pushModalHistoryState,
+    registerOpenDialog,
 } from "../../lib/nativeBack";
 import { usePrivacy } from "../../context/PrivacyContext";
 import { maskMoneyNode } from "../../lib/maskMoney";
@@ -826,7 +827,9 @@ export function AnimatedModal({
         }
         closedByPopstateRef.current = false;
         pushModalHistoryState(modalHistoryKey);
+        const unregister = registerOpenDialog(modalHistoryKey);
         return () => {
+            unregister();
             const wasClosedByPopstate = closedByPopstateRef.current;
             closedByPopstateRef.current = false;
             if (!wasClosedByPopstate) {

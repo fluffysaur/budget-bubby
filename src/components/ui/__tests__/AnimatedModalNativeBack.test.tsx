@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { AnimatedModal } from "../AnimatedModal";
-import { resetNativeBackState } from "../../../lib/nativeBack";
+import {
+    isDialogOpen,
+    isModalHandledPopstate,
+    resetNativeBackState,
+} from "../../../lib/nativeBack";
 
 function simulateNativeBack() {
     // Clear modal history state to simulate browser popping the top entry
@@ -34,6 +38,30 @@ describe("AnimatedModal native back navigation", () => {
         });
 
         expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("tells a listener added before the modal to leave back alone", () => {
+        // Like App's: on window from page load, so it runs first
+        const seen: boolean[] = [];
+        const appListener = () => {
+            seen.push(isDialogOpen() || isModalHandledPopstate());
+        };
+        window.addEventListener("popstate", appListener);
+        const modal = (isOpen: boolean) => (
+            <AnimatedModal isOpen={isOpen} onClose={vi.fn()} ariaLabel="Test">
+                <div>Modal content</div>
+            </AnimatedModal>
+        );
+        const { rerender } = render(modal(true));
+
+        act(() => {
+            simulateNativeBack();
+        });
+        rerender(modal(false));
+
+        expect(seen).toEqual([true]);
+        expect(isDialogOpen()).toBe(false);
+        window.removeEventListener("popstate", appListener);
     });
 
     it("triggers discard warning on first back when dirty, and dismisses warning on second back", () => {

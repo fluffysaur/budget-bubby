@@ -91,6 +91,7 @@ import {
     isModalHandledPopstate,
     isModalHistoryState,
     isProgrammaticBack,
+    isDialogOpen,
     pushHomeGuardState,
     pushTabGuardState,
 } from "./lib/nativeBack";
@@ -381,7 +382,8 @@ function AppLayoutInner() {
         if (typeof window === "undefined") return;
         const handlePopState = () => {
             if (isProgrammaticBack()) return;
-            if (isModalHandledPopstate()) return;
+            // Either side of the dialog's listener: still open, or just closed
+            if (isDialogOpen() || isModalHandledPopstate()) return;
             if (isModalHistoryState()) return;
 
             const { isHome, isSettings, menuPath } = routeKindRef.current;
