@@ -4,6 +4,7 @@
  * - Greeting card: your Bubby, a greeting and the quest bars
  * - Alerts carousel (category caps, card bills, Inbox, weekly recap)
  * - Left to Spend hero with per-category meters
+ * - Set aside tiles from payday until they are done
  * - Recent expenses and upcoming bills
  *
  * Net worth lives on Accounts, goals on Plan, settlement on Spend > Expenses,
@@ -42,6 +43,7 @@ import { HomeAlertsCarousel } from "../components/dashboard/HomeAlertsCarousel";
 import { HomeGreetingCard } from "../components/dashboard/HomeGreetingCard";
 import { RecentTransactionsCard } from "../components/dashboard/RecentTransactionsCard";
 import { LeftToSpendHero } from "../components/dashboard/LeftToSpendHero";
+import { SetAsideHomeCard } from "../components/dashboard/SetAsideHomeCard";
 import { PiggyHomeCard } from "../components/piggy/PiggyHomeCard";
 import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
@@ -248,6 +250,10 @@ export function DashboardPage({
         () => onNavigateTab?.("inbox"),
         [onNavigateTab],
     );
+    const handleOpenPath = useCallback(
+        (path: string) => onNavigateTab?.(path),
+        [onNavigateTab],
+    );
     const handleNavigateBudget = useCallback(
         () => onNavigateTab?.("budget"),
         [onNavigateTab],
@@ -333,15 +339,30 @@ export function DashboardPage({
                                     : "space-y-5 transition-opacity"
                             }
                         >
-                            {/* Left to Spend hero */}
-                            <LeftToSpendHero
-                                summary={spendableSummary}
-                                onNavigateBudget={
-                                    onNavigateTab
-                                        ? handleNavigateBudget
-                                        : undefined
-                                }
-                            />
+                            {/* One child, so the gap collapses with the card */}
+                            <div>
+                                {/* Left to Spend hero */}
+                                <LeftToSpendHero
+                                    summary={spendableSummary}
+                                    onNavigateBudget={
+                                        onNavigateTab
+                                            ? handleNavigateBudget
+                                            : undefined
+                                    }
+                                />
+
+                                {/* Payday checklist */}
+                                <SetAsideHomeCard
+                                    budget={monthlyBudget}
+                                    members={members}
+                                    memberIds={memberIds}
+                                    byPerson={
+                                        perspective === "household" &&
+                                        members.length > 1
+                                    }
+                                    onOpenPath={handleOpenPath}
+                                />
+                            </div>
 
                             {/* Latest expenses this month */}
                             <RecentTransactionsCard

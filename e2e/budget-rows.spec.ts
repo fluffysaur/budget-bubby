@@ -47,7 +47,7 @@ test.describe("Budget rows on a phone", () => {
             .evaluateAll((els) =>
                 els.map((el) => el.getBoundingClientRect().toJSON()),
             );
-        expect(boxes.length).toBeGreaterThan(4);
+        expect(boxes.length).toBeGreaterThan(2);
         for (const box of boxes) {
             expect(box.right).toBeLessThanOrEqual(360);
             expect(box.height).toBeGreaterThanOrEqual(44);

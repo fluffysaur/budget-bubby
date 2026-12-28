@@ -29,10 +29,8 @@ import {
     formatSGDEstimate,
     formatSGDTarget,
 } from "../currency";
-import {
-    isFundingTrackedCategory,
-    isSpendableCategory,
-} from "../financialFormulas";
+import { isSpendableCategory } from "../financialFormulas";
+import { DEFAULT_PAYDAY_DAY, getSetAsideItems } from "../setAside";
 import type { GoalStatusChange } from "../roadmap/alerts";
 import { getUnpaidCardCycles } from "../creditCardCycles";
 import { collectFeedEvents } from "../bubby/sources";
@@ -72,6 +70,7 @@ export type ReminderActionType =
     | "view_expenses"
     | "view_settlement"
     | "view_budget"
+    | "view_set_aside"
     | "view_recurring"
     | "view_goals"
     | "view_inbox";
@@ -101,8 +100,7 @@ export const DEFAULT_QUIET_HOURS_START = "22:00";
 export const DEFAULT_QUIET_HOURS_END = "08:00";
 /** Default CC due reminder offsets in days before due (0 = due day). */
 export const DEFAULT_CC_DUE_REMINDER_DAYS = [7, 3, 1, 0];
-/** Default payday (day of month) and days after it before the funding nudge. */
-export const DEFAULT_PAYDAY_DAY = 15;
+/** Default days after payday before the funding nudge. */
 export const DEFAULT_FUNDING_NUDGE_OFFSET_DAYS = 3;
 /** The final funding nudge fires this many days before month end. */
 export const FUNDING_FINAL_NUDGE_DAYS_BEFORE_END = 3;
@@ -793,43 +791,9 @@ export function getAllocationFundingStage(
     return finalDay > nudgeDay && today >= finalDay ? "final" : "payday";
 }
 
-export interface UnfundedAllocation {
-    categoryId: string;
-    name: string;
-    allocated: number;
-    logged: number;
-    remaining: number;
-}
-
 /**
- * Tracked allocations whose logged spend this month (the member's share, as
- * in `actualSpent`) is below the allocated amount. $0 allocations are skipped.
- */
-export function getUnfundedAllocations(
-    monthlyBudgetDetail: MonthlyBudgetDetail,
-): UnfundedAllocation[] {
-    const unfunded: UnfundedAllocation[] = [];
-    for (const c of monthlyBudgetDetail.categories) {
-        if (!isFundingTrackedCategory(c.category)) continue;
-        const allocated = c.allocated_amount || 0;
-        if (allocated <= 0) continue;
-        const logged = c.actualSpent || 0;
-        const remaining = Math.round((allocated - logged) * 100) / 100;
-        if (remaining <= 0) continue;
-        unfunded.push({
-            categoryId: c.category_id,
-            name: c.category?.name || "Allocation",
-            allocated,
-            logged,
-            remaining,
-        });
-    }
-    return unfunded;
-}
-
-/**
- * 12. Tracked allocations not yet funded after payday: one roll-up per
- * member, keyed per stage so it pushes at most twice a month.
+ * 12. Set-aside items still open after payday: one roll-up per member, keyed
+ * per stage so it pushes at most twice a month.
  */
 export function checkAllocationFundingReminder(
     monthlyBudgetDetail: MonthlyBudgetDetail,
@@ -845,11 +809,13 @@ export function checkAllocationFundingReminder(
     );
     if (!stage) return null;
 
-    const unfunded = getUnfundedAllocations(monthlyBudgetDetail);
-    if (unfunded.length === 0) return null;
+    const open = getSetAsideItems(monthlyBudgetDetail.categories).filter(
+        (i) => !i.isDone,
+    );
+    if (open.length === 0) return null;
 
     const month = monthlyBudgetDetail.budget.month;
-    const [first, ...rest] = unfunded;
+    const [first, ...rest] = open;
     const lead = `${first.name} ${formatSGD(first.remaining)} left`;
     const message = rest.length > 0 ? `${lead} + ${rest.length} more` : lead;
 
@@ -860,10 +826,10 @@ export function checkAllocationFundingReminder(
         message,
         severity: stage === "final" ? "warning" : "info",
         actionLabel: "View Budget",
-        actionType: "view_budget",
+        actionType: "view_set_aside",
         data: {
             stage,
-            allocations: unfunded.map(({ categoryId, name, remaining }) => ({
+            allocations: open.map(({ categoryId, name, remaining }) => ({
                 categoryId,
                 name,
                 remaining,

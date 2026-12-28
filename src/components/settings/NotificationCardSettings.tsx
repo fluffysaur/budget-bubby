@@ -10,10 +10,8 @@ import {
     DEFAULT_QUIET_HOURS_START,
     DEFAULT_QUIET_HOURS_END,
 } from "../../lib/notificationScheduler";
-import {
-    DEFAULT_FUNDING_NUDGE_OFFSET_DAYS,
-    DEFAULT_PAYDAY_DAY,
-} from "../../lib/reminders/rules";
+import { DEFAULT_FUNDING_NUDGE_OFFSET_DAYS } from "../../lib/reminders/rules";
+import { DEFAULT_PAYDAY_DAY } from "../../lib/setAside";
 import type { NotificationPrefsState } from "../../hooks/useNotificationPrefs";
 import { Input } from "../ui/Input";
 import { NumberField } from "../ui/NumberField";

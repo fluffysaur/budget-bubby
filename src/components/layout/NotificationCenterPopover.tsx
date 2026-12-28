@@ -49,7 +49,11 @@ import { useHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { useNotificationPermission } from "../../hooks/useNotificationPermission";
 import { SideSheetHeader } from "./SideSheetHeader";
-import { goalPath, sectionPagePath } from "../../lib/sectionPaths";
+import {
+    goalPath,
+    sectionPagePath,
+    setAsidePath,
+} from "../../lib/sectionPaths";
 
 function useIsMobile(breakpoint = 640): boolean {
     const [isMobile, setIsMobile] = useState<boolean>(() => {
@@ -387,6 +391,11 @@ export function NotificationCenterPopover({
                 setIsOpen(false);
                 if (onNavigateTab) {
                     onNavigateTab("budget");
+                }
+            } else if (reminder.actionType === "view_set_aside") {
+                setIsOpen(false);
+                if (onNavigateTab) {
+                    onNavigateTab(setAsidePath());
                 }
             } else if (reminder.actionType === "view_recurring") {
                 setIsOpen(false);

@@ -90,6 +90,30 @@ export function parseExpensesLink(
     return { categoryId, month };
 }
 
+const SET_ASIDE_PARAM = "show";
+const SET_ASIDE_VALUE = "set-aside";
+
+/** Link that opens Budget at the Set aside section. */
+export function setAsidePath(): string {
+    return `${PAGE_PATHS.spend.budget}?${SET_ASIDE_PARAM}=${SET_ASIDE_VALUE}`;
+}
+
+/**
+ * The search left once a `setAsidePath` link is handled (a tapped push also
+ * carries `?read=`), or null when the URL isn't one.
+ */
+export function consumeSetAsideLink(
+    pathname: string,
+    search: string,
+): string | null {
+    if (trimSlash(pathname) !== PAGE_PATHS.spend.budget) return null;
+    const params = new URLSearchParams(search);
+    if (params.get(SET_ASIDE_PARAM) !== SET_ASIDE_VALUE) return null;
+    params.delete(SET_ASIDE_PARAM);
+    const rest = params.toString();
+    return rest ? `?${rest}` : "";
+}
+
 export interface SectionLocation {
     section: SectionId;
     /** Null for a bare section URL: the menu on phones, the first tab on desktop. */

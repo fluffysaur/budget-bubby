@@ -18,7 +18,7 @@ import {
     goalStatusChanges,
     type GoalStatusChange,
 } from "../roadmap";
-import { goalPath, sectionPagePath } from "../sectionPaths";
+import { goalPath, sectionPagePath, setAsidePath } from "../sectionPaths";
 import {
     checkBubbyReminder,
     checkInboxReminder,
@@ -165,6 +165,8 @@ export function getReminderUrl(reminder: AppReminder): string {
             return sectionPagePath("spend", "expenses");
         case "view_budget":
             return sectionPagePath("spend", "budget");
+        case "view_set_aside":
+            return setAsidePath();
         case "view_inbox":
             return "/inbox";
         case "view_recurring":

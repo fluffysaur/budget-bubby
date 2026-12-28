@@ -1,5 +1,9 @@
 import { useState, useSyncExternalStore } from "react";
-import { getCurrentMonth, msUntilNextMonth } from "../lib/dateUtils";
+import {
+    getCurrentMonth,
+    getTodayDateString,
+    msUntilNextMonth,
+} from "../lib/dateUtils";
 
 // Re-check at least hourly so timers delayed by device sleep still catch up.
 const MAX_CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -41,6 +45,14 @@ function subscribe(onChange: () => void): () => void {
  */
 export function useCurrentMonth(): string {
     return useSyncExternalStore(subscribe, getCurrentMonth);
+}
+
+/**
+ * Today ('YYYY-MM-DD', Singapore time). Catches up within the hour, or when
+ * the app regains focus.
+ */
+export function useToday(): string {
+    return useSyncExternalStore(subscribe, getTodayDateString);
 }
 
 /**
