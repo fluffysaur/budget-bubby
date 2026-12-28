@@ -6,6 +6,7 @@ import {
     addDismissal,
     buildHomeAlerts,
     filterDismissed,
+    hasNewAlert,
     pruneDismissed,
     ratchetInboxDismissal,
     readDismissedAlerts,
@@ -342,5 +343,50 @@ describe("dismissal storage", () => {
         });
         expect(readDismissedAlerts()).toEqual({});
         expect(() => writeDismissedAlerts({ a: "1" })).not.toThrow();
+    });
+});
+
+describe("hasNewAlert", () => {
+    const base = (over: Partial<HomeAlertsInput> = {}) =>
+        buildHomeAlerts({
+            categories: [],
+            month: "2026-11",
+            scope: "household",
+            cycles: [],
+            inboxPending: 0,
+            recap: null,
+            ...over,
+        });
+    const near = base({ categories: [cat("food", 100, 90)] });
+
+    it("is false on first load and when nothing changed", () => {
+        expect(hasNewAlert([], near)).toBe(false);
+        expect(hasNewAlert(near, near)).toBe(false);
+    });
+
+    it("is true for a new alert or changed content", () => {
+        expect(
+            hasNewAlert(
+                near,
+                base({ categories: [cat("food", 100, 90)], inboxPending: 1 }),
+            ),
+        ).toBe(true);
+        expect(
+            hasNewAlert(near, base({ categories: [cat("food", 100, 120)] })),
+        ).toBe(true);
+    });
+
+    it("counts more captures as new, but not fewer", () => {
+        const two = base({ inboxPending: 2 });
+        expect(hasNewAlert(two, base({ inboxPending: 3 }))).toBe(true);
+        expect(hasNewAlert(two, base({ inboxPending: 1 }))).toBe(false);
+    });
+
+    it("is false when an alert leaves", () => {
+        const both = base({
+            categories: [cat("food", 100, 90)],
+            inboxPending: 1,
+        });
+        expect(hasNewAlert(both, near)).toBe(false);
     });
 });

@@ -331,6 +331,25 @@ export function filterDismissed(
 }
 
 /**
+ * Whether `next` holds something worth going back to the first slide for: a
+ * new alert, one whose content changed, or more captures to sort. Alerts that
+ * leave and captures that get sorted don't count, and neither does the first
+ * load (`prev` empty), which already starts at the first slide.
+ */
+export function hasNewAlert(prev: HomeAlert[], next: HomeAlert[]): boolean {
+    if (prev.length === 0) return false;
+    const before = new Map(prev.map((a) => [a.id, a]));
+    return next.some((a) => {
+        const old = before.get(a.id);
+        if (!old) return true;
+        if (a.figure.kind === "count" && old.figure.kind === "count") {
+            return a.figure.value > old.figure.value;
+        }
+        return a.signature !== old.signature;
+    });
+}
+
+/**
  * Records a dismissal. The entry is deleted then re-added so the cap evicts
  * by last update, not first insertion.
  */

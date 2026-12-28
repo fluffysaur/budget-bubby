@@ -7,6 +7,7 @@
  * - Synchronizes active sub-tab with URL (?tab=expenses | ?tab=budget)
  * - One month picker for both tabs, on the title row (above the tabs on
  *   mobile). It docks into the header once it scrolls under it.
+ * - The Sort alert sits above the tabs while captures are waiting
  * - The open tab renders its actions into a slot beside the tabs
  */
 
@@ -22,6 +23,7 @@ import {
     useObserveSpendMonthPicker,
     useSpendMonthDockState,
 } from "../hooks/useSpendMonthDock";
+import { SortAlertCard } from "../components/inbox/SortAlertCard";
 import { MonthPicker } from "../components/budget/MonthPicker";
 import { PageHeader, SegmentedTabs } from "../components/ui";
 import { ExpensesPage } from "./ExpensesPage";
@@ -117,24 +119,27 @@ export function SpendPage({
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
             {/* Page Header: title + shared month picker (stacked on mobile) */}
-            <PageHeader
-                title="Spend"
-                actions={
-                    <div
-                        ref={monthPickerRef}
-                        data-testid="spend-month-picker"
-                        inert={docked}
-                        className={`w-full sm:w-auto transition-opacity duration-150 motion-reduce:transition-none ${
-                            docked ? "opacity-0" : "opacity-100"
-                        }`}
-                    >
-                        <MonthPicker
-                            selectedMonth={selectedMonth}
-                            onChangeMonth={setSelectedMonth}
-                        />
-                    </div>
-                }
-            />
+            <div>
+                <PageHeader
+                    title="Spend"
+                    actions={
+                        <div
+                            ref={monthPickerRef}
+                            data-testid="spend-month-picker"
+                            inert={docked}
+                            className={`w-full sm:w-auto transition-opacity duration-150 motion-reduce:transition-none ${
+                                docked ? "opacity-0" : "opacity-100"
+                            }`}
+                        >
+                            <MonthPicker
+                                selectedMonth={selectedMonth}
+                                onChangeMonth={setSelectedMonth}
+                            />
+                        </div>
+                    }
+                />
+                <SortAlertCard />
+            </div>
 
             {/* Sub-tabs, with the open tab's actions beside them (below on mobile) */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

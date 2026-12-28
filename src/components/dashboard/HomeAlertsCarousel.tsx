@@ -11,6 +11,10 @@
  * user. Category and bill slide ids carry the perspective, so a dismissal
  * made in one view neither hides nor revives a slide in another.
  *
+ * The strip goes back to the first slide when the app returns to the
+ * foreground, when a sheet opened from it (or Sort) closes, and when a new
+ * alert arrives. A swipe in progress finishes first.
+ *
  * Recap action: opens the full recap in a sheet, so Home never navigates away
  * just to read it. The "home:open-recap" app event (Bubby's recap quest)
  * opens the same sheet, even when the recap slide was dismissed.
@@ -45,6 +49,7 @@ import {
 } from "../../lib/motion";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useScrollReset } from "../../hooks/useScrollReset";
 import {
     clearHomeRecapRequest,
     hasPendingHomeRecap,
@@ -61,6 +66,7 @@ import {
     addDismissal,
     buildHomeAlerts,
     filterDismissed,
+    hasNewAlert,
     pruneDismissed,
     ratchetInboxDismissal,
     readDismissedAlerts,
@@ -494,7 +500,7 @@ export function HomeAlertsCarousel({
         setActive((prev) => (prev === closest ? prev : closest));
     }, [perView]);
 
-    const goTo = useCallback((i: number) => {
+    const goTo = useCallback((i: number, instant = false) => {
         const el = scrollerRef.current;
         setActive(Math.max(0, i));
         if (!el) return;
@@ -509,12 +515,60 @@ export function HomeAlertsCarousel({
         if (typeof el.scrollTo === "function") {
             el.scrollTo({
                 left,
-                behavior: prefersReducedMotion() ? "instant" : "smooth",
+                behavior:
+                    instant || prefersReducedMotion() ? "instant" : "smooth",
             });
         } else {
             el.scrollLeft = left;
         }
     }, []);
+
+    const goToFirst = useCallback(
+        (instant: boolean) => goTo(0, instant),
+        [goTo],
+    );
+    const {
+        requestReset,
+        resetNow,
+        noteScroll,
+        handlers: swipeHandlers,
+    } = useScrollReset(goToFirst);
+
+    const onStripScroll = useCallback(() => {
+        noteScroll();
+        handleScroll();
+    }, [noteScroll, handleScroll]);
+
+    // Back to the first slide on return to the app and once Sort closes
+    useEffect(() => {
+        const onVisible = () => {
+            if (document.visibilityState === "visible") resetNow();
+        };
+        document.addEventListener("visibilitychange", onVisible);
+        const offInbox = onAppEvent("inbox:closed", requestReset);
+        return () => {
+            document.removeEventListener("visibilitychange", onVisible);
+            offInbox();
+        };
+    }, [resetNow, requestReset]);
+
+    // ...and when something new arrives
+    const prevVisibleRef = useRef<HomeAlert[]>([]);
+    useEffect(() => {
+        const isNew = hasNewAlert(prevVisibleRef.current, visible);
+        prevVisibleRef.current = visible;
+        if (isNew) requestReset();
+    }, [visible, requestReset]);
+
+    const closePayment = useCallback(() => {
+        setPayingCycle(null);
+        requestReset();
+    }, [requestReset]);
+
+    const closeRecap = useCallback(() => {
+        setRecapOpen(false);
+        requestReset();
+    }, [requestReset]);
 
     const commitDismissal = useCallback((alert: HomeAlert) => {
         setDismissed((prev) => {
@@ -561,10 +615,10 @@ export function HomeAlertsCarousel({
     );
 
     const handleRecapDone = useCallback(() => {
-        setRecapOpen(false);
+        closeRecap();
         const slide = alerts.find((a) => a.kind === "recap");
         if (slide) commitDismissal(slide);
-    }, [alerts, commitDismissal]);
+    }, [alerts, closeRecap, commitDismissal]);
 
     const handleRecapSeeSpend = useCallback(() => {
         onSeeSpend?.();
@@ -632,7 +686,8 @@ export function HomeAlertsCarousel({
                         </div>
                         <div
                             ref={scrollerRef}
-                            onScroll={handleScroll}
+                            onScroll={onStripScroll}
+                            {...swipeHandlers}
                             className="-mx-4 sm:-mx-6 flex items-stretch gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar px-4 sm:px-6 lg:mx-auto lg:max-w-5xl lg:px-0 scroll-pl-4 sm:scroll-pl-6 lg:scroll-pl-0 pb-1"
                         >
                             <AnimatePresence initial={false}>
@@ -654,20 +709,20 @@ export function HomeAlertsCarousel({
 
             <MarkCardPaidModal
                 cycle={payingCycle}
-                onClose={() => setPayingCycle(null)}
+                onClose={closePayment}
                 onPaid={onPaid}
             />
 
             {recapWeek && (
                 <AnimatedModal
                     isOpen={recapOpen}
-                    onClose={() => setRecapOpen(false)}
+                    onClose={closeRecap}
                     maxWidth="max-w-md"
                     ariaLabel="Weekly recap"
                 >
                     <ModalHeader
                         title="Last Week"
-                        onClose={() => setRecapOpen(false)}
+                        onClose={closeRecap}
                     />
                     <ModalBody>
                         <Suspense fallback={null}>

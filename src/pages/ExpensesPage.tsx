@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQueries } from "@tanstack/react-query";
 import { Plus, Scale, CheckCircle2, ListPlus, PiggyBank } from "lucide-react";
-import { InboxShortcutButton } from "../components/inbox/InboxShortcutButton";
 import { MonthPicker } from "../components/budget/MonthPicker";
 import { useHousehold } from "../context/HouseholdContext";
 import {
@@ -722,7 +721,6 @@ export function ExpensesPage({
                                 onChangeMonth={handleMonthChange}
                             />
                             <div className="flex items-center gap-2 w-full sm:w-auto">
-                                <InboxShortcutButton />
                                 <Button
                                     variant="secondary"
                                     aria-label="+ Bulk Add"
@@ -759,7 +757,6 @@ export function ExpensesPage({
                 isActive &&
                 renderEmbeddedActions(
                     <>
-                        <InboxShortcutButton />
                         <Button
                             variant="secondary"
                             size="sm"

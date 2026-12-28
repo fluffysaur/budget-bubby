@@ -1,7 +1,14 @@
 import React from "react";
 
 export type CardVariant =
-    "white" | "cream" | "lilac" | "butter" | "blush" | "mint" | "coral";
+    | "white"
+    | "cream"
+    | "lilac"
+    | "butter"
+    | "butter-bold"
+    | "blush"
+    | "mint"
+    | "coral";
 export type CardElevation = "tactile" | "sm" | "flat" | "subtle";
 export type CardPadding = "none" | "sm" | "md" | "lg";
 
@@ -18,6 +25,7 @@ const variantBgMap: Record<CardVariant, string> = {
     cream: "bg-(--bg-cream)",
     lilac: "bg-(--pastel-lilac-light) dark:bg-purple-950/40",
     butter: "bg-(--pastel-butter-light) dark:bg-amber-950/40",
+    "butter-bold": "bg-(--pastel-butter) text-(--text-on-pastel)",
     blush: "bg-(--pastel-pink-light) dark:bg-pink-950/40",
     mint: "bg-(--pastel-mint-light) dark:bg-emerald-950/40",
     coral: "bg-(--pastel-coral-light) dark:bg-rose-950/40",

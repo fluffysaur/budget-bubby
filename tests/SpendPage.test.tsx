@@ -1,10 +1,18 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+    render,
+    screen,
+    fireEvent,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "../src/lib/queryClient";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { SpendPage } from "../src/pages/SpendPage";
+import { mockFinanceService } from "../src/services/mockFinanceService";
+import { onAppEvent } from "../src/lib/appEvents";
 
 // Mock recharts ResponsiveContainer so chart elements render safely in jsdom
 vi.mock("recharts", async (importOriginal) => {
@@ -111,5 +119,38 @@ describe("SpendPage Component & Sub-Tab Navigation", () => {
         await waitFor(() => {
             expect(screen.getByText(/^Income Flow$/i)).toBeInTheDocument();
         });
+    });
+});
+
+describe("Sort alert on Spend", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        queryClient.clear();
+        mockFinanceService.resetData();
+    });
+
+    it.each(["expenses", "budget"])(
+        "shows the count and opens Sort on the %s tab",
+        async (tab) => {
+            const opened = vi.fn();
+            const off = onAppEvent("inbox:open", opened);
+            renderWithProviders(<SpendPage />, `/spend?tab=${tab}`);
+            const alert = await screen.findByRole("group", {
+                name: "3 to sort",
+            });
+            fireEvent.click(within(alert).getByRole("button", { name: "Sort" }));
+            expect(opened).toHaveBeenCalledOnce();
+            expect(
+                within(alert).queryByRole("button", { name: "Dismiss" }),
+            ).toBeNull();
+            off();
+        },
+    );
+
+    it("is hidden when there is nothing to sort", async () => {
+        mockFinanceService.inbox.setItems([]);
+        renderWithProviders(<SpendPage />);
+        await screen.findByPlaceholderText(/Search merchant/i);
+        expect(screen.queryByTestId("sort-alert")).toBeNull();
     });
 });

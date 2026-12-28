@@ -277,6 +277,10 @@ function AppLayoutInner() {
 
     const [isInboxOpen, setIsInboxOpen] = useState(false);
     const handleOpenInbox = useCallback(() => setIsInboxOpen(true), []);
+    const handleCloseInbox = useCallback(() => {
+        setIsInboxOpen(false);
+        emitAppEvent("inbox:closed", {});
+    }, []);
 
     useEffect(
         () => onAppEvent("inbox:open", handleOpenInbox),
@@ -660,7 +664,7 @@ function AppLayoutInner() {
             <Suspense fallback={null}>
                 <InboxSheet
                     isOpen={isInboxOpen}
-                    onClose={() => setIsInboxOpen(false)}
+                    onClose={handleCloseInbox}
                 />
             </Suspense>
 

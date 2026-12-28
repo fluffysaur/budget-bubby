@@ -120,4 +120,51 @@ test.describe("Home alerts carousel", () => {
             await expect(counter).toHaveText(`1-2/${count}`);
         }
     });
+
+    test("goes back to the first alert on return, with a new Sort alert in front", async ({
+        page,
+    }) => {
+        const MOCK_SERVICE = "/src/services/mockFinanceService.ts";
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.goto("/");
+        await expect(page.getByTestId("home-alert-inbox")).toBeVisible({
+            timeout: 20_000,
+        });
+
+        // Start with nothing to sort
+        const seeded = await page.evaluate(async (modulePath) => {
+            const { mockFinanceService } = await import(modulePath);
+            const { items } = await mockFinanceService.getInboxItems();
+            mockFinanceService.inbox.setItems([]);
+            return items;
+        }, MOCK_SERVICE);
+        await page.reload();
+        const region = page.getByRole("region", { name: "Alerts" });
+        await expect(region).toBeVisible({ timeout: 20_000 });
+        const count = await settledSlideCount(region);
+        expect(count).toBeGreaterThan(1);
+        await expect(page.getByTestId("home-alert-inbox")).toHaveCount(0);
+
+        await region.getByRole("button", { name: "Next alert" }).click();
+        const counter = page.getByTestId("home-alerts-count");
+        await expect(counter).toHaveText(`2/${count}`);
+
+        // Captures arrive while the app is away, then it returns
+        await page.evaluate(
+            async ([modulePath, items]) => {
+                const { mockFinanceService } = await import(modulePath);
+                mockFinanceService.inbox.setItems(items);
+                document.dispatchEvent(new Event("visibilitychange"));
+            },
+            [MOCK_SERVICE, seeded] as const,
+        );
+        await expect(counter).toHaveText(`1/${count + 1}`);
+        await expect(region.getByRole("group").first()).toHaveAttribute(
+            "data-testid",
+            "home-alert-inbox",
+        );
+        await expect(page.getByTestId("home-alert-inbox")).toBeInViewport({
+            ratio: 1,
+        });
+    });
 });
