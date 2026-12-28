@@ -62,6 +62,11 @@ test.describe("Budget rows on a phone", () => {
         const food = await allocated(page, "Food");
         const buffer = await allocated(page, "Buffer");
 
+        // The floating month bar can cover the row, and a forced click would
+        // hit the bar instead
+        await row(page, "Food").evaluate((el) =>
+            el.scrollIntoView({ block: "center", behavior: "instant" }),
+        );
         // Anywhere on the row opens it, including the meter
         await row(page, "Food")
             .getByRole("progressbar")
