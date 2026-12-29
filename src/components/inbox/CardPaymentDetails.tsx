@@ -1,5 +1,5 @@
 /**
- * The card-payment part of an Inbox card (#426): which card was paid, the
+ * The statement part of a card bill payment's card (#426): which card was paid, the
  * statement it pays with a coverage meter, a card picker when the card is
  * ambiguous, and a new-statement form when the card has no unpaid statement.
  */
@@ -16,12 +16,8 @@ import type {
     CardMatch,
     StatementPlan,
 } from "../../lib/capture/cardPaymentMatch";
+import type { NewStatementDraft } from "../../lib/inbox/sortViews";
 import type { CreditCard } from "../../types/finance";
-
-export interface NewStatementDraft {
-    month: string;
-    dueDate: string;
-}
 
 export interface CardPaymentDetailsProps {
     amount: number;
@@ -109,13 +105,6 @@ export function CardPaymentDetails({
 }: CardPaymentDetailsProps) {
     return (
         <div className="space-y-3">
-            <CurrencyText
-                amount={amount}
-                size="hero"
-                tone="default"
-                className="block font-display"
-            />
-
             <CardPicker match={match} card={card} onPickCard={onPickCard} />
 
             {plan?.kind === "existing" && (

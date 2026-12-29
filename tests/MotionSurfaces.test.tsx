@@ -10,7 +10,7 @@ import { Textarea } from "../src/components/ui/Textarea";
 import { Button } from "../src/components/ui/Button";
 import { PullToRefresh } from "../src/components/ui/PullToRefresh";
 import { RouteSkeletonLoader } from "../src/App";
-import { InboxCardSkeleton } from "../src/components/inbox/InboxCard";
+import { SortCardSkeleton } from "../src/components/inbox/SortCard";
 
 function renderWithMotion(ui: React.ReactElement) {
     return render(
@@ -121,8 +121,8 @@ describe("PR #7 Motion Surfaces & UI Polish", () => {
         expect(indicator).toBeInTheDocument();
     });
 
-    it("InboxCardSkeleton renders structured skeleton shapes", () => {
-        renderWithMotion(<InboxCardSkeleton />);
+    it("SortCardSkeleton renders structured skeleton shapes", () => {
+        renderWithMotion(<SortCardSkeleton />);
         expect(screen.getByLabelText("Loading auto-logged items")).toBeInTheDocument();
     });
 });
