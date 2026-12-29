@@ -26,6 +26,10 @@ import {
     useResolveInboxItemMutation,
     useUndoInboxConfirmMutation,
 } from "../../hooks/finance/inbox";
+import {
+    canRememberKind,
+    canSwitchKind,
+} from "../../lib/capture/cardPaymentHint";
 import { topCategoriesForMember } from "../../lib/capture/guessCategory";
 import { guessCategoryId } from "../../lib/categoryGuess";
 import { getTodayDateString } from "../../lib/dateUtils";
@@ -70,6 +74,7 @@ import type {
     Expense,
     HouseholdMember,
     InboxItem,
+    InboxItemKind,
     MerchantRule,
     SavingsGoal,
 } from "../../types/finance";
@@ -116,6 +121,8 @@ export interface SortEdits {
     drafts: Record<string, ExpenseFormDraft>;
     splits: Record<string, SplitState>;
     pickedCards: Record<string, string>;
+    /** "Paying a card?", as answered. */
+    kinds: Record<string, InboxItemKind>;
     newStatements: Record<string, Partial<NewStatementDraft>>;
 }
 
@@ -124,6 +131,7 @@ export const EMPTY_SORT_EDITS: SortEdits = {
     drafts: {},
     splits: {},
     pickedCards: {},
+    kinds: {},
     newStatements: {},
 };
 
@@ -187,6 +195,7 @@ export interface SortSessionProps {
     onReload: () => void;
     onClose: () => void;
     onSetUp: () => void;
+    onAddCard: () => void;
 }
 
 export function SortSession({
@@ -199,6 +208,7 @@ export function SortSession({
     onReload,
     onClose,
     onSetUp,
+    onAddCard,
 }: SortSessionProps) {
     const { today, members, categories, expenses, goals, hasToken } = sources;
     const confirmItem = useConfirmInboxItemMutation(SHOWS_OWN_ERRORS);
@@ -301,6 +311,7 @@ export function SortSession({
                 statements: sources.statements,
                 drafts: edits.drafts,
                 pickedCards: edits.pickedCards,
+                kinds: edits.kinds,
                 newStatements: edits.newStatements,
                 dismissed,
                 savedHere: ownExpenses,
@@ -316,6 +327,7 @@ export function SortSession({
             sources.statements,
             edits.drafts,
             edits.pickedCards,
+            edits.kinds,
             edits.newStatements,
             dismissed,
             ownExpenses,
@@ -493,10 +505,16 @@ export function SortSession({
         }));
     };
 
+    /** An answer may already be saved, so it is always sent again. */
+    const needsSwitch = ({ item, payment, answered }: SortView) =>
+        Boolean(answered) ||
+        (item.kind === "card_payment") !== Boolean(payment);
+
     const save = (view: SortView, via: "swipe" | "button" | "edit") => {
         const { item, draft, payment } = view;
         const after = cardAfter(latest.current.deck, item.id)?.item.id;
         const undo = canUndoConfirm(item) ? "confirm" : null;
+        const remembers = Boolean(view.answered) && canRememberKind(item);
         const base = {
             kind: "saved" as const,
             items: [item],
@@ -520,6 +538,8 @@ export function SortSession({
                         newMonth: newStatement?.month ?? null,
                         newDueDate: newStatement?.dueDate ?? null,
                     },
+                    switchKind: needsSwitch(view),
+                    rememberPayee: remembers ? item.merchant_key : undefined,
                 }),
             ).catch((err) => bringBack(entry, err, false));
             return;
@@ -543,6 +563,8 @@ export function SortSession({
                 input,
                 via,
                 guessedCategoryId: view.guessId,
+                switchKind: needsSwitch(view),
+                isSpend: remembers,
                 onConfirmed: (expenseId) =>
                     setSavedHere((prev) => new Set([...prev, expenseId])),
             }),
@@ -659,14 +681,16 @@ export function SortSession({
         const after = cardAfter(latest.current.deck, id)?.item.id;
         if (side === "other") {
             const twin =
-                duplicate.kind === "captured"
-                    ? duplicate.view.item.id
-                    : undefined;
+                duplicate.kind === "captured" ? duplicate.view : undefined;
             discard(
                 [view.item],
                 "duplicate",
-                twin ? "Kept the earlier one" : "Kept the logged one",
-                twin ?? after,
+                !twin
+                    ? "Kept the logged one"
+                    : twin.payment
+                      ? "Kept the card payment"
+                      : "Kept the earlier one",
+                twin?.item.id ?? after,
             );
             return;
         }
@@ -674,7 +698,9 @@ export function SortSession({
             discard(
                 [duplicate.view.item],
                 "duplicate",
-                "Kept the later one",
+                duplicate.view.payment
+                    ? "Kept the spend"
+                    : "Kept the later one",
                 id,
                 id,
             );
@@ -716,6 +742,7 @@ export function SortSession({
                 input: expense.goal_id
                     ? { ...input, category_id: null }
                     : input,
+                switchKind: needsSwitch(view),
             }),
         ).catch((err) => bringBack(entry, err, true));
     };
@@ -912,8 +939,18 @@ export function SortSession({
         });
     };
 
+    /** Answers "Paying a card?". Saving still takes a swipe. */
+    const answerKind = (id: string, kind: InboxItemKind) => {
+        haptics.tick();
+        setAskingId(null);
+        setFailures((prev) => without(prev, [id]));
+        onEdits((prev) => ({ ...prev, kinds: { ...prev.kinds, [id]: kind } }));
+    };
+
     /** A category was picked: save too, when that is what was asked for. */
     const pickCategory = (id: string, categoryId: string, saves: boolean) => {
+        // A category answers "Paying a card?" too
+        if (viewOf(id)?.hint) answerKind(id, "expense");
         patchDraft(id, {
             categoryId,
             categoryManuallySelected: true,
@@ -1010,7 +1047,17 @@ export function SortSession({
             attemptTop("right");
         else if (e.key === "ArrowUp" || e.key === "[") move(-1);
         else if (e.key === "ArrowDown" || e.key === "]") move(1);
-        else if (/^[1-9]$/.test(e.key) && !top.payment && !top.duplicate) {
+        else if (/^[12]$/.test(e.key) && top.hint && !top.duplicate)
+            answerKind(
+                top.item.id,
+                e.key === "1" ? "card_payment" : "expense",
+            );
+        else if (
+            /^[1-9]$/.test(e.key) &&
+            !top.payment &&
+            !top.hint &&
+            !top.duplicate
+        ) {
             const chip = chipsFor(top)[Number(e.key) - 1];
             if (!chip) return;
             pickCategory(top.item.id, chip.id, askingId === top.item.id);
@@ -1070,7 +1117,7 @@ export function SortSession({
                     goalName={
                         goals.find((g) => g.id === draft.selectedGoalId)?.title
                     }
-                    chips={view.payment ? [] : chipsFor(view)}
+                    chips={view.payment || view.hint ? [] : chipsFor(view)}
                     names={namesUsedBefore(
                         item,
                         draft.item,
@@ -1098,6 +1145,11 @@ export function SortSession({
                     }}
                     onOpenSplit={() => setSplitId(id)}
                     onEditAll={() => setForm({ id, saves: false })}
+                    onKind={(kind) => answerKind(id, kind)}
+                    onAddCard={() => {
+                        onClose();
+                        onAddCard();
+                    }}
                     onPickCard={(cardId) =>
                         onEdits((prev) => ({
                             ...prev,
@@ -1123,7 +1175,7 @@ export function SortSession({
         : top.duplicate
           ? "KEEP BOTH"
           : top.blocker
-            ? top.blocker === "category" || top.blocker === "card"
+            ? ["kind", "category", "card"].includes(top.blocker)
                 ? "PICK ONE"
                 : "NOT YET"
             : top.payment
@@ -1250,6 +1302,7 @@ export function SortSession({
                     onOpen={openCard}
                     onPickCategory={(id) => setPicker({ id, saves: false })}
                     onBlocked={askFor}
+                    onKind={answerKind}
                     onCommit={(id, direction) => commit(id, direction, "swipe")}
                     onKeep={keepOne}
                     onKeepBoth={(id) => commit(id, "right", "button")}
@@ -1349,6 +1402,16 @@ export function SortSession({
                     setPicker(null);
                     pickCategory(picker.id, categoryId, picker.saves);
                 }}
+                onCardPayment={
+                    pickerView &&
+                    canSwitchKind(pickerView.item) &&
+                    pickerView.item.currency === "SGD"
+                        ? () => {
+                              setPicker(null);
+                              answerKind(pickerView.item.id, "card_payment");
+                          }
+                        : undefined
+                }
                 onClose={() => setPicker(null)}
             />
             <SplitDialog

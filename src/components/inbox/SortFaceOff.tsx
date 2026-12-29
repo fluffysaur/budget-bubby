@@ -31,7 +31,9 @@ export function SortFaceOff({ payer, ...tickets }: SortFaceOffProps) {
                 <p className="text-center text-xs font-bold text-(--tone-near-text)">
                     {view.duplicate?.kind === "logged"
                         ? "Looks logged already. Tap the one to keep."
-                        : "Captured twice? Tap the one to keep."}
+                        : view.duplicate?.view.payment
+                          ? "One card payment? Tap the one to keep."
+                          : "Captured twice? Tap the one to keep."}
                 </p>
                 <DuplicateTickets {...tickets} />
             </div>

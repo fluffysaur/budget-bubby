@@ -261,7 +261,8 @@ export function ExpenseFormModal({
     const inboxItems = useMemo(
         () =>
             wantsInboxChips && inboxData?.available
-                ? inboxData.items
+                ? // A card payment is never an expense
+                  inboxData.items.filter((i) => i.kind !== "card_payment")
                 : EMPTY_INBOX_ITEMS,
         [wantsInboxChips, inboxData],
     );

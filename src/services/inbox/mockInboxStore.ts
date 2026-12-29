@@ -12,6 +12,7 @@ import type {
     CreditCardStatement,
     Expense,
     InboxItem,
+    InboxItemKind,
     InboxItemsResult,
     InboxItemStatus,
     InboxResolveStatus,
@@ -259,6 +260,7 @@ export class MockInboxStore implements InboxService {
             .sort((a, b) => b.captured_at.localeCompare(a.captured_at))
             .map(({ previous_state: _hidden, ...i }) => ({
                 duplicate_dismissed: false,
+                captured_kind: i.kind ?? "expense",
                 ...i,
             }));
         return { available: true, items };
@@ -283,6 +285,8 @@ export class MockInboxStore implements InboxService {
         if (item.status === "confirmed" && item.expense_id)
             return item.expense_id;
         if (item.status !== "pending") throw new Error("inbox_item_resolved");
+        // The database refuses this with a check constraint
+        if (item.kind === "card_payment") throw new Error("not_an_expense");
 
         const created = await this.addExpense({
             ...expense,
@@ -352,6 +356,17 @@ export class MockInboxStore implements InboxService {
         item.resolved_at = paidAt;
         this.persist();
         return saved.id;
+    }
+
+    public async setInboxItemKind(
+        itemId: string,
+        kind: InboxItemKind,
+    ): Promise<void> {
+        const item = this.data.items.find((i) => i.id === itemId);
+        if (!item || item.status !== "pending") return;
+        item.captured_kind ??= item.kind ?? "expense";
+        item.kind = kind;
+        this.persist();
     }
 
     public async resolveInboxItem(
@@ -472,6 +487,7 @@ export class MockInboxStore implements InboxService {
         existing.action = rule.action ?? "categorise";
         existing.category_id = rule.category_id ?? null;
         existing.is_shared = rule.is_shared ?? null;
+        existing.is_spend = rule.is_spend ?? existing.is_spend;
         existing.hit_count += rule.hit_increment ?? 1;
         existing.updated_at = new Date().toISOString();
         this.persist();

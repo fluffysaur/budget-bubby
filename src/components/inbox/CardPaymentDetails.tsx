@@ -13,19 +13,17 @@ import { MeterBar } from "../ui/MeterBar";
 import { TruncatedText } from "../ui/TruncatedText";
 import { MONTH_NAMES_SHORT } from "../../lib/dateUtils";
 import type {
-    CardMatch,
-    StatementPlan,
-} from "../../lib/capture/cardPaymentMatch";
-import type { NewStatementDraft } from "../../lib/inbox/sortViews";
-import type { CreditCard } from "../../types/finance";
+    CardPaymentView,
+    NewStatementDraft,
+} from "../../lib/inbox/sortViews";
 
-export interface CardPaymentDetailsProps {
+export interface CardPaymentDetailsProps extends Omit<
+    CardPaymentView,
+    "last4"
+> {
     amount: number;
-    match: CardMatch;
-    card: CreditCard | null;
-    plan: StatementPlan | null;
-    newStatement: NewStatementDraft | null;
     onPickCard: (cardId: string) => void;
+    onAddCard: () => void;
     onNewStatementChange: (patch: Partial<NewStatementDraft>) => void;
 }
 
@@ -41,55 +39,73 @@ function dayMonthLabel(date: string): string {
 function CardPicker({
     match,
     card,
+    isGuess,
     onPickCard,
-}: Pick<CardPaymentDetailsProps, "match" | "card" | "onPickCard">) {
+    onAddCard,
+}: Pick<
+    CardPaymentDetailsProps,
+    "match" | "card" | "isGuess" | "onPickCard" | "onAddCard"
+>) {
     if (match.status === "matched") return null;
     const options = match.options;
+    if (options.length === 0) {
+        return (
+            <Alert
+                variant="warning"
+                title="No cards yet"
+                action={
+                    <Button variant="secondary" size="sm" onClick={onAddCard}>
+                        Add Card
+                    </Button>
+                }
+            >
+                Add the card it pays.
+            </Alert>
+        );
+    }
     return (
         <Alert variant="warning" title="Which card?">
             <p>
-                {match.status === "ambiguous"
-                    ? `${options.length} cards match.`
-                    : options.length > 0
-                      ? "No card matches."
-                      : "Add the card in Accounts first."}
+                {isGuess
+                    ? "This one owes the same amount."
+                    : match.status === "ambiguous"
+                      ? `${options.length} cards match.`
+                      : "No card matches."}
             </p>
-            {options.length > 0 && (
-                <div
-                    role="radiogroup"
-                    aria-label="Card paid"
-                    className="mt-2 flex flex-col gap-1.5"
-                >
-                    {options.map((option) => {
-                        const selected = option.id === card?.id;
-                        return (
-                            <Button
-                                key={option.id}
-                                type="button"
-                                role="radio"
-                                aria-checked={selected}
-                                variant="secondary"
-                                className={`min-h-11 w-full justify-start text-left [&>span]:min-w-0 [&>span]:flex-1 ${
-                                    selected ? "bg-(--pastel-lilac-light)" : ""
-                                }`}
-                                onClick={() => onPickCard(option.id)}
-                            >
-                                <span className="flex min-w-0 flex-1 items-center gap-2">
-                                    <TruncatedText
-                                        text={option.name}
-                                        className="min-w-0 flex-1"
-                                    />
-                                    {option.last4 && (
-                                        <span className="shrink-0 font-mono-num text-xs">
-                                            ••{option.last4}
-                                        </span>
-                                    )}
-                                </span>
-                            </Button>
-                        );
-                    })}
-                </div>
-            )}
+            <div
+                role="radiogroup"
+                aria-label="Card paid"
+                className="mt-2 flex flex-col gap-1.5"
+            >
+                {options.map((option) => {
+                    const selected = option.id === card?.id;
+                    return (
+                        <Button
+                            key={option.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            variant="secondary"
+                            className={`min-h-11 w-full justify-start text-left [&>span]:min-w-0 [&>span]:flex-1 ${
+                                selected ? "bg-(--pastel-lilac-light)" : ""
+                            }`}
+                            onClick={() => onPickCard(option.id)}
+                        >
+                            <span className="flex min-w-0 flex-1 items-center gap-2">
+                                <TruncatedText
+                                    text={option.name}
+                                    className="min-w-0 flex-1"
+                                />
+                                {option.last4 && (
+                                    <span className="shrink-0 font-mono-num text-xs">
+                                        ••{option.last4}
+                                    </span>
+                                )}
+                            </span>
+                        </Button>
+                    );
+                })}
+            </div>
         </Alert>
     );
 }
@@ -98,14 +114,22 @@ export function CardPaymentDetails({
     amount,
     match,
     card,
+    isGuess,
     plan,
     newStatement,
     onPickCard,
+    onAddCard,
     onNewStatementChange,
 }: CardPaymentDetailsProps) {
     return (
         <div className="space-y-3">
-            <CardPicker match={match} card={card} onPickCard={onPickCard} />
+            <CardPicker
+                match={match}
+                card={card}
+                isGuess={isGuess}
+                onPickCard={onPickCard}
+                onAddCard={onAddCard}
+            />
 
             {plan?.kind === "existing" && (
                 <div

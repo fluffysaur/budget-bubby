@@ -1,6 +1,6 @@
 /** Sheets that open over the Sort Spend cards: categories, split, full form. */
 
-import { Minus, Plus } from "lucide-react";
+import { CreditCard as CreditCardIcon, Minus, Plus } from "lucide-react";
 import { haptics } from "../../lib/haptics";
 import type { ExpenseFormDraft } from "../../lib/expenseFormDraft";
 import { isSpendableCategory } from "../../lib/financialFormulas";
@@ -34,6 +34,8 @@ export interface CategoryPickerProps {
     categories: readonly Category[];
     selectedId?: string;
     onPick: (categoryId: string) => void;
+    /** Not set when it can't be a card bill payment. */
+    onCardPayment?: () => void;
     onClose: () => void;
 }
 
@@ -43,6 +45,7 @@ export function CategoryPicker({
     categories,
     selectedId,
     onPick,
+    onCardPayment,
     onClose,
 }: CategoryPickerProps) {
     const title = saves ? "Pick a category to save" : "Category";
@@ -62,6 +65,21 @@ export function CategoryPicker({
         >
             <ModalHeader title={title} onClose={onClose} />
             <ModalBody>
+                {onCardPayment && (
+                    <Button
+                        variant="secondary"
+                        className="mb-3 min-h-11 w-full text-sm"
+                        leftIcon={
+                            <CreditCardIcon
+                                className="h-4.5 w-4.5"
+                                strokeWidth={2.25}
+                            />
+                        }
+                        onClick={onCardPayment}
+                    >
+                        Card payment
+                    </Button>
+                )}
                 <div className="flex flex-wrap gap-2">
                     {ordered.map((c) => (
                         <CategoryPill

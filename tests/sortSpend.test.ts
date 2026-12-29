@@ -22,7 +22,14 @@ import {
     type SortViewInput,
 } from "../src/lib/inbox/sortViews";
 import { mockCategories } from "../src/data/mockSeedData";
-import type { Expense, InboxItem } from "../src/types/finance";
+import { normalizeMerchant } from "../src/lib/capture/merchant";
+import type {
+    CreditCard,
+    CreditCardStatement,
+    Expense,
+    InboxItem,
+    MerchantRule,
+} from "../src/types/finance";
 
 const food = mockCategories.find((c) => c.name === "Food")!;
 
@@ -65,6 +72,7 @@ function input(over: Partial<SortViewInput>): SortViewInput {
         statements: [],
         drafts: {},
         pickedCards: {},
+        kinds: {},
         newStatements: {},
         dismissed: {},
         savedHere: new Set(),
@@ -328,6 +336,236 @@ describe("sort views", () => {
         expect(names).toEqual(["desk lamp", "Cables"]);
         expect(namesUsedBefore(item({}), "Lamp", [], [])).toEqual([
             "Zenith Trading",
+        ]);
+    });
+});
+
+describe("Paying a card?", () => {
+    const card = (over: Partial<CreditCard>): CreditCard =>
+        ({
+            id: "citi",
+            household_id: "hh",
+            owner_id: "m1",
+            name: "Citi Rewards",
+            bank: "Citibank",
+            last4: "1234",
+            billing_day: 25,
+            due_day: 5,
+            is_active: true,
+            ...over,
+        }) as CreditCard;
+    const citi = card({});
+    const miles = card({ id: "miles", name: "Citi Miles", last4: "5678" });
+    const uob = card({ id: "uob", name: "UOB One", bank: "UOB", last4: null });
+    const owes = (cardId: string, amount: number): CreditCardStatement =>
+        ({
+            id: `s-${cardId}`,
+            card_id: cardId,
+            household_id: "hh",
+            month: "2026-10",
+            statement_amount: amount,
+            due_date: "2026-11-05",
+            is_paid: false,
+        }) as CreditCardStatement;
+    const transfer = (merchant: string, over: Partial<InboxItem> = {}) =>
+        item({
+            merchant,
+            merchant_key: normalizeMerchant(merchant),
+            amount: 500,
+            source: "bank",
+            card_name: "OCBC",
+            kind: "expense",
+            captured_kind: "expense",
+            ...over,
+        });
+    const viewOf = (over: Partial<SortViewInput>) =>
+        buildSortViews(input({ cards: [citi, uob], ...over }))[0];
+    const rule = (over: Partial<MerchantRule>): MerchantRule => ({
+        id: "r",
+        merchant_key: "citibank na",
+        action: "categorise",
+        category_id: food.id,
+        hit_count: 1,
+        ...over,
+    });
+
+    it.each([
+        ["Citibank Na", "bank"],
+        ["Citibank (Acct Ending 1234)", "bank"],
+        ["Citibank Singapore Ltd Cards Centre", "bank"],
+        ["Citibank UEN 00000000A", "bank"],
+        ["American Express", "card"],
+        ["AXS Pte Ltd", "biller"],
+        ["CardUp", "biller"],
+    ])("asks about %s", (merchant, kind) => {
+        const view = viewOf({ items: [transfer(merchant)] });
+        expect(view.blocker).toBe("kind");
+        expect(view.hint?.kind).toBe(kind);
+    });
+
+    it.each([
+        ["a shop at a bank's building", transfer("UOB Plaza Cafe")],
+        ["a person", transfer("Jordan Test")],
+        ["an alert that names no payee", transfer("OCBC alert")],
+        ["a bank whose cards you don't have", transfer("HSBC")],
+        ["a phone tap", transfer("Citibank Na", { source: "wallet" })],
+        ["another currency", transfer("Citibank Na", { currency: "USD" })],
+        [
+            "anything before the migration",
+            transfer("Citibank Na", { captured_kind: undefined }),
+        ],
+    ])("doesn't ask about %s", (_, it_) => {
+        expect(viewOf({ items: [it_] }).hint).toBeUndefined();
+    });
+
+    it("asks when an unknown payee gets exactly what a card owes", () => {
+        const statements = [owes("citi", 500), owes("uob", 80)];
+        const items = [transfer("Jordan Test")];
+        expect(viewOf({ items, statements }).hint).toEqual({
+            kind: "amount",
+            card: citi,
+        });
+        // Not a cent off, not two cards, and not a shop you know
+        const off = [{ ...items[0], amount: 499.99 }];
+        expect(viewOf({ items: off, statements }).hint).toBeUndefined();
+        const both = [owes("citi", 500), owes("uob", 500)];
+        expect(viewOf({ items, statements: both }).hint).toBeUndefined();
+        const rules = [rule({ merchant_key: "jordan test" })];
+        expect(viewOf({ items, statements, rules }).hint).toBeUndefined();
+    });
+
+    it("turns into the bill card once answered, and back", () => {
+        const items = [transfer("Citibank Na")];
+        const statements = [owes("citi", 842.5)];
+        const paid = viewOf({
+            items,
+            statements,
+            kinds: { a: "card_payment" },
+        });
+        // By payee: `card_name` is the bank that paid
+        expect(paid.payment?.card?.id).toBe("citi");
+        expect(paid.payment?.plan).toMatchObject({
+            outcome: "partial",
+            left: 342.5,
+        });
+        expect(paid.blocker).toBeNull();
+        // The same once saved and undone, when `kind` is already corrected
+        const ocbc = card({ id: "ocbc", name: "OCBC 365", bank: "OCBC" });
+        const undone = viewOf({
+            cards: [citi, ocbc],
+            items: [{ ...items[0], kind: "card_payment" }],
+        });
+        expect(undone.payment?.card?.id).toBe("citi");
+        const spend = viewOf({ items, statements, kinds: { a: "expense" } });
+        expect(spend.payment).toBeUndefined();
+        expect(spend.blocker).toBe("category");
+    });
+
+    it("lets a captured card payment be a spend", () => {
+        const items = [
+            transfer("Citi Rewards", {
+                kind: "card_payment",
+                captured_kind: "card_payment",
+            }),
+        ];
+        expect(viewOf({ items }).payment).toBeDefined();
+        expect(viewOf({ items, kinds: { a: "expense" } }).blocker).toBe(
+            "category",
+        );
+    });
+
+    it("asks which card, and offers the one that owes the same", () => {
+        const items = [transfer("Citibank Na")];
+        const kinds = { a: "card_payment" as const };
+        const cards = [citi, miles];
+        const unsure = viewOf({ items, kinds, cards });
+        expect(unsure.blocker).toBe("card");
+        expect(unsure.payment?.match.status).toBe("ambiguous");
+        const guessed = viewOf({
+            items,
+            kinds,
+            cards,
+            statements: [owes("miles", 500)],
+        });
+        expect(guessed.payment).toMatchObject({
+            card: { id: "miles" },
+            isGuess: true,
+        });
+        const picked = viewOf({
+            items,
+            kinds,
+            cards,
+            statements: [owes("miles", 500)],
+            pickedCards: { a: "citi" },
+        });
+        expect(picked.payment).toMatchObject({
+            card: { id: "citi" },
+            isGuess: false,
+        });
+    });
+
+    it("remembers the answer per payee, but always asks about AXS", () => {
+        const items = [transfer("Citibank Na")];
+        const payment = rule({ action: "card_payment", category_id: null });
+        expect(viewOf({ items, rules: [payment] }).payment).toBeDefined();
+        const spend = viewOf({ items, rules: [rule({ is_spend: true })] });
+        expect(spend.hint).toBeUndefined();
+        expect(spend.payment).toBeUndefined();
+        // Saved as a spend before anyone was asked: that is not an answer
+        expect(viewOf({ items, rules: [rule({})] }).blocker).toBe("kind");
+        const axs = [transfer("AXS")];
+        for (const r of [payment, rule({ is_spend: true })])
+            expect(
+                viewOf({ items: axs, rules: [{ ...r, merchant_key: "axs" }] })
+                    .blocker,
+            ).toBe("kind");
+    });
+
+    it("pairs the paying bank's alert with the card's own alert", () => {
+        const received = transfer("Citibank card", {
+            id: "b",
+            source: "card",
+            kind: "card_payment",
+            captured_kind: "card_payment",
+            captured_at: "2026-11-20T04:06:00Z",
+        });
+        const sent = transfer("Citibank Na");
+        const views = buildSortViews(
+            input({ cards: [citi], items: [sent, received] }),
+        );
+        expect(views).toHaveLength(1);
+        expect(views[0].duplicate).toMatchObject({
+            kind: "captured",
+            view: { item: { id: "b" } },
+        });
+        // The spend goes with "Discard new", even when it came last
+        const late = { ...sent, captured_at: "2026-11-20T04:09:00Z" };
+        expect(
+            buildSortViews(input({ cards: [citi], items: [late, received] }))[0]
+                .item.id,
+        ).toBe("a");
+        for (const other of [
+            { ...sent, source: "wallet" },
+            { ...sent, amount: 501 },
+            { ...sent, captured_at: "2026-11-20T03:00:00Z" },
+        ])
+            expect(
+                buildSortViews(
+                    input({ cards: [citi], items: [other, received] }),
+                ),
+            ).toHaveLength(2);
+    });
+
+    it("lists the question between duplicates and what needs something", () => {
+        const views = buildSortViews(
+            input({
+                cards: [citi],
+                items: [item({ id: "needs" }), transfer("Citibank Na")],
+            }),
+        );
+        expect(groupSortViews(views).map((g) => g.id)).toEqual([
+            "kind",
+            "needs",
         ]);
     });
 });

@@ -26,6 +26,7 @@ interface Ticket {
     when: string;
     detail: string;
     category?: Category;
+    isBill?: boolean;
 }
 
 function captureTicket(
@@ -35,12 +36,15 @@ function captureTicket(
 ): Ticket {
     return {
         badge: "New",
-        name: view.draft.item || view.item.merchant,
+        name:
+            view.payment?.card?.name ??
+            (view.draft.item || view.item.merchant),
         amount: view.draft.amount,
         currency: view.draft.currencyCode,
         when: capturedLabel(view.item.captured_at, today),
-        detail: view.item.card_name ?? "",
+        detail: view.payment ? "Card payment" : (view.item.card_name ?? ""),
         category: categories.get(view.draft.categoryId),
+        isBill: Boolean(view.payment),
     };
 }
 
@@ -134,6 +138,7 @@ export function DuplicateTickets({
                         <span className="mb-1 flex items-center justify-between gap-1">
                             <CategoryTile
                                 category={t.category}
+                                isBill={t.isBill}
                                 className="h-9 w-9"
                             />
                             <span

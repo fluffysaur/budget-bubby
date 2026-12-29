@@ -107,4 +107,60 @@ test.describe("Inbox card payments", () => {
             page.getByText("All Sorted", { exact: true }),
         ).toBeVisible();
     });
+
+    test("asks about a transfer to a card's bank, and remembers the answer", async ({
+        page,
+    }) => {
+        const transfer = (id: string, amount: number, minutesAgo: number) => ({
+            ...payment(id, "DBS Bank Ltd", amount, minutesAgo),
+            source: "bank",
+            kind: "expense",
+            card_name: "OCBC",
+        });
+        await openInboxWith(page, [transfer("t1", 500, 5)]);
+        const card = page.getByTestId("inbox-card");
+        await expect(card.getByText("Paying a card?")).toBeVisible();
+        await expect(
+            card.getByText("Your DBS Altitude Visa is from this bank."),
+        ).toBeVisible();
+
+        // Not answered yet, so it asks rather than saves
+        await page.getByRole("button", { name: "Confirm" }).click();
+        await expect(card.getByRole("status")).toHaveText("Pick one to save");
+
+        await card.getByRole("button", { name: "Card payment" }).click();
+        await expect(card.getByText("DBS Altitude Visa")).toBeVisible();
+        await expect(card.getByText("left")).toContainText("342.50");
+        await card.getByRole("button", { name: "It's a spend" }).click();
+        await card.getByRole("button", { name: "More" }).click();
+        await page
+            .getByRole("dialog", { name: "Category" })
+            .getByRole("button", { name: "Card payment" })
+            .click();
+        await expect(card.getByText("DBS Altitude Visa")).toBeVisible();
+        await page.getByRole("button", { name: "Confirm" }).click();
+        await expect(
+            page.getByText("All Sorted", { exact: true }),
+        ).toBeVisible();
+
+        // The next one to this payee is a card payment without asking
+        await page.waitForFunction(() =>
+            JSON.parse(
+                localStorage.getItem("budget_bubby_mock_inbox_v1") ?? "{}",
+            ).rules?.some(
+                (r: { action: string }) => r.action === "card_payment",
+            ),
+        );
+        await page.evaluate((next) => {
+            const key = "budget_bubby_mock_inbox_v1";
+            const state = JSON.parse(localStorage.getItem(key)!);
+            localStorage.setItem(
+                key,
+                JSON.stringify({ ...state, items: [next] }),
+            );
+        }, transfer("t2", 342.5, 1));
+        await page.goto("/inbox");
+        await expect(card.getByText("DBS Altitude Visa")).toBeVisible();
+        await expect(card.getByText("Paying a card?")).toHaveCount(0);
+    });
 });

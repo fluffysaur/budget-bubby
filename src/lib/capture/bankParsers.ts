@@ -81,6 +81,9 @@ const BANKS: readonly [RegExp, string][] = [
     [/\byoutrip\b/i, "YouTrip"],
     [/\brevolut\b/i, "Revolut"],
     [/^wise\b|\bwise\s+(?:card|account)\b/i, "Wise"],
+    [/\bmaybank\b/i, "Maybank"],
+    // Last: "DBS Altitude American Express" is a DBS card
+    [/\b(?:amex|american express)\b/i, "American Express"],
 ];
 
 const CODES =
@@ -338,7 +341,7 @@ function findDate(text: string, now: Date): Date | null {
 // Card bill payments (#426) --------------------------------------------------
 // Words that mark a payee as a credit card rather than a person or account.
 const CARD_HINT =
-    /\b(?:card|credit|visa|mastercard|amex|rewards?|miles|premiermiles|cashback|cash\s?back|platinum|signature|infinite|prestige|krisflyer|altitude)\b/i;
+    /\b(?:cards?|credit|visa|mastercard|amex|american express|rewards?|miles|premiermiles|cashback|cash\s?back|platinum|signature|infinite|prestige|krisflyer|altitude)\b/i;
 // Card side: "We have received a payment of SGD1,234.56 to your ... Card ending 1234"
 const CARD_SIDE_PAYMENT =
     /\b(?:received|credited|posted)\b(?:[^.]|\.\d){0,40}\bpayment\b|\bpayment\b(?:[^.]|\.\d){0,60}\b(?:received|credited|posted)\b/i;
@@ -348,7 +351,12 @@ const TO_A_CARD =
     /\b(?:to|for|on|towards)\s+(?:(?!\b(?:to|for|on|with|by|using|via|from|at)\b)[^.]){0,50}?\bcard\b(?!\s+(?:payment|transaction|purchase))/i;
 const NOT_A_BILL_PAYMENT = /\b(?:refund(?:ed)?|cashback|reversal|reversed|rebate)\b/i;
 const AXS = /\baxs\b/i;
-const PAYING_VERB = /\b(?:transfer(?:red)?|paid|payment|bill|sent)\b/i;
+const PAYING_VERB = /\b(?:transfer(?:red)?|paid|payment|bill|sent|giro)\b/i;
+// "SGD 500.00 to your credit card": no bank is named, so it is the sender's own.
+const TO_OWN_CARD = new RegExp(
+    String.raw`(?:${AMOUNT.source})\s+to\s+(?:your|my)\s+credit\s+cards?\b`,
+    "i",
+);
 // "charged to your DBS card ending 1234 at SHOP" is a purchase, not a bill payment.
 const CARD_PURCHASE = /\b(?:used|charged|charge of|spent|purchase)\b/i;
 const PAYEE_START = /\bto\b\s*:?\s*/gi;
@@ -410,7 +418,7 @@ function findCardPayment(
         !CARD_PURCHASE.test(combined)
     ) {
         payee = findCardPayee(text) ?? findCardPayee(title);
-        if (!payee) return null;
+        if (!payee && !TO_OWN_CARD.test(combined)) return null;
         side = "payer";
     } else {
         return null;
