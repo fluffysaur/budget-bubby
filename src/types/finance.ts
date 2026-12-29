@@ -808,6 +808,11 @@ export interface InboxItem {
     /** Card payments: the card and statement paid, set on confirm. */
     card_id?: string | null;
     statement_id?: string | null;
+    /**
+     * "Keep both" was chosen, so stop flagging it. Missing before the undo
+     * migration (see `canUndoConfirm`).
+     */
+    duplicate_dismissed?: boolean;
 }
 
 /** A credit card bill payment is never spend (#426). */

@@ -56,6 +56,12 @@ class MockFinanceServiceImpl implements FinanceService {
         {
             get: () => this.cards.getCreditCardStatements(),
             upsert: (input) => this.cards.upsertCreditCardStatement(input),
+            remove: (id) => this.cards.removeCreditCardStatement(id),
+        },
+        {
+            get: () => this.expenses.getExpenses(),
+            update: (id, updates) => this.expenses.updateExpense(id, updates),
+            remove: (id) => this.expenses.deleteExpense(id),
         },
     );
     getInboxItems: FinanceService["getInboxItems"] = (status) =>
@@ -70,6 +76,13 @@ class MockFinanceServiceImpl implements FinanceService {
     ) => this.inbox.confirmCardPayment(itemId, input);
     resolveInboxItem: FinanceService["resolveInboxItem"] = (itemId, status) =>
         this.inbox.resolveInboxItem(itemId, status);
+    undoInboxItem: FinanceService["undoInboxItem"] = (itemId) =>
+        this.inbox.undoInboxItem(itemId);
+    replaceLoggedExpense: FinanceService["replaceLoggedExpense"] = (...args) =>
+        this.inbox.replaceLoggedExpense(...args);
+    dismissInboxDuplicate: FinanceService["dismissInboxDuplicate"] = (
+        ...args
+    ) => this.inbox.dismissInboxDuplicate(...args);
     getMerchantRules: FinanceService["getMerchantRules"] = () =>
         this.inbox.getMerchantRules();
     upsertMerchantRule: FinanceService["upsertMerchantRule"] = (rule) =>

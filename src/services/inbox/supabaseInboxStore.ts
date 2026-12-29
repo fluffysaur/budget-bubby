@@ -22,6 +22,7 @@ import { generateCaptureToken } from "../../lib/capture/token";
 import type { InboxService } from "./inboxService";
 import {
     CaptureTokenLimitError,
+    InboxUndoConflictError,
     InboxUnavailableError,
     MAX_ACTIVE_CAPTURE_TOKENS,
 } from "./inboxErrors";
@@ -182,6 +183,44 @@ export class SupabaseInboxStore implements InboxService {
             .eq("id", itemId)
             // Never reopen or re-resolve a confirmed item
             .neq("status", "confirmed");
+        if (error) rethrow(error);
+    }
+
+    public async undoInboxItem(itemId: string): Promise<void> {
+        const { error } = await this.getClient().rpc("undo_inbox_item", {
+            p_item_id: itemId,
+        });
+        if (!error) return;
+        if (/undo_changed_since|undo_unavailable/.test(error.message))
+            throw new InboxUndoConflictError();
+        rethrow(error);
+    }
+
+    public async replaceLoggedExpense(
+        itemId: string,
+        expenseId: string,
+        expense: CreateExpenseInput,
+    ): Promise<string> {
+        const { data, error } = await this.getClient().rpc(
+            "replace_logged_expense",
+            {
+                p_item_id: itemId,
+                p_expense_id: expenseId,
+                p_expense: toConfirmPayload(expense),
+            },
+        );
+        if (error) rethrow(error);
+        return data as string;
+    }
+
+    public async dismissInboxDuplicate(
+        itemIds: string[],
+        dismissed: boolean,
+    ): Promise<void> {
+        const { error } = await this.getClient()
+            .from("inbox_items")
+            .update({ duplicate_dismissed: dismissed })
+            .in("id", itemIds);
         if (error) rethrow(error);
     }
 

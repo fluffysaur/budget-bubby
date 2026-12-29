@@ -669,6 +669,25 @@ export const financeService: FinanceService = {
         }
         invalidateInboxCache();
     },
+    // Undo and duplicate choices change saved rows, so they are online only,
+    // except undoing a confirm that is still waiting in the outbox.
+    undoInboxItem: async (itemId) => {
+        await offlineSyncQueue.undoInboxItem(itemId);
+        invalidateFinanceCache();
+    },
+    replaceLoggedExpense: async (itemId, expenseId, expense) => {
+        const res = await (
+            await getActiveService()
+        ).replaceLoggedExpense(itemId, expenseId, expense);
+        invalidateFinanceCache();
+        return res;
+    },
+    dismissInboxDuplicate: async (itemIds, dismissed) => {
+        await (
+            await getActiveService()
+        ).dismissInboxDuplicate(itemIds, dismissed);
+        invalidateInboxCache();
+    },
     getMerchantRules: async () => (await getActiveService()).getMerchantRules(),
     upsertMerchantRule: async (rule) => {
         const res = await (await getActiveService()).upsertMerchantRule(rule);

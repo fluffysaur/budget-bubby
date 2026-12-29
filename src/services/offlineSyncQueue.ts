@@ -691,7 +691,8 @@ export async function confirmInboxItem(
     itemId: string,
     expense: CreateExpenseInput,
 ): Promise<string> {
-    if (isOnline()) {
+    const attempted = isOnline();
+    if (attempted) {
         try {
             const backend = await getBackendService();
             return await backend.confirmInboxItem(itemId, expense);
@@ -703,8 +704,49 @@ export async function confirmInboxItem(
             );
         }
     }
-    enqueueMutation("confirmInboxItem", { itemId, expense });
+    enqueueMutation("confirmInboxItem", {
+        itemId,
+        expense,
+        // The server may have it even though no answer came back
+        ...(attempted ? { attempted } : {}),
+    });
     return `${QUEUED_INBOX_EXPENSE_PREFIX}${itemId}`;
+}
+
+const isConfirmOf = (m: QueuedMutation, itemId: string) =>
+    m.type === "confirmInboxItem" &&
+    (m.payload as { itemId?: string } | null)?.itemId === itemId;
+
+/**
+ * Undo for a sorted item. A confirm still waiting here is dropped. If it may
+ * have reached the server before the connection failed, the server undoes it
+ * too, which changes nothing when it never arrived.
+ */
+export async function undoInboxItem(itemId: string): Promise<void> {
+    // A replay sends what it loaded at its start, so let it finish first
+    while (isReplayingFlag) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const queue = loadOutbox();
+    const waiting = queue.filter((m) => isConfirmOf(m, itemId));
+    if (waiting.length > 0) {
+        saveOutbox(queue.filter((m) => !isConfirmOf(m, itemId)));
+        notifySyncStatusChanged(false);
+        const maybeSent = waiting.some(
+            (m) => m.payload?.attempted || m.retryCount > 0,
+        );
+        if (!maybeSent) return;
+    }
+    try {
+        await (await getBackendService()).undoInboxItem(itemId);
+    } catch (err) {
+        if (waiting.length > 0) {
+            // Not undone, so the save still has to go through
+            saveOutbox([...loadOutbox(), ...waiting]);
+            notifySyncStatusChanged(false);
+        }
+        throw err;
+    }
 }
 
 export async function resolveInboxItem(
@@ -1043,6 +1085,7 @@ export const offlineSyncQueue = {
     bulkAddExpenses,
     recordDailyCheckin,
     confirmInboxItem,
+    undoInboxItem,
     resolveInboxItem,
 };
 

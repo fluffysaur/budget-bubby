@@ -17,6 +17,7 @@ import type {
     InboxResolveStatus,
     InboxSummary,
     MerchantRule,
+    UpdateExpenseInput,
     UpsertCreditCardStatementInput,
     UpsertMerchantRuleInput,
 } from "../../types/finance";
@@ -26,6 +27,7 @@ import { generateUuid } from "../../lib/uuid";
 import type { InboxService } from "./inboxService";
 import {
     CaptureTokenLimitError,
+    InboxUndoConflictError,
     MAX_ACTIVE_CAPTURE_TOKENS,
 } from "./inboxErrors";
 import { summarizeInbox } from "./inboxSummary";
@@ -36,6 +38,63 @@ import { paidStatementFields } from "../../lib/capture/cardPaymentMatch";
 export interface MockStatementAccess {
     get(): Promise<CreditCardStatement[]>;
     upsert(input: UpsertCreditCardStatementInput): Promise<CreditCardStatement>;
+    remove(id: string): Promise<void>;
+}
+
+/** The demo's expenses, for undo and for replacing a logged duplicate. */
+export interface MockExpenseAccess {
+    get(): Promise<Expense[]>;
+    update(id: string, updates: UpdateExpenseInput): Promise<Expense>;
+    remove(id: string): Promise<void>;
+}
+
+/** What a confirm overwrote (`previous_state` in the database). */
+type MockPreviousState =
+    /** What the confirm wrote, so undo can tell if it was edited since. */
+    | { action: "create"; after: string }
+    | { action: "replace"; expense: UpdateExpenseInput }
+    | { action: "card_payment"; statement: CreditCardStatement | null };
+
+type MockInboxItem = InboxItem & { previous_state?: MockPreviousState | null };
+
+/** The name, amount, time and category a replace writes. */
+function replacedFields(
+    e: Expense | CreateExpenseInput,
+): Pick<
+    UpdateExpenseInput,
+    | "item"
+    | "amount"
+    | "date"
+    | "time"
+    | "category_id"
+    | "original_amount"
+    | "original_currency"
+    | "exchange_rate"
+> {
+    return {
+        item: e.item,
+        amount: e.amount,
+        date: e.date,
+        time: e.time,
+        category_id: e.category_id,
+        original_amount: e.original_amount ?? null,
+        original_currency: e.original_currency ?? "SGD",
+        exchange_rate: e.exchange_rate ?? null,
+    };
+}
+
+/** Everything a person can edit on an expense, as one comparable value. */
+function editableFields(e: Expense): string {
+    return JSON.stringify([
+        replacedFields(e),
+        e.payer_id,
+        e.remarks ?? null,
+        e.is_shared,
+        e.split_ratio ?? null,
+        e.partner_category_id ?? null,
+        e.goal_id ?? null,
+        e.tags ?? [],
+    ]);
 }
 
 export const MOCK_INBOX_STORAGE_KEY = "budget_bubby_mock_inbox_v1";
@@ -46,7 +105,7 @@ interface MockTokenRow extends CaptureToken {
 }
 
 interface MockInboxState {
-    items: InboxItem[];
+    items: MockInboxItem[];
     rules: MerchantRule[];
     tokens: MockTokenRow[];
 }
@@ -153,6 +212,7 @@ export class MockInboxStore implements InboxService {
             input: CreateExpenseInput,
         ) => Promise<Expense>,
         private readonly statements?: MockStatementAccess,
+        private readonly expenses?: MockExpenseAccess,
     ) {}
 
     private get data(): MockInboxState {
@@ -197,7 +257,10 @@ export class MockInboxStore implements InboxService {
                     i.member_id === MOCK_CURRENT_MEMBER_ID,
             )
             .sort((a, b) => b.captured_at.localeCompare(a.captured_at))
-            .map((i) => ({ ...i }));
+            .map(({ previous_state: _hidden, ...i }) => ({
+                duplicate_dismissed: false,
+                ...i,
+            }));
         return { available: true, items };
     }
 
@@ -228,6 +291,12 @@ export class MockInboxStore implements InboxService {
         });
         item.status = "confirmed";
         item.expense_id = created.id;
+        const saved = (await this.expenses?.get())?.find(
+            (e) => e.id === created.id,
+        );
+        item.previous_state = saved
+            ? { action: "create", after: editableFields(saved) }
+            : null;
         item.resolved_at = new Date().toISOString();
         this.persist();
         return created.id;
@@ -247,6 +316,7 @@ export class MockInboxStore implements InboxService {
 
         const paidAt = new Date().toISOString();
         let saved: CreditCardStatement;
+        let before: CreditCardStatement | null = null;
         if (input.statementId) {
             const existing = (await this.statements.get()).find(
                 (s) => s.id === input.statementId && s.card_id === input.cardId,
@@ -254,6 +324,7 @@ export class MockInboxStore implements InboxService {
             if (!existing) throw new Error("statement_not_found");
             if (existing.is_paid && !isPartialPayment(existing))
                 throw new Error("statement_already_paid");
+            before = { ...existing, card: undefined };
             saved = await this.statements.upsert({
                 ...existing,
                 card: undefined,
@@ -277,6 +348,7 @@ export class MockInboxStore implements InboxService {
         item.status = "confirmed";
         item.card_id = input.cardId;
         item.statement_id = saved.id;
+        item.previous_state = { action: "card_payment", statement: before };
         item.resolved_at = paidAt;
         this.persist();
         return saved.id;
@@ -291,6 +363,90 @@ export class MockInboxStore implements InboxService {
         item.status = status;
         item.resolved_at =
             status === "pending" ? null : new Date().toISOString();
+        this.persist();
+    }
+
+    public async undoInboxItem(itemId: string): Promise<void> {
+        const item = this.data.items.find((i) => i.id === itemId);
+        if (!item) throw new Error("inbox_item_not_found");
+        if (item.status === "pending") return;
+
+        if (item.status === "confirmed") {
+            const previous = item.previous_state;
+            if (previous?.action === "card_payment") {
+                if (previous.statement) {
+                    await this.statements?.upsert({
+                        ...previous.statement,
+                        paid_at: previous.statement.paid_at ?? null,
+                        amount_paid: previous.statement.amount_paid ?? null,
+                    } as UpsertCreditCardStatementInput);
+                } else if (item.statement_id) {
+                    await this.statements?.remove(item.statement_id);
+                }
+            } else if (previous?.action === "replace" && item.expense_id) {
+                await this.expenses?.update(item.expense_id, previous.expense);
+            } else if (item.expense_id) {
+                const expense = (await this.expenses?.get())?.find(
+                    (e) => e.id === item.expense_id,
+                );
+                const isEdited =
+                    expense &&
+                    previous?.action === "create" &&
+                    editableFields(expense) !== previous.after;
+                if (expense?.settled || isEdited)
+                    throw new InboxUndoConflictError();
+                await this.expenses?.remove(item.expense_id);
+            }
+        }
+
+        item.status = "pending";
+        item.expense_id = null;
+        item.card_id = null;
+        item.statement_id = null;
+        item.previous_state = null;
+        item.resolved_at = null;
+        this.persist();
+    }
+
+    public async replaceLoggedExpense(
+        itemId: string,
+        expenseId: string,
+        input: CreateExpenseInput,
+    ): Promise<string> {
+        const item = this.data.items.find((i) => i.id === itemId);
+        if (!item) throw new Error("inbox_item_not_found");
+        if (item.status === "confirmed" && item.expense_id === expenseId)
+            return expenseId;
+        if (item.status !== "pending") throw new Error("inbox_item_resolved");
+        const logged = (await this.expenses?.get())?.find(
+            (e) => e.id === expenseId,
+        );
+        if (!logged) throw new Error("expense_not_found");
+
+        await this.expenses?.update(expenseId, {
+            ...replacedFields(input),
+            category_id: logged.goal_id
+                ? logged.category_id
+                : (input.category_id ?? logged.category_id),
+        });
+        item.status = "confirmed";
+        item.expense_id = expenseId;
+        item.previous_state = {
+            action: "replace",
+            expense: replacedFields(logged),
+        };
+        item.resolved_at = new Date().toISOString();
+        this.persist();
+        return expenseId;
+    }
+
+    public async dismissInboxDuplicate(
+        itemIds: string[],
+        dismissed: boolean,
+    ): Promise<void> {
+        for (const item of this.data.items) {
+            if (itemIds.includes(item.id)) item.duplicate_dismissed = dismissed;
+        }
         this.persist();
     }
 

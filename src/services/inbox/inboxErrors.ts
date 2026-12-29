@@ -6,6 +6,14 @@ export class InboxUnavailableError extends Error {
     }
 }
 
+/** Undo was refused because the saved row was changed or settled since. */
+export class InboxUndoConflictError extends Error {
+    constructor() {
+        super("It was changed since. Edit it in Spend.");
+        this.name = "InboxUndoConflictError";
+    }
+}
+
 /** Each member can hold this many active capture tokens. */
 export const MAX_ACTIVE_CAPTURE_TOKENS = 3;
 

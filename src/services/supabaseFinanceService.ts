@@ -111,6 +111,13 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     ) => this.inbox.confirmCardPayment(itemId, input);
     resolveInboxItem: FinanceService["resolveInboxItem"] = (itemId, status) =>
         this.inbox.resolveInboxItem(itemId, status);
+    undoInboxItem: FinanceService["undoInboxItem"] = (itemId) =>
+        this.inbox.undoInboxItem(itemId);
+    replaceLoggedExpense: FinanceService["replaceLoggedExpense"] = (...args) =>
+        this.inbox.replaceLoggedExpense(...args);
+    dismissInboxDuplicate: FinanceService["dismissInboxDuplicate"] = (
+        ...args
+    ) => this.inbox.dismissInboxDuplicate(...args);
     getMerchantRules: FinanceService["getMerchantRules"] = () =>
         this.inbox.getMerchantRules();
     upsertMerchantRule: FinanceService["upsertMerchantRule"] = (rule) =>
