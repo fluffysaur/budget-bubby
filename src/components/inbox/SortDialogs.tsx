@@ -3,10 +3,7 @@
 import { Minus, Plus } from "lucide-react";
 import { haptics } from "../../lib/haptics";
 import type { ExpenseFormDraft } from "../../lib/expenseFormDraft";
-import {
-    isLoggableCategory,
-    isSpendableCategory,
-} from "../../lib/financialFormulas";
+import { isSpendableCategory } from "../../lib/financialFormulas";
 import type { SortBlocker, SortView } from "../../lib/inbox/sortViews";
 import {
     MAX_SPLIT_PEOPLE,
@@ -49,11 +46,10 @@ export function CategoryPicker({
     onClose,
 }: CategoryPickerProps) {
     const title = saves ? "Pick a category to save" : "Category";
-    const loggable = categories.filter((c) => isLoggableCategory(c));
-    // Everyday categories first, then investments, tithing and the like
+    // Everyday categories first, then savings, investments and the like
     const ordered = [
-        ...loggable.filter((c) => isSpendableCategory(c)),
-        ...loggable.filter((c) => !isSpendableCategory(c)),
+        ...categories.filter((c) => isSpendableCategory(c)),
+        ...categories.filter((c) => !isSpendableCategory(c)),
     ];
     return (
         <AnimatedModal

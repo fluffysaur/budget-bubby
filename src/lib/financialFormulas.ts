@@ -331,17 +331,10 @@ export function isSavingsCategory(
 }
 
 /**
- * Allocation categories the funding nudge checks. Uses `track_funding` when
- * stored; before that column exists every allocation except Savings (covered
- * by the surplus sweep) is tracked.
+ * Categories the app may pick by itself (guesses and form defaults):
+ * everything except Savings, which only a person may choose.
  */
-export function isFundingTrackedCategory(category?: Category | null): boolean {
-    if (!category || isSpendableCategory(category)) return false;
-    return category.track_funding ?? !isSavingsCategory(category);
-}
-
-/** Categories an expense may be logged against: everything except Savings. */
-export function isLoggableCategory(
+export function isGuessableCategory(
     categoryOrName?: Category | string | null,
 ): boolean {
     return !isSavingsCategory(categoryOrName);
@@ -688,6 +681,38 @@ export function getMemberExpenseShare(
 
     // Partner paid a shared household expense -> this member's share is partnerRatio (default 50%)
     return Math.round(amount * partnerRatio * 100) / 100;
+}
+
+/**
+ * The part of an expense's share that is spending. Set-aside categories count
+ * as nothing; when partners file a shared expense under different categories,
+ * the household view counts each part by its own category.
+ */
+export function getMemberSpendShare(
+    expense: Expense,
+    categories: readonly Category[],
+    memberId?: string,
+    perspective: Perspective = "household",
+): number {
+    const isSetAside = (categoryId?: string | null) => {
+        const category = categories.find((c) => c.id === categoryId);
+        return Boolean(category) && !isSpendableCategory(category);
+    };
+    const share = getMemberExpenseShare(expense, memberId, perspective);
+    if (isMemberPerspective(perspective, memberId)) {
+        return isSetAside(getExpenseCategoryForMember(expense, memberId))
+            ? 0
+            : share;
+    }
+    if (!expense.is_shared || !expense.partner_category_id) {
+        return isSetAside(expense.category_id) ? 0 : share;
+    }
+    const partnerShare =
+        Math.round(share * (expense.split_ratio ?? 0.5) * 100) / 100;
+    const spend =
+        (isSetAside(expense.category_id) ? 0 : share - partnerShare) +
+        (isSetAside(expense.partner_category_id) ? 0 : partnerShare);
+    return Math.round(spend * 100) / 100;
 }
 
 /**

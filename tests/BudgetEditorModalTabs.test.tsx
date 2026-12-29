@@ -51,14 +51,14 @@ describe("BudgetEditorModal tabs and header", () => {
         vi.restoreAllMocks();
     });
 
-    it("opens on Allocations and switches to Income", () => {
+    it("opens on Categories and switches to Income", () => {
         renderModal();
 
-        const allocTab = screen.getByRole("tab", { name: /allocations/i });
+        const allocTab = screen.getByRole("tab", { name: /categories/i });
         const incomeTab = screen.getByRole("tab", { name: /income/i });
         expect(allocTab).toHaveAttribute("aria-selected", "true");
         expect(
-            screen.getByRole("tabpanel", { name: "Allocations" }),
+            screen.getByRole("tabpanel", { name: "Categories" }),
         ).toBeVisible();
         expect(
             screen.queryByRole("tabpanel", { name: "Income" }),
@@ -222,10 +222,10 @@ describe("BudgetEditorModal allocations", () => {
         ).not.toThrow();
     });
 
-    it("groups rows into Spendable and Set Aside with % subtotals and pins Buffer last", () => {
+    it("groups rows into Spend and Set aside with % subtotals and pins Buffer last", () => {
         renderModal();
 
-        const spendable = screen.getByTestId("group-spendable");
+        const spendable = screen.getByTestId("group-spend");
         const setAside = screen.getByTestId("group-set-aside");
         expect(within(spendable).getByLabelText(/food/i)).toBeInTheDocument();
         expect(within(setAside).queryByLabelText(/food/i)).toBeNull();
@@ -249,7 +249,7 @@ describe("BudgetEditorModal allocations", () => {
                     )
                     .toFixed(2),
             );
-        expect(screen.getByTestId("subtotal-spendable")).toHaveTextContent(
+        expect(screen.getByTestId("subtotal-spend")).toHaveTextContent(
             `${expected("spendable")}%`,
         );
         expect(screen.getByTestId("subtotal-set-aside")).toHaveTextContent(
@@ -364,12 +364,12 @@ describe("BudgetEditorModal income tab and cross-tab validation", () => {
         const updateSpy = vi.spyOn(financeService, "updateBaseProfile");
         renderModal();
 
-        // Break gross on the Income tab, then return to Allocations
+        // Break gross on the Income tab, then return to Categories
         fireEvent.click(screen.getByRole("tab", { name: /income/i }));
         fireEvent.change(screen.getByLabelText(/gross salary/i, { selector: "input" }), {
             target: { value: "0" },
         });
-        fireEvent.click(screen.getByRole("tab", { name: /allocations/i }));
+        fireEvent.click(screen.getByRole("tab", { name: /categories/i }));
         expect(screen.queryByRole("img", { name: "Has errors" })).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: /^save$/i }));

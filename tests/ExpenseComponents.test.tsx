@@ -860,8 +860,8 @@ describe("ExpensesPage Integration", () => {
             }),
         ).toBeInTheDocument();
 
-        // Summary cards: Spendable, Unsettled
-        expect(screen.getAllByText(/^spendable$/i).length).toBeGreaterThan(0);
+        // Summary cards: Left to Spend, Unsettled
+        expect(screen.getAllByText(/^left to spend$/i).length).toBeGreaterThan(0);
         expect(screen.getByText(/^unsettled$/i)).toBeInTheDocument();
 
         // Check that transactions are displayed

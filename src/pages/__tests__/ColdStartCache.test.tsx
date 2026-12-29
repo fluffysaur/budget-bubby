@@ -244,7 +244,7 @@ describe("Cold start skeleton & cached privacy masking", () => {
         expect(screen.getAllByText(PRIVACY_MASK).length).toBeGreaterThan(0);
     });
 
-    it("shows skeleton on ExpensesPage Spendable card while budget or members are pending", () => {
+    it("shows skeleton on ExpensesPage Left to Spend card while budget or members are pending", () => {
         vi.spyOn(householdModule, "useHousehold").mockReturnValue({
             perspective: "household",
             setPerspective: vi.fn(),
@@ -276,7 +276,7 @@ describe("Cold start skeleton & cached privacy masking", () => {
 
         renderWithProviders(<ExpensesPage />);
 
-        const spendableLabel = screen.getByText("Spendable");
+        const spendableLabel = screen.getByText("Left to Spend");
         const card = spendableLabel.closest("[aria-busy]");
         expect(card).toHaveAttribute("aria-busy", "true");
     });

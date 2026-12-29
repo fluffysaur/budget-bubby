@@ -32,8 +32,11 @@ import { BudgetPage } from "./BudgetPage";
 import { feedback } from "../lib/delight/feedback";
 import { SPEND_PAGES } from "../lib/sectionNav";
 import {
+    consumeSetAsideLink,
+    parseExpensesLink,
     resolveSection,
     sectionPagePath,
+    type ExpensesLink,
     type SpendSubTab,
 } from "../lib/sectionPaths";
 
@@ -43,7 +46,7 @@ export interface SpendPageProps {
 }
 
 export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
-    const { pathname } = useLocation();
+    const { pathname, search } = useLocation();
     const navigate = useNavigate();
     const isPhone = usePhoneLayout();
 
@@ -54,6 +57,27 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
     // Shared month state synced between Expenses and Budget
     const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonth);
     useFollowCurrentMonth(selectedMonth, setSelectedMonth);
+
+    // A link to one category (a done set-aside tile): show its month, hand the
+    // category to Expenses, then drop the params so refresh starts clean
+    const [expensesLink, setExpensesLink] = useState<ExpensesLink | null>(null);
+    useEffect(() => {
+        const link = parseExpensesLink(pathname, search);
+        if (!link) return;
+        setSelectedMonth(link.month);
+        setExpensesLink(link);
+        navigate(pathname, { replace: true });
+    }, [pathname, search, navigate]);
+
+    // A link to Set aside (the nudge): it is always about this month
+    const [setAsideLink, setSetAsideLink] = useState<object | null>(null);
+    useEffect(() => {
+        const rest = consumeSetAsideLink(pathname, search);
+        if (rest === null) return;
+        setSelectedMonth(getCurrentMonth());
+        setSetAsideLink({});
+        navigate(`${pathname}${rest}`, { replace: true });
+    }, [pathname, search, navigate]);
 
     // Keep visited sub-tabs mounted so switching Expenses <-> Budget is instant and preserves scroll/filter state
     const [visitedTabs, setVisitedTabs] = useState<{
@@ -190,6 +214,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                             selectedMonth={selectedMonth}
                             onChangeMonth={setSelectedMonth}
                             isActive={activeTab === "expenses"}
+                            link={expensesLink}
                             actionsSlot={actionsSlot}
                         />
                     </m.div>
@@ -211,6 +236,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                             selectedMonth={selectedMonth}
                             onChangeMonth={setSelectedMonth}
                             isActive={activeTab === "budget"}
+                            setAsideLink={setAsideLink}
                             actionsSlot={actionsSlot}
                         />
                     </m.div>

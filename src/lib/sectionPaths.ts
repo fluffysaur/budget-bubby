@@ -62,6 +62,58 @@ export function goalPath(goalId?: string): string {
     return goalId ? `${path}?goalId=${encodeURIComponent(goalId)}` : path;
 }
 
+/** What a link to Expenses asks for: one category in one month. */
+export interface ExpensesLink {
+    categoryId: string;
+    /** 'YYYY-MM' */
+    month: string;
+}
+
+/** Link that opens Expenses filtered to one category in one month. */
+export function expensesPath({ categoryId, month }: ExpensesLink): string {
+    const params = new URLSearchParams({ category: categoryId, month });
+    return `${PAGE_PATHS.spend.expenses}?${params}`;
+}
+
+/** Reads a link made by `expensesPath`; null when the URL isn't one. */
+export function parseExpensesLink(
+    pathname: string,
+    search: string,
+): ExpensesLink | null {
+    if (trimSlash(pathname) !== PAGE_PATHS.spend.expenses) return null;
+    const params = new URLSearchParams(search);
+    const categoryId = params.get("category");
+    const month = params.get("month");
+    if (!categoryId || !month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+        return null;
+    }
+    return { categoryId, month };
+}
+
+const SET_ASIDE_PARAM = "show";
+const SET_ASIDE_VALUE = "set-aside";
+
+/** Link that opens Budget at the Set aside section. */
+export function setAsidePath(): string {
+    return `${PAGE_PATHS.spend.budget}?${SET_ASIDE_PARAM}=${SET_ASIDE_VALUE}`;
+}
+
+/**
+ * The search left once a `setAsidePath` link is handled (a tapped push also
+ * carries `?read=`), or null when the URL isn't one.
+ */
+export function consumeSetAsideLink(
+    pathname: string,
+    search: string,
+): string | null {
+    if (trimSlash(pathname) !== PAGE_PATHS.spend.budget) return null;
+    const params = new URLSearchParams(search);
+    if (params.get(SET_ASIDE_PARAM) !== SET_ASIDE_VALUE) return null;
+    params.delete(SET_ASIDE_PARAM);
+    const rest = params.toString();
+    return rest ? `?${rest}` : "";
+}
+
 export interface SectionLocation {
     section: SectionId;
     /** Null for a bare section URL: the menu on phones, the first tab on desktop. */

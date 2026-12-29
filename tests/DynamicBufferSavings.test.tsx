@@ -1,11 +1,11 @@
 /**
  * Dynamic Buffer + Excess Savings:
- * - Savings can't be picked when logging an expense (Buffer can)
+ * - Savings sits with the set-aside categories when logging an expense
  * - Category guessing never lands on Savings
  * - The savings card shows base, excess and total
  */
 
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import { SavingsBreakdownCard } from "../src/components/budget/SavingsBreakdownCard";
@@ -21,8 +21,8 @@ vi.mock("../src/lib/soundEffects", () => ({
     initAudioUnlock: vi.fn(),
 }));
 
-describe("expense logging excludes Savings", () => {
-    it("hides Savings from the category picker, even under More", async () => {
+describe("logging to Savings", () => {
+    it("offers Savings under Set aside, never preselected", async () => {
         await act(async () => {
             render(
                 <HouseholdProvider initialPerspective="mem-00000000-0011">
@@ -41,11 +41,71 @@ describe("expense logging excludes Savings", () => {
         expect(picker).toHaveTextContent("Buffer");
         expect(picker).not.toHaveTextContent("Savings");
 
-        // Two allocation categories remain behind "More" (Investments, Tithing)
-        screen.getByRole("button", { name: /\+ More \(2\)/ }).click();
+        screen.getByRole("button", { name: "Set aside (3)" }).click();
         await act(async () => {});
-        expect(picker).not.toHaveTextContent("Savings");
+        expect(picker).toHaveTextContent("Savings");
         expect(picker).toHaveTextContent("Tithing");
+        expect(
+            screen.getByRole("button", { name: "Spend only" }),
+        ).toBeInTheDocument();
+    });
+
+    it("leaves the category blank rather than default to Savings", async () => {
+        const savings = mockCategories.find((c) => c.name === "Savings")!;
+        await act(async () => {
+            render(
+                <HouseholdProvider initialPerspective="mem-00000000-0011">
+                    <ExpenseFormModal
+                        isOpen
+                        onClose={vi.fn()}
+                        categories={[savings]}
+                        members={mockMembers}
+                        goals={[]}
+                    />
+                </HouseholdProvider>,
+            );
+        });
+        expect(
+            screen.getByLabelText("Category Selection"),
+        ).toHaveTextContent("Savings");
+        expect(
+            screen.getByRole("button", { name: /Savings/ }),
+        ).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it.each([
+        ["kept when a tile sets Personal", { is_shared: false }, "shared"],
+        ["updated by a normal entry", undefined, "personal"],
+    ])("last split is %s", async (_, split, expected) => {
+        localStorage.setItem("budget_bubby_last_split_v1", "shared");
+        const values = {
+            item: "Savings",
+            amount: 20,
+            category_id: mockCategories.find((c) => c.name === "Savings")!.id,
+            ...split,
+        };
+        const onExpenseAdded = vi.fn();
+        await act(async () => {
+            render(
+                <HouseholdProvider initialPerspective="mem-00000000-0011">
+                    <ExpenseFormModal
+                        isOpen
+                        onClose={vi.fn()}
+                        initialValues={values}
+                        onExpenseAdded={onExpenseAdded}
+                        categories={mockCategories}
+                        members={mockMembers}
+                        goals={[]}
+                    />
+                </HouseholdProvider>,
+            );
+        });
+        fireEvent.click(screen.getByRole("button", { name: /^Personal/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Add" }));
+        await waitFor(() => expect(onExpenseAdded).toHaveBeenCalled());
+        expect(localStorage.getItem("budget_bubby_last_split_v1")).toBe(
+            expected,
+        );
     });
 
     it("never guesses Savings from text", () => {

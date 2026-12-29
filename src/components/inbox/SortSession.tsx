@@ -36,7 +36,7 @@ import {
 } from "../../lib/expenseFormDraft";
 import {
     filterCategoriesForMember,
-    isLoggableCategory,
+    isGuessableCategory,
 } from "../../lib/financialFormulas";
 import { haptics } from "../../lib/haptics";
 import { emitAppEvent } from "../../lib/appEvents";
@@ -903,7 +903,7 @@ export function SortSession({
                 : guessCategoryId(
                       name,
                       filterCategoriesForMember(categories, payerId).filter(
-                          (c) => isLoggableCategory(c),
+                          (c) => isGuessableCategory(c),
                       ),
                   );
         patchDraft(id, {

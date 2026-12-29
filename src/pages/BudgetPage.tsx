@@ -5,14 +5,16 @@
  * - Selected month navigation ('YYYY-MM')
  * - Active perspective (Combined Household vs each member)
  * - High-level financial metric cards
- * - Every allocation as a row, grouped Spendable (incl. Buffer) and Set Aside;
- *   tapping one opens its details and amount
+ * - Spend categories (incl. Buffer) as rows; tapping one opens its details
+ *   and amount
+ * - Set-aside items as tiles, by person in Combined: an open one opens Add
+ *   Expense for what remains, a done one its expenses
  * - Visual Budget Waterfall breakdown
  * - Bonus income shown outside category caps (logged in Plan › Bonus)
  * - Base profile editor modal
  */
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Settings, DollarSign, Wallet, Tag } from "lucide-react";
@@ -56,12 +58,16 @@ import { AllocationSheet } from "../components/budget/AllocationSheet";
 import { CategoryProgressList } from "../components/budget/CategoryProgressList";
 import { BudgetEditorModal } from "../components/budget/BudgetEditorModal";
 import { CategoryLimitToastHost } from "../components/budget/CategoryLimitToast";
+import { SetAsideSection } from "../components/budget/SetAsideSection";
 import { SavingsBreakdownCard } from "../components/budget/SavingsBreakdownCard";
 import { CumulativeSurplusCard } from "../components/budget/CumulativeSurplusCard";
 import { UncategorizedRecurringRow } from "../components/budget/UncategorizedRecurringRow";
 import type { BaseBudgetProfile, DailyCheckin } from "../types/finance";
 import { CurrencyText } from "../components/ui/CurrencyText";
+import { prefersReducedMotion } from "../lib/motion";
+import { openSetAside } from "../lib/openSetAside";
 import { sectionPagePath } from "../lib/sectionPaths";
+import { getSetAsideGroups } from "../lib/setAside";
 
 const EMPTY_CHECKINS: DailyCheckin[] = [];
 
@@ -74,6 +80,8 @@ export interface BudgetPageProps {
     isActive?: boolean;
     /** Spend's slot beside the tabs; when embedded, actions render there. */
     actionsSlot?: HTMLElement | null;
+    /** Brings Set aside into view; a new object does it again. */
+    setAsideLink?: object | null;
 }
 
 export function BudgetPage({
@@ -84,6 +92,7 @@ export function BudgetPage({
     onChangeMonth,
     isActive = true,
     actionsSlot = null,
+    setAsideLink = null,
 }: BudgetPageProps) {
     const {
         perspective,
@@ -302,19 +311,44 @@ export function BudgetPage({
     };
 
     // Split categories into Spendable (Food, Lifestyle, Transport, Buffer) vs Wealth/Fixed Allocations (Investments, Savings, Tithing)
-    const { spendableCats, allocationCats } = useMemo(() => {
+    const { spendableCats, savingsCats } = useMemo(() => {
         const all = budgetDetail?.categories || [];
         const spendable = all.filter((c) => isSpendableCategory(c.category));
-        const allocations = all.filter((c) => !isSpendableCategory(c.category));
-        return { spendableCats: spendable, allocationCats: allocations };
+        const savings = all.filter(
+            (c) =>
+                !isSpendableCategory(c.category) &&
+                isSavingsCategory(c.category),
+        );
+        return { spendableCats: spendable, savingsCats: savings };
     }, [budgetDetail]);
 
-    const handleViewBonus = () =>
-        onNavigateTab
-            ? onNavigateTab(sectionPagePath("plan", "bonus"))
-            : typeof window !== "undefined"
-              ? window.location.assign(sectionPagePath("plan", "bonus"))
-              : undefined;
+    const openPath = (path: string) =>
+        onNavigateTab ? onNavigateTab(path) : window.location.assign(path);
+    const handleViewBonus = () => openPath(sectionPagePath("plan", "bonus"));
+
+    const setAsideGroups = useMemo(
+        () => (budgetDetail ? getSetAsideGroups(budgetDetail) : []),
+        [budgetDetail],
+    );
+
+    // Opened from the nudge: bring the section into view once it has loaded
+    // (on phones it sits below the Spend rows)
+    const setAsideRef = useRef<HTMLDivElement>(null);
+    const handledLinkRef = useRef<object | null>(null);
+    const isBudgetReady = Boolean(budgetDetail) && !budgetPlaceholder;
+    useEffect(() => {
+        if (!setAsideLink || !isActive || !isBudgetReady) return;
+        if (handledLinkRef.current === setAsideLink) return;
+        const timer = setTimeout(() => {
+            handledLinkRef.current = setAsideLink;
+            setAsideRef.current?.scrollIntoView?.({
+                behavior: prefersReducedMotion() ? "auto" : "smooth",
+                block: "start",
+            });
+        }, 100);
+        return () => clearTimeout(timer);
+    }, [setAsideLink, isActive, isBudgetReady]);
+
     const spendableAllocated =
         budgetDetail?.spendableAllocated ??
         spendableCats.reduce((s, c) => s + c.allocated_amount, 0);
@@ -323,9 +357,6 @@ export function BudgetPage({
         spendableCats.reduce((s, c) => s + (c.actualSpent || 0), 0);
     const spendableRemaining =
         budgetDetail?.spendableRemaining ?? spendableAllocated - spendableSpent;
-    const savingsCats = allocationCats.filter((c) =>
-        isSavingsCategory(c.category),
-    );
     const baseSavings = savingsCats.reduce((s, c) => s + c.allocated_amount, 0);
     const logStreak = useMemo(
         () =>
@@ -448,8 +479,8 @@ export function BudgetPage({
                             }
                             tooltip={
                                 spendableRemaining < 0
-                                    ? `${formatSGD(Math.abs(spendableRemaining))} over ${formatSGD(spendableAllocated)} spendable — can be offset by saving in past or future months.`
-                                    : `Spendable budget of ${formatSGD(spendableAllocated)} minus ${formatSGD(spendableSpent)} spent.`
+                                    ? `${formatSGD(Math.abs(spendableRemaining))} over ${formatSGD(spendableAllocated)} to spend — can be offset by saving in past or future months.`
+                                    : `Spend budget of ${formatSGD(spendableAllocated)} minus ${formatSGD(spendableSpent)} spent.`
                             }
                             icon={<Wallet className="h-4 w-4" />}
                             iconBg="bg-(--pastel-mint-light) text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
@@ -515,10 +546,10 @@ export function BudgetPage({
                                 ) : (
                                     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                                         {(spendableCats.length > 0 ||
-                                            allocationCats.length === 0) && (
+                                            setAsideGroups.length === 0) && (
                                             <section className="min-w-0 space-y-3">
                                                 <CategoriesHeader
-                                                    title="Spendable"
+                                                    title="Spend"
                                                     allocated={
                                                         spendableAllocated
                                                     }
@@ -531,25 +562,37 @@ export function BudgetPage({
                                                 />
                                             </section>
                                         )}
-                                        {allocationCats.length > 0 && (
-                                            <section className="min-w-0 space-y-3">
-                                                <CategoriesHeader
-                                                    title="Set Aside"
-                                                    allocated={allocationCats.reduce(
-                                                        (s, c) =>
-                                                            s +
-                                                            c.allocated_amount,
-                                                        0,
-                                                    )}
-                                                />
-                                                <CategoryProgressList
-                                                    categories={allocationCats}
-                                                    onCategoryClick={
-                                                        handleOpenCategory
-                                                    }
-                                                />
-                                            </section>
-                                        )}
+                                        <div
+                                            ref={setAsideRef}
+                                            className="min-w-0 scroll-mt-20"
+                                        >
+                                            <SetAsideSection
+                                                // Switching view swaps the groups without animating
+                                                key={
+                                                    budgetDetail?.budget
+                                                        .owner_id
+                                                }
+                                                groups={setAsideGroups}
+                                                members={members}
+                                                byPerson={
+                                                    perspective ===
+                                                        "household" &&
+                                                    members.length > 1
+                                                }
+                                                onSelect={(item, ownerId) => {
+                                                    if (!budgetDetail) return;
+                                                    // The budget on screen can lag the picked month
+                                                    openSetAside(
+                                                        item,
+                                                        ownerId,
+                                                        budgetDetail.budget
+                                                            .month,
+                                                        openPath,
+                                                    );
+                                                }}
+                                                onAdd={() => handleOpenEditor()}
+                                            />
+                                        </div>
                                     </div>
                                 )}
 
@@ -642,13 +685,7 @@ export function BudgetPage({
                     members={members}
                     recurringItems={recurringItemsData || []}
                     onManageRecurring={() =>
-                        onNavigateTab
-                            ? onNavigateTab(sectionPagePath("plan", "recurring"))
-                            : typeof window !== "undefined"
-                              ? window.location.assign(
-                                    sectionPagePath("plan", "recurring"),
-                                )
-                              : undefined
+                        openPath(sectionPagePath("plan", "recurring"))
                     }
                     initialTaxes={budgetDetail?.budget.taxes_deduction}
                     initialInsurance={budgetDetail?.budget.insurance_deduction}

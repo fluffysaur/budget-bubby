@@ -2,10 +2,9 @@ import { describe, it, expect, beforeEach } from "vitest";
 import {
     checkAllocationFundingReminder,
     getAllocationFundingStage,
-    getUnfundedAllocations,
 } from "../src/lib/reminders/rules";
 import { classifyReminder } from "../src/lib/reminders/push";
-import { isFundingTrackedCategory } from "../src/lib/financialFormulas";
+import { getReminderUrl } from "../src/lib/reminders/engine";
 import {
     columnSupport,
     resetCategoryGroupColumnSupport,
@@ -79,58 +78,6 @@ const food = cat("Food", { group: "spendable" });
 const nov = (day: number) =>
     new Date(`2026-11-${String(day).padStart(2, "0")}T12:00:00`);
 
-describe("isFundingTrackedCategory", () => {
-    it("tracks allocations, never spendable categories", () => {
-        expect(isFundingTrackedCategory(investments)).toBe(true);
-        expect(isFundingTrackedCategory(food)).toBe(false);
-        expect(isFundingTrackedCategory(undefined)).toBe(false);
-    });
-
-    it("skips Savings when the column is missing, honours it when stored", () => {
-        expect(isFundingTrackedCategory(savings)).toBe(false);
-        expect(
-            isFundingTrackedCategory({ ...savings, track_funding: true }),
-        ).toBe(true);
-        expect(
-            isFundingTrackedCategory({ ...investments, track_funding: false }),
-        ).toBe(false);
-    });
-});
-
-describe("getUnfundedAllocations", () => {
-    it("treats an allocation as covered once logged >= allocated", () => {
-        const detail = budget([row(investments, 500, 500)]);
-        expect(getUnfundedAllocations(detail)).toEqual([]);
-    });
-
-    it("reports the remaining amount for partial funding", () => {
-        const detail = budget([row(investments, 500, 200)]);
-        expect(getUnfundedAllocations(detail)).toEqual([
-            {
-                categoryId: investments.id,
-                name: "Investments",
-                allocated: 500,
-                logged: 200,
-                remaining: 300,
-            },
-        ]);
-    });
-
-    it("excludes untracked, spendable and $0 rows", () => {
-        const detail = budget([
-            row(savings, 1000),
-            row(food, 400),
-            row({ ...tithing, track_funding: false }, 300),
-            row(investments, 0),
-        ]);
-        expect(getUnfundedAllocations(detail)).toEqual([]);
-    });
-
-    it("has nothing to check when there is no budget", () => {
-        expect(getUnfundedAllocations(budget([]))).toEqual([]);
-    });
-});
-
 describe("getAllocationFundingStage", () => {
     it("starts on payday + offset (defaults 15 + 3)", () => {
         expect(getAllocationFundingStage(nov(17))).toBeNull();
@@ -181,17 +128,37 @@ describe("checkAllocationFundingReminder", () => {
         );
     });
 
-    it("rolls up every unfunded allocation into one reminder", () => {
+    it("rolls up every open item, Savings included, into one reminder", () => {
         const r = checkAllocationFundingReminder(detail, nov(18), "mem-1");
         expect(r).not.toBeNull();
         expect(r?.type).toBe("allocation_funding");
         expect(r?.id).toBe("reminder-allocation-funding-payday-mem-1-2026-11");
-        expect(r?.title).toBe("Fund Allocations");
-        expect(r?.message).toMatch(/^Investments S\$300\.00 left \+ 1 more$/);
+        expect(r?.title).toBe("Set aside");
+        expect(r?.message).toMatch(/^Investments S\$300\.00 left \+ 2 more$/);
         expect(r?.data?.allocations).toEqual([
             { categoryId: investments.id, name: "Investments", remaining: 300 },
             { categoryId: tithing.id, name: "Tithing", remaining: 300 },
+            { categoryId: savings.id, name: "Savings", remaining: 1000 },
         ]);
+    });
+
+    it("leaves out Spend, $0 and done rows", () => {
+        const r = checkAllocationFundingReminder(
+            budget([
+                row(food, 400),
+                row(investments, 0),
+                row(tithing, 300, 300),
+                row(savings, 1000),
+            ]),
+            nov(18),
+            "mem-1",
+        );
+        expect(r?.message).toBe("Savings S$1,000.00 left");
+    });
+
+    it("opens the Set aside section on Budget", () => {
+        const r = checkAllocationFundingReminder(detail, nov(18), "mem-1");
+        expect(r && getReminderUrl(r)).toBe("/spend/budget?show=set-aside");
     });
 
     it("uses a new key for the final nudge so it pushes a second time", () => {

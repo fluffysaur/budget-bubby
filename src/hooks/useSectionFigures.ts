@@ -15,7 +15,7 @@ import { isExpenseVisibleForPerspective } from "../lib/expenseFilter";
 import {
     calculateCardDebt,
     filterStatementsForPerspective,
-    getMemberExpenseShare,
+    getMemberSpendShare,
 } from "../lib/financialFormulas";
 import { goalVisibleToMember } from "../lib/goalShares";
 import {
@@ -39,6 +39,7 @@ import type { CreditCard, CreditCardStatement } from "../types/finance";
 import { useAccountsQuery } from "./finance/accounts";
 import { useBudgetDetailQuery, useRecurringItemsQuery } from "./finance/budget";
 import { useCreditCardsQuery, useCreditCardStatementsQuery } from "./finance/cards";
+import { useCategoriesQuery } from "./finance/categories";
 import { useExpensesQuery } from "./finance/expenses";
 import { useGoalsQuery } from "./finance/goals";
 import { useMilesPoolsQuery } from "./finance/miles";
@@ -100,6 +101,7 @@ export function useSpendFigures(): Record<SpendSubTab, SectionFigure> {
     const memberIds = useMemo(() => members.map((m) => m.id), [members]);
     const expensesFilter = useMemo(() => ({ month }), [month]);
     const expenses = useExpensesQuery(expensesFilter);
+    const categories = useCategoriesQuery();
     const hasMembers = memberIds.length > 0;
     const budget = useBudgetDetailQuery(
         month,
@@ -118,12 +120,20 @@ export function useSpendFigures(): Record<SpendSubTab, SectionFigure> {
                     activeMember?.id,
                 ),
             )
-            .map((e) => getMemberExpenseShare(e, activeMember?.id, perspective)),
+            .map((e) =>
+                getMemberSpendShare(
+                    e,
+                    categories.data ?? [],
+                    activeMember?.id,
+                    perspective,
+                ),
+            ),
     );
     const left = budget.data?.spendableRemaining;
 
     return {
-        expenses: pending(expenses) ?? {
+        // Set-aside entries don't count as spent, so categories must be known
+        expenses: pending(expenses, categories) ?? {
             status: "ready",
             amount: spent,
             label: "spent",

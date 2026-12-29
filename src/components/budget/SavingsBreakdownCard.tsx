@@ -42,7 +42,7 @@ export function SavingsBreakdownCard({
                     <Badge variant="ok">On Track</Badge>
                 )
             }
-            tooltip="Base savings plus whatever spendable budget (Buffer included) is left unspent. Overspending reduces it."
+            tooltip="Base savings plus whatever Spend budget (Buffer included) is left unspent. Overspending reduces it."
             icon={<PiggyBank className="h-4 w-4" />}
             iconBg="bg-(--pastel-mint-light) text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
             footer={

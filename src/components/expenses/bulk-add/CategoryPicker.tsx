@@ -2,7 +2,6 @@ import { forwardRef, useMemo } from "react";
 import { Select, categoryToSelectOption } from "../../ui/dropdown";
 import type { SelectItem } from "../../ui/dropdown";
 import {
-    isLoggableCategory,
     isSpendableCategory,
 } from "../../../lib/financialFormulas";
 import type { BulkAction, BulkRow } from "../../../lib/bulkAddRows";
@@ -46,10 +45,8 @@ export const CategoryPicker = forwardRef<
     ref,
 ) {
     const options = useMemo<SelectItem[]>(() => {
-        // Savings is a target, not a spending bucket: never offer it.
-        const loggable = categories.filter((c) => isLoggableCategory(c));
-        const spendable = loggable.filter((c) => isSpendableCategory(c));
-        const others = loggable.filter((c) => !isSpendableCategory(c));
+        const spendable = categories.filter((c) => isSpendableCategory(c));
+        const others = categories.filter((c) => !isSpendableCategory(c));
         const items: SelectItem[] = [
             ...spendable.map(categoryToSelectOption),
             ...others.map(categoryToSelectOption),
