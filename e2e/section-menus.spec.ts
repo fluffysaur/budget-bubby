@@ -12,7 +12,7 @@ const SECTIONS = [
     {
         tab: "Plan",
         path: "/plan",
-        rows: ["Goals", "Piggy", "Recurring", "Bonus", "Loans"],
+        rows: ["Goals", "Piggy", "Recurring", "Bonus"],
     },
 ];
 
@@ -44,14 +44,6 @@ test.describe("Section menus on phones", () => {
                 const box = (await row(page, name).boundingBox())!;
                 expect(box.height).toBeGreaterThanOrEqual(44);
                 expect(box.x + box.width).toBeLessThanOrEqual(360);
-
-                if (name === "Loans") {
-                    // Not built yet: shown, but opens nothing
-                    await expect(row(page, name)).toBeDisabled();
-                    await row(page, name).click({ force: true });
-                    await expect(page).toHaveURL(new RegExp(`${path}$`));
-                    continue;
-                }
 
                 await row(page, name).click();
                 await expect(title(page, name)).toBeVisible();
@@ -174,7 +166,7 @@ test("old links redirect and keep their other params", async ({ page }) => {
         ["/budget", /\/spend\/budget$/],
         ["/piggy", /\/plan\/piggy$/],
         ["/recurring", /\/plan\/recurring$/],
-        ["/loans", /\/plan\/loans$/],
+        ["/loans", /\/plan$/],
         ["/accounts?tab=miles", /\/accounts\/miles$/],
         ["/plan?tab=goals&goalId=nope", /\/plan\/goals(\?goalId=nope)?$/],
     ];

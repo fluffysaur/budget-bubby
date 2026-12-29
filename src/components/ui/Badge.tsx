@@ -30,26 +30,26 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantStyles: Record<BadgeVariant, string> = {
-    lilac: "bg-(--pastel-lilac-light) text-purple-900 border-2 border-(--border-ink) dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
-    butter: "bg-(--pastel-butter-light) text-amber-900 border-2 border-(--border-ink) dark:bg-amber-950/40 dark:text-amber-200",
-    blush: "bg-(--pastel-pink-light) text-pink-900 border-2 border-(--border-ink) dark:bg-pink-950/40 dark:text-pink-200",
-    mint: "bg-(--pastel-mint-light) text-emerald-900 border-2 border-(--border-ink) dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-    coral: "bg-(--pastel-coral-light) text-rose-900 border-2 border-(--border-ink) dark:bg-rose-950/40 dark:text-rose-200",
+    lilac: "bg-(--pastel-lilac-light) text-purple-900 dark:text-(--pastel-lilac)",
+    butter: "bg-(--pastel-butter-light) text-amber-900 dark:text-amber-200",
+    blush: "bg-(--pastel-pink-light) text-pink-900 dark:text-pink-200",
+    mint: "bg-(--pastel-mint-light) text-emerald-900 dark:text-(--pastel-mint)",
+    coral: "bg-(--pastel-coral-light) text-rose-900 dark:text-rose-200",
 
     // Status variants (PR #9 visual meters)
-    ok: "bg-(--tone-ok-bg) text-(--tone-ok-text) border-2 border-(--border-ink) dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-    near: "bg-(--tone-near-bg) text-(--tone-near-text) border-2 border-(--border-ink) dark:bg-amber-950/40 dark:text-amber-200",
-    over: "bg-(--tone-over-bg) text-(--tone-over-text) border-2 border-(--border-ink) dark:bg-rose-950/40 dark:text-rose-200",
-    due: "bg-(--pastel-lilac-light) text-purple-900 border-2 border-(--border-ink) dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
-    paid: "bg-(--tone-ok-bg) text-(--tone-ok-text) border-2 border-(--border-ink) dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
+    ok: "bg-(--tone-ok-bg) text-(--tone-ok-text)",
+    near: "bg-(--tone-near-bg) text-(--tone-near-text)",
+    over: "bg-(--tone-over-bg) text-(--tone-over-text)",
+    due: "bg-(--pastel-lilac-light) text-purple-900 dark:text-(--pastel-lilac)",
+    paid: "bg-(--tone-ok-bg) text-(--tone-ok-text)",
 
     // Backward compatibility mappings with high contrast
     emerald:
-        "bg-(--pastel-mint-light) text-emerald-900 border-2 border-(--border-ink) dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-    blue: "bg-blue-50 text-blue-900 border-2 border-(--border-ink) dark:bg-blue-950/40 dark:text-blue-200",
-    rose: "bg-(--pastel-coral-light) text-rose-900 border-2 border-(--border-ink) dark:bg-rose-950/40 dark:text-rose-200",
-    amber: "bg-(--pastel-butter-light) text-amber-900 border-2 border-(--border-ink) dark:bg-amber-950/40 dark:text-amber-200",
-    slate: "bg-(--bg-cream) text-(--text-ink) border-2 border-(--border-ink) dark:bg-(--bg-elevated) dark:text-(--text-ink)",
+        "bg-(--pastel-mint-light) text-emerald-900 dark:text-(--pastel-mint)",
+    blue: "bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200",
+    rose: "bg-(--pastel-coral-light) text-rose-900 dark:text-rose-200",
+    amber: "bg-(--pastel-butter-light) text-amber-900 dark:text-amber-200",
+    slate: "bg-(--bg-cream) text-(--text-ink) dark:bg-(--bg-elevated) dark:text-(--text-ink)",
 };
 
 const sizeStyles: Record<BadgeSize, string> = {
@@ -106,7 +106,7 @@ export function Badge({
 
     return (
         <span
-            className={`inline-flex items-center font-bold rounded-full ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+            className={`inline-flex items-center font-bold rounded-full ring-1 ring-inset ring-current/12 ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
             {...rest}
         >
             {resolvedIcon && <span className="shrink-0">{resolvedIcon}</span>}

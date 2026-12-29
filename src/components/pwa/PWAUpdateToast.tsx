@@ -32,7 +32,7 @@ export const PWAUpdateToast: React.FC = () => {
                     key="pwa-update-toast"
                     aria-label="Application update notification"
                     {...pop}
-                    className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-50 max-w-sm rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 shadow-cute-lg"
+                    className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-50 max-w-sm rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 shadow-cute-lg"
                 >
                     <div className="flex items-start gap-3">
                         <div className="shrink-0 mt-0.5">

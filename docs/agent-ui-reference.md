@@ -13,16 +13,18 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
     - Use theme pastel tokens: `bg-(--pastel-lilac-light)`, `bg-(--pastel-butter-light)`, `bg-(--pastel-mint-light)`, `bg-(--pastel-coral-light)`, `bg-(--pastel-pink-light)`.
     - Never use hardcoded arbitrary hex color values (e.g. `bg-[#dfc2ff]` or `bg-[#ffe999]`) when theme CSS variables exist.
 - **Theme Shadow Utilities**: Theme shadows defined in `@theme` must be written directly as utility classes rather than wrapped in variable parens:
+    - `shadow-slab`, `shadow-dock`, `shadow-satin` (NOT `shadow-(--shadow-slab)`)
     - `shadow-cute` (NOT `shadow-(--shadow-cute)` or `shadow-[var(--shadow-cute)]`)
     - `shadow-cute-sm` (NOT `shadow-(--shadow-cute-sm)`)
     - `shadow-cute-lg` (NOT `shadow-(--shadow-cute-lg)`)
 - **Borders**: Use standard border width tokens:
-    - `border-2` (NOT `border-[2px]` or `border-[1.5px]`)
+    - `border` for soft hairlines; `border-2` (NOT `border-[2px]` or `border-[1.5px]`)
     - `border-t-2` (NOT `border-t-[2px]`)
 - **Z-Index & Integer Values**:
     - Use unbracketed integers directly: `z-9999` (NOT `z-[9999]`), `z-50` (NOT `z-[50]`).
-- **Transforms & Tactile Press**:
-    - `active:translate-x-0.5 active:translate-y-0.5` (NOT `active:translate-x-[1px] active:translate-y-[1px]`)
+- **Transforms & Press**:
+    - `transition-press active:scale-[0.97]` on pills and buttons, `active:scale-[0.94]` on round icon buttons, `active:scale-[0.99]` on rows and cards.
+    - Surfaces not yet refreshed keep `active:translate-x-0.5 active:translate-y-0.5` with their `shadow-cute`.
 - **Grid Spacing & Dimensions**:
     - `min-w-40` (160px), `min-w-24` (96px), `max-w-25` (100px), `max-w-65` (260px) instead of arbitrary pixel brackets (`max-w-[260px]`).
 - **Text Wrapping**:
@@ -48,9 +50,16 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
 
 ### A. Design System & Token Discipline
 
-Budget Bubby uses a tactile, friendly "Warm Oat" aesthetic with neo-brutalist / cute design touches:
+Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Espresso" (dark), with sorbet accents and Peony satin for primary actions:
 
-- **Borders & Shadows**: Standard `border-2 border-(--border-ink)` and `shadow-cute` or `shadow-cute-sm`.
+- **Slabs**: `rounded-[22px] border border-(--border-slab) bg-(--bg-card) shadow-slab`, which is what `<Card>` renders. `--border-slab` is transparent in light and a hairline in dark. Rows inside a slab are split by `divide-(--border-subtle)` hairlines. No box inside a box.
+- **Floating chrome**: `shadow-dock` for the bottom dock, dropdowns, sheets and drawers.
+- **Satin**: `bg-(image:--satin-peony) shadow-satin` with `text-(--text-on-pastel)`, for primary buttons and the Add button only. White on Peony is below 4.5:1.
+- **Form fields**: `border-(--border-field)` (3:1 against the page and cards) via `fieldClass()`.
+- **Tones**: `--tone-ok` / `near` / `over` fills, each with `-bg`, `-text` and `-rim`. Tone and wash tokens carry their own dark values: never add `dark:bg-emerald-950/40`-style overrides on top.
+- **Washes and pills**: `--wash-food|groceries|transport|fun|bills` behind category icons, `--pill-home|spend|accounts|plan` for the active section. Both take `text-(--text-ink)`.
+- **Home band**: `--band-*` are gradients, so use `bg-(image:--band-bg)`. `--band-tint` is the matching solid colour (status bar, veil).
+- **Legacy**: `border-2 border-(--border-ink)` with `shadow-cute*` is the pre-0.15 look. Don't add new uses; replace it when you refresh a screen.
 - **Theme Tokens**: Always prefer project tokens:
     - Backgrounds: `bg-(--bg-canvas)`, `bg-(--bg-cream)`, `bg-(--bg-card)`.
     - Text: `text-(--text-ink)`, `text-(--text-muted)`, `text-(--text-faint)`.
@@ -65,7 +74,7 @@ Never roll custom raw containers, ad-hoc dialogs, or handwritten alert boxes whe
 - **Category Badges**: Always use `<CategoryBadge name={...} color={...} icon={...} size="sm" | "md" />` for displaying category dots, icons, and labels.
 - **Cards & Stats**: Use `<Card variant="..." elevation="tactile" | "sm" | "flat" | "subtle" />` and `<StatCard />`. Use `elevation="sm"` for clean bordered cards with `shadow-cute-sm`. Use the `footer`, `subtitle`, and `badge` props of `StatCard` for pacing/limits rather than building custom cards from scratch.
 - **Buttons**: Always `<Button variant="primary" | "secondary" | "danger" | "butter" | "ghost" | "outline" size="sm" | "md" | "lg" | "icon-sm" | "icon-md" />` with `leftIcon` or `rightIcon`.
-- **Dialogs & Modals**: Always `<AnimatedModal />` with `<ModalHeader />`, `<ModalBody />`, and `<ModalFooter />`.
+- **Dialogs & Modals**: Always `<AnimatedModal />` with `<ModalHeader />`, `<ModalBody />`, and `<ModalFooter />`. For on-demand detail use `variant="side-sheet" isDrawerOnMobile`: a bottom sheet on phones, a 390px right-hand drawer on `md+`.
 - **Badges & Indicators**: Always `<Badge variant="..." />`. Static badges/chips are not live regions; never use `role="status"`. Use `<span aria-label={...}>` or `<Badge />`. Short labels must remain clear (e.g. `Insur.`, not cryptic `Ins`).
 - **Inputs & Selects**: Always `<Input />` and `<Select />`.
 - **Number fields**: Always `<CurrencyInput />` for money and `<NumberField />` for percentages, miles, days and counts; never `<Input type="number">`. `entry="cents"` (1250 becomes 12.50) for money that has moved: payments, statements, balances, bonuses. Leave it out for planned amounts: goals, budgets, salary, limits. `allowNegative` is for balances only. `onValueChange` gives a plain number string, so never store or parse the grouped text on screen (`parseFloat("1,250")` is 1). Use `sizeVariant="sm"` in dense rows. Add Expense keeps its own `<CentsFirstAmountInput />`.
@@ -87,7 +96,7 @@ Never re-declare shared constants or calculations locally across feature modules
 
 ### D. Usability & User Experience Defaults
 
-- **Touch & Accessibility**: Minimum touch target height `min-h-11` (or `h-10` compact) with tactile press transforms (`active:translate-x-0.5 active:translate-y-0.5`).
+- **Touch & Accessibility**: Minimum touch target height `min-h-11` (or `h-10` compact) with press feedback (`transition-press` and `active:scale-*`).
 - **Row & Card Action Icons**: Use a `›` chevron (`ChevronRight`) vertically centred on the right when tapping the whole row or card opens something; reserve the `✎` pencil (`Pencil`) for a separate edit button only.
 - **Clear Information Hierarchy**: Bold, primary figures in `text-2xl font-black font-display tracking-tight text-(--text-ink)` paired with uppercase tracked secondary labels in `text-xs font-bold uppercase tracking-wider text-(--text-muted)`.
 - **Sensory & Visual Feedback**: For positive financial milestones (e.g., month-end surplus sweep, reaching a savings goal), trigger celebratory feedback (confetti and soft chime sound effects via `playSuccessSound()`).
@@ -120,6 +129,7 @@ Never re-declare shared constants or calculations locally across feature modules
     - Async content keeps its previous data visible (`placeholderData: keepPreviousData`) instead of falling back to a skeleton.
     - Numbers use `tabular-nums`.
 - **Viewport:** The document never scrolls. A full screen is `h-full` and scrolls its own container; a taller page leaves the header under the iOS status bar. Fixed overlays use `dvh`; never use `h-screen` or `min-h-screen`. Fixed elements near the screen edges add `env(safe-area-inset-*)`.
+- **App chrome:** The header floats over `main`, which pads itself by `--main-inset` (the header height, 0 on phone Settings). `HeaderVeil` fades in on scroll. Sticky elements inside `main` already sit below the header. The phone dock floats too: `main` keeps `7rem` plus the safe area clear below, and toasts sit at `bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))]`.
 - **Never slower:** Navigation never waits for an exit animation to finish. Keep enter animations at 220ms or less.
 
 ## 6. Microcopy, UX Writing & Brevity Guidelines (`conciseCopyRule`)
@@ -139,7 +149,7 @@ Always maintain a direct, functional, and concise editorial style across all UI 
     - **Title**: Exactly 2 words (e.g. `No Accounts`, `No Goals`, `No Loans`).
     - **Prompt**: Exactly 1 concise action prompt sentence (e.g. `Add an account to start tracking balances.`).
     - **Action**: 1 primary direct CTA button.
-    - **Placeholder exception**: "Under Construction" placeholders for unbuilt features (e.g. Plan > Loans) have no button, since there is nothing to act on yet.
+    - **Unbuilt features**: leave them out of menus and tabs rather than showing a placeholder.
 - **Progressive Disclosure**: Keep high-level views uncluttered. Do not place multi-sentence explanatory paragraphs on primary page dashboards; offload deep background rules or calculation logic into `<TooltipPopover>` or collapsible sections.
 - **Notification & Alert Copy**:
     - **Notification Settings**: Keep toggle descriptions under 8 words (e.g. `Remind before credit card statement due date`, `Daily 6 PM reminder to log spending`).

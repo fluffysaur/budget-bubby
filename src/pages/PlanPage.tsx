@@ -1,8 +1,8 @@
 /**
  * PlanPage Component
  * Consolidated 5th navigation hub for Long-Term Financial Planning:
- * - Segmented sub-tabs: Goals | Recurring | Bonus | Loans
- * - Embeds GoalsPage, RecurringPage, the Bonus log, and a Loans placeholder
+ * - Segmented sub-tabs: Goals | Piggy | Recurring | Bonus
+ * - Embeds GoalsPage, PiggyBankPage, RecurringPage and the Bonus log
  * - The open tab comes from the URL (/plan/goals)
  * - Phones have no tabs: the page name and a back arrow to the Plan menu
  * - Eliminates scattered sidebar links while preserving route compatibility
@@ -17,7 +17,6 @@ import { GoalsPage } from "./GoalsPage";
 import { RecurringPage } from "./RecurringPage";
 import { PiggyBankPage } from "./PiggyBankPage";
 import { BonusLogPanel } from "../components/bonus/BonusLogPanel";
-import { LoansPlaceholder } from "../components/loans/LoansPlaceholder";
 import { feedback } from "../lib/delight/feedback";
 import { PLAN_PAGES } from "../lib/sectionNav";
 import { resolveSection, sectionPagePath } from "../lib/sectionPaths";
@@ -77,7 +76,6 @@ export function PlanPage({ className = "" }: PlanPageProps) {
                 {activeTab === "piggy" && <PiggyBankPage embedded={true} />}
                 {activeTab === "recurring" && <RecurringPage embedded={true} />}
                 {activeTab === "bonus" && <BonusLogPanel />}
-                {activeTab === "loans" && <LoansPlaceholder />}
             </m.div>
         </div>
     );

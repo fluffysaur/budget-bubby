@@ -21,20 +21,15 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { PageHeader } from "../ui/PageHeader";
 import { Skeleton } from "../ui/Skeleton";
 
-/** Same accents as the bottom bar. */
+/** Same tints as the bottom dock. */
 const TILE_BG: Record<SectionId, string> = {
-    spend: "bg-(--pastel-butter)",
-    accounts: "bg-(--pastel-pink)",
-    plan: "bg-(--pastel-mint)",
+    spend: "bg-(--pill-spend)",
+    accounts: "bg-(--pill-accounts)",
+    plan: "bg-(--pill-plan)",
 };
 
 function RowFigure({ figure }: { figure: SectionFigure }) {
     if (figure.status === "none") return null;
-    if (figure.status === "soon") {
-        return (
-            <span className="shrink-0 text-xs font-bold">Coming soon</span>
-        );
-    }
     if (figure.status === "loading") {
         return <Skeleton className="h-4 w-16 shrink-0" />;
     }
@@ -65,7 +60,7 @@ function RowContent({ label, icon: Icon, tileClass, figure }: RowContentProps) {
         <>
             <span
                 aria-hidden="true"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 ${tileClass}`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tileClass}`}
             >
                 <Icon className="h-5 w-5" strokeWidth={2.5} />
             </span>
@@ -76,8 +71,6 @@ function RowContent({ label, icon: Icon, tileClass, figure }: RowContentProps) {
         </>
     );
 }
-
-const ROW_CLASSES = "flex min-h-16 items-center gap-3";
 
 interface MenuListProps {
     section: SectionId;
@@ -90,46 +83,28 @@ function MenuList({ section, figures }: MenuListProps) {
         <Card padding="none" className="px-3.5">
             <nav aria-label={`${title} pages`}>
                 <ul className="divide-y divide-(--border-subtle)">
-                    {pages.map(({ id, label, icon }) => {
-                        const figure = figures[id];
-                        return (
-                            <li key={id}>
-                                {figure.status === "soon" ? (
-                                    <div
-                                        role="link"
-                                        aria-disabled="true"
-                                        className={`${ROW_CLASSES} cursor-not-allowed text-(--text-muted)`}
-                                    >
-                                        <RowContent
-                                            label={label}
-                                            icon={icon}
-                                            tileClass="border-(--border-subtle) bg-(--bg-cream)"
-                                            figure={figure}
-                                        />
-                                    </div>
-                                ) : (
-                                    <Link
-                                        to={sectionPagePath(section, id)}
-                                        replace
-                                        onClick={() => feedback.routine("tab")}
-                                        className={`${ROW_CLASSES} text-(--text-ink) transition-press active:translate-x-0.5 active:translate-y-0.5`}
-                                    >
-                                        <RowContent
-                                            label={label}
-                                            icon={icon}
-                                            tileClass={`border-(--border-ink) text-(--text-on-pastel) ${TILE_BG[section]}`}
-                                            figure={figure}
-                                        />
-                                        <ChevronRight
-                                            aria-hidden="true"
-                                            className="h-4 w-4 shrink-0 text-(--text-muted)"
-                                            strokeWidth={2.5}
-                                        />
-                                    </Link>
-                                )}
-                            </li>
-                        );
-                    })}
+                    {pages.map(({ id, label, icon }) => (
+                        <li key={id}>
+                            <Link
+                                to={sectionPagePath(section, id)}
+                                replace
+                                onClick={() => feedback.routine("tab")}
+                                className="flex min-h-16 items-center gap-3 text-(--text-ink) transition-press active:scale-[0.99]"
+                            >
+                                <RowContent
+                                    label={label}
+                                    icon={icon}
+                                    tileClass={TILE_BG[section]}
+                                    figure={figures[id]}
+                                />
+                                <ChevronRight
+                                    aria-hidden="true"
+                                    className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                    strokeWidth={2.5}
+                                />
+                            </Link>
+                        </li>
+                    ))}
                 </ul>
             </nav>
         </Card>

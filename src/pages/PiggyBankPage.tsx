@@ -612,7 +612,7 @@ export function PiggyBankPage({
                                             <Button
                                                 variant="primary"
                                                 size="md"
-                                                className="min-h-11 flex-1 rounded-2xl bg-(--pastel-mint) text-(--text-on-pastel) hover:bg-(--accent-mint) hover:text-(--text-on-pastel)"
+                                                className="min-h-11 flex-1 bg-none bg-(--pastel-mint) hover:bg-(--accent-mint)"
                                                 leftIcon={
                                                     <Hammer className="h-4 w-4" />
                                                 }
@@ -631,9 +631,9 @@ export function PiggyBankPage({
                                         </div>
                                     ) : (
                                         <Button
-                                            variant="primary"
+                                            variant="butter"
                                             size="md"
-                                            className="min-h-11 w-full rounded-2xl bg-(--pastel-butter) text-(--text-on-pastel) hover:bg-(--accent-butter) hover:text-(--text-on-pastel)"
+                                            className="min-h-11 w-full"
                                             leftIcon={
                                                 <Plus className="h-4 w-4" />
                                             }

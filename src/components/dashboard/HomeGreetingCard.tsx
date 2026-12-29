@@ -1,5 +1,5 @@
 /**
- * HomeGreetingCard: the tinted band at the top of Home (shares its wash with
+ * HomeGreetingCard: the tinted band at the top of Home (runs up behind
  * the app header; tint follows the SGT time of day). Two-line headline with
  * your name, a tasks button that opens the Bubby sheet, and your own penguin
  * (never the partner's) under a small speech bubble with Bubby's nudge.
@@ -90,7 +90,10 @@ function useFadeOnScroll(
         const content = contentRef.current;
         if (!scroller || !content) return;
         const update = () => {
-            const edge = scroller.getBoundingClientRect().top;
+            // The header floats over the scroller
+            const edge =
+                document.querySelector("header")?.getBoundingClientRect()
+                    .bottom ?? scroller.getBoundingClientRect().top;
             getFadeItems(content).forEach((item) => {
                 const rect = item.getBoundingClientRect();
                 const distance = rect.top + rect.height / 2 - edge;
@@ -302,7 +305,7 @@ export function HomeGreetingCard() {
             data-hatched={hatched ? "true" : "false"}
             data-band={band}
             ref={bandRef}
-            className="relative -mx-4 -mt-6 overflow-hidden rounded-b-[28px] border-b-2 border-(--border-ink) bg-(--band-bg) shadow-cute px-4 pb-4 pt-3 text-(--text-ink) transition-colors duration-200 sm:-mx-6 sm:px-6"
+            className="relative -mx-4 -mt-[calc(var(--header-h)+1.5rem)] overflow-hidden rounded-b-[28px] bg-(image:--band-bg) px-4 pb-4 pt-[calc(var(--header-h)+0.75rem)] text-(--text-ink) sm:-mx-6 sm:px-6"
         >
             <h1 className="sr-only">Home</h1>
             {night && <NightStars />}

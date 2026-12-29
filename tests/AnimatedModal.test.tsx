@@ -555,6 +555,35 @@ describe("AnimatedModal - Focus Trap, Initial Focus, and Restore", () => {
         expect(document.activeElement).toBe(nameInput);
     });
 
+    it("turns a side-sheet into a phone bottom sheet only when asked", () => {
+        const { rerender } = render(
+            <AnimatedModal isOpen onClose={vi.fn()} variant="side-sheet">
+                Body
+            </AnimatedModal>,
+        );
+        expect(screen.queryByLabelText("Drag down to close")).toBeNull();
+
+        rerender(
+            <AnimatedModal
+                isOpen
+                onClose={vi.fn()}
+                variant="side-sheet"
+                isDrawerOnMobile
+                data-testid="detail"
+            >
+                Body
+            </AnimatedModal>,
+        );
+        expect(screen.getByLabelText("Drag down to close")).toHaveClass(
+            "md:hidden",
+        );
+        expect(screen.getByTestId("detail")).toHaveClass(
+            "detail-drawer-enter",
+            "rounded-t-[28px]",
+            "md:max-w-[390px]",
+        );
+    });
+
     it("traps focus in side-sheet variant and restores focus to trigger on close", () => {
         render(<ModalHarness variant="side-sheet" />);
 

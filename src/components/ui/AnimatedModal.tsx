@@ -63,6 +63,8 @@ export interface AnimatedModalProps {
     children: React.ReactNode;
     maxWidth?: string;
     className?: string;
+    /** Bottom sheet on phones. On by default for `modal`; opt in on a
+     * `side-sheet` for a phone sheet that becomes a right-hand drawer on md+. */
     isDrawerOnMobile?: boolean;
     variant?: AnimatedModalVariant;
     initialFocusRef?: React.RefObject<HTMLElement | null>;
@@ -140,7 +142,7 @@ export function AnimatedModal({
     children,
     maxWidth = "max-w-md",
     className = "",
-    isDrawerOnMobile: isDrawerOnMobileProp = true,
+    isDrawerOnMobile: isDrawerOnMobileProp,
     variant = "modal",
     initialFocusRef,
     anchorRef,
@@ -152,7 +154,12 @@ export function AnimatedModal({
     backdropStyle,
     "data-testid": dataTestId,
 }: AnimatedModalProps) {
-    const isDrawerOnMobile = variant === "modal" && isDrawerOnMobileProp;
+    // Detail drawer: bottom sheet on phones, right-hand drawer on md+
+    const isDetailDrawer =
+        variant === "side-sheet" && isDrawerOnMobileProp === true;
+    const isDrawerOnMobile =
+        isDetailDrawer ||
+        (variant === "modal" && isDrawerOnMobileProp !== false);
     const [shouldRender, setShouldRender] = useState(isOpen);
     const [isClosing, setIsClosing] = useState(false);
     const [isSlidingOut, setIsSlidingOut] = useState(false);
@@ -559,13 +566,13 @@ export function AnimatedModal({
     // Full-height sheets carry their own header: match the mobile status bar to it
     useEffect(() => {
         if (!isActive) return;
-        if (variant === "side-sheet") {
+        if (variant === "side-sheet" && !isDetailDrawer) {
             return pushThemeColorOverride("--bg-card");
         }
         if (variant === "fullscreen") {
             return pushThemeColorOverride("--bg-canvas");
         }
-    }, [isActive, variant]);
+    }, [isActive, variant, isDetailDrawer]);
 
     // Capture trigger element before modal mounts or activates
     useIsomorphicLayoutEffect(() => {
@@ -910,47 +917,51 @@ export function AnimatedModal({
         ? backdropStyle
         : { backgroundColor: defaultBackdropBg };
 
-    const backdropLayoutClass =
-        variant === "side-sheet"
-            ? "fixed inset-0 z-50 flex justify-end overflow-hidden overscroll-y-contain transition-opacity duration-200"
-            : variant === "popover"
-              ? "fixed inset-0 z-50 transition-opacity duration-150"
-              : variant === "fullscreen"
-                ? "fixed inset-0 z-50 flex flex-col overflow-hidden overscroll-y-contain transition-opacity duration-200"
-                : variant === "spotlight"
-                  ? "fixed inset-0 z-9999 flex items-center justify-center p-6 overflow-hidden overscroll-y-contain transition-opacity duration-200"
-                  : `fixed inset-0 z-50 flex overflow-hidden overscroll-y-contain ${
-                        isDrawerOnMobile
-                            ? "items-end sm:items-center"
-                            : "items-center"
-                    } justify-center p-0 sm:p-4 transition-opacity duration-200`;
+    const backdropLayoutClass = isDetailDrawer
+        ? "fixed inset-0 z-50 flex items-end justify-center overflow-hidden overscroll-y-contain transition-opacity duration-200 md:items-stretch md:justify-end"
+        : variant === "side-sheet"
+          ? "fixed inset-0 z-50 flex justify-end overflow-hidden overscroll-y-contain transition-opacity duration-200"
+          : variant === "popover"
+            ? "fixed inset-0 z-50 transition-opacity duration-150"
+            : variant === "fullscreen"
+              ? "fixed inset-0 z-50 flex flex-col overflow-hidden overscroll-y-contain transition-opacity duration-200"
+              : variant === "spotlight"
+                ? "fixed inset-0 z-9999 flex items-center justify-center p-6 overflow-hidden overscroll-y-contain transition-opacity duration-200"
+                : `fixed inset-0 z-50 flex overflow-hidden overscroll-y-contain ${
+                      isDrawerOnMobile
+                          ? "items-end sm:items-center"
+                          : "items-center"
+                  } justify-center p-0 sm:p-4 transition-opacity duration-200`;
 
-    const panelVariantClass =
-        variant === "side-sheet"
-            ? `h-dvh w-full max-w-full ${resolvedMaxWidth} border-l-2 border-(--border-ink) bg-(--bg-canvas) shadow-cute-lg flex flex-col overflow-hidden ${
-                  isClosing ? "animate-side-sheet-out" : "animate-side-sheet-in"
+    const panelVariantClass = isDetailDrawer
+        ? `w-full max-h-[92dvh] rounded-t-[28px] border border-(--border-slab) bg-(--bg-card) shadow-dock flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)] md:h-dvh md:max-h-none md:max-w-[390px] md:rounded-none md:rounded-l-[28px] ${
+              isClosing ? "detail-drawer-exit" : "detail-drawer-enter"
+          }`
+        : variant === "side-sheet"
+          ? `h-dvh w-full max-w-full ${resolvedMaxWidth} border-l border-(--border-subtle) bg-(--bg-canvas) shadow-dock flex flex-col overflow-hidden ${
+                isClosing ? "animate-side-sheet-out" : "animate-side-sheet-in"
+            }`
+          : variant === "popover"
+            ? `fixed z-50 w-96 max-w-[calc(100vw-1.5rem)] rounded-[22px] border border-(--border-subtle) bg-(--bg-card) shadow-dock flex flex-col overflow-hidden ${
+                  isClosing ? "animate-modal-out" : "animate-pop"
               }`
-            : variant === "popover"
-              ? `fixed z-50 w-96 max-w-[calc(100vw-1.5rem)] rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute-lg flex flex-col overflow-hidden ${
-                    isClosing ? "animate-modal-out" : "animate-pop"
+            : variant === "fullscreen"
+              ? `h-dvh w-full flex flex-col bg-(--bg-canvas) overflow-hidden ${
+                    isClosing ? "animate-modal-out" : "animate-modal-in"
                 }`
-              : variant === "fullscreen"
-                ? `h-dvh w-full flex flex-col bg-(--bg-canvas) overflow-hidden ${
+              : variant === "spotlight"
+                ? `flex w-full max-w-xs flex-col items-center justify-center ${
                       isClosing ? "animate-modal-out" : "animate-modal-in"
                   }`
-                : variant === "spotlight"
-                  ? `flex w-full max-w-xs flex-col items-center justify-center ${
-                        isClosing ? "animate-modal-out" : "animate-modal-in"
-                    }`
-                  : `w-full max-w-full ${resolvedMaxWidth} ${
-                        isDrawerOnMobile
-                            ? `max-h-[92dvh] sm:max-h-[90dvh] rounded-t-3xl sm:rounded-2xl ${
-                                  isClosing
-                                      ? "modal-sheet-exit"
-                                      : "modal-sheet-enter"
-                              }`
-                            : `max-h-[90dvh] rounded-2xl ${isClosing ? "animate-modal-out" : "animate-modal-in"}`
-                    } bg-(--bg-card) border-t-2 sm:border-2 border-(--border-ink) shadow-cute-lg flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)]`;
+                : `w-full max-w-full ${resolvedMaxWidth} ${
+                      isDrawerOnMobile
+                          ? `max-h-[92dvh] sm:max-h-[90dvh] rounded-t-[28px] sm:rounded-[22px] ${
+                                isClosing
+                                    ? "modal-sheet-exit"
+                                    : "modal-sheet-enter"
+                            }`
+                          : `max-h-[90dvh] rounded-[22px] ${isClosing ? "animate-modal-out" : "animate-modal-in"}`
+                  } bg-(--bg-card) border border-(--border-slab) shadow-dock flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)]`;
 
     const panelStyle: React.CSSProperties | undefined =
         variant === "popover"
@@ -1008,10 +1019,10 @@ export function AnimatedModal({
             >
                 {isDrawerOnMobile && (
                     <div
-                        className="sm:hidden flex justify-center pt-2.5 pb-2 shrink-0 cursor-grab active:cursor-grabbing touch-none select-none"
+                        className={`${isDetailDrawer ? "md:hidden" : "sm:hidden"} flex justify-center pt-2.5 pb-2 shrink-0 cursor-grab active:cursor-grabbing touch-none select-none`}
                         aria-label="Drag down to close"
                     >
-                        <div className="h-1.5 w-12 rounded-full bg-(--border-ink) opacity-30" />
+                        <div className="h-1.5 w-12 rounded-full bg-(--text-muted) opacity-30" />
                     </div>
                 )}
                 <ModalDragContext.Provider
@@ -1034,9 +1045,9 @@ export function AnimatedModal({
                     className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-modal-in focus:outline-none"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <div className="w-full max-w-sm rounded-2xl bg-(--bg-card) border-2 border-(--border-ink) shadow-cute-lg p-5 flex flex-col gap-4 text-(--text-ink)">
+                    <div className="w-full max-w-sm rounded-[22px] bg-(--bg-card) border border-(--border-slab) shadow-dock p-5 flex flex-col gap-4 text-(--text-ink)">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-(--border-ink) bg-(--pastel-coral-subtle) text-(--accent-coral)">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--pastel-coral-subtle) text-(--accent-coral)">
                                 <AlertCircle className="h-5 w-5" />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -1141,7 +1152,7 @@ export function ModalHeader({
             <div className="flex items-center gap-2.5 min-w-0 flex-1 pointer-events-none">
                 {icon && (
                     <div
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-(--border-ink) ${iconBgColor} ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconBgColor} ${
                             /-(light|subtle)\)|bg-\(--bg-/.test(iconBgColor)
                                 ? "text-(--text-ink)"
                                 : "text-(--text-on-pastel)"
@@ -1173,7 +1184,7 @@ export function ModalHeader({
                     type="button"
                     onClick={handleClose}
                     aria-label={closeAriaLabel}
-                    className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) text-(--text-ink) shadow-cute-sm after:absolute after:-inset-2 after:content-[''] hover:bg-(--bg-card) active:translate-x-0.5 active:translate-y-0.5 transition-press"
+                    className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-(--border-subtle)/60 text-(--text-ink) after:absolute after:-inset-2 after:content-[''] hover:bg-(--border-subtle) active:scale-[0.94] transition-press"
                 >
                     <X className="h-4 w-4" strokeWidth={2.5} />
                 </button>

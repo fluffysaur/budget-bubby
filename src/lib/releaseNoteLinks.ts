@@ -7,7 +7,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
     CalendarClock,
-    CreditCard,
     Compass,
     Inbox,
     Landmark,
@@ -45,12 +44,10 @@ export const RELEASE_NOTE_LINKS: Record<string, ReleaseNoteLink> = {
     "/plan": { label: "Plan", icon: Compass },
     "/goals": { label: "Goals", icon: Target },
     "/recurring": { label: "Recurring", icon: CalendarClock },
-    "/loans": { label: "Loans", icon: CreditCard },
     "/plan/goals": { label: "Goals", icon: Target },
     "/plan/piggy": { label: "Piggy", icon: PiggyBank },
     "/plan/recurring": { label: "Recurring", icon: CalendarClock },
     "/plan/bonus": { label: "Bonus", icon: Sparkles },
-    "/plan/loans": { label: "Loans", icon: CreditCard },
     "/settings": { label: "Settings", icon: Settings },
 };
 

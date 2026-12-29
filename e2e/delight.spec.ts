@@ -14,7 +14,10 @@ async function addExpense(page: Page, isMobile: boolean) {
             .getByRole("button", { name: "Add" })
             .click();
     } else {
-        await page.getByRole("button", { name: "Add Spend" }).click();
+        await page
+            .getByRole("banner")
+            .getByRole("button", { name: "Add Expense" })
+            .click();
     }
     const modal = page.getByRole("dialog");
     await expect(modal).toBeVisible();
@@ -33,8 +36,10 @@ test.describe("Bubby", () => {
     }) => {
         await page.goto("/");
         await expect(page.getByTestId("home-greeting-card")).toBeVisible();
-        // Home hides the header Bubby while the greeting penguin is on screen
-        await expect(page.getByTestId("bubby-avatar")).toHaveCount(0);
+        // Phones hide the header Bubby while the greeting penguin is on screen
+        await expect(page.getByTestId("bubby-avatar")).toHaveCount(
+            isMobile ? 0 : 1,
+        );
 
         await page.goto("/plan/goals");
         const avatar = page.getByTestId("bubby-avatar");

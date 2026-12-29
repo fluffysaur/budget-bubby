@@ -31,9 +31,6 @@ describe("PlanPage Component", () => {
             within(tabNav).getByRole("tab", { name: /Goals/i }),
         ).toBeInTheDocument();
         expect(
-            within(tabNav).getByRole("tab", { name: /Loans/i }),
-        ).toBeInTheDocument();
-        expect(
             within(tabNav).getByRole("tab", { name: /Recurring/i }),
         ).toBeInTheDocument();
         expect(
@@ -85,7 +82,7 @@ describe("PlanPage Component", () => {
         ).not.toBeInTheDocument();
     });
 
-    it("lists Loans last and shows the Under Construction placeholder", () => {
+    it("lists only the built pages, Goals first", () => {
         render(
             <MemoryRouter>
                 <HouseholdProvider>
@@ -105,20 +102,9 @@ describe("PlanPage Component", () => {
             "Piggy",
             "Recurring",
             "Bonus",
-            "Loans",
         ]);
         expect(
             within(tabNav).getByRole("tab", { name: /Goals/i }),
         ).toHaveAttribute("aria-selected", "true");
-
-        fireEvent.click(within(tabNav).getByRole("tab", { name: /Loans/i }));
-
-        expect(screen.getByText("Under Construction")).toBeInTheDocument();
-        expect(
-            screen.getByText("Bubby is building something for your loans."),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByRole("button", { name: /add loan/i }),
-        ).not.toBeInTheDocument();
     });
 });

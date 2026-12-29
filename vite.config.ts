@@ -86,8 +86,8 @@ export default defineConfig({
                 short_name: "Budget Bubbies",
                 description:
                     "Couple & Personal Finance Planner for Singapore households",
-                theme_color: "#e9e2da",
-                background_color: "#e9e2da",
+                theme_color: "#fdf8f6",
+                background_color: "#fdf8f6",
                 display: "standalone",
                 orientation: "portrait",
                 start_url: "/",

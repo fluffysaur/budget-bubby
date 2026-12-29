@@ -81,7 +81,7 @@ describe("Motion Foundation & Touch Ergonomics", () => {
         document.body.removeChild(main);
     });
 
-    it("does not double-fire Quick Add on MobileBottomNav and uses solid bg-(--bg-card)", () => {
+    it("does not double-fire Quick Add on MobileBottomNav and floats as a card-coloured dock", () => {
         const onQuickAdd = vi.fn();
         render(<MobileBottomNav onQuickAdd={onQuickAdd} />);
 
