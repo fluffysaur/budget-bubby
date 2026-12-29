@@ -465,6 +465,30 @@ describe("parseBankAlert: credit card bill payments (#426)", () => {
         expect(cardPayment(text).side).toBe("card");
     });
 
+    it.each([
+        ["DBS: Your bill payment of SGD 500.00 to UOB CARDS is successful.", "UOB"],
+        ["DBS: SGD 500.00 was deducted from your account ending 5678 for GIRO to DBS CARDS.", "DBS"],
+        ["UOB: You have paid SGD 500.00 to AMERICAN EXPRESS.", "American Express"],
+        ["OCBC: You have transferred SGD 500.00 to MAYBANK CREDIT CARD.", "Maybank"],
+    ])("reads other card payees: %s", (text, bank) => {
+        expect(cardPayment(text)).toMatchObject({ bank, side: "payer" });
+    });
+
+    it("reads a payment to your own credit card, named only by its digits", () => {
+        expect(
+            cardPayment("DBS: You have paid SGD 500.00 to your credit card ending 4128."),
+        ).toMatchObject({ bank: "DBS", cardLast4: "4128", side: "payer" });
+    });
+
+    // Could also be a loan or a savings account, so the app asks
+    it.each([
+        ["DBS: You have transferred SGD 500.00 to CITIBANK NA via FAST on 11 Nov 14:32.", "CITIBANK NA"],
+        ["OCBC: You have sent SGD 500.00 to CITIBANK (Acct ending 1234) via FAST.", "CITIBANK (Acct ending 1234)"],
+        ["AXS: Payment of SGD 500.00 to Standard Chartered is successful.", "Standard Chartered"],
+    ])("leaves a transfer to a bank as a charge: %s", (text, merchant) => {
+        expect(parseBankAlert(text, NOW)).toMatchObject({ kind: "charge", merchant });
+    });
+
     it("leaves last 4 empty when the payee has no digits", () => {
         const res = cardPayment(
             "OCBC: You have transferred SGD 50.00 to DBS Altitude card.",
@@ -479,6 +503,7 @@ describe("parseBankAlert: credit card bill payments (#426)", () => {
         "UOB: FAST transfer of SGD 300.00 to Acc ending 5678 (JORDAN TEST) was successful.",
         "Your payment of SGD 12.50 to SAMPLE CAFE with your DBS card ending 1234 is complete.",
         "Your card payment of SGD 30.00 at SAMPLE MART has been posted. DBS card ending 1234",
+        "DBS: SGD 12.50 was debited to your DBS card ending 1234 at SAMPLE SHOP.",
     ])("keeps charges and person transfers as charges: %s", (text) => {
         expect(parseBankAlert(text, NOW).kind).toBe("charge");
     });
