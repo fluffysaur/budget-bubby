@@ -307,6 +307,47 @@ describe("DelightHost", () => {
         expect(readBubbyStore().exercise?.["inbox-clear"]).toEqual([TODAY]);
     });
 
+    it("holds celebrations while a sheet is open, but still shows errors", async () => {
+        writeBubbyStore({ lastBody: "regular", lastMood: "normal" });
+        mockData();
+        await renderHost();
+
+        act(() => {
+            emitAppEvent("delight:hold", { held: true });
+            emitAppEvent("inbox:item-discarded", {
+                itemId: "i1",
+                reason: "discarded",
+                remaining: 0,
+            });
+        });
+        expect(screen.queryByText("All sorted! 🎉")).not.toBeInTheDocument();
+
+        act(() => emitAppEvent("app:error", { title: "Couldn't save" }));
+        expect(screen.getByText("Couldn't save")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+        act(() => emitAppEvent("delight:hold", { held: false }));
+        expect(await screen.findByText("All sorted! 🎉")).toBeInTheDocument();
+    });
+
+    it("shows an error ahead of a celebration, which comes back after", async () => {
+        writeBubbyStore({ lastBody: "regular", lastMood: "normal" });
+        mockData();
+        await renderHost();
+        act(() => {
+            emitAppEvent("inbox:item-discarded", {
+                itemId: "i1",
+                reason: "discarded",
+                remaining: 0,
+            });
+        });
+        expect(screen.getByText("All sorted! 🎉")).toBeInTheDocument();
+
+        act(() => emitAppEvent("app:error", { title: "Couldn't save" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
+        expect(await screen.findByText("All sorted! 🎉")).toBeInTheDocument();
+    });
+
     it("does nothing when the inbox is already empty on load", async () => {
         mockData();
         await renderHost();

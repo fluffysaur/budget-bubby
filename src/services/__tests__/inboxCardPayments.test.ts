@@ -38,6 +38,7 @@ function makeStore(statements: CreditCardStatement[]) {
     const store = new MockInboxStore(addExpense, {
         get: async () => statements,
         upsert,
+        remove: vi.fn(),
     });
     return { store, addExpense, upsert };
 }

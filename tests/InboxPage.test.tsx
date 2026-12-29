@@ -16,7 +16,12 @@ import { mockFinanceService } from "../src/services/mockFinanceService";
 import { financeService } from "../src/services/financeService";
 import { onInboxEvent } from "../src/lib/inbox/inboxEvents";
 import { mockCategories } from "../src/data/mockSeedData";
-import type { InboxItem } from "../src/types/finance";
+import { keys } from "../src/lib/queryKeys";
+import type {
+    CreateExpenseInput,
+    InboxItem,
+    InboxItemsResult,
+} from "../src/types/finance";
 
 function renderInbox(onClose = vi.fn()) {
     return {
@@ -37,7 +42,6 @@ function renderInbox(onClose = vi.fn()) {
 
 const transport = mockCategories.find((c) => c.name === "Transport")!;
 const food = mockCategories.find((c) => c.name === "Food")!;
-const lifestyle = mockCategories.find((c) => c.name === "Lifestyle")!;
 const tithing = mockCategories.find((c) => c.name === "Tithing")!;
 
 function item(over: Partial<InboxItem>): InboxItem {
@@ -147,29 +151,267 @@ describe("InboxPage", () => {
         off();
     });
 
-    it("batch-confirms rule-matched items", async () => {
-        await mockFinanceService.upsertMerchantRule({
-            merchant_key: "grab food",
-            category_id: transport.id,
-        });
-        await mockFinanceService.upsertMerchantRule({
-            merchant_key: "starbucks",
-            category_id: food.id,
-        });
+    it("saves a rename and a typed amount, and Enter only closes the field", async () => {
         renderInbox();
         await findCard();
         fireEvent.click(
-            await screen.findByRole("button", { name: "Confirm 2 Matched" }),
+            screen.getByRole("button", { name: "Edit name: Grab Food" }),
         );
-        await waitFor(() =>
-            expect(screen.getByText("1 to sort")).toBeInTheDocument(),
+        const name = screen.getByLabelText("Name");
+        fireEvent.change(name, { target: { value: "Grab Dinner" } });
+        fireEvent.keyDown(name, { key: "Enter" });
+        const amountButton = await within(await findCard()).findByRole(
+            "button",
+            { name: "Edit amount" },
         );
-        expect(
-            within(await findCard()).getByText("Ntuc Fairprice"),
-        ).toBeInTheDocument();
+        expect(screen.getByText("3 to sort")).toBeInTheDocument();
+
+        fireEvent.click(amountButton);
+        const amount = screen.getByLabelText("Amount");
+        fireEvent.change(amount, { target: { value: "24.50" } });
+        fireEvent.keyDown(amount, { key: "Enter" });
+        expect(screen.getByText("3 to sort")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+        await waitFor(async () =>
+            expect(
+                (await mockFinanceService.getExpenses()).find(
+                    (e) => e.item === "Grab Dinner",
+                )?.amount,
+            ).toBe(24.5),
+        );
     });
 
-    it("hints a duplicate and resolves it with Same One", async () => {
+
+    it("asks for a missing category, then saves with the one tapped", async () => {
+        mockFinanceService.inbox.setItems([
+            item({ merchant: "Zenith Trading", merchant_key: "zenith trading" }),
+        ]);
+        renderInbox();
+        const card = await findCard();
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(
+            await screen.findByText("Pick a category to save"),
+        ).toBeInTheDocument();
+        expect(screen.getByText("1 to sort")).toBeInTheDocument();
+        fireEvent.click(within(card).getByRole("button", { name: "Food" }));
+        expect(await screen.findByText("All Sorted")).toBeInTheDocument();
+        await waitFor(async () =>
+            expect(
+                (await mockFinanceService.getExpenses()).find(
+                    (e) => e.item === "Zenith Trading",
+                )?.category_id,
+            ).toBe(food.id),
+        );
+    });
+
+    it("brings the card back when a save fails, and Retry saves it", async () => {
+        vi.spyOn(financeService, "confirmInboxItem").mockRejectedValueOnce(
+            new Error("permission denied"),
+        );
+        renderInbox();
+        await findCard();
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(await screen.findByText("Couldn't save")).toBeInTheDocument();
+        expect(screen.getByText("permission denied")).toBeInTheDocument();
+        expect(screen.getByText("3 to sort")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+    });
+
+    it("keeps what is being typed when the card is saved mid-edit", async () => {
+        renderInbox();
+        await findCard();
+        fireEvent.click(
+            within(await findCard()).getByRole("button", {
+                name: "Edit amount",
+            }),
+        );
+        fireEvent.change(screen.getByLabelText("Amount"), {
+            target: { value: "12.50" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+        await waitFor(async () =>
+            expect(
+                (await mockFinanceService.getExpenses()).find(
+                    (e) => e.item === "Grab Food",
+                )?.amount,
+            ).toBe(12.5),
+        );
+    });
+
+    it("undoes the first save before saving again, when that undo failed", async () => {
+        renderInbox();
+        await findCard();
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+        await waitFor(async () =>
+            expect(
+                (await mockFinanceService.getExpenses()).some(
+                    (e) => e.item === "Grab Food",
+                ),
+            ).toBe(true),
+        );
+
+        let failUndo: (err: Error) => void = () => {};
+        const undo = vi
+            .spyOn(financeService, "undoInboxItem")
+            .mockImplementationOnce(
+                () => new Promise((_, reject) => (failUndo = reject)),
+            );
+        fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+        expect(await screen.findByText("3 to sort")).toBeInTheDocument();
+        await waitFor(() => expect(undo).toHaveBeenCalledTimes(1));
+
+        fireEvent.click(
+            within(await findCard()).getByRole("button", {
+                name: "Edit amount",
+            }),
+        );
+        const amount = screen.getByLabelText("Amount");
+        fireEvent.change(amount, { target: { value: "12.50" } });
+        fireEvent.keyDown(amount, { key: "Enter" });
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+        failUndo(new Error("timeout"));
+
+        await waitFor(async () =>
+            expect(
+                (await mockFinanceService.getExpenses())
+                    .filter((e) => e.item === "Grab Food")
+                    .map((e) => e.amount),
+            ).toEqual([12.5]),
+        );
+        expect(undo).toHaveBeenCalledTimes(2);
+        expect(screen.queryByText(/Couldn't undo/)).not.toBeInTheDocument();
+    });
+
+    it("brings back every item of a batch whose undo failed", async () => {
+        const at = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+        const pair = (id: string, amount: number) =>
+            [0, 30].map((s) =>
+                item({
+                    id: `${id}${s}`,
+                    amount,
+                    merchant: id,
+                    merchant_key: id,
+                    captured_at: at(3600 + s),
+                }),
+            );
+        mockFinanceService.inbox.setItems([...pair("gojek", 9), ...pair("tada", 8)]);
+        renderInbox();
+        await findCard();
+        fireEvent.click(screen.getByRole("tab", { name: "List" }));
+        fireEvent.click(screen.getByRole("button", { name: "Discard 2 new" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+
+        const resolve = vi
+            .spyOn(financeService, "resolveInboxItem")
+            .mockRejectedValueOnce(new Error("nope"))
+            .mockRejectedValueOnce(new Error("nope"));
+        fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+        expect(await screen.findByText(/Couldn't undo/)).toBeInTheDocument();
+        expect(screen.getByText("2 to sort")).toBeInTheDocument();
+        expect(resolve).toHaveBeenCalledTimes(2);
+
+        fireEvent.keyDown(window, { key: "z" });
+        expect(await screen.findByText("4 to sort")).toBeInTheDocument();
+    });
+
+    it("puts an undone item back in the cached inbox without a refetch", async () => {
+        renderInbox();
+        await findCard();
+        fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+        const cached = () =>
+            queryClient
+                .getQueryData<InboxItemsResult>(keys.inbox.items)
+                ?.items.map((i) => i.merchant);
+        await waitFor(() => expect(cached()).toHaveLength(2));
+        vi.spyOn(financeService, "getInboxItems").mockReturnValue(
+            new Promise(() => {}),
+        );
+        fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+        await waitFor(() => expect(cached()).toHaveLength(3));
+        expect(cached()?.[0]).toBe("Grab Food");
+    });
+
+    it("keeps the session while a query that had failed is fetched again", async () => {
+        const rules = vi
+            .spyOn(financeService, "getMerchantRules")
+            .mockRejectedValue(new Error("nope"));
+        renderInbox();
+        await findCard();
+        await waitFor(() => expect(rules).toHaveBeenCalledTimes(2), {
+            timeout: 5000,
+        });
+        rules.mockReturnValue(new Promise(() => {}));
+        fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+        await waitFor(() =>
+            expect(
+                queryClient.getQueryState(keys.inbox.rules)?.fetchStatus,
+            ).toBe("fetching"),
+        );
+        expect(
+            screen.getByRole("button", { name: "Undo last" }),
+        ).toBeEnabled();
+    });
+
+    it("keeps the logged exchange rate when the new capture replaces it", async () => {
+        const logged = await mockFinanceService.addExpense({
+            household_id: "hh-00000000-0001",
+            payer_id: "mem-00000000-0011",
+            category_id: food.id,
+            date: "2026-11-23",
+            item: "Beer",
+            amount: 4,
+            original_amount: 50000,
+            original_currency: "XYZ",
+            exchange_rate: 12500,
+            is_shared: false,
+        } as CreateExpenseInput);
+        mockFinanceService.inbox.setItems([
+            item({ currency: "XYZ", amount: 50000, merchant: "Bia Hoi" }),
+        ]);
+        renderInbox();
+        await findCard();
+        fireEvent.click(screen.getByRole("button", { name: /^Keep new/ }));
+        expect(await screen.findByText("All Sorted")).toBeInTheDocument();
+        await waitFor(async () =>
+            expect(
+                (await mockFinanceService.getExpenses()).find(
+                    (e) => e.id === logged.id,
+                ),
+            ).toMatchObject({
+                item: "Bia Hoi",
+                amount: 4,
+                exchange_rate: 12500,
+            }),
+        );
+    });
+
+    it("undoes a save, taking its expense away", async () => {
+        const before = (await mockFinanceService.getExpenses()).length;
+        renderInbox();
+        await findCard();
+        fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+        expect(await screen.findByText("2 to sort")).toBeInTheDocument();
+        await waitFor(async () =>
+            expect(await mockFinanceService.getExpenses()).toHaveLength(
+                before + 1,
+            ),
+        );
+        fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+        expect(await screen.findByText("3 to sort")).toBeInTheDocument();
+        await waitFor(async () =>
+            expect(await mockFinanceService.getExpenses()).toHaveLength(before),
+        );
+    });
+
+    it("shows a likely duplicate beside the logged one and keeps that one", async () => {
         const [existing] = await mockFinanceService.getExpenses();
         mockFinanceService.inbox.setItems([
             item({
@@ -180,10 +422,11 @@ describe("InboxPage", () => {
         ]);
         renderInbox();
         await findCard();
-        expect(screen.getByText("Looks logged already")).toBeInTheDocument();
-        fireEvent.click(screen.getByRole("button", { name: "Same One" }));
-        expect(await screen.findByText("No Captures")).toBeInTheDocument();
+        expect(screen.getByText(/^Looks logged already/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: /^Keep logged/ }));
+        expect(await screen.findByText("All Sorted")).toBeInTheDocument();
     });
+
 
     it("fires inbox:cleared once the last item is sorted", async () => {
         mockFinanceService.inbox.setItems([item({})]);
@@ -214,100 +457,43 @@ describe("InboxPage", () => {
         ).toBeInTheDocument();
     });
 
-    it("forces Edit for unsupported currencies", async () => {
+    it("opens the full form for an unsupported currency instead of saving", async () => {
         mockFinanceService.inbox.setItems([
             item({ currency: "XYZ", amount: 50 }),
         ]);
         renderInbox();
         await findCard();
-        expect(screen.getByText("Check rate")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
-    });
-
-    it("edits all fields inline on the card without an Edit modal and saves on Confirm", async () => {
-        renderInbox();
-        const card = await findCard();
-        expect(
-            screen.queryByRole("button", { name: "Edit" }),
-        ).not.toBeInTheDocument();
-
-        fireEvent.change(within(card).getByLabelText("Description"), {
-            target: { value: "Grab Dinner" },
-        });
-        fireEvent.change(within(card).getByPlaceholderText("0.00"), {
-            target: { value: "24.50" },
-        });
-        fireEvent.click(within(card).getByRole("button", { name: /^more/i }));
-        fireEvent.change(within(card).getByLabelText("Notes"), {
-            target: { value: "Late night" },
-        });
-        fireEvent.change(within(card).getByLabelText("Tags"), {
-            target: { value: "Supper" },
-        });
-        fireEvent.click(within(card).getByRole("button", { name: "+ Tag" }));
-
         fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-        await waitFor(() =>
-            expect(screen.getByText("2 to sort")).toBeInTheDocument(),
-        );
-        const expenses = await mockFinanceService.getExpenses();
         expect(
-            expenses.find((e) => e.item === "Grab Dinner"),
-        ).toMatchObject({
-            amount: 24.5,
-            remarks: "Late night",
-            tags: ["Supper"],
-        });
+            await screen.findByLabelText("Description"),
+        ).toBeInTheDocument();
+        expect(screen.getByText("1 to sort")).toBeInTheDocument();
     });
 
-    it("navigates between cards with Prev/Next and keyboard while preserving per-card edits", async () => {
+
+
+    it("moves between cards by keyboard and keeps each card's edits", async () => {
         renderInbox();
-        let card = await findCard();
-        expect(screen.getByTestId("inbox-position")).toHaveTextContent(
-            "1 of 3",
+        await findCard();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Edit name: Grab Food" }),
         );
-        expect(screen.getByRole("button", { name: "Prev" })).toBeDisabled();
+        const name = screen.getByLabelText("Name");
+        fireEvent.change(name, { target: { value: "Edited Grab" } });
+        fireEvent.keyDown(name, { key: "Enter" });
 
-        // Edit card 1 description and notes
-        fireEvent.change(within(card).getByLabelText("Description"), {
-            target: { value: "Edited Grab" },
-        });
-
-        // Navigate Next by button
-        fireEvent.click(screen.getByRole("button", { name: "Next" }));
-        expect(screen.getByTestId("inbox-position")).toHaveTextContent(
-            "2 of 3",
-        );
-        card = await findCard();
-        expect(within(card).getByLabelText("Description")).not.toHaveValue(
-            "Edited Grab",
-        );
-
-        // Navigate Next by keyboard (ArrowDown)
         fireEvent.keyDown(window, { key: "ArrowDown" });
-        expect(screen.getByTestId("inbox-position")).toHaveTextContent(
-            "3 of 3",
-        );
-        expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-
-        // Navigate Prev by keyboard (ArrowUp) then button
+        expect(
+            within(await findCard()).queryByText("Edited Grab"),
+        ).not.toBeInTheDocument();
         fireEvent.keyDown(window, { key: "ArrowUp" });
-        expect(screen.getByTestId("inbox-position")).toHaveTextContent(
-            "2 of 3",
-        );
-        fireEvent.click(screen.getByRole("button", { name: "Prev" }));
-        expect(screen.getByTestId("inbox-position")).toHaveTextContent(
-            "1 of 3",
-        );
-
-        // Unsaved edit on card 1 is preserved
-        card = await findCard();
-        expect(within(card).getByLabelText("Description")).toHaveValue(
-            "Edited Grab",
-        );
+        expect(
+            within(await findCard()).getByText("Edited Grab"),
+        ).toBeInTheDocument();
     });
 
-    it("ignores swipe gestures inside interactive controls while allowing swipe on card header", async () => {
+
+    it("swipes from a button, but not from a text field", async () => {
         class TestPointerEvent extends MouseEvent {
             pointerId: number;
             constructor(type: string, init: PointerEventInit = {}) {
@@ -316,73 +502,39 @@ describe("InboxPage", () => {
             }
         }
         vi.stubGlobal("PointerEvent", TestPointerEvent);
+        const swipe = (from: Element, pointerId: number) => {
+            const at = (clientX: number) => ({
+                button: 0,
+                pointerId,
+                clientX,
+                clientY: 100,
+            });
+            fireEvent.pointerDown(from, at(250));
+            fireEvent.pointerMove(from, at(150));
+            fireEvent.pointerMove(from, at(50));
+            fireEvent.pointerUp(from, at(50));
+        };
         try {
             renderInbox();
             const card = await findCard();
-            const descInput = within(card).getByLabelText("Description");
-
-            // Pointer gesture starting on an input should not translate the card
-            fireEvent.pointerDown(descInput, {
-                button: 0,
-                pointerId: 1,
-                clientX: 100,
-                clientY: 100,
-            });
-            fireEvent.pointerMove(card, {
-                pointerId: 1,
-                clientX: 250,
-                clientY: 100,
-            });
-            fireEvent.pointerUp(card, {
-                pointerId: 1,
-                clientX: 250,
-                clientY: 100,
-            });
-            expect(screen.getByText("3 to sort")).toBeInTheDocument();
-
-            // Pointer gesture starting on a range slider should not translate the card
-            fireEvent.click(within(card).getByRole("button", { name: /^more/i }));
-            fireEvent.click(within(card).getByRole("button", { name: /shared/i }));
-            const slider = within(card).getByLabelText(/partner's share/i);
-            fireEvent.pointerDown(slider, {
-                button: 0,
-                pointerId: 2,
-                clientX: 100,
-                clientY: 100,
-            });
-            fireEvent.pointerMove(card, {
-                pointerId: 2,
-                clientX: 250,
-                clientY: 100,
-            });
-            fireEvent.pointerUp(card, {
-                pointerId: 2,
-                clientX: 250,
-                clientY: 100,
-            });
-            expect(screen.getByText("3 to sort")).toBeInTheDocument();
-
-            // Pointer gesture on non-interactive card area should allow swipe-to-discard
-            const nonInteractive = within(card).getByText("Grab Food");
-            fireEvent.pointerDown(nonInteractive, {
-                button: 0,
-                pointerId: 3,
-                clientX: 200,
-                clientY: 40,
-            });
-            fireEvent.pointerMove(card, {
-                pointerId: 3,
-                clientX: 10,
-                clientY: 40,
-            });
-            fireEvent.pointerUp(card, {
-                pointerId: 3,
-                clientX: 10,
-                clientY: 40,
-            });
-            await waitFor(() =>
-                expect(screen.getByText("2 to sort")).toBeInTheDocument(),
+            fireEvent.click(
+                screen.getByRole("button", { name: "Edit name: Grab Food" }),
             );
+            const name = screen.getByLabelText("Name");
+            swipe(name, 1);
+            expect(screen.getByText("3 to sort")).toBeInTheDocument();
+            fireEvent.keyDown(name, { key: "Escape" });
+
+            // Let go outside the card: the next press must still work
+            fireEvent.pointerDown(card, {
+                button: 0,
+                pointerId: 1,
+                clientX: 5,
+                clientY: 100,
+            });
+
+            swipe(within(card).getByRole("button", { name: /^Transport/ }), 2);
+            expect(await screen.findByText("2 to sort")).toBeInTheDocument();
         } finally {
             vi.unstubAllGlobals();
         }
@@ -408,33 +560,18 @@ describe("InboxPage", () => {
         ).toHaveAttribute("aria-pressed", "true");
     });
 
-    it("maps keyboard shortcuts 1-5 to the visible category chips on the card", async () => {
+    it("picks a category with keys 1-3", async () => {
         renderInbox();
         const card = await findCard();
-        // Default mock item guesses Transport (3rd visible chip); key "1" should pick 1st visible chip (Food), "2" -> Lifestyle
-        expect(
-            within(card).getByRole("button", { name: /^Transport/ }),
-        ).toHaveAttribute("aria-pressed", "true");
-
-        fireEvent.keyDown(window, { key: "1" });
-        expect(
-            within(card).getByRole("button", { name: /^Food/ }),
-        ).toHaveAttribute("aria-pressed", "true");
-
+        const chips = within(
+            within(card).getByRole("group", { name: "Category" }),
+        ).getAllByRole("button");
+        const second = chips[1].textContent!;
+        expect(chips[1]).toHaveAttribute("aria-pressed", "false");
         fireEvent.keyDown(window, { key: "2" });
         expect(
-            within(card).getByRole("button", { name: /^Lifestyle/ }),
+            within(card).getByRole("button", { name: second }),
         ).toHaveAttribute("aria-pressed", "true");
-
-        // Confirm uses the keyboard-picked category (Lifestyle)
-        fireEvent.keyDown(window, { key: "ArrowRight" });
-        await waitFor(() =>
-            expect(screen.getByText("2 to sort")).toBeInTheDocument(),
-        );
-        const expenses = await mockFinanceService.getExpenses();
-        expect(expenses.find((e) => e.item === "Grab Food")?.category_id).toBe(
-            lifestyle.id,
-        );
     });
 
     it("closes the sheet before the migration", async () => {

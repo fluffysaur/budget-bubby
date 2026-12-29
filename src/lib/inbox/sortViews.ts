@@ -1,0 +1,335 @@
+/**
+ * What the Sort Spend sheet shows: each captured item with its draft, what
+ * stops it from saving, its likely duplicate, and the shared order of the
+ * cards and the list. Pure.
+ */
+
+import {
+    matchPaymentCard,
+    planStatementPayment,
+    type CardMatch,
+    type StatementPlan,
+} from "../capture/cardPaymentMatch";
+import {
+    findLikelyDuplicate,
+    findPendingInboxDuplicate,
+    guessInboxCategory,
+} from "../capture/guessCategory";
+import { toSgtDateTime } from "../capture/sgTime";
+import { SUPPORTED_CURRENCIES } from "../currencyConverter";
+import type { ExpenseFormDraft } from "../expenseFormDraft";
+import type {
+    Category,
+    CreditCard,
+    CreditCardStatement,
+    Expense,
+    InboxItem,
+    MerchantRule,
+} from "../../types/finance";
+
+/** The first thing to fix before an item can be saved. */
+export type SortBlocker =
+    | "rate"
+    | "amount"
+    | "name"
+    | "category"
+    | "currency"
+    | "card"
+    | "statement";
+
+export interface NewStatementDraft {
+    month: string;
+    dueDate: string;
+}
+
+export interface CardPaymentView {
+    match: CardMatch;
+    card: CreditCard | null;
+    plan: StatementPlan | null;
+    newStatement: NewStatementDraft | null;
+}
+
+/** The other half of a likely duplicate. */
+export type DuplicateOf =
+    | { kind: "logged"; expense: Expense }
+    /** Captured twice: both are still waiting to be sorted. */
+    | { kind: "captured"; view: SortView };
+
+export interface SortView {
+    item: InboxItem;
+    draft: ExpenseFormDraft;
+    guessId: string | null;
+    blocker: SortBlocker | null;
+    duplicate?: DuplicateOf;
+    /** Set for a card bill payment (#426), which is never an expense. */
+    payment?: CardPaymentView;
+}
+
+export type SortGroupId = "duplicates" | "needs" | "ready";
+
+export interface SortGroup {
+    id: SortGroupId;
+    views: SortView[];
+}
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function hasKnownRate(draft: ExpenseFormDraft): boolean {
+    return (
+        draft.currencyCode === "SGD" ||
+        SUPPORTED_CURRENCIES.some((c) => c.code === draft.currencyCode) ||
+        (draft.customExchangeRate !== undefined && draft.customExchangeRate > 0)
+    );
+}
+
+/** Category last: it can be asked for on the card, the rest open the form. */
+export function purchaseBlocker(draft: ExpenseFormDraft): SortBlocker | null {
+    if (!hasKnownRate(draft)) return "rate";
+    if (!(draft.amount > 0)) return "amount";
+    if (!draft.item.trim()) return "name";
+    const funded = draft.isGoalSpend ? draft.selectedGoalId : draft.categoryId;
+    return funded ? null : "category";
+}
+
+export interface SortViewInput {
+    items: readonly InboxItem[];
+    categories: readonly Category[];
+    rules: readonly MerchantRule[];
+    expenses: readonly Expense[];
+    cards: CreditCard[];
+    statements: CreditCardStatement[];
+    drafts: Readonly<Record<string, ExpenseFormDraft>>;
+    pickedCards: Readonly<Record<string, string>>;
+    newStatements: Readonly<Record<string, Partial<NewStatementDraft>>>;
+    /** "Keep both" chosen (or undone) here, ahead of the saved answer. */
+    dismissed: Readonly<Record<string, boolean>>;
+    /** Expenses saved from this sheet: never a duplicate of what is left. */
+    savedHere: ReadonlySet<string>;
+    /** Personal or Shared when there is no remembered choice. */
+    defaultShared: boolean;
+    today: string;
+}
+
+function defaultDraft(
+    item: InboxItem,
+    categoryId: string | null,
+    isShared: boolean,
+): ExpenseFormDraft {
+    const sgt = toSgtDateTime(item.captured_at);
+    return {
+        amount: Number(item.amount),
+        currencyCode: item.currency || "SGD",
+        customExchangeRate: undefined,
+        item: item.merchant,
+        categoryId: categoryId ?? "",
+        categoryManuallySelected: Boolean(categoryId),
+        isGoalSpend: false,
+        selectedGoalId: "",
+        payerId: item.member_id,
+        isShared,
+        splitRatio: 0.5,
+        date: sgt?.date ?? item.captured_at.slice(0, 10),
+        time: sgt?.time ?? "",
+        remarks: "",
+        tags: [],
+    };
+}
+
+function billView(item: InboxItem, input: SortViewInput): SortView {
+    const amount = Number(item.amount);
+    const match = matchPaymentCard(item, input.cards);
+    const pickedId = input.pickedCards[item.id];
+    const card =
+        (pickedId && input.cards.find((c) => c.id === pickedId)) ||
+        (match.status === "matched" ? match.card : null);
+    const plan = card
+        ? planStatementPayment(card, input.statements, amount, input.today)
+        : null;
+    const edits = input.newStatements[item.id];
+    const newStatement =
+        plan?.kind === "new"
+            ? {
+                  month: edits?.month ?? plan.month,
+                  dueDate: edits?.dueDate ?? plan.dueDate,
+              }
+            : null;
+    let blocker: SortBlocker | null = null;
+    if (item.currency !== "SGD") blocker = "currency";
+    else if (!(amount > 0)) blocker = "amount";
+    else if (!card) blocker = "card";
+    else if (
+        newStatement &&
+        !(
+            MONTH_RE.test(newStatement.month) &&
+            DATE_RE.test(newStatement.dueDate)
+        )
+    )
+        blocker = "statement";
+    return {
+        item,
+        draft: defaultDraft(item, null, false),
+        guessId: null,
+        blocker,
+        payment: { match, card, plan, newStatement },
+    };
+}
+
+function purchaseView(item: InboxItem, input: SortViewInput): SortView {
+    const guess = guessInboxCategory({
+        merchant: item.merchant,
+        merchantKey: item.merchant_key,
+        rules: input.rules,
+        recentExpenses: input.expenses,
+        categories: input.categories,
+    });
+    const guessId = guess.categoryId ?? item.suggested_category_id ?? null;
+    const draft =
+        input.drafts[item.id] ??
+        defaultDraft(item, guessId, guess.isShared ?? input.defaultShared);
+    return { item, draft, guessId, blocker: purchaseBlocker(draft) };
+}
+
+/** Later capture first; ids settle a tie so the order never flips. */
+function isLater(a: InboxItem, b: InboxItem): boolean {
+    const byTime =
+        new Date(a.captured_at).getTime() - new Date(b.captured_at).getTime();
+    return byTime === 0 ? a.id > b.id : byTime > 0;
+}
+
+/**
+ * Every item as a view, in capture order, with likely duplicates paired.
+ * Of a purchase captured twice only the later one carries the pair; its twin
+ * is held inside it until the pair is settled.
+ */
+export function buildSortViews(input: SortViewInput): SortView[] {
+    const views = input.items.map((item) =>
+        item.kind === "card_payment"
+            ? billView(item, input)
+            : purchaseView(item, input),
+    );
+    const isDismissed = (item: InboxItem) =>
+        input.dismissed[item.id] ?? item.duplicate_dismissed === true;
+    const open = input.items.filter((item) => !isDismissed(item));
+    const logged = input.expenses.filter((e) => !input.savedHere.has(e.id));
+    const held = new Set<string>();
+
+    for (const view of views) {
+        const { item } = view;
+        if (view.payment || isDismissed(item)) continue;
+        const expense =
+            (item.likely_duplicate_of &&
+                logged.find((e) => e.id === item.likely_duplicate_of)) ||
+            findLikelyDuplicate(item, logged);
+        if (expense) view.duplicate = { kind: "logged", expense };
+    }
+    for (const view of views) {
+        // Same amount to two cards is two payments, not one captured twice
+        if (view.payment) continue;
+        if (view.duplicate || held.has(view.item.id)) continue;
+        if (isDismissed(view.item)) continue;
+        const twinItem = findPendingInboxDuplicate(
+            view.item,
+            open.filter((i) => !held.has(i.id)),
+        );
+        const twin = views.find((v) => v.item.id === twinItem?.id);
+        if (!twin || twin.duplicate) continue;
+        const [later, earlier] = isLater(view.item, twin.item)
+            ? [view, twin]
+            : [twin, view];
+        later.duplicate = { kind: "captured", view: earlier };
+        held.add(earlier.item.id);
+        held.add(later.item.id);
+    }
+    const twins = new Set(
+        views.flatMap((v) =>
+            v.duplicate?.kind === "captured" ? [v.duplicate.view.item.id] : [],
+        ),
+    );
+    return views.filter((v) => !twins.has(v.item.id));
+}
+
+/** Likely duplicates, then what needs something, then what is ready. */
+export function groupSortViews(views: readonly SortView[]): SortGroup[] {
+    const groups: SortGroup[] = [
+        { id: "duplicates", views: views.filter((v) => v.duplicate) },
+        {
+            id: "needs",
+            views: views.filter((v) => !v.duplicate && v.blocker),
+        },
+        {
+            id: "ready",
+            views: views.filter((v) => !v.duplicate && !v.blocker),
+        },
+    ];
+    return groups.filter((g) => g.views.length > 0);
+}
+
+/** Item ids in card order. A pair's twin comes right after it. */
+export function sortOrder(groups: readonly SortGroup[]): string[] {
+    return groups.flatMap((g) =>
+        g.views.flatMap((v) =>
+            v.duplicate?.kind === "captured"
+                ? [v.item.id, v.duplicate.view.item.id]
+                : [v.item.id],
+        ),
+    );
+}
+
+/**
+ * Views in a fixed order, so picking a category doesn't move the card you are
+ * on. Items that arrived since go last.
+ */
+export function orderViews(
+    views: readonly SortView[],
+    order: readonly string[],
+): SortView[] {
+    const rank = new Map(order.map((id, i) => [id, i]));
+    return [...views].sort(
+        (a, b) =>
+            (rank.get(a.item.id) ?? order.length) -
+            (rank.get(b.item.id) ?? order.length),
+    );
+}
+
+/** The card after `id` once it is gone: the one that followed, else the first. */
+export function cardAfter(
+    views: readonly SortView[],
+    id: string,
+): SortView | undefined {
+    const index = views.findIndex((v) => v.item.id === id);
+    const next = views[index + 1];
+    if (index >= 0 && next) return next;
+    return views.find((v) => v.item.id !== id);
+}
+
+/**
+ * Names used before at this merchant, newest first: what past captures were
+ * renamed to, then the merchant itself once the name differs.
+ */
+export function namesUsedBefore(
+    item: Pick<InboxItem, "merchant" | "merchant_key">,
+    currentName: string,
+    confirmed: readonly InboxItem[],
+    expenses: readonly Expense[],
+    limit = 3,
+): string[] {
+    const byId = new Map(expenses.map((e) => [e.id, e.item]));
+    const names = new Map<string, string>();
+    const add = (name: string | undefined) => {
+        const clean = name?.trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (key === currentName.trim().toLowerCase() || names.has(key)) return;
+        names.set(key, clean);
+    };
+    const past = confirmed
+        .filter((c) => c.merchant_key === item.merchant_key && c.expense_id)
+        .sort((a, b) => b.captured_at.localeCompare(a.captured_at));
+    for (const c of past) {
+        if (names.size >= limit) break;
+        add(byId.get(c.expense_id!));
+    }
+    add(item.merchant);
+    return [...names.values()];
+}

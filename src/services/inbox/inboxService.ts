@@ -37,6 +37,23 @@ export interface InboxService {
     ): Promise<string>;
     /** `pending` undoes a discard. */
     resolveInboxItem(itemId: string, status: InboxResolveStatus): Promise<void>;
+    /**
+     * Reverses a confirm: deletes the expense it created, or restores the
+     * expense or statement it changed. Keeps the check-in and merchant rule.
+     */
+    undoInboxItem(itemId: string): Promise<void>;
+    /**
+     * "Keep new": writes the capture's name, amount, time and category onto an
+     * expense that is already logged. Its notes, tags, split and settled
+     * status stay. Returns the expense id.
+     */
+    replaceLoggedExpense(
+        itemId: string,
+        expenseId: string,
+        expense: CreateExpenseInput,
+    ): Promise<string>;
+    /** "Keep both" (true), or flag them again (false). */
+    dismissInboxDuplicate(itemIds: string[], dismissed: boolean): Promise<void>;
     getMerchantRules(): Promise<MerchantRule[]>;
     upsertMerchantRule(rule: UpsertMerchantRuleInput): Promise<MerchantRule>;
     deleteMerchantRule(id: string): Promise<void>;

@@ -100,6 +100,7 @@ export const keys = {
     inbox: {
         all: ["finance", "inbox"] as const,
         items: ["finance", "inbox", "items", "pending"] as const,
+        confirmed: ["finance", "inbox", "items", "confirmed"] as const,
         summaryAll: ["finance", "inbox", "summary"] as const,
         summary: (memberId?: string) =>
             ["finance", "inbox", "summary", memberId ?? "household"] as const,

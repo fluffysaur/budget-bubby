@@ -102,6 +102,8 @@ export function DelightHost() {
     } = bubby;
 
     const [toasts, setToasts] = useState<QueuedToast[]>([]);
+    /** A sheet is open whose own controls a celebration would cover. */
+    const [held, setHeld] = useState(false);
     const [burstKey, setBurstKey] = useState(0);
     const toastSeq = useRef(0);
     const [sheetOpen, setSheetOpen] = useState<boolean | null>(null);
@@ -456,7 +458,11 @@ export function DelightHost() {
                 });
             }
         });
+        const offHold = onAppEvent("delight:hold", (detail) =>
+            setHeld(detail.held),
+        );
         return () => {
+            offHold();
             offMilestone();
             offError();
             offNotice();
@@ -471,16 +477,19 @@ export function DelightHost() {
     const closeSheet = useCallback(() => setSheetOpen(false), []);
 
     const clearBurst = useCallback(() => setBurstKey(0), []);
+    // Errors and notices go first: they can't wait behind a celebration
+    const current =
+        toasts.find((t) => t.variant !== "milestone") ??
+        (held ? undefined : toasts[0]);
+    const currentId = current?.id;
     const shiftToast = useCallback(
-        () => setToasts((prev) => prev.slice(1)),
-        [],
+        () => setToasts((prev) => prev.filter((t) => t.id !== currentId)),
+        [currentId],
     );
     const acknowledge = useCallback(() => {
         feedback.routine("acknowledge");
         shiftToast();
     }, [shiftToast]);
-
-    const current = toasts[0];
 
     return (
         <>

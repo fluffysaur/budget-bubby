@@ -13,11 +13,47 @@ async function freshInbox(page: Page) {
     return card;
 }
 
+function capture(
+    id: string,
+    merchant: string,
+    amount: number,
+    minutesAgo: number,
+) {
+    const at = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+    return {
+        id,
+        household_id: "hh-00000000-0001",
+        member_id: "mem-00000000-0011",
+        source: "wallet",
+        kind: "expense",
+        merchant,
+        merchant_key: merchant.toLowerCase(),
+        amount,
+        currency: "SGD",
+        captured_at: at,
+        status: "pending",
+        created_at: at,
+    };
+}
+
+async function openWith(page: Page, items: unknown[]) {
+    await page.goto("/");
+    await page.evaluate(
+        (state) =>
+            localStorage.setItem(
+                "budget_bubby_mock_inbox_v1",
+                JSON.stringify(state),
+            ),
+        { items, rules: [], tokens: [] },
+    );
+    await page.goto("/inbox");
+    await expect(page.getByTestId("inbox-card")).toBeVisible();
+}
+
 async function drag(page: Page, dx: number) {
     const box = await page.getByTestId("inbox-card").boundingBox();
     if (!box) throw new Error("No inbox card");
-    // Start near the top, over the merchant name: the card ignores drags that start on its buttons
-    const y = box.y + 28;
+    const y = box.y + box.height * 0.2;
     const x = box.x + box.width / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -42,12 +78,65 @@ test.describe("Inbox triage", () => {
 
         await drag(page, -300);
         await expect(page.getByText("1 to sort")).toBeVisible();
-        await page.getByRole("button", { name: "Undo" }).click();
+        // The save's toast may still be on its way out
+        await page
+            .getByRole("button", { name: "Undo", exact: true })
+            .last()
+            .click();
         await expect(page.getByText("2 to sort")).toBeVisible();
 
         await page.getByRole("button", { name: "Discard" }).click();
+        await expect(page.getByText("1 to sort")).toBeVisible();
         await page.getByRole("button", { name: "Discard" }).click();
-        await expect(page.getByText("No Captures")).toBeVisible();
+        await expect(
+            page.getByText("All Sorted", { exact: true }),
+        ).toBeVisible();
+
+        // The last one can still come back
+        await page.getByRole("button", { name: "Undo Last" }).click();
+        await expect(page.getByText("1 to sort")).toBeVisible();
+    });
+
+    test("a swipe that can't save asks for the category, then saves", async ({
+        page,
+    }) => {
+        await openWith(page, [capture("z", "Zenith Trading", 12.6, 40)]);
+        await drag(page, 250);
+        const card = page.getByTestId("inbox-card");
+        await expect(card.getByText("Pick a category to save")).toBeVisible();
+        await expect(page.getByText("1 to sort")).toBeVisible();
+        await card.getByRole("button", { name: "Food", exact: true }).click();
+        await expect(
+            page.getByText("All Sorted", { exact: true }),
+        ).toBeVisible();
+    });
+
+    test("Enter finishes a rename without saving the card", async ({ page }) => {
+        await openWith(page, [capture("z", "Zenith Trading", 12.6, 40)]);
+        await page
+            .getByRole("button", { name: "Edit name: Zenith Trading" })
+            .click();
+        await page.getByLabel("Name", { exact: true }).fill("Lunch");
+        await page.keyboard.press("Enter");
+        await expect(
+            page.getByRole("button", { name: "Edit name: Lunch" }),
+        ).toBeVisible();
+        await expect(page.getByText("1 to sort")).toBeVisible();
+    });
+
+    test("the list settles a purchase captured twice", async ({ page }) => {
+        await openWith(page, [
+            capture("g1", "Gojek", 14.7, 200),
+            capture("g2", "Gojek", 14.7, 201),
+        ]);
+        await expect(page.getByText("Same one?")).toBeVisible();
+        await page.getByRole("tab", { name: "List" }).click();
+        await page.getByRole("button", { name: "Keep both" }).click();
+        await expect(page.getByTestId("sort-row")).toHaveCount(2);
+        await page.getByRole("button", { name: "Undo", exact: true }).click();
+        await expect(
+            page.getByRole("button", { name: "Keep both" }),
+        ).toBeVisible();
     });
 
     test("Home card and Spend badge follow the count", async ({ page }) => {
@@ -86,7 +175,9 @@ test.describe("Inbox triage", () => {
             await expect(page.getByText(`${left} to sort`)).toBeVisible();
         }
         await page.getByRole("button", { name: "Discard" }).click();
-        await expect(page.getByText("No Captures")).toBeVisible();
+        await expect(
+            page.getByText("All Sorted", { exact: true }),
+        ).toBeVisible();
         await expect(page.getByTestId("sort-alert")).toHaveCount(0);
     });
 });

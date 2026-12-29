@@ -124,4 +124,10 @@ export class CardsStore {
         );
         return cloneDeep(statement);
     }
+
+    async removeCreditCardStatement(id: string): Promise<void> {
+        this.ctx.state.creditCardStatements =
+            this.ctx.state.creditCardStatements?.filter((s) => s.id !== id);
+        this.ctx.persist();
+    }
 }

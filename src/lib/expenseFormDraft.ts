@@ -1,5 +1,5 @@
 /**
- * Shared draft state and builders for expense entry (ExpenseFormModal & InboxCard).
+ * Shared draft state and builders for expense entry (ExpenseFormModal & the Sort Spend sheet).
  */
 
 import { z } from "zod";
