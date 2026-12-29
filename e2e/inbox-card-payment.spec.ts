@@ -53,7 +53,7 @@ async function openInboxWith(page: Page, items: unknown[]) {
 test.describe("Inbox card payments", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("part-pays the matched card's statement, then creates one for a picked card", async ({
+    test("creates a statement for a picked card, then part-pays the matched card's", async ({
         page,
     }) => {
         await openInboxWith(page, [
@@ -62,22 +62,23 @@ test.describe("Inbox card payments", () => {
         ]);
         const card = page.getByTestId("inbox-card");
 
+        // What needs something comes first. No Citibank card: pick one, and it has no unpaid statement
+        await expect(card.getByText("Which card?")).toBeVisible();
+        await card.getByRole("radio", { name: /UOB One Card/ }).click();
+        await expect(card.getByText("No statement")).toBeVisible();
+        await expect(card.getByLabel("Month")).not.toHaveValue("");
+        await page.getByRole("button", { name: "Create & Pay" }).click();
+        await expect(page.getByText("1 to sort")).toBeVisible();
+
         // Matched by last 4: part-pays October's S$842.50
         await expect(card.getByText("DBS Altitude Visa")).toBeVisible();
         await expect(card.getByText("Card payment")).toBeVisible();
         await expect(card.getByText("Part-paid")).toBeVisible();
         await expect(card.getByText("left")).toContainText("342.50");
         await page.getByRole("button", { name: "Confirm" }).click();
-        await expect(page.getByText("1 to sort")).toBeVisible();
-
-        // No Citibank card: pick one, and it has no unpaid statement
-        await expect(card.getByText("Which card?")).toBeVisible();
-        await expect(page.getByRole("button", { name: "Confirm" })).toBeDisabled();
-        await card.getByRole("radio", { name: /UOB One Card/ }).click();
-        await expect(card.getByText("No statement")).toBeVisible();
-        await expect(card.getByLabel("Month")).not.toHaveValue("");
-        await page.getByRole("button", { name: "Create & Pay" }).click();
-        await expect(page.getByText("No Captures")).toBeVisible();
+        await expect(
+            page.getByText("All Sorted", { exact: true }),
+        ).toBeVisible();
     });
 
     test("adds a second payment to the part-paid statement", async ({
@@ -102,6 +103,8 @@ test.describe("Inbox card payments", () => {
         await expect(card.getByText("Paid", { exact: true })).toBeVisible();
         await expect(card.getByText("No statement")).toHaveCount(0);
         await page.getByRole("button", { name: "Confirm" }).click();
-        await expect(page.getByText("No Captures")).toBeVisible();
+        await expect(
+            page.getByText("All Sorted", { exact: true }),
+        ).toBeVisible();
     });
 });
