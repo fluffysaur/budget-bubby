@@ -221,13 +221,18 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await expect(page).toHaveURL(url);
     };
-    // Until the list has loaded, the page is too short to scroll
+    // Until the list has loaded, the page is too short to scroll. While it
+    // settles, the browser also shifts scrollTop to keep the content in place,
+    // so wait until 60 has held since the last check.
     await expect
-        .poll(() =>
-            main.evaluate((el) => {
-                el.scrollTop = 60;
-                return el.scrollTop;
-            }),
+        .poll(
+            () =>
+                main.evaluate((el) => {
+                    const held = el.scrollTop;
+                    el.scrollTop = 60;
+                    return held;
+                }),
+            { intervals: [500] },
         )
         .toBe(60);
     await switchTo("Budget", /\/spend\/budget$/);
