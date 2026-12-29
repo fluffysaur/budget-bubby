@@ -44,7 +44,7 @@ import {
     getCurrentSingaporeTime,
 } from "../../lib/dateUtils";
 import {
-    isLoggableCategory,
+    isGuessableCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import { useLazyMockDefaults } from "../../hooks/useLazyMockDefaults";
@@ -207,15 +207,12 @@ export function ExpenseFormModal({
         [propCategories, isMockMode, mockCategories, fetchedCategories],
     );
 
-    // Savings is a target, not a spending bucket: it can't be logged against.
-    const loggableCategories = useMemo(
-        () => categories.filter((c) => isLoggableCategory(c)),
-        [categories],
-    );
-    const spendableCategories = useMemo(
-        () => loggableCategories.filter((c) => isSpendableCategory(c)),
-        [loggableCategories],
-    );
+    // Preselected category: never Savings, which only a person may pick.
+    const defaultCategoryId = useMemo(() => {
+        const guessable = categories.filter((c) => isGuessableCategory(c));
+        const first = guessable.find((c) => isSpendableCategory(c));
+        return (first ?? guessable[0])?.id ?? "";
+    }, [categories]);
     // Split default: explicit prop, else the last split used, else Shared in Combined / Personal otherwise
     const resolvedDefaultShared =
         defaultShared ?? getStoredLastSplit() ?? perspective === "household";
@@ -225,8 +222,7 @@ export function ExpenseFormModal({
         currencyCode: "SGD",
         customExchangeRate: undefined,
         item: "",
-        categoryId:
-            spendableCategories[0]?.id || loggableCategories[0]?.id || "",
+        categoryId: defaultCategoryId,
         partnerCategoryId: "",
         categoryManuallySelected: false,
         isGoalSpend: false,
@@ -320,10 +316,7 @@ export function ExpenseFormModal({
             }
             if (values.item) {
                 next.item = values.item;
-                const guessed = guessCategoryId(
-                    values.item,
-                    loggableCategories,
-                );
+                const guessed = guessCategoryId(values.item, categories);
                 if (guessed) next.categoryId = guessed;
             }
             if (values.category_id) {
@@ -338,7 +331,7 @@ export function ExpenseFormModal({
             if (values.remarks) next.remarks = values.remarks;
             return next;
         },
-        [loggableCategories],
+        [categories],
     );
 
     const applyPrefill = useCallback(
@@ -404,16 +397,18 @@ export function ExpenseFormModal({
             resetErrors();
             setIsSubmitting(false);
         } else if (isOpen) {
-            setInitialShowMoreCategories(false);
+            const prefilled = categories.find(
+                (c) => c.id === initialValues?.category_id,
+            );
+            setInitialShowMoreCategories(
+                Boolean(prefilled) && !isSpendableCategory(prefilled),
+            );
             const base: ExpenseFormDraft = {
                 amount: 0,
                 currencyCode: "SGD",
                 customExchangeRate: undefined,
                 item: piggyTarget ? `Piggy: ${piggyTarget.name}` : "",
-                categoryId:
-                    spendableCategories[0]?.id ||
-                    loggableCategories[0]?.id ||
-                    "",
+                categoryId: defaultCategoryId,
                 partnerCategoryId: "",
                 categoryManuallySelected: false,
                 payerId: defaultPayerId || activeMember?.id || me?.id || "",
@@ -475,8 +470,7 @@ export function ExpenseFormModal({
         me,
         perspective,
         categories,
-        spendableCategories,
-        loggableCategories,
+        defaultCategoryId,
         members,
         goals,
         resetErrors,
@@ -494,8 +488,6 @@ export function ExpenseFormModal({
             }
             return;
         }
-        const fallbackCategoryId =
-            spendableCategories[0]?.id || loggableCategories[0]?.id || "";
         const fallbackPayerId =
             defaultPayerId || activeMember?.id || me?.id || "";
         setDraft((prev) => {
@@ -503,12 +495,11 @@ export function ExpenseFormModal({
             if (
                 !prev.categoryId &&
                 !prev.categoryManuallySelected &&
-                fallbackCategoryId
+                defaultCategoryId
             ) {
                 patch.categoryId =
-                    (prev.item &&
-                        guessCategoryId(prev.item, loggableCategories)) ||
-                    fallbackCategoryId;
+                    (prev.item && guessCategoryId(prev.item, categories)) ||
+                    defaultCategoryId;
             }
             if (!prev.payerId && fallbackPayerId) {
                 patch.payerId = fallbackPayerId;
@@ -519,8 +510,7 @@ export function ExpenseFormModal({
         isOpen,
         expense,
         categories,
-        spendableCategories,
-        loggableCategories,
+        defaultCategoryId,
         defaultPayerId,
         activeMember,
         me,
@@ -593,7 +583,8 @@ export function ExpenseFormModal({
                 return;
             }
 
-            if (!isPiggyMode) {
+            // A split the caller set (e.g. a set-aside tile) isn't a habit
+            if (!isPiggyMode && draft.isShared !== initialValues?.is_shared) {
                 storeLastSplit(draft.isShared);
             }
 

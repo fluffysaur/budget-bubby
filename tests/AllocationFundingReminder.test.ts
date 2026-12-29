@@ -186,7 +186,7 @@ describe("checkAllocationFundingReminder", () => {
         expect(r).not.toBeNull();
         expect(r?.type).toBe("allocation_funding");
         expect(r?.id).toBe("reminder-allocation-funding-payday-mem-1-2026-11");
-        expect(r?.title).toBe("Fund Allocations");
+        expect(r?.title).toBe("Set aside");
         expect(r?.message).toMatch(/^Investments S\$300\.00 left \+ 1 more$/);
         expect(r?.data?.allocations).toEqual([
             { categoryId: investments.id, name: "Investments", remaining: 300 },

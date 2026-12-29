@@ -50,6 +50,8 @@ import {
 } from "../lib/expenseFilter";
 import { aggregateSpendTags } from "../lib/spendTags";
 import { addMonths, formatShortMonth, getCurrentMonth } from "../lib/dateUtils";
+import { prefersReducedMotion } from "../lib/motion";
+import type { ExpensesLink } from "../lib/sectionPaths";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
 import {
     calculateHouseholdSettlement,
@@ -58,6 +60,7 @@ import {
     calculateSpendablePacing,
     detectUnspentMonthEndSurplus,
     getMemberExpenseShare,
+    getMemberSpendShare,
 } from "../lib/financialFormulas";
 import { getSettlementMembers } from "../lib/members";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
@@ -80,6 +83,8 @@ export interface ExpensesPageProps {
     isActive?: boolean;
     /** Spend's slot beside the tabs; when embedded, actions render there. */
     actionsSlot?: HTMLElement | null;
+    /** Category and month to filter to; a new object applies again. */
+    link?: ExpensesLink | null;
 }
 
 const EMPTY_SETTLE_UPS: SettleUp[] = [];
@@ -91,6 +96,7 @@ export function ExpensesPage({
     onChangeMonth,
     isActive = true,
     actionsSlot = null,
+    link = null,
 }: ExpensesPageProps) {
     const {
         perspective,
@@ -183,6 +189,27 @@ export function ExpensesPage({
         [onChangeMonth],
     );
 
+
+    // Opened from a link: show only that category's month, and bring the list
+    // into view (it sits below the summary and trend cards)
+    const listRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!link) return;
+        autoClearedMonthForTagsRef.current = false;
+        setFilter({
+            startMonth: link.month,
+            endMonth: link.month,
+            search: "",
+            categoryIds: [link.categoryId],
+        });
+        const timer = setTimeout(() => {
+            listRef.current?.scrollIntoView?.({
+                behavior: prefersReducedMotion() ? "auto" : "smooth",
+                block: "start",
+            });
+        }, 100);
+        return () => clearTimeout(timer);
+    }, [link]);
 
     // Clear manual payer filter when switching perspectives (the payer dropdown
     // is hidden in single-member view, and shared expenses paid by a partner
@@ -397,17 +424,29 @@ export function ExpensesPage({
         });
     };
 
-    // Metrics Calculations (member's share in single-member view so totals match Spendable & Trends)
-    const totalSpent = useMemo(() => {
-        const sum = expenses.reduce(
-            (acc, exp) =>
-                acc +
-                getMemberExpenseShare(exp, activeMember?.id, perspective),
-            0,
-        );
-        return Math.round(sum * 100) / 100;
-    }, [expenses, activeMember?.id, perspective]);
-    const expenseCount = expenses.length;
+    // Spending only: set-aside entries stay in the list but don't count here.
+    // Member's share in single-member view so totals match Left & Trends.
+    const { totalSpent, expenseCount } = useMemo(() => {
+        let total = 0;
+        let count = 0;
+        for (const exp of expenses) {
+            const spend = getMemberSpendShare(
+                exp,
+                categories,
+                activeMember?.id,
+                perspective,
+            );
+            total += spend;
+            const isSetAside =
+                spend === 0 &&
+                getMemberExpenseShare(exp, activeMember?.id, perspective) > 0;
+            if (!isSetAside) count += 1;
+        }
+        return {
+            totalSpent: Math.round(total * 100) / 100,
+            expenseCount: count,
+        };
+    }, [expenses, categories, activeMember?.id, perspective]);
 
     const totalShared = useMemo(() => {
         const sum = expenses
@@ -873,7 +912,7 @@ export function ExpensesPage({
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                     {/* Card 1: Spendable Remaining (Primary Card) */}
                     <StatCard
-                        title="Spendable"
+                        title="Left to Spend"
                         loading={isSpendableLoading}
                         value={formatSGD(spendablePacing.spendableRemaining)}
                         subtitle={
@@ -939,7 +978,7 @@ export function ExpensesPage({
                                     value={spendablePacing.spendableSpent}
                                     max={spendablePacing.spendableAllocated}
                                     size="sm"
-                                    aria-label="Spendable spending progress"
+                                    aria-label="Spend budget progress"
                                 />
                                 {!spendablePacing.isCurrentMonth &&
                                     spendablePacing.spendableRemaining > 0 && (
@@ -1057,22 +1096,24 @@ export function ExpensesPage({
                 )}
 
                 {/* Expense List Table (Ledger-First with integrated Search, Filter, Sort!) */}
-                <ExpenseListTable
-                    expenses={listExpenses}
-                    categories={categories}
-                    members={members}
-                    goals={goals}
-                    perspective={perspective}
-                    activeMemberId={activeMember?.id ?? null}
-                    filter={filter}
-                    onFilterChange={handleListFilterChange}
-                    onResetFilters={handleResetFilters}
-                    onDeleteExpense={handleDeleteExpense}
-                    onExpenseSaved={handleExpenseAdded}
-                    isLoading={isLoading}
-                    tagAggregates={tagAggregates}
-                    tagScopeLabel={tagScopeLabel}
-                />
+                <div ref={listRef} className="scroll-mt-20">
+                    <ExpenseListTable
+                        expenses={listExpenses}
+                        categories={categories}
+                        members={members}
+                        goals={goals}
+                        perspective={perspective}
+                        activeMemberId={activeMember?.id ?? null}
+                        filter={filter}
+                        onFilterChange={handleListFilterChange}
+                        onResetFilters={handleResetFilters}
+                        onDeleteExpense={handleDeleteExpense}
+                        onExpenseSaved={handleExpenseAdded}
+                        isLoading={isLoading}
+                        tagAggregates={tagAggregates}
+                        tagScopeLabel={tagScopeLabel}
+                    />
+                </div>
 
                 <SettleUpHistory
                     settleUps={settleUpsData?.settleUps ?? EMPTY_SETTLE_UPS}

@@ -62,6 +62,34 @@ export function goalPath(goalId?: string): string {
     return goalId ? `${path}?goalId=${encodeURIComponent(goalId)}` : path;
 }
 
+/** What a link to Expenses asks for: one category in one month. */
+export interface ExpensesLink {
+    categoryId: string;
+    /** 'YYYY-MM' */
+    month: string;
+}
+
+/** Link that opens Expenses filtered to one category in one month. */
+export function expensesPath({ categoryId, month }: ExpensesLink): string {
+    const params = new URLSearchParams({ category: categoryId, month });
+    return `${PAGE_PATHS.spend.expenses}?${params}`;
+}
+
+/** Reads a link made by `expensesPath`; null when the URL isn't one. */
+export function parseExpensesLink(
+    pathname: string,
+    search: string,
+): ExpensesLink | null {
+    if (trimSlash(pathname) !== PAGE_PATHS.spend.expenses) return null;
+    const params = new URLSearchParams(search);
+    const categoryId = params.get("category");
+    const month = params.get("month");
+    if (!categoryId || !month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+        return null;
+    }
+    return { categoryId, month };
+}
+
 export interface SectionLocation {
     section: SectionId;
     /** Null for a bare section URL: the menu on phones, the first tab on desktop. */

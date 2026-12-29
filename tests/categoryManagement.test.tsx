@@ -300,8 +300,8 @@ describe("Category Management & Auto-Seeding", () => {
 
             await waitFor(() => {
                 expect(screen.getByText("Edit Budget")).toBeInTheDocument();
-                expect(screen.getByText("Spendable")).toBeInTheDocument();
-                expect(screen.getByText("Set Aside")).toBeInTheDocument();
+                expect(screen.getByText("Spend")).toBeInTheDocument();
+                expect(screen.getByText("Set aside")).toBeInTheDocument();
             });
 
             // Click Add Category button

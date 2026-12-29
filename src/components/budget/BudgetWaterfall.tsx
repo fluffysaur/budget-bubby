@@ -231,7 +231,7 @@ export function BudgetWaterfall({
                 <div className="space-y-2">
                     <div className="flex items-center justify-between gap-3">
                         <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                            Allocations
+                            Categories
                         </span>
                         <span className="shrink-0 text-xs font-bold text-(--text-muted)">
                             100%

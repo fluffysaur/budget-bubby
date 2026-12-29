@@ -73,33 +73,40 @@ export function BudgetContentSkeleton({ className = "" }: PageSkeletonProps) {
             className={`space-y-5 ${className}`}
         >
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-                {[5, 3].map((rows, group) => (
-                    <div key={rows} className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                            <Skeleton className="h-5 w-24" />
-                            <Skeleton className="h-3.5 w-16" />
-                        </div>
-                        <Card
-                            padding="none"
-                            className="divide-y divide-(--border-subtle)"
-                        >
-                            {Array.from({ length: rows }, (_, i) => (
-                                <div key={i} className="px-3.5 py-3">
-                                    <div className="flex items-center gap-2.5">
-                                        <Skeleton className="h-3.5 w-3.5 shrink-0 rounded-full" />
-                                        <div className="min-w-0 flex-1">
-                                            <Skeleton className="h-4 w-24" />
-                                        </div>
-                                        <Skeleton className="h-4 w-16 shrink-0" />
-                                    </div>
-                                    {group === 0 && (
-                                        <Skeleton className="mt-2.5 h-2.5 w-full rounded-full" />
-                                    )}
-                                </div>
-                            ))}
-                        </Card>
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <Skeleton className="h-5 w-24" />
+                        <Skeleton className="h-3.5 w-16" />
                     </div>
-                ))}
+                    <Card
+                        padding="none"
+                        className="divide-y divide-(--border-subtle)"
+                    >
+                        {Array.from({ length: 5 }, (_, i) => (
+                            <div key={i} className="px-3.5 py-3">
+                                <div className="flex items-center gap-2.5">
+                                    <Skeleton className="h-3.5 w-3.5 shrink-0 rounded-full" />
+                                    <div className="min-w-0 flex-1">
+                                        <Skeleton className="h-4 w-24" />
+                                    </div>
+                                    <Skeleton className="h-4 w-16 shrink-0" />
+                                </div>
+                                <Skeleton className="mt-2.5 h-2.5 w-full rounded-full" />
+                            </div>
+                        ))}
+                    </Card>
+                </div>
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <Skeleton className="h-5 w-24" />
+                        <Skeleton className="h-5 w-14 rounded-full" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        {Array.from({ length: 4 }, (_, i) => (
+                            <Skeleton key={i} className="h-24 rounded-2xl" />
+                        ))}
+                    </div>
+                </div>
             </div>
             <SkeletonCard chart />
             <SkeletonCard lines={3} />

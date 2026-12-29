@@ -17,7 +17,6 @@ import {
 } from "../../lib/dateUtils";
 import {
     filterCategoriesForMember,
-    isLoggableCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import {
@@ -128,27 +127,23 @@ export function ExpenseFormFields({
             ),
         [categories, draft.payerId, activeMemberId],
     );
-    const loggableCategories = useMemo(
-        () => payerCategories.filter((c) => isLoggableCategory(c)),
-        [payerCategories],
-    );
     const partnerMember = useMemo(
         () => members.find((m) => m.id !== draft.payerId) ?? null,
         [members, draft.payerId],
     );
-    const partnerLoggableCategories = useMemo(
+    const partnerCategories = useMemo(
         () =>
             filterCategoriesForMember(
                 categories,
                 activeMemberId && activeMemberId !== draft.payerId
                     ? activeMemberId
                     : partnerMember?.id,
-            ).filter((c) => isLoggableCategory(c)),
+            ),
         [categories, activeMemberId, draft.payerId, partnerMember?.id],
     );
     const partnerCategoryOptions = useMemo<SelectOption[]>(
-        () => partnerLoggableCategories.map(categoryToSelectOption),
-        [partnerLoggableCategories],
+        () => partnerCategories.map(categoryToSelectOption),
+        [partnerCategories],
     );
     const isSpecialFunding = Boolean(draft.isGoalSpend);
     const isNonPayingPartnerEdit = Boolean(
@@ -160,19 +155,19 @@ export function ExpenseFormFields({
         activeMemberId !== draft.payerId,
     );
     const spendableCategories = useMemo(
-        () => loggableCategories.filter((c) => isSpendableCategory(c)),
-        [loggableCategories],
+        () => payerCategories.filter((c) => isSpendableCategory(c)),
+        [payerCategories],
     );
     const allocationCategories = useMemo(
-        () => loggableCategories.filter((c) => !isSpendableCategory(c)),
-        [loggableCategories],
+        () => payerCategories.filter((c) => !isSpendableCategory(c)),
+        [payerCategories],
     );
 
     const visibleCategories = showMoreCategories
-        ? loggableCategories
+        ? payerCategories
         : spendableCategories.length > 0
           ? spendableCategories
-          : loggableCategories;
+          : payerCategories;
 
     const selectedCurrency = useMemo(
         () =>
@@ -198,7 +193,7 @@ export function ExpenseFormFields({
     const handleItemTextChange = (text: string) => {
         const patch: Partial<ExpenseFormDraft> = { item: text };
         if (!draft.categoryManuallySelected) {
-            const guessed = guessCategoryId(text, loggableCategories);
+            const guessed = guessCategoryId(text, payerCategories);
             if (guessed) patch.categoryId = guessed;
         }
         onChange(patch);
@@ -413,8 +408,8 @@ export function ExpenseFormFields({
                                       className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
                                   >
                                       {showMoreCategories
-                                          ? "Spendable only"
-                                          : `+ More (${allocationCategories.length})`}
+                                          ? "Spend only"
+                                          : `Set aside (${allocationCategories.length})`}
                                   </button>
                               )}
                     </div>

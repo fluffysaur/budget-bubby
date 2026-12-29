@@ -758,7 +758,7 @@ export function checkMonthlyBudgetReviewReminder(
         id: `reminder-budget-review-${memberPrefix(memberId)}${month}`,
         type: "monthly_budget_review",
         title: `Review ${shortMonth} Budget`,
-        message: "Lock in your allocations.",
+        message: "Lock in your budget.",
         severity: "info",
         actionLabel: "Review",
         actionType: "view_budget",
@@ -856,7 +856,7 @@ export function checkAllocationFundingReminder(
     return {
         id: `reminder-allocation-funding-${stage}-${memberPrefix(memberId)}${month}`,
         type: "allocation_funding",
-        title: stage === "final" ? "Month Ends Soon" : "Fund Allocations",
+        title: stage === "final" ? "Month Ends Soon" : "Set aside",
         message,
         severity: stage === "final" ? "warning" : "info",
         actionLabel: "View Budget",

@@ -5,6 +5,7 @@ import {
     findPendingInboxDuplicate,
     topCategoriesForMember,
 } from "../src/lib/capture/guessCategory";
+import { normalizeMerchant } from "../src/lib/capture/merchant";
 import type {
     Category,
     Expense,
@@ -51,6 +52,27 @@ const rule = (over: Partial<MerchantRule>): MerchantRule => ({
     is_shared: true,
     hit_count: 3,
     ...over,
+});
+
+describe("guessInboxCategory with Savings", () => {
+    const savings = cat("save", "Savings");
+    const input = {
+        merchant: "Bank Transfer",
+        merchantKey: normalizeMerchant("Bank Transfer"),
+        categories: [...categories, savings],
+    };
+
+    it("ignores a remembered rule and history that point at Savings", () => {
+        const logged = exp({ item: "Bank Transfer", category_id: "save" });
+        const guess = guessInboxCategory({
+            ...input,
+            rules: [
+                rule({ merchant_key: input.merchantKey, category_id: "save" }),
+            ],
+            recentExpenses: [logged, { ...logged, id: "e2" }],
+        });
+        expect(guess).toMatchObject({ categoryId: null, confidence: "none" });
+    });
 });
 
 describe("guessInboxCategory", () => {

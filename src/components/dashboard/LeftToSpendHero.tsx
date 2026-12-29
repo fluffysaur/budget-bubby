@@ -41,8 +41,8 @@ export const LeftToSpendHero = React.memo(function LeftToSpendHero({
     const isOverspent = summary.totalRemaining < 0;
     const heroLabel = isOverspent ? "Over by" : "Left to Spend";
     const heroTooltip = isOverspent
-        ? `${formatSGD(Math.abs(summary.totalRemaining))} over ${formatSGD(summary.totalAllocated)} spendable — can be offset by saving in past or future months.`
-        : `Spendable budget of ${formatSGD(summary.totalAllocated)} minus ${formatSGD(summary.totalSpent)} spent.`;
+        ? `${formatSGD(Math.abs(summary.totalRemaining))} over ${formatSGD(summary.totalAllocated)} to spend — can be offset by saving in past or future months.`
+        : `Spend budget of ${formatSGD(summary.totalAllocated)} minus ${formatSGD(summary.totalSpent)} spent.`;
 
     const displayedCategories = showAllCategories
         ? summary.categories
@@ -92,7 +92,7 @@ export const LeftToSpendHero = React.memo(function LeftToSpendHero({
                     value={summary.totalSpent}
                     max={summary.totalAllocated}
                     size="md"
-                    aria-label="Spendable budget progress"
+                    aria-label="Spend budget progress"
                 />
             </div>
 

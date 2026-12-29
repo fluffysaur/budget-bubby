@@ -36,9 +36,9 @@ test.describe("Cold start cache & Demo Mode isolation", () => {
 
         // Navigate to Expenses and reload
         await page.goto("/spend/expenses");
-        await expect(page.getByText("Spendable")).toBeVisible();
+        await expect(page.getByText("Left to Spend")).toBeVisible();
         await page.reload();
-        await expect(page.getByText("Spendable")).toBeVisible();
+        await expect(page.getByText("Left to Spend")).toBeVisible();
         await expect(page.getByTestId("bubby-avatar")).toHaveAttribute(
             "data-hatched",
             "true",

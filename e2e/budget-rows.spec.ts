@@ -1,13 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 
-/** Budget allocations as rows, edited by tapping one. */
+/** Budget categories as rows, edited by tapping one. */
 
 const row = (page: Page, name: string) =>
     page
         .locator("[data-testid^='budget-row-']")
         .filter({ has: page.getByRole("button", { name, exact: true }) });
 
-/** The "of S$800" amount on a spendable row. */
+/** The "of S$800" amount on a Spend row. */
 const allocated = async (page: Page, name: string) => {
     const text = await row(page, name).innerText();
     return Number(text.split("of S$")[1].trim().replace(",", ""));
@@ -37,10 +37,10 @@ test.describe("Budget rows on a phone", () => {
     test("show both groups and fit the screen", async ({ page }) => {
         await page.goto("/spend/budget");
         await expect(
-            page.getByRole("heading", { name: "Spendable" }),
+            page.getByRole("heading", { name: "Spend", exact: true, level: 2 }),
         ).toBeVisible();
         await expect(
-            page.getByRole("heading", { name: "Set Aside" }),
+            page.getByRole("heading", { name: "Set aside" }),
         ).toBeVisible();
         const boxes = await page
             .locator("[data-testid^='budget-row-']")
@@ -107,7 +107,7 @@ test.describe("Budget rows on a phone", () => {
             .click();
         await expect(sheet(page)).toBeHidden();
         const editor = page.getByRole("dialog");
-        await expect(editor.getByText("Allocations")).toBeVisible();
+        await expect(editor.getByRole("tab", { name: "Categories" })).toBeVisible();
         // Still there once the sheet has finished closing
         await page.waitForTimeout(600);
         await expect(editor).toBeVisible();

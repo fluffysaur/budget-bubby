@@ -53,10 +53,7 @@ import {
     findLikelyDuplicate,
     findPendingInboxDuplicate,
 } from "../../lib/capture/guessCategory";
-import {
-    isLoggableCategory,
-    isSpendableCategory,
-} from "../../lib/financialFormulas";
+import { isSpendableCategory } from "../../lib/financialFormulas";
 import { shiftIsoDate, toSgtDateTime } from "../../lib/capture/sgTime";
 import { SUPPORTED_CURRENCIES } from "../../lib/currencyConverter";
 import {
@@ -316,10 +313,9 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
 
     const chipCategories = useMemo(() => {
         if (!top) return EMPTY_CATEGORIES;
-        const loggable = categories.filter((c) => isLoggableCategory(c));
-        const spendable = loggable.filter((c) => isSpendableCategory(c));
-        if (top.initialShowMoreCategories) return loggable;
-        return spendable.length > 0 ? spendable : loggable;
+        const spendable = categories.filter((c) => isSpendableCategory(c));
+        if (top.initialShowMoreCategories) return categories;
+        return spendable.length > 0 ? spendable : categories;
     }, [top, categories]);
 
     // Gentle one-time horizontal wiggle on first open when there is a card to sort

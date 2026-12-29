@@ -945,7 +945,7 @@ export function BudgetEditorModal({
                         tabs={[
                             {
                                 id: "allocations",
-                                label: "Allocations",
+                                label: "Categories",
                                 badge: allocationsHaveError ? (
                                     <ErrorDot />
                                 ) : undefined,
@@ -1011,7 +1011,7 @@ export function BudgetEditorModal({
                         {/* Allocations tab */}
                         <div
                             role="tabpanel"
-                            aria-label="Allocations"
+                            aria-label="Categories"
                             hidden={activeTab !== "allocations"}
                             className="space-y-3"
                         >
@@ -1030,14 +1030,14 @@ export function BudgetEditorModal({
                                     size="xs"
                                     segments={splitSegments}
                                     total={Math.max(100, totalPercentage)}
-                                    ariaLabel="Allocation split"
+                                    ariaLabel="Budget split"
                                 />
                             </div>
 
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="shrink-0">
                                     <SegmentedTabs<AllocationUnit>
-                                        ariaLabel="Allocation unit"
+                                        ariaLabel="Amount unit"
                                         accent="butter"
                                         size="sm"
                                         tabs={[...UNIT_TABS]}
@@ -1246,8 +1246,8 @@ export function BudgetEditorModal({
                                     data-testid="allocation-list"
                                     className="divide-y divide-(--border-subtle) overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card)"
                                 >
-                                    {renderGroup("Spendable", spendableCats)}
-                                    {renderGroup("Set Aside", setAsideCats)}
+                                    {renderGroup("Spend", spendableCats)}
+                                    {renderGroup("Set aside", setAsideCats)}
                                     {bufferCategory && (
                                         <BufferRow
                                             category={bufferCategory}
