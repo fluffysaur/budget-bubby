@@ -3,19 +3,32 @@
  * - which items show, their progress and order
  * - what tapping an open item prefills, and on which date
  * - the section's badge, tiles and empty state
+ * - grouping by person, and when Home shows each person's items
  */
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SetAsideSection } from "../src/components/budget/SetAsideSection";
 import { PrivacyProvider } from "../src/context/PrivacyContext";
-import { expensesPath, parseExpensesLink } from "../src/lib/sectionPaths";
+import { combineMonthlyBudgets } from "../src/lib/combineMonthlyBudgets";
+import {
+    consumeSetAsideLink,
+    expensesPath,
+    parseExpensesLink,
+    setAsidePath,
+} from "../src/lib/sectionPaths";
 import {
     buildSetAsidePrefill,
+    getHomeSetAsideGroups,
     getSetAsideDate,
+    getSetAsideGroups,
     getSetAsideItems,
 } from "../src/lib/setAside";
-import type { MonthlyBudgetCategoryDetail } from "../src/types/finance";
+import type {
+    HouseholdMember,
+    MonthlyBudgetCategoryDetail,
+    MonthlyBudgetDetail,
+} from "../src/types/finance";
 
 function line(
     name: string,
@@ -42,6 +55,42 @@ function line(
         },
     };
 }
+
+function budgetOf(
+    ownerId: string,
+    categories: MonthlyBudgetCategoryDetail[],
+    month = "2026-11",
+): MonthlyBudgetDetail {
+    return {
+        budget: {
+            id: `mb-${ownerId}`,
+            household_id: "hh-1",
+            owner_id: ownerId,
+            month,
+            gross_salary: 5000,
+            bonus: 0,
+            cpf_deduction: 1000,
+            taxes_deduction: 0,
+            insurance_deduction: 0,
+            after_deductions: 4000,
+            is_locked: false,
+        },
+        categories,
+        disposablePool: 4000,
+        totalSpent: 0,
+        totalRemaining: 4000,
+    };
+}
+
+const memberOf = (id: string, name: string): HouseholdMember => ({
+    id,
+    household_id: "hh-1",
+    display_name: name,
+    role: "member",
+    email: `${name.toLowerCase()}@example.com`,
+});
+
+const MEMBERS = [memberOf("mem-a", "Alex"), memberOf("mem-b", "Sam")];
 
 describe("getSetAsideItems", () => {
     it("tracks part done and done from the logged share", () => {
@@ -133,6 +182,122 @@ describe("expenses link", () => {
     });
 });
 
+describe("set aside link", () => {
+    it("is recognised on Budget only and keeps a push's read keys", () => {
+        const url = new URL(setAsidePath(), "https://app.test");
+        expect(consumeSetAsideLink(url.pathname, url.search)).toBe("");
+        expect(
+            consumeSetAsideLink(url.pathname, `${url.search}&read=a%2Cb`),
+        ).toBe("?read=a%2Cb");
+        expect(consumeSetAsideLink("/spend/budget", "?read=a")).toBeNull();
+        expect(consumeSetAsideLink("/spend/expenses", url.search)).toBeNull();
+    });
+});
+
+describe("groups by person", () => {
+    const combined = combineMonthlyBudgets(
+        [
+            budgetOf("mem-a", [
+                line("Tithing", 300, 300),
+                line("Savings", 600),
+            ]),
+            budgetOf("mem-b", [line("Tithing", 200, 50)]),
+        ],
+        "2026-11",
+    )!;
+
+    it("keeps each member's own amounts in Combined", () => {
+        const groups = getSetAsideGroups(combined);
+        expect(
+            groups.map((g) => [
+                g.ownerId,
+                g.items.map((i) => [i.name, i.saved, i.target]),
+            ]),
+        ).toEqual([
+            [
+                "mem-a",
+                [
+                    ["Savings", 0, 600],
+                    ["Tithing", 300, 300],
+                ],
+            ],
+            ["mem-b", [["Tithing", 50, 200]]],
+        ]);
+    });
+
+    it("leaves out a member with nothing to set aside", () => {
+        const detail = combineMonthlyBudgets(
+            [
+                budgetOf("mem-a", [line("Savings", 0)]),
+                budgetOf("mem-b", [line("Tithing", 200)]),
+            ],
+            "2026-11",
+        )!;
+        expect(getSetAsideGroups(detail).map((g) => g.ownerId)).toEqual([
+            "mem-b",
+        ]);
+    });
+
+    it("gives one group for a member's own budget", () => {
+        const groups = getSetAsideGroups(
+            budgetOf("mem-b", [line("Tithing", 200)]),
+        );
+        expect(groups.map((g) => g.ownerId)).toEqual(["mem-b"]);
+    });
+
+    describe("on Home", () => {
+        const owners = (
+            detail: MonthlyBudgetDetail,
+            paydays: [string, number][],
+            today: string,
+        ) =>
+            getHomeSetAsideGroups(detail, new Map(paydays), today).map(
+                (g) => g.ownerId,
+            );
+
+        it("starts on each member's own payday", () => {
+            const paydays: [string, number][] = [
+                ["mem-a", 15],
+                ["mem-b", 25],
+            ];
+            expect(owners(combined, paydays, "2026-11-14")).toEqual([]);
+            expect(owners(combined, paydays, "2026-11-15")).toEqual(["mem-a"]);
+            expect(owners(combined, paydays, "2026-11-25")).toEqual([
+                "mem-a",
+                "mem-b",
+            ]);
+        });
+
+        it("treats a payday past the month's end as its last day", () => {
+            const paydays: [string, number][] = [["mem-a", 31]];
+            expect(owners(combined, paydays, "2026-11-29")).toEqual([]);
+            expect(owners(combined, paydays, "2026-11-30")).toEqual(["mem-a"]);
+        });
+
+        it("hides a member once all their items are done", () => {
+            const detail = combineMonthlyBudgets(
+                [
+                    budgetOf("mem-a", [line("Tithing", 300, 300)]),
+                    budgetOf("mem-b", [line("Tithing", 200)]),
+                ],
+                "2026-11",
+            )!;
+            const paydays: [string, number][] = [
+                ["mem-a", 1],
+                ["mem-b", 1],
+            ];
+            expect(owners(detail, paydays, "2026-11-20")).toEqual(["mem-b"]);
+        });
+
+        it("hides unknown paydays and last month's budget", () => {
+            expect(owners(combined, [["mem-b", 1]], "2026-11-20")).toEqual([
+                "mem-b",
+            ]);
+            expect(owners(combined, [["mem-b", 1]], "2026-12-20")).toEqual([]);
+        });
+    });
+});
+
 describe("SetAsideSection", () => {
     const renderSection = (
         lines: MonthlyBudgetCategoryDetail[],
@@ -143,8 +308,8 @@ describe("SetAsideSection", () => {
         render(
             <PrivacyProvider>
                 <SetAsideSection
-                    items={getSetAsideItems(lines)}
-                    ownerName="Alex"
+                    groups={getSetAsideGroups(budgetOf("mem-a", lines))}
+                    members={MEMBERS}
                     onSelect={onSelect}
                     onAdd={onAdd}
                     {...props}
@@ -178,6 +343,7 @@ describe("SetAsideSection", () => {
         fireEvent.click(open);
         expect(onSelect).toHaveBeenCalledWith(
             expect.objectContaining({ categoryId: "cat-Investments" }),
+            "mem-a",
         );
     });
 
@@ -192,5 +358,30 @@ describe("SetAsideSection", () => {
         expect(screen.queryByText("All done")).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Add" }));
         expect(onAdd).toHaveBeenCalled();
+    });
+
+    it("heads each person's tiles with their name and count in Combined", () => {
+        const combined = combineMonthlyBudgets(
+            [
+                budgetOf("mem-a", [line("Tithing", 300, 300)]),
+                budgetOf("mem-b", [line("Tithing", 200), line("Savings", 400)]),
+            ],
+            "2026-11",
+        )!;
+        const { onSelect } = renderSection([], {
+            groups: getSetAsideGroups(combined),
+            byPerson: true,
+        });
+        const alex = within(screen.getByTestId("set-aside-group-mem-a"));
+        expect(alex.getByRole("heading", { name: "Alex" })).toBeVisible();
+        expect(alex.getByText("All done")).toBeInTheDocument();
+        const sam = within(screen.getByTestId("set-aside-group-mem-b"));
+        expect(sam.getByText("0 of 2")).toBeInTheDocument();
+
+        fireEvent.click(sam.getByRole("button", { name: /^Sam, Tithing/ }));
+        expect(onSelect).toHaveBeenCalledWith(
+            expect.objectContaining({ remaining: 200 }),
+            "mem-b",
+        );
     });
 });

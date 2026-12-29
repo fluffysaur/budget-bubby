@@ -23,7 +23,7 @@ import type { ExpenseFilter } from "../types/finance";
 
 export const QUERY_CACHE_STORAGE_KEY = "budget_bubby_rq_cache_v1";
 export const QUERY_CACHE_USER_STORAGE_KEY = "budget_bubby_rq_cache_user_v1";
-export const QUERY_CACHE_SCHEMA_VERSION = "v1";
+export const QUERY_CACHE_SCHEMA_VERSION = "v2";
 export const QUERY_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export const CACHE_BUSTER = `${

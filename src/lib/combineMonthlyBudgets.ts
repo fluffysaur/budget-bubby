@@ -161,5 +161,9 @@ export function combineMonthlyBudgets(
         uncategorizedRecurringSpent,
         uncategorizedRecurringItems,
         bonusSummary: combineBonusSummaries(memberBudgets),
+        memberCategories: memberBudgets.map((b) => ({
+            ownerId: b.budget.owner_id,
+            categories: b.categories,
+        })),
     };
 }

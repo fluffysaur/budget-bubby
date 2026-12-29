@@ -124,8 +124,6 @@ export interface Category {
     icon: string;
     is_system: boolean;
     group?: CategoryGroup;
-    /** Allocation checked by the funding nudge. Missing column: on, except Savings. */
-    track_funding?: boolean;
 }
 
 export interface CreateCategoryInput {
@@ -206,6 +204,13 @@ export interface MonthlyBudgetDetail {
     uncategorizedRecurringItems?: RecurringItem[];
     /** Bonuses received this month. Counted as income, kept outside category caps. */
     bonusSummary?: BonusMonthSummary;
+    /** Combined budgets only: each member's own categories, before the merge. */
+    memberCategories?: MemberCategories[];
+}
+
+export interface MemberCategories {
+    ownerId: string;
+    categories: MonthlyBudgetCategoryDetail[];
 }
 
 export interface Expense {

@@ -32,6 +32,7 @@ import { BudgetPage } from "./BudgetPage";
 import { feedback } from "../lib/delight/feedback";
 import { SPEND_PAGES } from "../lib/sectionNav";
 import {
+    consumeSetAsideLink,
     parseExpensesLink,
     resolveSection,
     sectionPagePath,
@@ -66,6 +67,16 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
         setSelectedMonth(link.month);
         setExpensesLink(link);
         navigate(pathname, { replace: true });
+    }, [pathname, search, navigate]);
+
+    // A link to Set aside (the nudge): it is always about this month
+    const [setAsideLink, setSetAsideLink] = useState<object | null>(null);
+    useEffect(() => {
+        const rest = consumeSetAsideLink(pathname, search);
+        if (rest === null) return;
+        setSelectedMonth(getCurrentMonth());
+        setSetAsideLink({});
+        navigate(`${pathname}${rest}`, { replace: true });
     }, [pathname, search, navigate]);
 
     // Keep visited sub-tabs mounted so switching Expenses <-> Budget is instant and preserves scroll/filter state
@@ -225,6 +236,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                             selectedMonth={selectedMonth}
                             onChangeMonth={setSelectedMonth}
                             isActive={activeTab === "budget"}
+                            setAsideLink={setAsideLink}
                             actionsSlot={actionsSlot}
                         />
                     </m.div>

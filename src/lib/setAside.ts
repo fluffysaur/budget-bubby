@@ -6,8 +6,9 @@
 import type {
     CreateExpenseInput,
     MonthlyBudgetCategoryDetail,
+    MonthlyBudgetDetail,
 } from "../types/finance";
-import { getDaysInMonth, getTodayDateString } from "./dateUtils";
+import { clampDueDay, getDaysInMonth, getTodayDateString } from "./dateUtils";
 import { isSpendableCategory } from "./financialFormulas";
 
 export interface SetAsideItem {
@@ -22,6 +23,15 @@ export interface SetAsideItem {
     remaining: number;
     isDone: boolean;
 }
+
+/** One person's set-aside items. */
+export interface SetAsideGroup {
+    ownerId: string;
+    items: SetAsideItem[];
+}
+
+/** Day of the month a member is paid, until they set their own. */
+export const DEFAULT_PAYDAY_DAY = 15;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -57,6 +67,46 @@ export function getSetAsideItems(
         ...items.filter((i) => !i.isDone),
         ...items.filter((i) => i.isDone),
     ];
+}
+
+/**
+ * A budget's items by owner: one group for a member's budget, one per member
+ * for a Combined one. People with nothing to set aside are left out.
+ */
+export function getSetAsideGroups(
+    detail: MonthlyBudgetDetail,
+): SetAsideGroup[] {
+    const owners = detail.memberCategories ?? [
+        { ownerId: detail.budget.owner_id, categories: detail.categories },
+    ];
+    return owners
+        .map(({ ownerId, categories }) => ({
+            ownerId,
+            items: getSetAsideItems(categories),
+        }))
+        .filter((g) => g.items.length > 0);
+}
+
+/**
+ * Groups Home shows on `today` ('YYYY-MM-DD'): from the owner's payday until
+ * all their items are done, in the current month only. `paydays` holds the
+ * members whose payday is known; the rest stay hidden.
+ */
+export function getHomeSetAsideGroups(
+    detail: MonthlyBudgetDetail,
+    paydays: ReadonlyMap<string, number>,
+    today: string,
+): SetAsideGroup[] {
+    if (detail.budget.month !== today.slice(0, 7)) return [];
+    const [year, month, day] = today.split("-").map(Number);
+    return getSetAsideGroups(detail).filter(({ ownerId, items }) => {
+        const payday = paydays.get(ownerId);
+        return (
+            payday !== undefined &&
+            day >= clampDueDay(payday, year, month) &&
+            items.some((i) => !i.isDone)
+        );
+    });
 }
 
 /**
