@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LazyMotion, domAnimation } from "motion/react";
 import { InboxSheet } from "../InboxSheet";
@@ -14,7 +15,9 @@ function renderSheet(isOpen: boolean, qc: QueryClient) {
     return render(
         <LazyMotion features={domAnimation}>
             <QueryClientProvider client={qc}>
-                <InboxSheet isOpen={isOpen} onClose={vi.fn()} />
+                <MemoryRouter>
+                    <InboxSheet isOpen={isOpen} onClose={vi.fn()} />
+                </MemoryRouter>
             </QueryClientProvider>
         </LazyMotion>,
     );
@@ -95,7 +98,9 @@ describe("InboxSheet scoped expense queries", () => {
         rerender(
             <LazyMotion features={domAnimation}>
                 <QueryClientProvider client={qc}>
-                    <InboxSheet isOpen={true} onClose={vi.fn()} />
+                    <MemoryRouter>
+                        <InboxSheet isOpen={true} onClose={vi.fn()} />
+                    </MemoryRouter>
                 </QueryClientProvider>
             </LazyMotion>,
         );

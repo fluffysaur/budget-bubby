@@ -20,7 +20,7 @@ export type CardMatch =
     | { status: "ambiguous" | "none"; options: CreditCard[] };
 
 /** POSB cards are DBS cards. */
-function bankKey(text: string | null | undefined): string | null {
+export function bankKey(text: string | null | undefined): string | null {
     if (!text) return null;
     const bank = detectBank(text) ?? text.trim().toLowerCase();
     return bank === "POSB" ? "DBS" : bank || null;

@@ -3,13 +3,14 @@
  * a list, without leaving the current page. Swipe right (or ✓) saves, left
  * (or ✕) discards, and every choice can be undone. A swipe that can't save yet
  * asks for what's missing. A card bill payment (#426) marks its statement
- * paid, never an expense.
+ * paid, never an expense, and a spend that looks like one asks first.
  *
  * Keyboard (cards): ← discard, → / Enter save, ↑ / [ and ↓ / ] move between
- * cards, 1-3 pick a category, z undo.
+ * cards, 1-3 pick a category (or answer "Paying a card?"), z undo.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { useSettings } from "../../hooks/useSettings";
 import { useCategoriesQuery } from "../../hooks/finance/categories";
@@ -28,6 +29,7 @@ import {
 import { emitAppEvent } from "../../lib/appEvents";
 import { shiftIsoDate, toSgtDateTime } from "../../lib/capture/sgTime";
 import { addMonths, getTodayDateString } from "../../lib/dateUtils";
+import { sectionPagePath } from "../../lib/sectionPaths";
 import { AnimatedModal, ModalBody, ModalHeader } from "../ui/AnimatedModal";
 import { QueryErrorAlert } from "../ui/QueryErrorAlert";
 import { SortCardSkeleton } from "./SortCard";
@@ -71,6 +73,7 @@ export interface InboxSheetProps {
 
 export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
     const { openSettings } = useSettings();
+    const navigate = useNavigate();
     const { me, members } = useLoggedInMember();
     const inboxQuery = useInboxQuery();
     const { data } = inboxQuery;
@@ -188,6 +191,9 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                     onReload={() => void inboxQuery.refetch()}
                     onClose={onClose}
                     onSetUp={() => openSettings("auto-capture")}
+                    onAddCard={() =>
+                        navigate(sectionPagePath("accounts", "credit_cards"))
+                    }
                 />
             )}
         </AnimatedModal>

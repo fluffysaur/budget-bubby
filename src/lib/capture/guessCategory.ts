@@ -140,6 +140,40 @@ export function findPendingInboxDuplicate(
     });
 }
 
+/** The payer's and the card's alerts for one payment can be minutes apart. */
+const PAYMENT_SIDES_WINDOW_MS = 10 * 60_000;
+
+/**
+ * For a spend, the card's own "payment received" alert for the same money: the
+ * paying bank's alert didn't say it was for a card. Card taps are never one.
+ */
+export function findOtherSideOfPayment(
+    item: Pick<
+        InboxItem,
+        | "id"
+        | "member_id"
+        | "amount"
+        | "currency"
+        | "captured_at"
+        | "kind"
+        | "source"
+    >,
+    items: readonly InboxItem[],
+): InboxItem | undefined {
+    if (item.kind === "card_payment") return undefined;
+    if (item.source?.split("_").includes("wallet")) return undefined;
+    const itemMs = new Date(item.captured_at).getTime();
+    return items.find(
+        (other) =>
+            other.kind === "card_payment" &&
+            other.member_id === item.member_id &&
+            other.currency === item.currency &&
+            Math.abs(Number(other.amount) - Number(item.amount)) < 0.005 &&
+            Math.abs(new Date(other.captured_at).getTime() - itemMs) <=
+                PAYMENT_SIDES_WINDOW_MS,
+    );
+}
+
 /**
  * Up to `limit` spendable categories by how often this member used them in
  * the last 90 days, with `first` (the guess) leading.

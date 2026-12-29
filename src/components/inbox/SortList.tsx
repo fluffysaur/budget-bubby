@@ -1,7 +1,8 @@
 /**
  * Everything to sort as one list, in the same order as the cards. Rows swipe
  * like the cards do; tapping one opens its card, tapping its icon changes the
- * category. Likely duplicates sit side by side with what they match.
+ * category. Likely duplicates sit side by side with what they match, and
+ * "Paying a card?" is answered under its row.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -13,9 +14,14 @@ import {
     type SortView,
 } from "../../lib/inbox/sortViews";
 import { prefersReducedMotion } from "../../lib/motion";
-import type { Category, HouseholdMember } from "../../types/finance";
+import type {
+    Category,
+    HouseholdMember,
+    InboxItemKind,
+} from "../../types/finance";
 import { Button } from "../ui/Button";
 import { MetaList } from "../ui/MetaList";
+import { KindAnswers } from "./CardPaymentQuestion";
 import { DuplicateTickets, type KeepSide } from "./DuplicateTickets";
 import { capturedLabel } from "./SortCard";
 import { CapturedAmount, CategoryTile } from "./SortParts";
@@ -33,6 +39,7 @@ export interface SortListProps {
     onOpen: (id: string) => void;
     onPickCategory: (id: string) => void;
     onBlocked: (id: string) => void;
+    onKind: (id: string, kind: InboxItemKind) => void;
     onCommit: (id: string, direction: SwipeDirection) => void;
     onKeep: (id: string, side: KeepSide) => void;
     onKeepBoth: (id: string) => void;
@@ -41,7 +48,9 @@ export interface SortListProps {
 
 function groupTitle(group: SortGroup): string {
     if (group.id === "duplicates") return "Likely duplicates";
+    if (group.id === "kind") return "Paying a card?";
     if (group.id === "ready") return "Ready";
+    if (group.views.every((v) => v.blocker === "card")) return "Needs card";
     return group.views.every((v) => v.blocker === "category")
         ? "Needs category"
         : "Needs details";
@@ -57,6 +66,7 @@ export function SortList({
     onOpen,
     onPickCategory,
     onBlocked,
+    onKind,
     onCommit,
     onKeep,
     onKeepBoth,
@@ -138,6 +148,19 @@ export function SortList({
                                         onBlocked={onBlocked}
                                         onCommit={onCommit}
                                     />
+                                )}
+                                {!view.duplicate && view.hint && (
+                                    <div className="bg-(--bg-card) px-2.5 pb-2.5">
+                                        <KindAnswers
+                                            name={
+                                                view.draft.item ||
+                                                view.item.merchant
+                                            }
+                                            onAnswer={(kind) =>
+                                                onKind(view.item.id, kind)
+                                            }
+                                        />
+                                    </div>
                                 )}
                             </li>
                         ))}
@@ -233,7 +256,9 @@ function SortRow({
                 )}
                 {blocker === "category"
                     ? "Pick category"
-                    : blocker
+                    : blocker === "kind"
+                      ? "Card or spend?"
+                      : blocker
                       ? "Needs details"
                       : payment
                         ? "Paid"

@@ -5,6 +5,14 @@
  */
 
 import {
+    canSwitchKind,
+    findCardOwing,
+    findCardPaymentHint,
+    rememberedKind,
+    type CardPaymentHint,
+} from "../capture/cardPaymentHint";
+import { extractCardLast4 } from "../capture/bankParsers";
+import {
     matchPaymentCard,
     planStatementPayment,
     type CardMatch,
@@ -12,6 +20,7 @@ import {
 } from "../capture/cardPaymentMatch";
 import {
     findLikelyDuplicate,
+    findOtherSideOfPayment,
     findPendingInboxDuplicate,
     guessInboxCategory,
 } from "../capture/guessCategory";
@@ -24,11 +33,14 @@ import type {
     CreditCardStatement,
     Expense,
     InboxItem,
+    InboxItemKind,
     MerchantRule,
 } from "../../types/finance";
 
 /** The first thing to fix before an item can be saved. */
 export type SortBlocker =
+    /** "Paying a card?" is not answered yet. */
+    | "kind"
     | "rate"
     | "amount"
     | "name"
@@ -45,6 +57,9 @@ export interface NewStatementDraft {
 export interface CardPaymentView {
     match: CardMatch;
     card: CreditCard | null;
+    /** `card` is only a guess: it owes exactly this amount. */
+    isGuess: boolean;
+    last4: string | null;
     plan: StatementPlan | null;
     newStatement: NewStatementDraft | null;
 }
@@ -63,9 +78,13 @@ export interface SortView {
     duplicate?: DuplicateOf;
     /** Set for a card bill payment (#426), which is never an expense. */
     payment?: CardPaymentView;
+    /** Looks like a card bill payment, but only the person knows. */
+    hint?: CardPaymentHint;
+    /** "Paying a card?" as answered here, whether asked or changed by hand. */
+    answered?: InboxItemKind;
 }
 
-export type SortGroupId = "duplicates" | "needs" | "ready";
+export type SortGroupId = "duplicates" | "kind" | "needs" | "ready";
 
 export interface SortGroup {
     id: SortGroupId;
@@ -101,6 +120,8 @@ export interface SortViewInput {
     statements: CreditCardStatement[];
     drafts: Readonly<Record<string, ExpenseFormDraft>>;
     pickedCards: Readonly<Record<string, string>>;
+    /** Spend or card payment, as answered here. */
+    kinds: Readonly<Record<string, InboxItemKind>>;
     newStatements: Readonly<Record<string, Partial<NewStatementDraft>>>;
     /** "Keep both" chosen (or undone) here, ahead of the saved answer. */
     dismissed: Readonly<Record<string, boolean>>;
@@ -136,13 +157,44 @@ function defaultDraft(
     };
 }
 
+/**
+ * Whether an item is sorted as a spend or a card payment: the answer given
+ * here, then the one remembered for this payee, then how it was captured.
+ */
+export function sortKind(
+    item: InboxItem,
+    input: Pick<SortViewInput, "kinds" | "rules">,
+): InboxItemKind {
+    const captured = item.kind ?? "expense";
+    if (!canSwitchKind(item)) return captured;
+    return (
+        input.kinds[item.id] ?? rememberedKind(item, input.rules) ?? captured
+    );
+}
+
 function billView(item: InboxItem, input: SortViewInput): SortView {
     const amount = Number(item.amount);
-    const match = matchPaymentCard(item, input.cards);
+    // Captured as a spend, `card_name` is what paid, not what was paid. That
+    // stays so once `kind` has been corrected, e.g. after an undo.
+    const captured = item.captured_kind ?? item.kind;
+    const payee = captured === "card_payment" ? item.card_name : item.merchant;
+    const match = matchPaymentCard(
+        { card_name: payee, merchant: item.merchant },
+        input.cards,
+    );
     const pickedId = input.pickedCards[item.id];
+    const picked = input.cards.find((c) => c.id === pickedId);
+    const guess =
+        match.status === "matched" || picked
+            ? null
+            : findCardOwing(
+                  match.options,
+                  input.statements,
+                  amount,
+                  input.today,
+              );
     const card =
-        (pickedId && input.cards.find((c) => c.id === pickedId)) ||
-        (match.status === "matched" ? match.card : null);
+        picked ?? guess ?? (match.status === "matched" ? match.card : null);
     const plan = card
         ? planStatementPayment(card, input.statements, amount, input.today)
         : null;
@@ -171,7 +223,14 @@ function billView(item: InboxItem, input: SortViewInput): SortView {
         draft: defaultDraft(item, null, false),
         guessId: null,
         blocker,
-        payment: { match, card, plan, newStatement },
+        payment: {
+            match,
+            card,
+            isGuess: Boolean(guess),
+            last4: card?.last4 ?? extractCardLast4(payee),
+            plan,
+            newStatement,
+        },
     };
 }
 
@@ -187,6 +246,19 @@ function purchaseView(item: InboxItem, input: SortViewInput): SortView {
     const draft =
         input.drafts[item.id] ??
         defaultDraft(item, guessId, guess.isShared ?? input.defaultShared);
+    const hint =
+        !canSwitchKind(item) ||
+        input.kinds[item.id] ||
+        rememberedKind(item, input.rules) === "expense"
+            ? null
+            : findCardPaymentHint({
+                  item,
+                  cards: input.cards,
+                  statements: input.statements,
+                  isKnownShop: guess.confidence !== "none",
+                  today: input.today,
+              });
+    if (hint) return { item, draft, guessId, blocker: "kind", hint };
     return { item, draft, guessId, blocker: purchaseBlocker(draft) };
 }
 
@@ -200,14 +272,16 @@ function isLater(a: InboxItem, b: InboxItem): boolean {
 /**
  * Every item as a view, in capture order, with likely duplicates paired.
  * Of a purchase captured twice only the later one carries the pair; its twin
- * is held inside it until the pair is settled.
+ * is held inside it until the pair is settled. Of the two alerts for one card
+ * payment, the one captured as a spend carries it.
  */
 export function buildSortViews(input: SortViewInput): SortView[] {
     const views = input.items.map((item) =>
-        item.kind === "card_payment"
+        sortKind(item, input) === "card_payment"
             ? billView(item, input)
             : purchaseView(item, input),
     );
+    for (const view of views) view.answered = input.kinds[view.item.id];
     const isDismissed = (item: InboxItem) =>
         input.dismissed[item.id] ?? item.duplicate_dismissed === true;
     const open = input.items.filter((item) => !isDismissed(item));
@@ -223,9 +297,25 @@ export function buildSortViews(input: SortViewInput): SortView[] {
             findLikelyDuplicate(item, logged);
         if (expense) view.duplicate = { kind: "logged", expense };
     }
+    const pair = (view: SortView, twin: SortView) => {
+        view.duplicate = { kind: "captured", view: twin };
+        held.add(view.item.id);
+        held.add(twin.item.id);
+    };
+    for (const view of views) {
+        if (view.duplicate || held.has(view.item.id)) continue;
+        if (isDismissed(view.item)) continue;
+        const twinItem = findOtherSideOfPayment(
+            view.item,
+            open.filter((i) => !held.has(i.id)),
+        );
+        const twin = views.find((v) => v.item.id === twinItem?.id);
+        // Whichever came first, "Discard new" must drop the spend
+        if (twin && !twin.duplicate) pair(view, twin);
+    }
     for (const view of views) {
         // Same amount to two cards is two payments, not one captured twice
-        if (view.payment) continue;
+        if (view.item.kind === "card_payment") continue;
         if (view.duplicate || held.has(view.item.id)) continue;
         if (isDismissed(view.item)) continue;
         const twinItem = findPendingInboxDuplicate(
@@ -234,12 +324,8 @@ export function buildSortViews(input: SortViewInput): SortView[] {
         );
         const twin = views.find((v) => v.item.id === twinItem?.id);
         if (!twin || twin.duplicate) continue;
-        const [later, earlier] = isLater(view.item, twin.item)
-            ? [view, twin]
-            : [twin, view];
-        later.duplicate = { kind: "captured", view: earlier };
-        held.add(earlier.item.id);
-        held.add(later.item.id);
+        if (isLater(view.item, twin.item)) pair(view, twin);
+        else pair(twin, view);
     }
     const twins = new Set(
         views.flatMap((v) =>
@@ -249,13 +335,19 @@ export function buildSortViews(input: SortViewInput): SortView[] {
     return views.filter((v) => !twins.has(v.item.id));
 }
 
-/** Likely duplicates, then what needs something, then what is ready. */
+/** Likely duplicates, "Paying a card?", what needs something, then ready. */
 export function groupSortViews(views: readonly SortView[]): SortGroup[] {
     const groups: SortGroup[] = [
         { id: "duplicates", views: views.filter((v) => v.duplicate) },
         {
+            id: "kind",
+            views: views.filter((v) => !v.duplicate && v.blocker === "kind"),
+        },
+        {
             id: "needs",
-            views: views.filter((v) => !v.duplicate && v.blocker),
+            views: views.filter(
+                (v) => !v.duplicate && v.blocker && v.blocker !== "kind",
+            ),
         },
         {
             id: "ready",

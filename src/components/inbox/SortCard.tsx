@@ -1,7 +1,8 @@
 /**
  * One card in the Sort Spend deck. A purchase shows Bubby acting out its
  * category, then a name and amount you tap to change, and the likely
- * categories. A card bill payment (#426) shows its card and statement instead.
+ * categories. A card bill payment (#426) shows its card and statement instead,
+ * and one that only looks like it asks "Paying a card?" first.
  */
 
 import { useRef, useState, type ReactNode } from "react";
@@ -11,7 +12,7 @@ import {
     convertToSGD,
     isZeroDecimalCurrency,
 } from "../../lib/currencyConverter";
-import { extractCardLast4 } from "../../lib/capture/bankParsers";
+import { canSwitchKind } from "../../lib/capture/cardPaymentHint";
 import { toSgtDateTime } from "../../lib/capture/sgTime";
 import { formatDisplayDate } from "../../lib/dateUtils";
 import { getHouseholdCurrency } from "../../lib/householdLocale";
@@ -22,7 +23,11 @@ import {
 } from "../../lib/inbox/sortViews";
 import type { SplitState } from "../../lib/inbox/splitShare";
 import { prefersReducedMotion } from "../../lib/motion";
-import type { Category, HouseholdMember } from "../../types/finance";
+import type {
+    Category,
+    HouseholdMember,
+    InboxItemKind,
+} from "../../types/finance";
 import { MemberBubby } from "../bubby/MemberBubby";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -34,6 +39,7 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { Input } from "../ui/Input";
 import { MetaList } from "../ui/MetaList";
 import { CardPaymentDetails } from "./CardPaymentDetails";
+import { CardPaymentQuestion } from "./CardPaymentQuestion";
 import { CategoryScene } from "./CategoryScene";
 import { CapturedAmount, CategoryPill, Pill } from "./SortParts";
 
@@ -117,6 +123,9 @@ export interface SortCardProps {
     onOpenSplit: () => void;
     onEditAll: () => void;
     onPickCard: (cardId: string) => void;
+    onAddCard: () => void;
+    /** Answers "Paying a card?", or changes the answer. */
+    onKind: (kind: InboxItemKind) => void;
     onNewStatementChange: (patch: Partial<NewStatementDraft>) => void;
 }
 
@@ -190,11 +199,12 @@ function PurchaseCard({
     onToggleShared,
     onOpenSplit,
     onEditAll,
+    onKind,
 }: SortCardProps) {
     const [editing, setEditing] = useState<"name" | "amount" | null>(null);
     /** Finished from the keyboard: focus goes back to what was tapped. */
     const [refocus, setRefocus] = useState<"name" | "amount" | null>(null);
-    const { item, draft } = view;
+    const { item, draft, hint } = view;
     const total = split.base?.amount ?? Number(item.amount);
     const isCut = Math.abs(draft.amount - total) >= 0.005;
     const isSharedByTwo = draft.isShared && Boolean(partner);
@@ -219,7 +229,7 @@ function PurchaseCard({
                 members={members}
                 className="min-h-24 flex-1"
             >
-                {partner && !error && (
+                {partner && !error && !hint && (
                     <button
                         type="button"
                         aria-pressed={draft.isShared}
@@ -303,20 +313,24 @@ function PurchaseCard({
                             />
                         </button>
                     )}
-                    <Pill
-                        className="shrink-0"
-                        selected={split.people > 1}
-                        icon={
-                            <Users
-                                className="h-4 w-4 shrink-0"
-                                strokeWidth={2.5}
-                                aria-hidden="true"
-                            />
-                        }
-                        onClick={onOpenSplit}
-                    >
-                        {split.people > 1 ? `Split ${split.people}` : "Split"}
-                    </Pill>
+                    {!hint && (
+                        <Pill
+                            className="shrink-0"
+                            selected={split.people > 1}
+                            icon={
+                                <Users
+                                    className="h-4 w-4 shrink-0"
+                                    strokeWidth={2.5}
+                                    aria-hidden="true"
+                                />
+                            }
+                            onClick={onOpenSplit}
+                        >
+                            {split.people > 1
+                                ? `Split ${split.people}`
+                                : "Split"}
+                        </Pill>
+                    )}
                 </div>
 
                 <MetaList
@@ -360,31 +374,40 @@ function PurchaseCard({
                     </Alert>
                 )}
 
-                <AskBox asking={asking} prompt="Pick a category to save">
-                    <div
-                        role="group"
-                        aria-label="Category"
-                        className="flex flex-wrap gap-1.5"
-                    >
-                        {draft.isGoalSpend && (
-                            <Pill selected onClick={onEditAll}>
-                                {goalName ?? "Goal"}
-                            </Pill>
-                        )}
-                        {chips.map((c) => (
-                            <CategoryPill
-                                key={c.id}
-                                category={c}
-                                selected={
-                                    !draft.isGoalSpend &&
-                                    c.id === draft.categoryId
-                                }
-                                onClick={() => onPickCategory(c.id)}
-                            />
-                        ))}
-                        <Pill onClick={onMoreCategories}>More</Pill>
-                    </div>
-                </AskBox>
+                {hint ? (
+                    <CardPaymentQuestion
+                        hint={hint}
+                        name={draft.item || item.merchant}
+                        asking={asking}
+                        onAnswer={onKind}
+                    />
+                ) : (
+                    <AskBox asking={asking} prompt="Pick a category to save">
+                        <div
+                            role="group"
+                            aria-label="Category"
+                            className="flex flex-wrap gap-1.5"
+                        >
+                            {draft.isGoalSpend && (
+                                <Pill selected onClick={onEditAll}>
+                                    {goalName ?? "Goal"}
+                                </Pill>
+                            )}
+                            {chips.map((c) => (
+                                <CategoryPill
+                                    key={c.id}
+                                    category={c}
+                                    selected={
+                                        !draft.isGoalSpend &&
+                                        c.id === draft.categoryId
+                                    }
+                                    onClick={() => onPickCategory(c.id)}
+                                />
+                            ))}
+                            <Pill onClick={onMoreCategories}>More</Pill>
+                        </div>
+                    </AskBox>
+                )}
             </div>
         </CardFace>
     );
@@ -509,11 +532,13 @@ function BillCard({
     error,
     onRetry,
     onPickCard,
+    onAddCard,
+    onKind,
     onNewStatementChange,
 }: SortCardProps) {
     const { item, payment } = view;
     if (!payment) return null;
-    const last4 = payment.card?.last4 ?? extractCardLast4(item.card_name);
+    const { last4 } = payment;
     return (
         <CardFace>
             {error && <SaveError {...error} onRetry={onRetry} />}
@@ -566,9 +591,19 @@ function BillCard({
                         {...payment}
                         amount={Number(item.amount)}
                         onPickCard={onPickCard}
+                        onAddCard={onAddCard}
                         onNewStatementChange={onNewStatementChange}
                     />
                 </AskBox>
+                {canSwitchKind(item) && (
+                    <Button
+                        variant="ghost"
+                        className="min-h-11 self-center text-sm underline underline-offset-4"
+                        onClick={() => onKind("expense")}
+                    >
+                        It&apos;s a spend
+                    </Button>
+                )}
             </div>
         </CardFace>
     );
