@@ -18,6 +18,7 @@ import type {
     CreateExpenseInput,
     Expense,
     InboxItem,
+    InboxItemKind,
     InboxItemsResult,
     InboxSummary,
     MerchantRule,
@@ -187,8 +188,21 @@ export interface ConfirmInboxItemParams {
     input: CreateExpenseInput;
     via: InboxEventMap["inbox:item-confirmed"]["via"];
     guessedCategoryId: string | null;
+    /** Captured as a card payment, but it is a spend. */
+    switchKind?: boolean;
+    /** Remember that this payee is a spend. */
+    isSpend?: boolean;
     /** The saved expense's id, before any list is refetched with it. */
     onConfirmed?: (expenseId: string) => void;
+}
+
+/** Corrects the item first: the database never lets a card payment be spend. */
+async function switchKindTo(
+    itemId: string,
+    kind: InboxItemKind,
+    isNeeded: boolean | undefined,
+) {
+    if (isNeeded) await financeService.setInboxItemKind(itemId, kind);
 }
 
 export interface InboxMutationOptions {
@@ -217,8 +231,11 @@ export function useConfirmInboxItemMutation(options?: InboxMutationOptions) {
                 input,
                 via,
                 guessedCategoryId,
+                switchKind,
+                isSpend,
                 onConfirmed,
             }) => {
+                await switchKindTo(item.id, "expense", switchKind);
                 const expenseId = await financeService.confirmInboxItem(
                     item.id,
                     input,
@@ -230,6 +247,7 @@ export function useConfirmInboxItemMutation(options?: InboxMutationOptions) {
                     input,
                     via,
                     guessedCategoryId,
+                    isSpend,
                 });
                 return expenseId;
             },
@@ -262,6 +280,10 @@ export function useConfirmInboxItemMutation(options?: InboxMutationOptions) {
 export interface ConfirmCardPaymentParams {
     itemId: string;
     input: ConfirmCardPaymentInput;
+    /** Captured as a spend, but it is a card payment. */
+    switchKind?: boolean;
+    /** Remember that this payee is a card payment. */
+    rememberPayee?: string;
 }
 
 /**
@@ -279,8 +301,31 @@ export function useConfirmCardPaymentMutation(options?: InboxMutationOptions) {
         {
             networkMode: "always",
             meta: { skipErrorToast: options?.quiet },
-            mutationFn: ({ itemId, input }) =>
-                financeService.confirmCardPayment(itemId, input),
+            mutationFn: async ({
+                itemId,
+                input,
+                switchKind,
+                rememberPayee,
+            }) => {
+                await switchKindTo(itemId, "card_payment", switchKind);
+                const id = await financeService.confirmCardPayment(
+                    itemId,
+                    input,
+                );
+                // Best effort, like the category of a purchase
+                if (rememberPayee) {
+                    await financeService
+                        .upsertMerchantRule({
+                            merchant_key: rememberPayee,
+                            action: "card_payment",
+                            is_spend: false,
+                        })
+                        .catch((err: unknown) =>
+                            console.debug("Merchant rule not saved:", err),
+                        );
+                }
+                return id;
+            },
             onMutate: async ({ itemId }) => ({
                 removed: await takeInboxItem(queryClient, itemId),
             }),
@@ -299,6 +344,8 @@ export interface ReplaceLoggedExpenseParams {
     item: InboxItem;
     expenseId: string;
     input: CreateExpenseInput;
+    /** Captured as a card payment, but it is a spend. */
+    switchKind?: boolean;
 }
 
 /**
@@ -316,7 +363,8 @@ export function useReplaceLoggedExpenseMutation(options?: InboxMutationOptions) 
         {
             networkMode: "always",
             meta: { skipErrorToast: options?.quiet },
-            mutationFn: async ({ item, expenseId, input }) => {
+            mutationFn: async ({ item, expenseId, input, switchKind }) => {
+                await switchKindTo(item.id, "expense", switchKind);
                 if (canUndoConfirm(item)) {
                     return financeService.replaceLoggedExpense(
                         item.id,

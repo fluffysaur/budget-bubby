@@ -10,6 +10,7 @@ import type {
     ConfirmCardPaymentInput,
     CreateExpenseInput,
     InboxItem,
+    InboxItemKind,
     InboxItemsResult,
     InboxItemStatus,
     InboxResolveStatus,
@@ -164,6 +165,18 @@ export class SupabaseInboxStore implements InboxService {
         return data as string;
     }
 
+    public async setInboxItemKind(
+        itemId: string,
+        kind: InboxItemKind,
+    ): Promise<void> {
+        const { error } = await this.getClient()
+            .from("inbox_items")
+            .update({ kind })
+            .eq("id", itemId)
+            .eq("status", "pending");
+        if (error) rethrow(error);
+    }
+
     public async resolveInboxItem(
         itemId: string,
         status: InboxResolveStatus,
@@ -257,6 +270,10 @@ export class SupabaseInboxStore implements InboxService {
                     action: rule.action ?? "categorise",
                     category_id: rule.category_id ?? null,
                     is_shared: rule.is_shared ?? null,
+                    // Missing before the switch-kind migration
+                    ...(rule.is_spend === undefined
+                        ? {}
+                        : { is_spend: rule.is_spend }),
                     hit_count:
                         (existing?.hit_count ?? 0) + (rule.hit_increment ?? 1),
                     updated_at: new Date().toISOString(),

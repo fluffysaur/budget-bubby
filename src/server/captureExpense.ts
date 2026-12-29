@@ -121,7 +121,8 @@ export interface CaptureDeps {
         householdId: string,
         merchantKey: string,
     ): Promise<{
-        action: "categorise" | "ignore";
+        /** "card_payment" is applied by the app, so the answer can be changed. */
+        action: "categorise" | "ignore" | "card_payment";
         category_id: string | null;
     } | null>;
     findLikelyDuplicate(query: DuplicateQuery): Promise<string | null>;
@@ -728,7 +729,7 @@ export function createSupabaseCaptureDeps(client: SupabaseClient): CaptureDeps {
             raise(error);
             return (
                 (data as {
-                    action: "categorise" | "ignore";
+                    action: "categorise" | "ignore" | "card_payment";
                     category_id: string | null;
                 } | null) ?? null
             );

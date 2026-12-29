@@ -76,6 +76,8 @@ class MockFinanceServiceImpl implements FinanceService {
     ) => this.inbox.confirmCardPayment(itemId, input);
     resolveInboxItem: FinanceService["resolveInboxItem"] = (itemId, status) =>
         this.inbox.resolveInboxItem(itemId, status);
+    setInboxItemKind: FinanceService["setInboxItemKind"] = (itemId, kind) =>
+        this.inbox.setInboxItemKind(itemId, kind);
     undoInboxItem: FinanceService["undoInboxItem"] = (itemId) =>
         this.inbox.undoInboxItem(itemId);
     replaceLoggedExpense: FinanceService["replaceLoggedExpense"] = (...args) =>

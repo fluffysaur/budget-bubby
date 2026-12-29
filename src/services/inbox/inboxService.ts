@@ -3,6 +3,7 @@ import type {
     CaptureTokensResult,
     ConfirmCardPaymentInput,
     CreateExpenseInput,
+    InboxItemKind,
     InboxItemsResult,
     InboxItemStatus,
     InboxResolveStatus,
@@ -35,6 +36,8 @@ export interface InboxService {
         itemId: string,
         input: ConfirmCardPaymentInput,
     ): Promise<string>;
+    /** Corrects a pending item: a spend that is a card payment, or back. */
+    setInboxItemKind(itemId: string, kind: InboxItemKind): Promise<void>;
     /** `pending` undoes a discard. */
     resolveInboxItem(itemId: string, status: InboxResolveStatus): Promise<void>;
     /**

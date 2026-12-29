@@ -661,6 +661,10 @@ export const financeService: FinanceService = {
         invalidateFinanceCache();
         return res;
     },
+    setInboxItemKind: async (itemId, kind) => {
+        await (await getActiveService()).setInboxItemKind(itemId, kind);
+        invalidateInboxCache();
+    },
     resolveInboxItem: async (itemId, status) => {
         if (offlineSyncQueue.isReplaying()) {
             await (await getActiveService()).resolveInboxItem(itemId, status);

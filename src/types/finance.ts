@@ -818,6 +818,11 @@ export interface InboxItem {
      * migration (see `canUndoConfirm`).
      */
     duplicate_dismissed?: boolean;
+    /**
+     * What the alert was read as; `kind` can be corrected. Missing before the
+     * switch-kind migration (see `canSwitchKind`).
+     */
+    captured_kind?: InboxItemKind;
 }
 
 /** A credit card bill payment is never spend (#426). */
@@ -861,7 +866,7 @@ export interface CaptureTokensResult {
     tokens: CaptureToken[];
 }
 
-export type MerchantRuleAction = "categorise" | "ignore";
+export type MerchantRuleAction = "categorise" | "ignore" | "card_payment";
 
 export interface MerchantRule {
     id: string;
@@ -869,6 +874,8 @@ export interface MerchantRule {
     action: MerchantRuleAction;
     category_id?: string | null;
     is_shared?: boolean | null;
+    /** Answered "A spend" to "Paying a card?", so stop asking. */
+    is_spend?: boolean;
     hit_count: number;
     updated_at?: string;
 }
@@ -878,6 +885,8 @@ export interface UpsertMerchantRuleInput {
     action?: MerchantRuleAction;
     category_id?: string | null;
     is_shared?: boolean | null;
+    /** Left as it was when not set. */
+    is_spend?: boolean;
     /** Adds to the stored count. */
     hit_increment?: number;
 }

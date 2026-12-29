@@ -28,6 +28,8 @@ export async function afterInboxConfirmed(params: {
     input: CreateExpenseInput;
     via: InboxEventMap["inbox:item-confirmed"]["via"];
     guessedCategoryId: string | null;
+    /** Answered "A spend" to "Paying a card?": remember not to ask. */
+    isSpend?: boolean;
     /** Pending items left; defaults to the cached list minus this item. */
     remaining?: number;
 }): Promise<void> {
@@ -62,6 +64,7 @@ export async function afterInboxConfirmed(params: {
                 action: "categorise",
                 category_id: input.category_id,
                 is_shared: input.is_shared,
+                ...(params.isSpend ? { is_spend: true } : {}),
                 hit_increment: 1,
             });
         } catch (err) {
