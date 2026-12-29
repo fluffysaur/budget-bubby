@@ -89,6 +89,8 @@ export interface AppEventMap {
     /** Local Bubby state (petting, exercise, snacks) changed on this device. */
     "bubby:store-changed": Record<string, never>;
     "delight:milestone": MilestoneDetail;
+    /** Celebration toasts wait while held, so they don't cover a sheet's Undo. */
+    "delight:hold": { held: boolean };
     /** Surface a failed save, delete, or background load to the user. */
     "app:error": ErrorToastDetail;
     /** A short, neutral heads-up (e.g. a spend moved off a goal). */
