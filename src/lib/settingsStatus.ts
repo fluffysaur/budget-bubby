@@ -15,12 +15,17 @@ export function getNotificationsStatus(
     return pushEnabled ? "On" : "Off";
 }
 
-/** The connected provider's name, or "Off" when no key is saved. */
-export function getAiStatus(providerLabel: string, hasKey: boolean): string {
-    return hasKey ? providerLabel : "Off";
+/** "Ready" once a key is saved for the chosen provider. */
+export function getAiStatus(hasKey: boolean): "Ready" | "Off" {
+    return hasKey ? "Ready" : "Off";
 }
 
-/** "Set up" once at least one capture token exists. */
-export function getAutoCaptureStatus(tokenCount: number): "Set up" | "Not set" {
-    return tokenCount > 0 ? "Set up" : "Not set";
+/** "Active" once at least one capture token exists. */
+export function getAutoCaptureStatus(tokenCount: number): "Active" | "Not set" {
+    return tokenCount > 0 ? "Active" : "Not set";
+}
+
+/** Whether a status word means the group is switched on and working. */
+export function isLiveStatus(status: string): boolean {
+    return status === "On" || status === "Ready" || status === "Active";
 }

@@ -8,7 +8,6 @@ import { useCaptureTokensQuery } from "../../hooks/finance/inbox";
 import { useNotificationPermission } from "../../hooks/useNotificationPermission";
 import {
     AI_CONFIG_CHANGED_EVENT,
-    AI_PROVIDER_META,
     getActiveAiProvider,
     getProviderApiKey,
 } from "../../services/ai/providers";
@@ -22,10 +21,7 @@ import type { SettingsSection } from "../../lib/settingsRoutes";
 
 function readAiStatus(): string {
     const provider = getActiveAiProvider();
-    return getAiStatus(
-        AI_PROVIDER_META[provider].label,
-        getProviderApiKey(provider).length > 0,
-    );
+    return getAiStatus(getProviderApiKey(provider).length > 0);
 }
 
 export function useSettingsStatuses(

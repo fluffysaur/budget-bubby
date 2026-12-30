@@ -148,14 +148,7 @@ const PROPS: Record<string, ReactNode> = {
     plane: (
         <>
             <path d="M208 346v-24h96v24" />
-            <rect
-                x="132"
-                y="346"
-                width="248"
-                height="122"
-                rx="24"
-                fill={SKY}
-            />
+            <rect x="132" y="346" width="248" height="122" rx="24" fill={SKY} />
             <path d="M180 348v118M332 348v118" stroke={INK} strokeWidth="11" />
             <circle cx="256" cy="406" r="22" fill={BUTTER} strokeWidth="9" />
         </>
@@ -175,14 +168,7 @@ const PROPS: Record<string, ReactNode> = {
     ),
     wifi: (
         <>
-            <rect
-                x="134"
-                y="332"
-                width="244"
-                height="126"
-                rx="18"
-                fill={SKY}
-            />
+            <rect x="134" y="332" width="244" height="126" rx="18" fill={SKY} />
             <path
                 d="M202 384a78 78 0 0 1 108 0M226 410a44 44 0 0 1 60 0"
                 strokeWidth="12"
@@ -249,14 +235,7 @@ const PROPS: Record<string, ReactNode> = {
                 fill={BUTTER}
             />
             <rect x="146" y="378" width="220" height="92" fill={LILAC} />
-            <rect
-                x="126"
-                y="346"
-                width="260"
-                height="40"
-                rx="8"
-                fill={LILAC}
-            />
+            <rect x="126" y="346" width="260" height="40" rx="8" fill={LILAC} />
             <path
                 d="M256 352v114"
                 stroke={BUTTER}
@@ -407,14 +386,12 @@ export function CategoryScene({
                 <div className="absolute -inset-5 grid -rotate-10 grid-cols-5 place-items-center opacity-15">
                     {Array.from({ length: 30 }, (_, i) => (
                         <span key={i}>
-                            {settled ? (
-                                createElement(icon, {
-                                    className: "h-8 w-8",
-                                    strokeWidth: 2.25,
-                                })
-                            ) : (
-                                QUESTION
-                            )}
+                            {settled
+                                ? createElement(icon, {
+                                      className: "h-8 w-8",
+                                      strokeWidth: 2.25,
+                                  })
+                                : QUESTION}
                         </span>
                     ))}
                 </div>
@@ -449,7 +426,7 @@ export function CategoryScene({
                     </PropArt>
                 ) : (
                     <span
-                        className={`absolute left-1/2 flex h-16 w-16 rotate-8 items-center justify-center rounded-2xl border-2 border-(--border-ink) bg-white shadow-cute-sm ${
+                        className={`absolute left-1/2 flex h-16 w-16 rotate-8 items-center justify-center rounded-2xl bg-white shadow-dock ${
                             two
                                 ? "bottom-1 -translate-x-1/2"
                                 : "bottom-[14%] ml-13"

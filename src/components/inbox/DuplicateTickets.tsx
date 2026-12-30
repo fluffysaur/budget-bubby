@@ -37,8 +37,7 @@ function captureTicket(
     return {
         badge: "New",
         name:
-            view.payment?.card?.name ??
-            (view.draft.item || view.item.merchant),
+            view.payment?.card?.name ?? (view.draft.item || view.item.merchant),
         amount: view.draft.amount,
         currency: view.draft.currencyCode,
         when: capturedLabel(view.item.captured_at, today),
@@ -133,7 +132,7 @@ export function DuplicateTickets({
                         type="button"
                         aria-label={`Keep ${t.badge.toLowerCase()}: ${t.name}, ${t.when}`}
                         onClick={() => keep(side)}
-                        className={`flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-2xl border-2 border-(--border-ink) p-2.5 text-left shadow-cute-sm transition-press ${state}`}
+                        className={`flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-2xl border border-(--border-subtle) p-2.5 text-left shadow-slab transition-press ${state}`}
                     >
                         <span className="mb-1 flex items-center justify-between gap-1">
                             <CategoryTile

@@ -4,12 +4,7 @@ import { MemberBubby } from "../bubby/MemberBubby";
 
 export type AvatarDotSize = "xs" | "sm" | "md" | "lg";
 export type AvatarDotTone =
-    | "lilac"
-    | "mint"
-    | "butter"
-    | "coral"
-    | "pink"
-    | "neutral";
+    "lilac" | "mint" | "butter" | "coral" | "pink" | "neutral";
 
 export interface AvatarDotProps {
     /** Display name or label of the person/group. */
@@ -28,7 +23,7 @@ export interface AvatarDotProps {
     size?: AvatarDotSize;
     /** Pastel accent tone. Defaults to "lilac". */
     tone?: AvatarDotTone;
-    /** Whether to render the signature Budget Bubby border. Defaults to true. */
+    /** Whether to render the hairline edge. Defaults to true. */
     border?: boolean;
     /** Optional accessible label. Defaults to name or "Avatar". */
     ariaLabel?: string;
@@ -75,7 +70,7 @@ export function AvatarDot({
     const tooltipTitle = title ?? (name ? name : undefined);
     const sizeCls = SIZE_CLASSES[size] ?? SIZE_CLASSES.sm;
     const toneCls = TONE_CLASSES[tone] ?? TONE_CLASSES.lilac;
-    const borderCls = border ? "border border-(--border-ink) sm:border-2" : "";
+    const borderCls = border ? "border border-(--border-subtle)" : "";
 
     const content = icon ? (
         <span className="inline-flex items-center justify-center leading-none">

@@ -76,7 +76,7 @@ const STEPS: readonly TourStep[] = [
 function StepVisual({ step, hatched }: { step: TourStep; hatched: boolean }) {
     if (step.id === "bubby") {
         return (
-            <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-2 border-(--border-ink) bg-(--pastel-pink-light) shadow-cute-sm">
+            <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-(--pastel-pink-light)">
                 {hatched ? (
                     <Bubby size="sm" idle decorative />
                 ) : (
@@ -95,7 +95,7 @@ function StepVisual({ step, hatched }: { step: TourStep; hatched: boolean }) {
 
     return (
         <div
-            className={`flex h-20 w-20 items-center justify-center rounded-3xl border-2 border-(--border-ink) ${step.accent} shadow-cute-sm`}
+            className={`flex h-20 w-20 items-center justify-center rounded-3xl ${step.accent}`}
         >
             <Icon className="h-9 w-9 text-(--text-ink)" strokeWidth={2.5} />
         </div>
@@ -158,7 +158,7 @@ export function OnboardingModal({
                                 <span
                                     className={
                                         active
-                                            ? "rounded-full border-2 border-(--border-ink) bg-(--pastel-lilac) px-2.5 py-0.5 text-(--text-on-pastel) shadow-cute-sm"
+                                            ? "rounded-full bg-(--pastel-lilac) px-2.5 py-0.5 text-(--text-on-pastel)"
                                             : passed
                                               ? "px-1 text-(--text-ink)"
                                               : "px-1 text-(--text-faint)"
@@ -178,7 +178,7 @@ export function OnboardingModal({
                     })}
                 </ol>
 
-                <div className="flex flex-col items-center gap-4 rounded-2xl border-2 border-(--border-ink) bg-(--bg-cream) p-5 text-center">
+                <div className="flex flex-col items-center gap-4 rounded-[22px] bg-(--bg-cream) p-5 text-center">
                     <StepVisual step={current} hatched={hatched} />
                     <div className="space-y-1.5">
                         <h3 className="text-xl font-black font-display tracking-tight text-(--text-ink)">

@@ -73,7 +73,7 @@ const clamp = (v: number, lo: number, hi: number) =>
     Math.max(lo, Math.min(hi, v));
 
 const ROUND_BUTTON =
-    "flex shrink-0 items-center justify-center rounded-full border-2 border-(--border-ink) shadow-cute-sm cursor-pointer transition-press active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:pointer-events-none disabled:border-(--border-subtle) disabled:text-(--border-subtle) disabled:shadow-none";
+    "flex shrink-0 items-center justify-center rounded-full border border-(--border-slab) shadow-dock cursor-pointer transition-press active:scale-[0.94] disabled:pointer-events-none disabled:border-(--border-subtle) disabled:text-(--border-subtle) disabled:shadow-none";
 
 const STAMP =
     "pointer-events-none absolute top-20 z-20 rounded-xl border-4 bg-(--bg-card) px-3 py-1.5 font-display text-3xl leading-none font-black tracking-wide whitespace-nowrap opacity-0";
@@ -311,10 +311,7 @@ export function SortDeck({
 
     const cards = next ? [next, top] : [top];
     return (
-        <div
-            className="flex min-h-0 flex-1 flex-col"
-            data-drag-ignore="true"
-        >
+        <div className="flex min-h-0 flex-1 flex-col" data-drag-ignore="true">
             <div className="relative min-h-0 flex-1">
                 {cards.map((card) => {
                     const isTop = card.key === top.key;
@@ -387,7 +384,9 @@ export function SortDeck({
                         aria-label={saveLabel}
                         onClick={() => attempt("right", "button")}
                         className={`${ROUND_BUTTON} h-16 w-16 text-(--text-on-pastel) ${
-                            blocked ? "bg-(--pastel-butter)" : "bg-(--pastel-mint)"
+                            blocked
+                                ? "bg-(--pastel-butter)"
+                                : "bg-(--pastel-mint)"
                         }`}
                     >
                         {blocked ? (

@@ -34,7 +34,7 @@ export function SignOutConfirm({
             confirmLabel="Sign Out"
             icon={
                 <LogOut
-                    className="h-4.5 w-4.5 text-rose-600"
+                    className="h-4.5 w-4.5 text-(--accent-coral)"
                     strokeWidth={2.5}
                 />
             }

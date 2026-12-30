@@ -34,10 +34,10 @@ export function QuestList({
                 <li
                     key={q.id}
                     data-done={q.done ? "true" : "false"}
-                    className={`rounded-2xl border-2 transition-colors ${
+                    className={`rounded-2xl border transition-colors ${
                         q.done
-                            ? "border-(--border-subtle) bg-(--bg-cream) opacity-75"
-                            : "border-(--border-ink) bg-(--bg-card) shadow-cute-sm"
+                            ? "border-transparent bg-(--bg-cream) opacity-75"
+                            : "border-(--border-subtle) bg-(--bg-card) shadow-slab"
                     }`}
                 >
                     <button
@@ -51,20 +51,20 @@ export function QuestList({
                         className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-bold ${
                             q.done
                                 ? "text-(--text-muted)"
-                                : "cursor-pointer text-(--text-ink) active:translate-x-0.5 active:translate-y-0.5"
+                                : "cursor-pointer text-(--text-ink) transition-press active:scale-[0.99]"
                         }`}
                     >
                         <span
                             aria-hidden="true"
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                                 q.done
-                                    ? "border-(--border-ink) bg-(--pastel-mint-light)"
-                                    : "border-(--border-subtle) bg-(--bg-cream)"
+                                    ? "border-transparent bg-(--tone-ok) text-(--text-on-pastel)"
+                                    : "border-(--border-field) bg-(--bg-card)"
                             }`}
                         >
                             {q.done && (
                                 <Check
-                                    className="h-3.5 w-3.5 text-(--text-ink)"
+                                    className="h-3.5 w-3.5"
                                     strokeWidth={3}
                                 />
                             )}

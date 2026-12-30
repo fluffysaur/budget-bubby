@@ -49,6 +49,8 @@ function renderTab() {
 
 describe("MilesTabSection", () => {
     beforeEach(() => {
+        // jsdom has no scrollIntoView; the balance form calls it on a timer.
+        window.HTMLElement.prototype.scrollIntoView = vi.fn();
         mockFinanceService.resetData();
         vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(new Date("2026-11-30T04:00:00.000Z"));

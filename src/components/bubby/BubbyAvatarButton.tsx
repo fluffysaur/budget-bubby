@@ -144,7 +144,7 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                 <span
                     key={pipKey}
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-(--border-ink) bg-(--pastel-butter) px-1 text-2xs leading-4 animate-pip-float"
+                    className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 rounded-full bg-(--pastel-butter) px-1 text-2xs leading-4 animate-pip-float"
                 >
                     🍤
                 </span>

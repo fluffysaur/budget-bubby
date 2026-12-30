@@ -437,7 +437,7 @@ export function ExpenseFormFields({
                                             window.location.href = goalPath();
                                         }
                                     }}
-                                    className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-purple-700 hover:underline dark:text-purple-400"
+                                    className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-(--text-ink) hover:underline"
                                 >
                                     <Plus className="h-3 w-3 stroke-3" />
                                     <span>Add Goal</span>
@@ -455,10 +455,10 @@ export function ExpenseFormFields({
                                         onClick={() =>
                                             onChange({ selectedGoalId: g.id })
                                         }
-                                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs transition-colors ${
+                                        className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-press active:scale-[0.97] ${
                                             isSelected
-                                                ? "border-2 border-(--border-ink) bg-(--pastel-lilac) font-bold text-(--text-on-pastel) shadow-cute-sm"
-                                                : "border border-(--border-subtle) bg-(--bg-canvas) font-medium text-(--text-ink) hover:bg-(--pastel-butter-light)"
+                                                ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
+                                                : "border-(--border-subtle) bg-(--bg-card) font-medium text-(--text-ink) hover:bg-(--bg-cream)"
                                         }`}
                                     >
                                         <span
@@ -492,17 +492,18 @@ export function ExpenseFormFields({
                                             categoryManuallySelected: true,
                                         })
                                     }
-                                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs transition-colors ${
+                                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-press active:scale-[0.97] ${
                                         isSelected
-                                            ? "border-2 border-(--border-ink) bg-(--pastel-lilac) font-bold text-(--text-on-pastel) shadow-cute-sm"
-                                            : "border border-(--border-subtle) bg-(--bg-canvas) font-medium text-(--text-ink) hover:bg-(--pastel-butter-light)"
+                                            ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
+                                            : "border-(--border-subtle) bg-(--bg-card) font-medium text-(--text-ink) hover:bg-(--bg-cream)"
                                     }`}
                                 >
                                     <span
-                                        className="h-2 w-2 rounded-full border border-black/20"
+                                        className="h-2 w-2 rounded-full"
                                         style={{
                                             backgroundColor:
-                                                cat.color || "#dfc2ff",
+                                                cat.color ||
+                                                "var(--pastel-lilac)",
                                         }}
                                     />
                                     <span>{cat.name}</span>
@@ -562,15 +563,15 @@ export function ExpenseFormFields({
                     <div
                         role="group"
                         aria-label="Expense Split Type"
-                        className="flex rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-1"
+                        className="flex rounded-full bg-(--border-subtle)/60 p-1"
                     >
                         <button
                             type="button"
                             aria-pressed={!draft.isShared}
                             onClick={() => onChange({ isShared: false })}
-                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-colors ${
                                 !draft.isShared
-                                    ? "border border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm"
+                                    ? "bg-(--pastel-butter) text-(--text-on-pastel) shadow-slab"
                                     : "text-(--text-muted) hover:text-(--text-ink)"
                             }`}
                         >
@@ -587,9 +588,9 @@ export function ExpenseFormFields({
                             type="button"
                             aria-pressed={draft.isShared}
                             onClick={() => onChange({ isShared: true })}
-                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-colors ${
+                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-colors ${
                                 draft.isShared
-                                    ? "border border-(--border-ink) bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm"
+                                    ? "bg-(--pastel-lilac) text-(--text-on-pastel) shadow-slab"
                                     : "text-(--text-muted) hover:text-(--text-ink)"
                             }`}
                         >
@@ -621,7 +622,7 @@ export function ExpenseFormFields({
                             nowrap
                         />
                         {moreOptionsActiveCount > 0 && (
-                            <span className="shrink-0 rounded-full border border-(--border-ink) bg-(--pastel-butter) px-2 py-0.5 text-2xs font-bold text-(--text-on-pastel)">
+                            <span className="shrink-0 rounded-full bg-(--pastel-butter) px-2 py-0.5 text-2xs font-bold text-(--text-on-pastel)">
                                 {moreOptionsActiveCount} active
                             </span>
                         )}
@@ -721,7 +722,7 @@ export function ExpenseFormFields({
 
                     {/* Payer Selection & Partner's share slider */}
                     {(members.length > 0 || draft.isShared) && (
-                        <div className="space-y-2 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) p-2.5 shadow-cute-sm">
+                        <div className="space-y-2 rounded-2xl bg-(--bg-cream) p-3">
                             {members.length > 0 && (
                                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                                     <span className="text-[11px] font-bold text-(--text-muted)">
@@ -744,10 +745,10 @@ export function ExpenseFormFields({
                                                             payerId: member.id,
                                                         })
                                                     }
-                                                    className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                                                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${
                                                         isSelected
-                                                            ? "border-2 border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm"
-                                                            : "border border-(--border-subtle) bg-(--bg-canvas) text-(--text-muted) hover:bg-(--pastel-butter-light)"
+                                                            ? "border-(--peony) bg-(--pastel-butter) text-(--text-on-pastel)"
+                                                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
                                                     }`}
                                                 >
                                                     <MemberBubby
@@ -795,7 +796,7 @@ export function ExpenseFormFields({
                                                 splitRatio: parseFloat(v),
                                             })
                                         }
-                                        className="w-full cursor-pointer accent-(--pastel-lilac)"
+                                        className="w-full cursor-pointer accent-(--peony)"
                                     />
                                     <div className="flex justify-between text-2xs text-(--text-muted)">
                                         <span>0%</span>
@@ -897,7 +898,7 @@ export function ExpenseFormFields({
                                 {draft.tags.map((tag) => (
                                     <span
                                         key={tag}
-                                        className="inline-flex items-center gap-1 rounded-full border border-(--border-ink) bg-(--pastel-lilac-light) px-2.5 py-0.5 text-[11px] font-bold text-(--text-ink)"
+                                        className="inline-flex items-center gap-1 rounded-full bg-(--pastel-lilac-light) px-2.5 py-0.5 text-[11px] font-bold text-(--text-ink)"
                                     >
                                         <span>#{normalizeExpenseTag(tag)}</span>
                                         <button
@@ -936,7 +937,7 @@ export function ExpenseFormFields({
                             <button
                                 type="button"
                                 onClick={() => handleAddTag(newTagInput)}
-                                className="cursor-pointer rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-1.5 text-xs font-bold text-(--text-ink) shadow-cute-sm transition-press hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5"
+                                className="cursor-pointer rounded-full border border-(--border-subtle) bg-(--bg-card) px-3.5 py-1.5 text-xs font-bold text-(--text-ink) shadow-slab transition-press hover:bg-(--bg-cream) active:scale-[0.97]"
                             >
                                 + Tag
                             </button>
@@ -953,7 +954,7 @@ export function ExpenseFormFields({
                                         type="button"
                                         aria-label={`Add tag ${normalizeExpenseTag(rTag)}`}
                                         onClick={() => handleAddTag(rTag)}
-                                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-(--border-subtle) bg-(--bg-canvas) px-2 py-0.5 text-[11px] font-bold text-(--text-ink) shadow-cute-sm transition-colors hover:border-(--border-ink) hover:bg-(--pastel-butter-light)"
+                                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-(--border-subtle) bg-(--bg-canvas) px-2 py-0.5 text-[11px] font-bold text-(--text-ink) transition-colors hover:border-(--border-field)"
                                     >
                                         <span>
                                             + #{normalizeExpenseTag(rTag)}

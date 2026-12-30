@@ -44,7 +44,10 @@ import {
 } from "../../lib/financialFormulas";
 import { haptics } from "../../lib/haptics";
 import { emitAppEvent } from "../../lib/appEvents";
-import { emitInboxEvent, InboxSessionTracker } from "../../lib/inbox/inboxEvents";
+import {
+    emitInboxEvent,
+    InboxSessionTracker,
+} from "../../lib/inbox/inboxEvents";
 import {
     buildSortViews,
     cardAfter,
@@ -430,7 +433,9 @@ export function SortSession({
     const hide = (ids: string[]) =>
         setHidden((prev) => new Set([...prev, ...ids]));
     const unhide = (ids: string[]) =>
-        setHidden((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
+        setHidden(
+            (prev) => new Set([...prev].filter((id) => !ids.includes(id))),
+        );
 
     /** Takes the items off screen, remembers the choice and moves on. */
     const finish = (
@@ -719,10 +724,7 @@ export function SortSession({
             setForm({ id, saves: false });
             return;
         }
-        const input = buildExpenseInputFromDraft(
-            rated,
-            view.item.household_id,
-        );
+        const input = buildExpenseInputFromDraft(rated, view.item.household_id);
         const entry = finish(
             {
                 kind: "saved",
@@ -865,7 +867,8 @@ export function SortSession({
                 patch.amount !== undefined && patch.amount !== draft.amount;
             if (
                 amountTyped ||
-                (patch.currencyCode && patch.currencyCode !== draft.currencyCode)
+                (patch.currencyCode &&
+                    patch.currencyCode !== draft.currencyCode)
             ) {
                 // A typed amount is the share now, not the calculator's
                 nextSplit = NO_SPLIT;
@@ -1048,10 +1051,7 @@ export function SortSession({
         else if (e.key === "ArrowUp" || e.key === "[") move(-1);
         else if (e.key === "ArrowDown" || e.key === "]") move(1);
         else if (/^[12]$/.test(e.key) && top.hint && !top.duplicate)
-            answerKind(
-                top.item.id,
-                e.key === "1" ? "card_payment" : "expense",
-            );
+            answerKind(top.item.id, e.key === "1" ? "card_payment" : "expense");
         else if (
             /^[1-9]$/.test(e.key) &&
             !top.payment &&
@@ -1078,7 +1078,8 @@ export function SortSession({
     // ---- Rendering ----
 
     const memberOf = (id: string) => members.find((mb) => mb.id === id) ?? null;
-    const partnerOf = (id: string) => members.find((mb) => mb.id !== id) ?? null;
+    const partnerOf = (id: string) =>
+        members.find((mb) => mb.id !== id) ?? null;
 
     const deckCard = (view: SortView): DeckCard => {
         const { item, draft } = view;
@@ -1221,7 +1222,9 @@ export function SortSession({
                             tabs={[
                                 {
                                     id: "cards",
-                                    label: <span className="sr-only">Cards</span>,
+                                    label: (
+                                        <span className="sr-only">Cards</span>
+                                    ),
                                     icon: (
                                         <GalleryHorizontal
                                             className="h-4.5 w-4.5"
@@ -1231,7 +1234,9 @@ export function SortSession({
                                 },
                                 {
                                     id: "list",
-                                    label: <span className="sr-only">List</span>,
+                                    label: (
+                                        <span className="sr-only">List</span>
+                                    ),
                                     icon: (
                                         <List
                                             className="h-4.5 w-4.5"
@@ -1258,9 +1263,7 @@ export function SortSession({
                     <m.div
                         className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2.5 pb-3"
                         onPointerDownCapture={() => setNudge(false)}
-                        animate={
-                            nudge ? { x: [0, 14, -10, 4, 0] } : { x: 0 }
-                        }
+                        animate={nudge ? { x: [0, 14, -10, 4, 0] } : { x: 0 }}
                         transition={{ duration: nudge ? 0.75 : 0 }}
                         onAnimationComplete={() => setNudge(false)}
                     >
@@ -1418,9 +1421,7 @@ export function SortSession({
                 isOpen={Boolean(splitView)}
                 view={splitView}
                 split={(splitId && edits.splits[splitId]) || NO_SPLIT}
-                partner={
-                    splitView ? partnerOf(splitView.draft.payerId) : null
-                }
+                partner={splitView ? partnerOf(splitView.draft.payerId) : null}
                 onChange={(split) => splitId && changeSplit(splitId, split)}
                 onClose={() => setSplitId(null)}
             />
@@ -1474,9 +1475,9 @@ function Progress({
                         key={i}
                         className={`h-1.5 flex-1 rounded-full ${
                             done[i] === "saved"
-                                ? "bg-(--pastel-mint) ring-1 ring-(--border-ink) ring-inset"
+                                ? "bg-(--tone-ok)"
                                 : done[i]
-                                  ? "bg-(--pastel-coral-light) ring-1 ring-(--border-ink) ring-inset"
+                                  ? "bg-(--tone-over)"
                                   : i === done.length
                                     ? "bg-(--text-ink)"
                                     : "bg-(--border-subtle)"

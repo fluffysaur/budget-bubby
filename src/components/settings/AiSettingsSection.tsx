@@ -333,7 +333,7 @@ export function AiSettingsSection({
                     <div className="space-y-2">
                         {isConfigured ? (
                             <div
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-(--border-ink) bg-(--pastel-mint-light) px-3 py-2.5 shadow-cute-sm"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-(--tone-ok-bg) px-3 py-2.5"
                                 data-testid="openrouter-connected-status"
                             >
                                 <div className="flex items-center gap-2 min-w-0">

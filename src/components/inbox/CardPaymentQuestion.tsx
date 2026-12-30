@@ -65,7 +65,7 @@ export function CardPaymentQuestion({
             initial={false}
             animate={asking && !prefersReducedMotion() ? SHAKE : { x: 0 }}
             transition={{ duration: 0.36 }}
-            className="space-y-2 rounded-2xl border-2 border-(--border-ink) bg-(--pastel-butter-light) p-3 text-(--text-ink)"
+            className="space-y-2 rounded-2xl bg-(--wash-food) p-3 text-(--text-ink)"
         >
             <div>
                 <h4 className="text-base font-extrabold">Paying a card?</h4>

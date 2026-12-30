@@ -31,10 +31,13 @@ import {
     QuietHoursSetting,
     SettlementCapSetting,
 } from "./NotificationCardSettings";
-import { SettingsSwitch } from "./SettingsSwitch";
+import { SwitchButton } from "../ui/Switch";
+import { SettingsGroup, SettingsRow } from "./SettingsRow";
 
 interface CategoryToggleRowProps {
     icon: React.ReactNode;
+    /** Pastel wash behind the icon. */
+    wash: string;
     title: string;
     description: string;
     isChecked: boolean;
@@ -46,6 +49,7 @@ interface CategoryToggleRowProps {
 
 function CategoryToggleRow({
     icon,
+    wash,
     title,
     description,
     isChecked,
@@ -54,37 +58,27 @@ function CategoryToggleRow({
     settings,
 }: CategoryToggleRowProps) {
     return (
-        <div
-            className="rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute-sm"
-            data-testid={`${testId}-card`}
-        >
-            <div className="flex items-center justify-between gap-3 p-3">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) shadow-cute-sm">
-                        {icon}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-(--text-ink)">
-                            {title}
-                        </div>
-                        <div className="truncate text-[11px] font-medium text-(--text-muted)">
-                            {description}
-                        </div>
-                    </div>
-                </div>
-                <SettingsSwitch
+        <SettingsRow
+            icon={icon}
+            wash={wash}
+            title={title}
+            hint={description}
+            testId={`${testId}-card`}
+            control={
+                <SwitchButton
                     checked={isChecked}
                     onChange={onChange}
                     label={`Toggle ${title}`}
                     testId={testId}
                 />
-            </div>
+            }
+        >
             {settings && (
                 <AnimatePresence initial={false}>
                     {isChecked && (
                         <m.div key="card-settings" {...collapse}>
                             <div
-                                className="border-t-2 border-(--border-subtle) px-3 pt-3 pb-3.5"
+                                className="pb-4 pl-12"
                                 data-testid={`${testId}-settings`}
                             >
                                 {settings}
@@ -93,7 +87,7 @@ function CategoryToggleRow({
                     )}
                 </AnimatePresence>
             )}
-        </div>
+        </SettingsRow>
     );
 }
 
@@ -103,6 +97,8 @@ interface CategoryDef {
     title: string;
     description: string;
     icon: React.ReactNode;
+    /** Pastel wash behind the icon. */
+    wash: string;
     /** Treated as on when the stored value is missing (column not migrated yet). */
     defaultOn?: boolean;
     settings?: React.ReactNode;
@@ -115,7 +111,8 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-cc-payment-due",
             title: "Card Due",
             description: "Alert before statement due date",
-            icon: <CreditCard className="h-4 w-4 shrink-0 text-rose-500" />,
+            icon: <CreditCard className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-bills)",
             settings: <CcDueDaysSetting notif={notif} />,
         },
         {
@@ -123,7 +120,8 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-cc-missing-statement",
             title: "Card Statement",
             description: "Alert when statement is not yet logged",
-            icon: <CreditCard className="h-4 w-4 shrink-0 text-amber-500" />,
+            icon: <CreditCard className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-food)",
         },
         {
             // Bubby nudges are stored as streak_and_logging
@@ -131,7 +129,8 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-streak-logging",
             title: "Bubby Nudges",
             description: "Nudge when Bubby needs a snack",
-            icon: <Flame className="h-4 w-4 shrink-0 text-amber-500" />,
+            icon: <Flame className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-food)",
             settings: <CheckinTimeSetting notif={notif} />,
         },
         {
@@ -139,14 +138,16 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-monthly-balances",
             title: "Balances",
             description: "Month-end balance refresh prompt",
-            icon: <Landmark className="h-4 w-4 shrink-0 text-blue-500" />,
+            icon: <Landmark className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-transport)",
         },
         {
             key: "partner_shared_spend",
             testId: "toggle-partner-shared-spend",
             title: "Partner Spend",
             description: "Partner spend and split updates",
-            icon: <Users className="h-4 w-4 shrink-0 text-purple-500" />,
+            icon: <Users className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-fun)",
             settings: <SettlementCapSetting notif={notif} />,
         },
         {
@@ -154,7 +155,8 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-budget-limit-alerts",
             title: "Budget Limits",
             description: "Warn when categories near budget limit",
-            icon: <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />,
+            icon: <AlertTriangle className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-bills)",
             settings: <BudgetWarningSetting notif={notif} />,
         },
         {
@@ -162,30 +164,32 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-recurring-bills",
             title: "Recurring",
             description: "Remind before recurring items are due",
-            icon: (
-                <CalendarClock className="h-4 w-4 shrink-0 text-emerald-500" />
-            ),
+            icon: <CalendarClock className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-groceries)",
         },
         {
             key: "goal_pacing_alerts",
             testId: "toggle-goal-pacing",
             title: "Goals",
             description: "Goal pacing and achievement alerts",
-            icon: <Target className="h-4 w-4 shrink-0 text-emerald-500" />,
+            icon: <Target className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-groceries)",
         },
         {
             key: "monthly_budget_review",
             testId: "toggle-monthly-budget-review",
             title: "Budget Review",
             description: "Early month budget review prompt",
-            icon: <BookOpen className="h-4 w-4 shrink-0 text-indigo-500" />,
+            icon: <BookOpen className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-transport)",
         },
         {
             key: "allocation_funding_alerts",
             testId: "toggle-allocation-funding",
             title: "Set aside",
             description: "Nudge after payday to set money aside",
-            icon: <PiggyBank className="h-4 w-4 shrink-0 text-emerald-500" />,
+            icon: <PiggyBank className="h-4 w-4" strokeWidth={2.5} />,
+            wash: "bg-(--wash-groceries)",
             defaultOn: true,
             settings: <FundingTimingSetting notif={notif} />,
         },
@@ -217,11 +221,12 @@ export function NotificationSettingsSection({
             />
 
             {prefs.push_enabled ? (
-                <div className="space-y-2.5">
+                <SettingsGroup>
                     {categories.map((c) => (
                         <CategoryToggleRow
                             key={c.key}
                             icon={c.icon}
+                            wash={c.wash}
                             title={c.title}
                             description={c.description}
                             isChecked={Boolean(
@@ -232,13 +237,11 @@ export function NotificationSettingsSection({
                             onChange={(val) => void update({ [c.key]: val })}
                         />
                     ))}
-                </div>
+                </SettingsGroup>
             ) : (
-                <div className="rounded-2xl border-2 border-dashed border-(--border-subtle) bg-(--bg-card)/50 p-4 text-center">
-                    <p className="text-xs font-bold text-(--text-muted)">
-                        Push is off.
-                    </p>
-                </div>
+                <p className="py-4 text-center text-sm font-bold text-(--text-muted)">
+                    Push is off.
+                </p>
             )}
 
             <div className="flex justify-center pt-2">

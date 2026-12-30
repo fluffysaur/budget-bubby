@@ -10,7 +10,7 @@ export function categoryToSelectOption(category: Category): SelectOption {
         value: category.id,
         label: category.name,
         icon: (
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg border-2 border-(--border-ink) bg-(--bg-canvas)">
+            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-(--bg-cream)">
                 <Icon
                     className="h-3.5 w-3.5"
                     style={{ color: category.color }}
