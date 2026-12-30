@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { feedback } from "../../lib/delight/feedback";
 import { formatBadgeCount } from "../../hooks/useInboxBadge";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface MobileBottomNavProps {
     activeTab?: string;
@@ -74,7 +75,7 @@ export function MobileBottomNav({
     spendBadgeCount = 0,
     className = "",
 }: MobileBottomNavProps) {
-    const renderTab = ({ id, label, icon: Icon, pill, matches }: DockTab) => {
+    const renderTab = ({ id, label, icon, pill, matches }: DockTab) => {
         const isActive = matches.includes(activeTab);
         const badgeCount = id === "spend" ? spendBadgeCount : 0;
         return (
@@ -100,7 +101,11 @@ export function MobileBottomNav({
                         isActive ? `${pill} animate-pill-pop` : ""
                     }`}
                 >
-                    <Icon className="h-5 w-5" strokeWidth={2.25} />
+                    <StickerIcon
+                        icon={icon}
+                        variant={isActive ? "sticker" : "line"}
+                        className={isActive ? "h-6.5 w-6.5" : "h-6 w-6"}
+                    />
                 </span>
                 {badgeCount > 0 && (
                     <span

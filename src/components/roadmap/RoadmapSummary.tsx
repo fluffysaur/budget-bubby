@@ -17,6 +17,7 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { DetailSheet } from "../ui/DetailSheet";
 import { RoadmapCard, type RoadmapCardProps } from "./RoadmapCard";
 import { ProjectionCard } from "./ProjectionCard";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export type RoadmapSummaryProps = Omit<RoadmapCardProps, "className">;
 
@@ -24,8 +25,7 @@ type SheetId = "roadmap" | "projection";
 
 const ROW_CLASS =
     "flex min-h-16 w-full cursor-pointer items-center gap-3 py-2.5 text-left transition-press active:scale-[0.99]";
-const TILE_CLASS =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl";
+const TILE_CLASS = "flex w-10 shrink-0 items-center justify-center";
 
 export function RoadmapSummary(props: RoadmapSummaryProps) {
     const [openSheet, setOpenSheet] = useState<SheetId | null>(null);
@@ -57,25 +57,10 @@ export function RoadmapSummary(props: RoadmapSummaryProps) {
                             onClick={() => setOpenSheet("roadmap")}
                             className={ROW_CLASS}
                         >
-                            <span
-                                aria-hidden="true"
-                                className={`${TILE_CLASS} ${
-                                    isShort
-                                        ? "bg-(--tone-over-bg) text-(--tone-over-text)"
-                                        : "bg-(--tone-ok-bg) text-(--tone-ok-text)"
-                                }`}
-                            >
-                                {isShort ? (
-                                    <TriangleAlert
-                                        className="h-5 w-5"
-                                        strokeWidth={2.5}
-                                    />
-                                ) : (
-                                    <TrendingUp
-                                        className="h-5 w-5"
-                                        strokeWidth={2.5}
-                                    />
-                                )}
+                            <span aria-hidden="true" className={TILE_CLASS}>
+                                <StickerIcon
+                                    icon={isShort ? TriangleAlert : TrendingUp}
+                                />
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block text-xs font-medium text-(--text-muted)">
@@ -125,14 +110,8 @@ export function RoadmapSummary(props: RoadmapSummaryProps) {
                             onClick={() => setOpenSheet("projection")}
                             className={ROW_CLASS}
                         >
-                            <span
-                                aria-hidden="true"
-                                className={`${TILE_CLASS} bg-(--pastel-lilac-light) text-(--text-ink)`}
-                            >
-                                <ChartLine
-                                    className="h-5 w-5"
-                                    strokeWidth={2.5}
-                                />
+                            <span aria-hidden="true" className={TILE_CLASS}>
+                                <StickerIcon icon={ChartLine} />
                             </span>
                             <span className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-ink)">
                                 Projection

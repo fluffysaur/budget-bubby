@@ -39,6 +39,7 @@ import {
     DEFAULT_HAIRCUT_MONTHS,
     DEFAULT_HAIRCUT_PCT,
 } from "../../lib/roadmap/project";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface RoadmapCardProps {
     roadmap: RoadmapState;
@@ -162,7 +163,9 @@ export function RoadmapCard({
         return (
             <EmptyStateCard
                 className={className}
-                icon={<Route className="h-5 w-5" />}
+                illustration={
+                    <StickerIcon icon={Route} className="h-14 w-14" />
+                }
                 title="No Goals"
                 description="Add a goal to see if your plan fits."
                 action={

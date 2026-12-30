@@ -15,6 +15,8 @@ export interface SetAsideItem {
     categoryId: string;
     name: string;
     icon?: string;
+    /** The category's own colour, for its sticker. */
+    color?: string;
     /** Amount to set aside this month. */
     target: number;
     /** Set aside so far: the member's share logged to the category. */
@@ -57,6 +59,7 @@ export function getSetAsideItems(
                 categoryId: c.category_id,
                 name: c.category?.name || "Category",
                 icon: c.category?.icon,
+                color: c.category?.color,
                 target,
                 saved,
                 remaining,

@@ -4,7 +4,6 @@
  * and the target. Done: green ticked jar, target only.
  */
 
-import { createElement } from "react";
 import { usePrivacy } from "../../context/PrivacyContext";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatSGDTarget, maskSGDText } from "../../lib/currency";
@@ -12,6 +11,7 @@ import type { SetAsideItem } from "../../lib/setAside";
 import { CurrencyText } from "../ui/CurrencyText";
 import { TruncatedText } from "../ui/TruncatedText";
 import { SetAsideJar } from "./SetAsideJar";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface SetAsideTileProps {
     item: SetAsideItem;
@@ -22,7 +22,7 @@ export interface SetAsideTileProps {
 
 export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
     const { isPrivacyMode } = usePrivacy();
-    const { name, icon, target, saved, isDone } = item;
+    const { name, icon, color, target, saved, isDone } = item;
     const progress = isDone
         ? `done, ${formatSGDTarget(target)} set aside`
         : `${formatSGDTarget(saved)} of ${formatSGDTarget(target)} set aside`;
@@ -38,11 +38,11 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
             className="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border border-(--border-slab) bg-(--bg-card) p-3 text-left shadow-slab transition-press hover:bg-(--bg-cream) active:scale-[0.97]"
         >
             <span className="flex w-full min-w-0 items-center gap-1.5 text-(--text-ink)">
-                {createElement(getCategoryIconComponent(icon), {
-                    "aria-hidden": true,
-                    className: "h-4 w-4 shrink-0",
-                    strokeWidth: 2.5,
-                })}
+                <StickerIcon
+                    icon={getCategoryIconComponent(icon)}
+                    tint={color}
+                    className="h-5.5 w-5.5"
+                />
                 <span className="flex min-w-0 flex-1">
                     <TruncatedText
                         text={name}

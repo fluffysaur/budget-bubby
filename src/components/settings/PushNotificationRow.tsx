@@ -95,8 +95,7 @@ export function PushNotificationRow({
         <div>
             <SettingsGroup>
                 <SettingsRow
-                    icon={<Bell className="h-4 w-4" strokeWidth={2.5} />}
-                    wash="bg-(--wash-groceries)"
+                    icon={Bell}
                     title="Push Notifications"
                     control={
                         <SwitchButton

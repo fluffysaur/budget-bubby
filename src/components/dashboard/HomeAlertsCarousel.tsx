@@ -87,57 +87,51 @@ import type {
     PiggyBank,
     PiggyCoin,
 } from "../../types/finance";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 // The recap card is only needed when its sheet opens
 const WeeklyRecapCard = lazy(() => import("./WeeklyRecapCard"));
 
 const NO_EXPENSES: Expense[] = [];
 
-// The tile carries the kind, so its label is only for screen readers
+// The sticker carries the kind, so its label is only for screen readers
 const KIND_STYLE: Record<
     HomeAlert["kind"],
-    { icon: LucideIcon; variant: CardVariant; tile: string; label: string }
+    { icon: LucideIcon; variant: CardVariant; label: string }
 > = {
     "cap-over": {
         icon: AlertTriangle,
         variant: "coral",
-        tile: "bg-(--accent-coral)",
         label: "Over cap",
     },
     "cap-near": {
         icon: AlertTriangle,
         variant: "butter",
-        tile: "bg-(--accent-butter)",
         label: "Near cap",
     },
     bill: {
         icon: CreditCard,
         variant: "lilac",
-        tile: "bg-(--accent-lilac)",
         label: "Card bill",
     },
     "piggy-full": {
         icon: PiggyBankIcon,
         variant: "blush",
-        tile: "bg-(--pastel-pink)",
         label: "Piggy full",
     },
     "piggy-smashed": {
         icon: PiggyBankIcon,
         variant: "blush",
-        tile: "bg-(--pastel-pink)",
         label: "Piggy smashed",
     },
     surplus: {
         icon: PiggyBankIcon,
         variant: "lilac",
-        tile: "bg-(--accent-lilac)",
         label: "Surplus",
     },
     recap: {
         icon: Sparkles,
         variant: "mint",
-        tile: "bg-(--accent-mint)",
         label: "Weekly recap",
     },
 };
@@ -225,7 +219,7 @@ function AlertSlide({
     onAction: (alert: HomeAlert) => void;
     onDismiss: (alert: HomeAlert) => void;
 }) {
-    const { icon: Icon, variant, tile, label } = KIND_STYLE[alert.kind];
+    const { icon, variant, label } = KIND_STYLE[alert.kind];
     const widthClass =
         total > 1
             ? "w-[calc(100%-2.5rem)] sm:w-[calc(100%-4rem)] lg:w-[calc((100%-0.75rem)/2)]"
@@ -263,13 +257,9 @@ function AlertSlide({
                     <div
                         role="img"
                         aria-label={label}
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-(--text-on-pastel) ${tile}`}
+                        className="flex w-10 shrink-0 items-center justify-center"
                     >
-                        <Icon
-                            className="h-5 w-5"
-                            strokeWidth={2.5}
-                            aria-hidden="true"
-                        />
+                        <StickerIcon icon={icon} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col items-start">
                         <TruncatedText

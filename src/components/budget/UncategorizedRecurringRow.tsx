@@ -10,6 +10,7 @@ import { TooltipPopover } from "../ui/TooltipPopover";
 import { TruncatedText } from "../ui/TruncatedText";
 import type { RecurringItem } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface UncategorizedRecurringRowProps {
     amount: number;
@@ -30,9 +31,7 @@ export function UncategorizedRecurringRow({
             className={`flex items-center justify-between gap-3 rounded-2xl border border-(--border-slab) bg-(--bg-card) p-3.5 shadow-slab ${className}`}
         >
             <div className="flex items-center gap-2 min-w-0 flex-1">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-(--bg-cream) text-(--text-ink)">
-                    <Repeat className="h-4 w-4" strokeWidth={2.5} />
-                </div>
+                <StickerIcon icon={Repeat} />
                 <span className="text-sm font-semibold text-(--text-ink)">
                     Uncategorized
                 </span>

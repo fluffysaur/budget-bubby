@@ -1,13 +1,13 @@
 /** Small pieces shared by the Sort Spend card, face-off and list. */
 
 import { createElement, type ReactNode } from "react";
-import { CreditCard as CreditCardIcon } from "lucide-react";
+import { CreditCard as CreditCardIcon, PiggyBank } from "lucide-react";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatSGD } from "../../lib/currency";
 import { formatForeignAmount } from "../../lib/currencyConverter";
 import type { Category } from "../../types/finance";
 import { CurrencyText, type CurrencySize } from "../ui/CurrencyText";
-import { sceneColor } from "./CategoryScene";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 /** An amount in the currency it was captured in. */
 export function CapturedAmount({
@@ -49,27 +49,23 @@ export function CategoryTile({
     isGoal?: boolean;
     className?: string;
 }) {
-    const color = isBill || isGoal ? undefined : sceneColor(category);
-    const settled = isBill || isGoal || category;
+    const icon = isBill
+        ? CreditCardIcon
+        : isGoal
+          ? PiggyBank
+          : category && getCategoryIconComponent(category.icon);
     return (
         <span
             aria-hidden="true"
             className={`flex shrink-0 items-center justify-center rounded-xl text-(--text-on-pastel) ${
-                isBill || isGoal
-                    ? "bg-(--pastel-lilac)"
-                    : "bg-(--pastel-butter)"
+                icon ? "" : "bg-(--pastel-butter)"
             } ${className}`}
-            style={color ? { backgroundColor: color } : undefined}
         >
-            {settled ? (
-                createElement(
-                    isBill
-                        ? CreditCardIcon
-                        : getCategoryIconComponent(
-                              isGoal ? "piggy-bank" : category?.icon,
-                          ),
-                    { className: "h-5 w-5", strokeWidth: 2.25 },
-                )
+            {icon ? (
+                <StickerIcon
+                    icon={icon}
+                    tint={isBill || isGoal ? undefined : category?.color}
+                />
             ) : (
                 <span className="font-display text-lg leading-none font-semibold">
                     ?

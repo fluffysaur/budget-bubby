@@ -61,6 +61,7 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { MetaList } from "../ui/MetaList";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { getExpenseCategoryForMember } from "../../lib/financialFormulas";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 const EMPTY_GOALS: SavingsGoal[] = [];
 
@@ -599,7 +600,9 @@ export function ExpenseListTable({
                         compact
                         variant="white"
                         className="border-0 py-10"
-                        icon={<Receipt className="h-6 w-6" />}
+                        illustration={
+                            <StickerIcon icon={Receipt} className="h-14 w-14" />
+                        }
                         title="No Expenses"
                         description="Clear filters or add an expense."
                         action={

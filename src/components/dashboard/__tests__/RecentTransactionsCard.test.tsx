@@ -188,15 +188,14 @@ describe("RecentTransactionsCard", () => {
         expect(onSeeAll).toHaveBeenCalledTimes(1);
     });
 
-    it("shows a tinted icon, the category and a short date", () => {
+    it("shows a sticker, the category and a short date", () => {
         queryState = { data: [exp(7)], isPending: false };
         render(<RecentTransactionsCard />);
         const row = screen.getByRole("button", { name: /^Edit Item 7/ });
         expect(row).toHaveTextContent("Food, 7 Nov");
         expect(row).not.toHaveTextContent("2026");
-        expect(screen.getByTestId("recent-tile")).toHaveStyle({
-            backgroundColor:
-                "color-mix(in srgb, #aaaaaa 28%, var(--bg-card))",
-        });
+        expect(
+            screen.getByTestId("recent-tile").querySelector("[data-sticker]"),
+        ).not.toBeNull();
     });
 });

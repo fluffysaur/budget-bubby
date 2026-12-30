@@ -34,14 +34,9 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { MeterBar } from "../ui/MeterBar";
 import { PageHeader } from "../ui/PageHeader";
 import { Skeleton } from "../ui/Skeleton";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 /** Same tints as the bottom dock. */
-const TILE_BG: Record<SectionId, string> = {
-    spend: "bg-(--pill-spend)",
-    accounts: "bg-(--pill-accounts)",
-    plan: "bg-(--pill-plan)",
-};
-
 function RowFigure({ figure }: { figure: SectionFigure }) {
     if (figure.status === "none") return null;
     if (figure.status === "loading") {
@@ -99,25 +94,18 @@ function RowPill({ pill }: { pill: SectionPill }) {
 interface RowContentProps {
     label: string;
     icon: LucideIcon;
-    tileClass: string;
     figure: SectionFigure;
     pill?: SectionPill;
 }
 
-function RowContent({
-    label,
-    icon: Icon,
-    tileClass,
-    figure,
-    pill,
-}: RowContentProps) {
+function RowContent({ label, icon, figure, pill }: RowContentProps) {
     return (
         <>
             <span
                 aria-hidden="true"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tileClass}`}
+                className="flex w-10 shrink-0 items-center justify-center"
             >
-                <Icon className="h-5 w-5" strokeWidth={2.5} />
+                <StickerIcon icon={icon} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                 <span className="w-full truncate font-display text-base font-semibold">
@@ -153,7 +141,6 @@ function MenuList({ section, figures, pills }: MenuListProps) {
                                 <RowContent
                                     label={label}
                                     icon={icon}
-                                    tileClass={TILE_BG[section]}
                                     figure={figures[id]}
                                     pill={pills[id]}
                                 />

@@ -26,6 +26,7 @@ import { buildAccountTrends, TREND_MONTHS } from "../../lib/accountTrend";
 import { getTodayDateString } from "../../lib/dateUtils";
 import type { AccountSnapshot } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface AccountGroupListProps {
     accounts: Account[];
@@ -184,7 +185,9 @@ export function AccountGroupList({
     if (accounts.length === 0) {
         return (
             <EmptyStateCard
-                icon={<PiggyBank className="h-6 w-6" />}
+                illustration={
+                    <StickerIcon icon={PiggyBank} className="h-14 w-14" />
+                }
                 title="No Accounts"
                 description="Add an account to start tracking balances."
                 action={

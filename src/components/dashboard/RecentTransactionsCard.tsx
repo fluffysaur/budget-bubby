@@ -6,8 +6,8 @@
  * listed here.
  */
 
-import { createElement, useMemo, useState } from "react";
-import { ChevronRight, Plus, Tag } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronRight, Plus, Target } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { MetaList } from "../ui/MetaList";
@@ -25,6 +25,7 @@ import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import { toSgtDateString } from "../../lib/bubby/dates";
 import type { Category, Expense, ExpenseFilter } from "../../types/finance";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export const RECENT_LIMIT = 5;
 const EMPTY_EXPENSES: Expense[] = [];
@@ -40,29 +41,19 @@ function shortDate(date: string): string {
     return `${day} ${MONTH_NAMES_SHORT[month - 1]}`;
 }
 
-/** The category's icon on its tint, as on the Expenses ledger. */
+/** The category's sticker, as on the Expenses ledger. */
 function RowTile({ expense, cat }: { expense: Expense; cat?: Category }) {
-    const tint = expense.goal_id ? "var(--pastel-lilac)" : cat?.color;
+    const icon = expense.goal_id ? Target : getCategoryIconComponent(cat?.icon);
     return (
         <span
             aria-hidden="true"
             data-testid="recent-tile"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--bg-cream)"
-            style={
-                tint
-                    ? {
-                          backgroundColor: `color-mix(in srgb, ${tint} 28%, var(--bg-card))`,
-                      }
-                    : undefined
-            }
+            className="flex h-9 w-9 shrink-0 items-center justify-center"
         >
-            {expense.goal_id ? (
-                <span className="text-base">🎯</span>
-            ) : (
-                createElement(cat ? getCategoryIconComponent(cat.icon) : Tag, {
-                    className: "h-4 w-4 text-(--text-ink)",
-                })
-            )}
+            <StickerIcon
+                icon={icon}
+                tint={expense.goal_id ? undefined : cat?.color}
+            />
         </span>
     );
 }
