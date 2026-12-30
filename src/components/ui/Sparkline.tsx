@@ -102,7 +102,7 @@ export const Sparkline: React.FC<SparklineProps> = ({
                 cy={lastY}
                 r={3}
                 strokeWidth={1.5}
-                className={`${toneStyles.dot} stroke-(--border-ink)`}
+                className={`${toneStyles.dot} stroke-(--bg-card)`}
             />
         </svg>
     );

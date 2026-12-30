@@ -119,7 +119,9 @@ export function SplitDialog({
     const currency = view?.draft.currencyCode ?? "SGD";
     const step = (by: 1 | -1) => {
         haptics.tick();
-        onChange(stepPeople(split, by, Boolean(view?.draft.isShared && partner)));
+        onChange(
+            stepPeople(split, by, Boolean(view?.draft.isShared && partner)),
+        );
     };
     const canPayForTwo = Boolean(partner) && split.people > 1;
     return (
@@ -143,8 +145,7 @@ export function SplitDialog({
                         className="block font-display text-4xl font-black text-(--text-ink)"
                     />
                     <p className="text-sm font-bold text-(--text-muted)">
-                        of{" "}
-                        <CapturedAmount amount={total} currency={currency} />
+                        of <CapturedAmount amount={total} currency={currency} />
                     </p>
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -272,7 +273,7 @@ export function EditAllDialog({
                 {hint && (
                     <p
                         role="status"
-                        className="rounded-xl border-2 border-(--border-ink) bg-(--pastel-butter-light) px-3 py-2 text-sm font-bold text-(--tone-near-text)"
+                        className="rounded-xl bg-(--tone-near-bg) px-3 py-2 text-sm font-bold text-(--tone-near-text)"
                     >
                         {hint}
                     </p>

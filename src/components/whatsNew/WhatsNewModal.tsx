@@ -97,7 +97,7 @@ export function WhatsNewModal({
                                     </p>
                                 </div>
                                 {note.headline && (
-                                    <span className="shrink-0 rounded-full border border-(--border-ink) bg-(--bg-cream) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
+                                    <span className="shrink-0 rounded-full bg-(--bg-cream) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
                                         v{note.version}
                                     </span>
                                 )}
@@ -113,11 +113,11 @@ export function WhatsNewModal({
                                     return (
                                         <li
                                             key={item.text}
-                                            className="rounded-2xl border-2 border-(--border-ink) bg-(--bg-cream) p-3.5 shadow-cute-sm"
+                                            className="rounded-2xl bg-(--bg-cream) p-3.5"
                                         >
                                             <div className="flex items-center gap-2">
                                                 <span
-                                                    className={`shrink-0 rounded-xl border-2 border-(--border-ink) p-1.5 text-(--text-ink) ${TAG_ICON_BG[item.tag]}`}
+                                                    className={`shrink-0 rounded-xl p-1.5 text-(--text-ink) ${TAG_ICON_BG[item.tag]}`}
                                                 >
                                                     <Icon
                                                         className="h-4 w-4"
@@ -180,7 +180,7 @@ export function WhatsNewModal({
                     ))}
                 </ModalBody>
 
-                <ModalFooter className="border-t-2 border-(--border-subtle) px-4 py-3">
+                <ModalFooter className="border-t border-(--border-subtle) px-4 py-3">
                     <Button
                         variant="primary"
                         size="md"

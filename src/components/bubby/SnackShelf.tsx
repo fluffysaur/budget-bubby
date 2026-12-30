@@ -171,7 +171,7 @@ function SnackChip({
                         aria-expanded={isOpen}
                         {...props}
                         ref={triggerRef}
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl border-2 border-(--border-ink) cursor-pointer active:translate-x-0.5 active:translate-y-0.5 transition-press ${
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer active:scale-[0.94] transition-press ${
                             isOpen
                                 ? "bg-(--pastel-butter)"
                                 : "bg-(--pastel-butter-light)"

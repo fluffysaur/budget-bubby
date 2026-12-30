@@ -5,7 +5,10 @@
 
 import type { CategorySceneProps } from "./CategoryScene";
 import { CategoryScene } from "./CategoryScene";
-import { DuplicateTickets, type DuplicateTicketsProps } from "./DuplicateTickets";
+import {
+    DuplicateTickets,
+    type DuplicateTicketsProps,
+} from "./DuplicateTickets";
 import { CardFace } from "./SortCard";
 
 export interface SortFaceOffProps extends DuplicateTicketsProps {
@@ -27,7 +30,7 @@ export function SortFaceOff({ payer, ...tickets }: SortFaceOffProps) {
                     Same one?
                 </h3>
             </CategoryScene>
-            <div className="shrink-0 space-y-2.5 border-t-2 border-(--border-ink) bg-(--pastel-butter-light) px-3 pt-3 pb-10">
+            <div className="shrink-0 space-y-2.5 border-t border-(--border-subtle) bg-(--wash-food) px-3 pt-3 pb-10">
                 <p className="text-center text-xs font-bold text-(--tone-near-text)">
                     {view.duplicate?.kind === "logged"
                         ? "Looks logged already. Tap the one to keep."

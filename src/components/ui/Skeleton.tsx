@@ -111,7 +111,7 @@ export function SkeletonStatCard({
                 </div>
             </div>
             {footer && (
-                <div className="border-t-2 border-(--border-ink) bg-(--bg-cream) px-4 py-2">
+                <div className="border-t border-(--border-subtle) bg-(--bg-cream) px-4 py-2">
                     <SkeletonLine className="w-full" />
                 </div>
             )}

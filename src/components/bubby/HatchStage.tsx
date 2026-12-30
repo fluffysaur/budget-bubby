@@ -133,7 +133,7 @@ export function HatchStage({
                             data-testid="hatch-egg-target"
                             aria-label={`Tap egg to hatch (${TAPS_REQUIRED - taps} left)`}
                             onClick={handleTap}
-                            className="relative flex h-48 w-48 items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--pastel-butter-light) shadow-cute-lg cursor-pointer active:scale-95 transition-transform"
+                            className="relative flex h-48 w-48 items-center justify-center rounded-full bg-(--pastel-butter-light) shadow-dock cursor-pointer active:scale-95 transition-transform"
                         >
                             <span
                                 key={taps}
@@ -163,7 +163,7 @@ export function HatchStage({
                                     (_, idx) => (
                                         <span
                                             key={idx}
-                                            className={`h-3 w-3 rounded-full border-2 border-(--border-ink) transition-colors ${
+                                            className={`h-3 w-3 rounded-full transition-colors ${
                                                 idx < taps
                                                     ? "bg-(--pastel-mint)"
                                                     : "bg-white/25"

@@ -28,7 +28,7 @@ export function OptionLeading({
     if (option.color) {
         return (
             <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full border border-(--border-ink)"
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: option.color }}
                 aria-hidden="true"
             />
@@ -64,10 +64,10 @@ export function OptionRow({
         >
             {indicator === "checkbox" && (
                 <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-(--border-ink) transition-colors ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
                         selected
-                            ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
-                            : "bg-(--bg-card)"
+                            ? "border-(--peony) bg-(--peony) text-(--text-on-pastel)"
+                            : "border-(--border-field) bg-(--bg-card)"
                     }`}
                     aria-hidden="true"
                 >

@@ -54,7 +54,7 @@ export function CategoryTile({
     return (
         <span
             aria-hidden="true"
-            className={`flex shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-(--text-on-pastel) ${
+            className={`flex shrink-0 items-center justify-center rounded-xl text-(--text-on-pastel) ${
                 isBill || isGoal
                     ? "bg-(--pastel-lilac)"
                     : "bg-(--pastel-butter)"
@@ -97,9 +97,9 @@ export function Pill({
         <button
             type="button"
             aria-pressed={selected}
-            className={`relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 text-xs font-bold transition-press after:absolute after:-inset-1 after:content-[''] active:translate-x-0.5 active:translate-y-0.5 ${
+            className={`relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-press after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] ${
                 selected
-                    ? "border-(--border-ink) bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm"
+                    ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
                     : "border-(--border-subtle) bg-(--bg-cream) text-(--text-ink)"
             } ${className}`}
             {...props}

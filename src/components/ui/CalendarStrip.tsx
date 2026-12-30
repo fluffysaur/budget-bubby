@@ -68,22 +68,16 @@ export function CalendarStrip({
     const getActiveDotClasses = (isTarget: boolean) => {
         switch (status) {
             case "paid":
-                return "bg-(--tone-ok) border-(--border-ink)";
+                return "bg-(--tone-ok)";
             case "overdue":
-                return "bg-(--tone-over) border-(--border-ink) animate-pulse";
+                return "bg-(--tone-over) animate-pulse";
             case "urgent":
-                return isTarget
-                    ? "bg-(--tone-over) border-(--border-ink) shadow-cute-sm"
-                    : "bg-(--pastel-coral-light) border-(--border-ink)";
+                return isTarget ? "bg-(--tone-over)" : "bg-(--tone-over)/40";
             case "near":
-                return isTarget
-                    ? "bg-(--tone-near) border-(--border-ink)"
-                    : "bg-(--pastel-butter-light) border-(--border-subtle)";
+                return isTarget ? "bg-(--tone-near)" : "bg-(--tone-near)/40";
             case "ok":
             default:
-                return isTarget
-                    ? "bg-(--pastel-mint) border-(--border-ink)"
-                    : "bg-(--pastel-mint-light) border-(--border-subtle)";
+                return isTarget ? "bg-(--tone-ok)" : "bg-(--tone-ok)/40";
         }
     };
 
@@ -123,10 +117,10 @@ export function CalendarStrip({
                         <span
                             key={i}
                             aria-hidden="true"
-                            className={`rounded-full border ${dotSize} ${
+                            className={`rounded-full ${dotSize} ${
                                 isActive
                                     ? getActiveDotClasses(isTarget)
-                                    : "bg-(--meter-track)/40 border-transparent dark:bg-neutral-800"
+                                    : "bg-(--meter-track)"
                             }`}
                         />
                     );

@@ -33,6 +33,35 @@ test.describe("Settings page", () => {
         await expect(page.getByTestId("settings-row-ai")).toBeVisible();
     });
 
+    for (const width of [360, 700]) {
+        test(`phone header stays put, full width, while the page scrolls at ${width}px`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 600 });
+            // No 4px page entrance rise, so the header can be measured right away
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.goto("/settings/notifications");
+            const header = page.getByTestId("settings-subheader");
+            await expect(page.getByTestId("toggle-push-enabled")).toBeVisible();
+            const scrolled = await page.locator("main").evaluate((main) => {
+                main.scrollTop = 400;
+                return main.scrollTop;
+            });
+            expect(scrolled).toBeGreaterThan(0);
+
+            const box = (await header.boundingBox())!;
+            expect(box.x).toBeCloseTo(0, 0);
+            expect(box.y).toBeCloseTo(0, 0);
+            expect(box.width).toBeCloseTo(width, 0);
+            const margins = await header.evaluate((el) => {
+                const { marginTop, marginLeft, marginRight } =
+                    getComputedStyle(el);
+                return [marginTop, marginLeft, marginRight];
+            });
+            expect(margins).toEqual(["0px", "0px", "0px"]);
+        });
+    }
+
     test("desktop: two panes with General selected", async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto("/settings");

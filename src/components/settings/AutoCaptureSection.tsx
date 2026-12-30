@@ -40,6 +40,7 @@ import { Button } from "../ui/Button";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { Input } from "../ui/Input";
 import { TruncatedText } from "../ui/TruncatedText";
+import { SettingsGroup, SettingsIcon, SettingsRow } from "./SettingsRow";
 import { CaptureSetupWizardModal } from "./CaptureSetupWizardModal";
 
 export interface AutoCaptureSectionProps {
@@ -68,7 +69,7 @@ function CopyRow({
             <div className="mt-1 flex items-center gap-2">
                 <code
                     data-testid={testId}
-                    className="min-w-0 flex-1 select-all break-all rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) px-3 py-2 font-mono text-xs text-(--text-ink)"
+                    className="min-w-0 flex-1 select-all break-all rounded-xl bg-(--bg-cream) px-3 py-2 font-mono text-xs text-(--text-ink)"
                 >
                     {value}
                 </code>
@@ -195,123 +196,119 @@ export function AutoCaptureSection({
                 </h4>
             )}
 
-            <div className="space-y-3 rounded-2xl border-2 border-(--border-ink) bg-(--bg-cream) p-3.5 shadow-cute-sm">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-mint-light) shadow-cute-sm">
-                        <Smartphone
-                            className="h-4 w-4 text-(--text-ink)"
-                            strokeWidth={2.5}
-                        />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <span className="text-xs font-bold text-(--text-ink)">
-                            Phone Tokens
-                        </span>
-                        <p className="mt-0.5 text-[11px] font-medium text-(--text-muted)">
-                            Card taps show up as auto-logged to sort
-                        </p>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        className="shrink-0"
-                        onClick={openCreate}
-                        disabled={!available || atLimit || isLoading}
-                        leftIcon={
-                            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        }
-                    >
-                        New Token
-                    </Button>
-                </div>
-
-                {!available && (
-                    <Alert variant="info" title="Not available">
-                        Needs backend update.
-                    </Alert>
-                )}
-                {available && isDemo && (
-                    <Alert variant="info" title="Demo mode">
-                        Tokens save locally here. Connect Supabase for live
-                        phone capture.
-                    </Alert>
-                )}
-
-                {tokens.length > 0 && (
-                    <ul className="space-y-2" aria-label="Capture tokens">
-                        {tokens.map((t) => (
-                            <li
-                                key={t.id}
-                                className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-2"
-                            >
-                                <KeyRound
-                                    className="h-4 w-4 shrink-0 text-(--text-muted)"
+            <SettingsGroup>
+                <SettingsRow
+                    icon={<Smartphone className="h-4 w-4" strokeWidth={2.5} />}
+                    wash="bg-(--wash-bills)"
+                    title="Phone Tokens"
+                    hint="Card taps show up as auto-logged to sort"
+                    control={
+                        <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={openCreate}
+                            disabled={!available || atLimit || isLoading}
+                            leftIcon={
+                                <Plus
+                                    className="h-3.5 w-3.5"
                                     strokeWidth={2.5}
                                 />
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-(--text-ink)">
-                                        <TruncatedText
-                                            text={t.label}
-                                            className="min-w-0"
-                                        />
-                                        <span className="shrink-0 font-mono text-(--text-muted)">
-                                            •••• {t.token_hint}
-                                        </span>
-                                    </div>
-                                    <p className="text-xs text-(--text-muted)">
-                                        {formatLastUsed(t.last_used_at)}
-                                    </p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="shrink-0"
-                                    onClick={() => setRevokeTarget(t)}
-                                    aria-label={`Revoke ${t.label} token`}
-                                >
-                                    Revoke
-                                </Button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
+                            }
+                        >
+                            New Token
+                        </Button>
+                    }
+                >
+                    <div className="space-y-3 pb-4 empty:hidden">
+                        {!available && (
+                            <Alert variant="info" title="Not available">
+                                Needs backend update.
+                            </Alert>
+                        )}
+                        {available && isDemo && (
+                            <Alert variant="info" title="Demo mode">
+                                Tokens save locally here. Connect Supabase for
+                                live phone capture.
+                            </Alert>
+                        )}
 
-                {!newToken && endpoint && (
-                    <CopyRow
-                        label="Endpoint"
-                        value={endpoint}
-                        testId="capture-endpoint"
-                    />
-                )}
+                        {tokens.length > 0 && (
+                            <ul
+                                className="divide-y divide-(--border-subtle) border-t border-(--border-subtle)"
+                                aria-label="Capture tokens"
+                            >
+                                {tokens.map((t) => (
+                                    <li
+                                        key={t.id}
+                                        className="flex min-h-14 items-center gap-2 py-2"
+                                    >
+                                        <KeyRound
+                                            className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                            strokeWidth={2.5}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-(--text-ink)">
+                                                <TruncatedText
+                                                    text={t.label}
+                                                    className="min-w-0"
+                                                />
+                                                <span className="shrink-0 font-mono text-(--text-muted)">
+                                                    •••• {t.token_hint}
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-(--text-muted)">
+                                                {formatLastUsed(t.last_used_at)}
+                                            </p>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="shrink-0"
+                                            onClick={() => setRevokeTarget(t)}
+                                            aria-label={`Revoke ${t.label} token`}
+                                        >
+                                            Revoke
+                                        </Button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+
+                        {!newToken && endpoint && (
+                            <CopyRow
+                                label="Endpoint"
+                                value={endpoint}
+                                testId="capture-endpoint"
+                            />
+                        )}
+                    </div>
+                </SettingsRow>
 
                 <button
                     type="button"
                     onClick={openWizard}
                     data-testid="open-capture-setup-wizard"
-                    className="flex min-h-11 w-full items-center gap-3 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-2 text-left transition-press hover:bg-(--bg-canvas) active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                    className="flex min-h-15 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-(--bg-cream) active:bg-(--bg-cream) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--peony)"
                 >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-(--border-ink) bg-(--pastel-lilac-light)">
-                        <BookOpen
-                            className="h-4 w-4 text-(--text-ink)"
-                            strokeWidth={2.5}
-                        />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <span className="block text-xs font-bold text-(--text-ink)">
+                    <SettingsIcon wash="bg-(--wash-transport)">
+                        <BookOpen className="h-4 w-4" strokeWidth={2.5} />
+                    </SettingsIcon>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-(--text-ink)">
                             Setup Guide
                         </span>
-                        <span className="block text-[11px] font-medium text-(--text-muted)">
+                        <span className="block text-xs font-medium text-(--text-muted)">
                             Step-by-step for iPhone or Android
                         </span>
-                    </div>
+                    </span>
                     <ChevronRight
                         className="h-4 w-4 shrink-0 text-(--text-muted)"
                         strokeWidth={2.5}
                     />
                 </button>
-            </div>
+            </SettingsGroup>
 
             <AnimatedModal
                 isOpen={isCreateOpen}

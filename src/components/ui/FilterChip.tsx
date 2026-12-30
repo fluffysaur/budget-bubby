@@ -1,6 +1,6 @@
 /**
  * FilterChip: toggleable pill for filter rows (account types, tags, etc.).
- * Selected = lilac fill + ink border + cute shadow; idle = canvas + subtle border.
+ * Selected = lilac fill + peony edge; idle = card + subtle edge.
  */
 
 import React from "react";
@@ -32,10 +32,10 @@ export function FilterChip({
         <button
             type="button"
             aria-pressed={selected}
-            className={`inline-flex shrink-0 items-center justify-center rounded-xl border-2 transition-press cursor-pointer active:translate-x-0.5 active:translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:cursor-not-allowed disabled:opacity-50 ${SIZE_CLASS[sizeVariant]} ${
+            className={`inline-flex shrink-0 items-center justify-center rounded-full border transition-press cursor-pointer active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:cursor-not-allowed disabled:opacity-50 ${SIZE_CLASS[sizeVariant]} ${
                 selected
-                    ? "bg-(--pastel-lilac) text-(--text-on-pastel) border-(--border-ink) shadow-cute-sm font-bold"
-                    : "bg-(--bg-canvas) text-(--text-muted) border-(--border-subtle) hover:border-(--border-ink) hover:text-(--text-ink) font-semibold"
+                    ? "bg-(--pastel-lilac) text-(--text-on-pastel) border-(--peony) font-bold"
+                    : "bg-(--bg-card) text-(--text-muted) border-(--border-subtle) hover:border-(--border-field) hover:text-(--text-ink) font-semibold"
             } ${className}`}
             {...props}
         >

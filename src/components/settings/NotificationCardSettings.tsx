@@ -44,7 +44,7 @@ const FUNDING_OFFSET_OPTIONS: SelectOption[] = Array.from(
     }),
 );
 
-const LABEL_CLASS = "mb-1 block text-[11px] font-black text-(--text-ink)";
+const LABEL_CLASS = "mb-1 block text-xs font-bold text-(--text-muted)";
 
 interface CardSettingsProps {
     notif: NotificationPrefsState;
@@ -113,7 +113,7 @@ export function CcDueDaysSetting({ notif }: CardSettingsProps) {
             <div
                 role="group"
                 aria-labelledby="cc-due-days-label"
-                className="flex flex-wrap gap-2"
+                className="flex flex-wrap gap-1.5"
             >
                 {CC_DUE_DAY_OPTIONS.map(({ day, label }) => (
                     <FilterChip
@@ -164,9 +164,7 @@ export function SettlementCapSetting({ notif }: CardSettingsProps) {
                     sizeVariant="sm"
                     value={settlementThresholdDraft}
                     data-testid="input-settlement-threshold"
-                    onValueChange={(v) =>
-                        setSettlementThresholdDraft(v)
-                    }
+                    onValueChange={(v) => setSettlementThresholdDraft(v)}
                     onBlur={commitSettlementThreshold}
                     onKeyDown={(e) => {
                         if (e.key === "Enter") {

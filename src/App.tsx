@@ -293,9 +293,7 @@ function AppLayoutInner() {
 
     // Keep the mobile status bar colour matched to the active top surface
     useEffect(() => {
-        const cssVar = isHomeRoute
-            ? `--band-${homeBand}-tint`
-            : "--bg-canvas";
+        const cssVar = isHomeRoute ? `--band-${homeBand}-tint` : "--bg-canvas";
         setBaseThemeColor(cssVar);
     }, [isHomeRoute, homeBand]);
 
@@ -539,18 +537,32 @@ function AppLayoutInner() {
                         as="main"
                         band={isHomeRoute ? homeBand : undefined}
                         onRefresh={refreshData}
-                        className={`[--main-inset:var(--header-h)] scroll-pt-(--main-inset) px-4 pt-[calc(var(--main-inset)+1.5rem)] sm:px-6 md:pb-10 ${
+                        className={`[--main-inset:var(--header-h)] scroll-pt-(--main-inset) md:pb-10 ${
                             isSettingsRoute
-                                ? "pb-10 max-md:[--main-inset:0px]"
-                                : "pb-[calc(7rem+env(safe-area-inset-bottom,0px))]"
+                                ? "max-md:[--main-inset:0px] md:px-6 md:pt-[calc(var(--main-inset)+1.5rem)]"
+                                : "px-4 pt-[calc(var(--main-inset)+1.5rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:px-6"
                         }`}
                     >
                         <div
                             className={
-                                isHomeRoute ? "w-full" : "mx-auto w-full max-w-5xl"
+                                isHomeRoute
+                                    ? "w-full"
+                                    : "mx-auto w-full max-w-5xl"
                             }
                         >
-                            <Suspense fallback={<RouteSkeletonLoader />}>
+                            <Suspense
+                                fallback={
+                                    <div
+                                        className={
+                                            isSettingsRoute
+                                                ? "max-md:p-4"
+                                                : undefined
+                                        }
+                                    >
+                                        <RouteSkeletonLoader />
+                                    </div>
+                                }
+                            >
                                 <m.div
                                     key={screenKey}
                                     data-testid="route-wrapper"
@@ -571,7 +583,9 @@ function AppLayoutInner() {
                                                 path="/"
                                                 element={
                                                     <DashboardPage
-                                                        onNavigateTab={handleSelectTab}
+                                                        onNavigateTab={
+                                                            handleSelectTab
+                                                        }
                                                     />
                                                 }
                                             />
@@ -579,7 +593,9 @@ function AppLayoutInner() {
                                                 path="/dashboard"
                                                 element={
                                                     <DashboardPage
-                                                        onNavigateTab={handleSelectTab}
+                                                        onNavigateTab={
+                                                            handleSelectTab
+                                                        }
                                                     />
                                                 }
                                             />
@@ -590,7 +606,9 @@ function AppLayoutInner() {
                                                         <SectionMenu section="spend" />
                                                     ) : (
                                                         <SpendPage
-                                                            onNavigateTab={handleSelectTab}
+                                                            onNavigateTab={
+                                                                handleSelectTab
+                                                            }
                                                         />
                                                     )
                                                 }
@@ -639,11 +657,15 @@ function AppLayoutInner() {
                                             />
                                             <Route
                                                 path={OPENROUTER_CALLBACK_PATH}
-                                                element={<RouteSkeletonLoader />}
+                                                element={
+                                                    <RouteSkeletonLoader />
+                                                }
                                             />
                                             <Route
                                                 path="*"
-                                                element={<Navigate to="/" replace />}
+                                                element={
+                                                    <Navigate to="/" replace />
+                                                }
                                             />
                                         </Routes>
                                     )}
@@ -682,10 +704,7 @@ function AppLayoutInner() {
 
             {/* Global Inbox ("To sort") Sheet */}
             <Suspense fallback={null}>
-                <InboxSheet
-                    isOpen={isInboxOpen}
-                    onClose={handleCloseInbox}
-                />
+                <InboxSheet isOpen={isInboxOpen} onClose={handleCloseInbox} />
             </Suspense>
 
             {/* Bubby AI conversational assistant drawer */}

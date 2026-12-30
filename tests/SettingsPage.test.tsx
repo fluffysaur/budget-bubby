@@ -19,6 +19,7 @@ import {
     getAutoCaptureStatus,
     getGeneralStatus,
     getNotificationsStatus,
+    isLiveStatus,
 } from "../src/lib/settingsStatus";
 import { parseSettingsSection, settingsPath } from "../src/lib/settingsRoutes";
 import {
@@ -70,10 +71,17 @@ describe("settings status words", () => {
         expect(getNotificationsStatus(true, "granted")).toBe("On");
         expect(getNotificationsStatus(false, "granted")).toBe("Off");
         expect(getNotificationsStatus(true, "denied")).toBe("Blocked");
-        expect(getAiStatus("OpenRouter", true)).toBe("OpenRouter");
-        expect(getAiStatus("OpenRouter", false)).toBe("Off");
-        expect(getAutoCaptureStatus(2)).toBe("Set up");
+        expect(getAiStatus(true)).toBe("Ready");
+        expect(getAiStatus(false)).toBe("Off");
+        expect(getAutoCaptureStatus(2)).toBe("Active");
         expect(getAutoCaptureStatus(0)).toBe("Not set");
+    });
+
+    it("marks only working groups as live", () => {
+        expect(["On", "Ready", "Active"].every(isLiveStatus)).toBe(true);
+        expect(
+            ["Off", "Blocked", "Not set", "Light", "Dark"].some(isLiveStatus),
+        ).toBe(false);
     });
 
     it("parses settings paths", () => {
@@ -90,7 +98,9 @@ describe("Settings index", () => {
     it("shows live status words for each group", async () => {
         render(<App initialEntries={["/settings"]} />);
 
-        expect(await screen.findByTestId("settings-row-general")).toBeInTheDocument();
+        expect(
+            await screen.findByTestId("settings-row-general"),
+        ).toBeInTheDocument();
         expect(screen.getByTestId("settings-status-general")).toHaveTextContent(
             "Light",
         );
@@ -115,7 +125,7 @@ describe("Settings index", () => {
             window.dispatchEvent(new Event(AI_CONFIG_CHANGED_EVENT));
         });
         expect(screen.getByTestId("settings-status-ai")).toHaveTextContent(
-            "Gemini",
+            /^Ready$/,
         );
     });
 
@@ -131,7 +141,9 @@ describe("Settings index", () => {
 
         // Sub-page back returns to the index
         fireEvent.click(screen.getByTestId("settings-back-btn"));
-        expect(await screen.findByTestId("settings-row-ai")).toBeInTheDocument();
+        expect(
+            await screen.findByTestId("settings-row-ai"),
+        ).toBeInTheDocument();
     });
 
     it("sends the index back button to the dashboard when there is no history", async () => {
@@ -146,7 +158,9 @@ describe("Settings index", () => {
         render(<App initialEntries={["/dashboard", "/settings/ai"]} />);
         // Sub-page back replaces the deep link with the index
         fireEvent.click(await screen.findByTestId("settings-back-btn"));
-        expect(await screen.findByTestId("settings-row-ai")).toBeInTheDocument();
+        expect(
+            await screen.findByTestId("settings-row-ai"),
+        ).toBeInTheDocument();
         // Index back then leaves Settings instead of returning to /settings/ai
         fireEvent.click(screen.getByTestId("settings-back-btn"));
         await waitFor(() =>
@@ -156,7 +170,9 @@ describe("Settings index", () => {
 
     it("redirects unknown sections to the index", async () => {
         render(<App initialEntries={["/settings/nope"]} />);
-        expect(await screen.findByTestId("settings-row-general")).toBeInTheDocument();
+        expect(
+            await screen.findByTestId("settings-row-general"),
+        ).toBeInTheDocument();
     });
 });
 

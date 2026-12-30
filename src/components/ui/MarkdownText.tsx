@@ -78,23 +78,23 @@ const COMPONENTS: Components = {
         ),
     img: ({ alt }) => <span>{alt}</span>,
     code: ({ children }) => (
-        <code className="rounded-md border border-(--border-ink)/30 bg-(--bg-cream) px-1 py-0.5 font-mono text-[0.85em]">
+        <code className="rounded-md border border-(--border-subtle) bg-(--bg-cream) px-1 py-0.5 font-mono text-[0.85em]">
             {children}
         </code>
     ),
     pre: ({ children }) => (
-        <pre className="my-1.5 overflow-x-auto rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) p-2.5 text-xs [&_code]:border-0 [&_code]:bg-transparent [&_code]:p-0">
+        <pre className="my-1.5 overflow-x-auto rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-2.5 text-xs [&_code]:border-0 [&_code]:bg-transparent [&_code]:p-0">
             {children}
         </pre>
     ),
     blockquote: ({ children }) => (
-        <blockquote className="my-1.5 border-l-4 border-(--border-ink)/40 pl-2.5 text-(--text-muted)">
+        <blockquote className="my-1.5 border-l-4 border-(--pastel-lilac) pl-2.5 text-(--text-muted)">
             {children}
         </blockquote>
     ),
-    hr: () => <hr className="my-2 border-t-2 border-(--border-ink)/30" />,
+    hr: () => <hr className="my-2 border-t border-(--border-subtle)" />,
     table: ({ children }) => (
-        <div className="my-1.5 overflow-x-auto rounded-xl border-2 border-(--border-ink)">
+        <div className="my-1.5 overflow-x-auto rounded-xl border border-(--border-subtle)">
             <table className="w-full border-collapse text-xs">{children}</table>
         </div>
     ),
@@ -104,7 +104,7 @@ const COMPONENTS: Components = {
     th: ({ children, style }) => (
         <th
             style={style}
-            className="whitespace-nowrap border-b-2 border-(--border-ink) px-2 py-1.5 text-left font-black"
+            className="whitespace-nowrap border-b border-(--border-subtle) px-2 py-1.5 text-left font-black"
         >
             {children}
         </th>
@@ -112,7 +112,7 @@ const COMPONENTS: Components = {
     td: ({ children, style }) => (
         <td
             style={style}
-            className="whitespace-nowrap border-t border-(--border-ink)/20 px-2 py-1.5"
+            className="whitespace-nowrap border-t border-(--border-subtle) px-2 py-1.5"
         >
             {children}
         </td>

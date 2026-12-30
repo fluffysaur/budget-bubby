@@ -4,6 +4,47 @@
 
 import type { ReactNode } from "react";
 
+export interface SwitchButtonProps {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+    label: string;
+    id?: string;
+    disabled?: boolean;
+    testId?: string;
+}
+
+/** The toggle on its own, for rows that lay out their own text. */
+export function SwitchButton({
+    checked,
+    onChange,
+    label,
+    id,
+    disabled,
+    testId,
+}: SwitchButtonProps) {
+    return (
+        <button
+            id={id}
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            aria-label={label}
+            data-testid={testId}
+            disabled={disabled}
+            onClick={() => onChange(!checked)}
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-200 ease-in-out after:absolute after:-inset-2 after:content-[''] focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) focus-visible:ring-offset-2 focus-visible:ring-offset-(--bg-card) disabled:cursor-not-allowed disabled:opacity-50 ${
+                checked ? "bg-(--peony)" : "bg-(--border-field)"
+            }`}
+        >
+            <span
+                className={`pointer-events-none inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out motion-reduce:transition-none ${
+                    checked ? "translate-x-5" : "translate-x-0"
+                }`}
+            />
+        </button>
+    );
+}
+
 export interface SwitchProps {
     checked: boolean;
     onChange: (checked: boolean) => void;
@@ -33,24 +74,13 @@ export function Switch({
                     </span>
                 )}
             </div>
-            <button
+            <SwitchButton
                 id={id}
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                aria-label={label}
+                checked={checked}
+                onChange={onChange}
+                label={label}
                 disabled={disabled}
-                onClick={() => onChange(!checked)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-(--border-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:cursor-not-allowed disabled:opacity-50 ${
-                    checked ? "bg-(--pastel-butter)" : "bg-(--bg-card)"
-                }`}
-            >
-                <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-(--text-ink) shadow-md ring-0 transition-transform duration-200 ease-in-out motion-reduce:transition-none ${
-                        checked ? "translate-x-5" : "translate-x-0"
-                    }`}
-                />
-            </button>
+            />
         </div>
     );
 }

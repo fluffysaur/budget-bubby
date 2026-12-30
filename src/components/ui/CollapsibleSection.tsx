@@ -50,7 +50,7 @@ export function CollapsibleSection({
 
     return (
         <div
-            className={`rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute overflow-hidden transition-colors ${className}`}
+            className={`rounded-[22px] border border-(--border-slab) bg-(--bg-card) shadow-slab overflow-hidden transition-colors ${className}`}
         >
             <button
                 type="button"
@@ -60,7 +60,7 @@ export function CollapsibleSection({
             >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                     {icon && (
-                        <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) shadow-cute-sm">
+                        <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-(--pastel-lilac-light) text-(--text-ink)">
                             {icon}
                         </div>
                     )}
@@ -84,10 +84,10 @@ export function CollapsibleSection({
                         </div>
                     )}
                     <div
-                        className={`flex h-7 w-7 items-center justify-center rounded-lg border border-(--border-ink) transition-press ${
+                        className={`flex h-7 w-7 items-center justify-center rounded-full transition-press ${
                             isOpen
-                                ? "rotate-90 bg-(--pastel-lilac) text-(--text-on-pastel) dark:text-(--bg-canvas)"
-                                : "bg-(--bg-canvas) text-(--text-muted) group-hover:text-(--text-ink)"
+                                ? "rotate-90 text-(--text-ink)"
+                                : "text-(--text-muted) group-hover:text-(--text-ink)"
                         }`}
                     >
                         <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
@@ -98,7 +98,7 @@ export function CollapsibleSection({
             <AnimatePresence initial={false}>
                 {isOpen && (
                     <m.div key="collapsible-content" {...collapse}>
-                        <div className="border-t-2 border-(--border-ink) p-4 sm:p-5 bg-(--bg-card)">
+                        <div className="border-t border-(--border-subtle) p-4 sm:p-5 bg-(--bg-card)">
                             {children}
                         </div>
                     </m.div>

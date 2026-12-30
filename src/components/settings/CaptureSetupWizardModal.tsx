@@ -80,7 +80,7 @@ function InlineCopyButton({ label, value }: { label: string; value: string }) {
 
 function KeyValueList({ items }: { items: KeyValueItem[] }) {
     return (
-        <dl className="divide-y divide-(--border-ink)/15 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream)">
+        <dl className="divide-y divide-(--border-subtle) rounded-xl bg-(--bg-cream)">
             {items.map((item) => (
                 <div
                     key={item.label}
@@ -130,7 +130,7 @@ function CopyCodeBlock({
                 <InlineCopyButton label={label} value={value} />
             </div>
             <pre
-                className={`mt-1.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) px-3 py-2 font-mono text-[11px] leading-relaxed text-(--text-ink) ${
+                className={`mt-1.5 rounded-xl bg-(--bg-cream) px-3 py-2 font-mono text-[11px] leading-relaxed text-(--text-ink) ${
                     wrap
                         ? "whitespace-pre-wrap wrap-break-word"
                         : "overflow-x-auto"
@@ -206,7 +206,7 @@ function IosAiPromptStep({
             </div>
 
             {showPreview && (
-                <pre className="whitespace-pre-wrap wrap-break-word rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) px-3 py-2 font-mono text-[11px] leading-relaxed text-(--text-ink)">
+                <pre className="whitespace-pre-wrap wrap-break-word rounded-xl bg-(--bg-cream) px-3 py-2 font-mono text-[11px] leading-relaxed text-(--text-ink)">
                     <code
                         data-testid="ios-shortcut-prompt"
                         className="select-all"
@@ -261,7 +261,7 @@ function buildSteps({
                     Shown once — it is already filled into the next steps for
                     you.
                 </Alert>
-                <div className="flex items-center gap-2.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) px-3 py-2">
+                <div className="flex items-center gap-2.5 rounded-xl bg-(--bg-cream) px-3 py-2">
                     <KeyRound
                         className="h-4 w-4 shrink-0 text-(--text-muted)"
                         strokeWidth={2.5}
@@ -658,17 +658,17 @@ export function CaptureSetupWizardModal({
                                     aria-current={
                                         idx === safeIndex ? "step" : undefined
                                     }
-                                    className={`h-2 rounded-full border border-(--border-ink) transition-colors cursor-pointer ${
+                                    className={`h-2 rounded-full transition-colors cursor-pointer ${
                                         idx <= safeIndex
                                             ? "bg-(--pastel-lilac)"
-                                            : "bg-(--bg-cream)"
+                                            : "bg-(--meter-track)"
                                     }`}
                                 />
                             ))}
                         </div>
                     </div>
 
-                    <div className="flex h-76 sm:h-80 flex-col justify-between gap-3 overflow-y-auto rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3.5 shadow-cute-sm">
+                    <div className="flex h-76 sm:h-80 flex-col justify-between gap-3 overflow-y-auto rounded-2xl border border-(--border-subtle) bg-(--bg-card) p-3.5">
                         <div className="space-y-2.5">
                             <div>
                                 <h3 className="font-display text-sm font-black text-(--text-ink)">
@@ -682,11 +682,11 @@ export function CaptureSetupWizardModal({
                         </div>
 
                         {platform === "ios" && (
-                            <div className="border-t border-(--border-ink)/15 pt-2">
+                            <div className="border-t border-(--border-subtle) pt-2">
                                 <button
                                     type="button"
                                     onClick={handleToggleIosMode}
-                                    className="text-left text-xs font-bold text-(--text-muted) underline decoration-(--border-ink)/40 underline-offset-2 hover:text-(--text-ink) cursor-pointer"
+                                    className="text-left text-xs font-bold text-(--text-muted) underline decoration-(--pastel-lilac) underline-offset-2 hover:text-(--text-ink) cursor-pointer"
                                 >
                                     {iosMode === "ai"
                                         ? "No Apple Intelligence? Switch to manual steps"

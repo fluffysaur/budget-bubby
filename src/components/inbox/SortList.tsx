@@ -9,10 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Tag, X } from "lucide-react";
 import { haptics } from "../../lib/haptics";
 import type { SwipeDirection } from "../../lib/inbox/swipeDecision";
-import {
-    type SortGroup,
-    type SortView,
-} from "../../lib/inbox/sortViews";
+import { type SortGroup, type SortView } from "../../lib/inbox/sortViews";
 import { prefersReducedMotion } from "../../lib/motion";
 import type {
     Category,
@@ -106,7 +103,7 @@ export function SortList({
                             </Button>
                         )}
                     </div>
-                    <ul className="divide-y divide-(--border-subtle) overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card)">
+                    <ul className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-subtle) bg-(--bg-card) shadow-slab">
                         {group.views.map((view) => (
                             <li key={view.item.id} data-item-id={view.item.id}>
                                 {view.duplicate ? (
@@ -259,10 +256,10 @@ function SortRow({
                     : blocker === "kind"
                       ? "Card or spend?"
                       : blocker
-                      ? "Needs details"
-                      : payment
-                        ? "Paid"
-                        : "Save"}
+                        ? "Needs details"
+                        : payment
+                          ? "Paid"
+                          : "Save"}
             </div>
             <div
                 ref={discardRef}
