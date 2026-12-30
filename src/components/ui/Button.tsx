@@ -16,23 +16,23 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantStyles: Record<ButtonVariant, string> = {
     primary:
-        "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm hover:bg-(--text-ink) hover:text-(--bg-cream) dark:hover:bg-(--bg-cream) dark:hover:text-(--text-ink)",
+        "bg-(image:--satin-peony) bg-origin-border text-(--text-on-pastel) border border-transparent shadow-satin hover:brightness-105",
     secondary:
-        "bg-(--bg-card) text-(--text-ink) border-2 border-(--border-ink) shadow-cute-sm hover:bg-(--bg-cream) dark:hover:bg-(--bg-cream)",
-    butter: "bg-(--pastel-butter) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm hover:bg-(--accent-butter)",
+        "bg-(--bg-card) text-(--text-ink) border border-(--border-subtle) shadow-slab hover:bg-(--bg-cream)",
+    butter: "bg-(--pastel-butter) text-(--text-on-pastel) border border-transparent shadow-slab hover:brightness-105",
     outline:
-        "bg-transparent border-2 border-(--border-subtle) text-(--text-ink) hover:bg-(--bg-cream)",
-    ghost: "bg-transparent text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-cream) border-transparent",
-    danger: "bg-(--accent-coral) text-(--text-on-accent) border-2 border-(--border-ink) shadow-cute-sm hover:bg-(--pastel-coral)",
+        "bg-transparent border border-(--border-field) text-(--text-ink) hover:bg-(--bg-cream)",
+    ghost: "bg-transparent text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-cream) border border-transparent",
+    danger: "bg-(--accent-coral) text-(--text-on-accent) border border-transparent shadow-slab hover:bg-(--pastel-coral)",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-    sm: "relative after:absolute after:-inset-2 after:content-[''] px-3 py-1.5 text-xs font-bold rounded-xl gap-1.5",
-    md: "px-4 py-2 text-xs sm:text-sm font-bold rounded-xl gap-2",
-    lg: "px-5 py-2.5 text-sm sm:text-base font-bold rounded-2xl gap-2.5",
+    sm: "relative after:absolute after:-inset-2 after:content-[''] px-3.5 py-1.5 text-xs font-bold rounded-full gap-1.5",
+    md: "px-4 py-2 text-xs sm:text-sm font-bold rounded-full gap-2",
+    lg: "px-5 py-2.5 text-sm sm:text-base font-bold rounded-full gap-2.5",
     "icon-sm":
-        "relative after:absolute after:-inset-2.5 after:content-[''] p-1.5 text-xs font-bold rounded-xl",
-    "icon-md": "min-h-11 min-w-11 p-2 text-sm font-bold rounded-xl",
+        "relative after:absolute after:-inset-2.5 after:content-[''] p-1.5 text-xs font-bold rounded-full",
+    "icon-md": "min-h-11 min-w-11 p-2 text-sm font-bold rounded-full",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -59,7 +59,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 type={type}
                 disabled={isDisabled}
                 className={twMerge(
-                    "inline-flex items-center justify-center transition-press cursor-pointer select-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:pointer-events-none",
+                    "inline-flex items-center justify-center transition-press cursor-pointer select-none active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none",
                     variantStyles[variant],
                     sizeStyles[size],
                     className,

@@ -18,9 +18,9 @@ const SIZE_CLASSES = {
 } as const;
 
 const TONE_FILL_CLASSES: Record<SpendTone, string> = {
-    ok: "bg-(--tone-ok)",
-    near: "bg-(--tone-near)",
-    over: "bg-(--tone-over)",
+    ok: "bg-(--tone-ok) shadow-(--tone-ok-rim)",
+    near: "bg-(--tone-near) shadow-(--tone-near-rim)",
+    over: "bg-(--tone-over) shadow-(--tone-over-rim)",
 };
 
 export const MeterBar: React.FC<MeterBarProps> = ({
@@ -47,7 +47,7 @@ export const MeterBar: React.FC<MeterBarProps> = ({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={ariaLabel ?? "Spending progress"}
-            className={`relative w-full rounded-full bg-(--meter-track) border border-(--border-ink)/30 overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
+            className={`relative w-full rounded-full bg-(--meter-track) shadow-(--meter-track-inset) overflow-hidden ${SIZE_CLASSES[size]} ${className}`}
         >
             <div
                 className={`h-full rounded-full progress-fill ${TONE_FILL_CLASSES[computedTone]}`}

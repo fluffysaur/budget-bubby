@@ -145,11 +145,12 @@ describe("App Integration & Routing", () => {
             },
         ],
         [
+            // Loans has no page yet, so old links open Plan
             "/loans",
             (main) => {
                 expect(
-                    within(main).getByText("Under Construction"),
-                ).toBeInTheDocument();
+                    within(main).getByRole("tab", { name: /Goals/i }),
+                ).toHaveAttribute("aria-selected", "true");
             },
         ],
         [

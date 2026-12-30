@@ -96,7 +96,34 @@ describe("theme contrast tokens", () => {
         ).toBeGreaterThanOrEqual(4.5);
     });
 
-    it("keeps light mode colours unchanged", () => {
+    it.each([
+        ["--text-ink", "--bg-card"],
+        ["--text-ink", "--pill-home"],
+        ["--text-ink", "--pill-spend"],
+        ["--text-ink", "--pill-accounts"],
+        ["--text-ink", "--pill-plan"],
+        ["--text-muted", "--bg-cream"],
+        ["--text-muted", "--bg-card"],
+        ["--text-faint", "--bg-cream"],
+        ["--text-faint", "--bg-card"],
+        ["--text-on-pastel", "--peony"],
+        ["--tone-ok-text", "--tone-ok-bg"],
+        ["--tone-near-text", "--tone-near-bg"],
+        ["--tone-over-text", "--tone-over-bg"],
+    ])("%s reaches 4.5:1 on %s in both themes", (fg, bg) => {
+        expect(contrast(light, fg, bg)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(dark, fg, bg)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(["--bg-card", "--bg-cream"])(
+        "form field edges reach 3:1 on %s in both themes",
+        (bg) => {
+            expect(contrast(light, "--border-field", bg)).toBeGreaterThanOrEqual(3);
+            expect(contrast(dark, "--border-field", bg)).toBeGreaterThanOrEqual(3);
+        },
+    );
+
+    it("keeps on-pastel ink in step with light mode text", () => {
         expect(resolve(light, "--text-on-pastel")).toBe(
             resolve(light, "--text-ink"),
         );

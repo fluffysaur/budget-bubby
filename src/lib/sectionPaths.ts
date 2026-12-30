@@ -7,7 +7,7 @@
 export type SectionId = "spend" | "accounts" | "plan";
 export type SpendSubTab = "expenses" | "budget";
 export type AccountsSubTab = "accounts" | "credit_cards" | "miles";
-export type PlanSubTab = "goals" | "piggy" | "recurring" | "bonus" | "loans";
+export type PlanSubTab = "goals" | "piggy" | "recurring" | "bonus";
 
 export interface SectionPageIds {
     spend: SpendSubTab;
@@ -32,7 +32,6 @@ const PAGE_PATHS: PagePaths = {
         piggy: "/plan/piggy",
         recurring: "/plan/recurring",
         bonus: "/plan/bonus",
-        loans: "/plan/loans",
     },
 };
 
@@ -45,7 +44,8 @@ const OLD_PATHS: Record<string, string> = {
     "/goals": PAGE_PATHS.plan.goals,
     "/piggy": PAGE_PATHS.plan.piggy,
     "/recurring": PAGE_PATHS.plan.recurring,
-    "/loans": PAGE_PATHS.plan.loans,
+    // Loans has no page yet
+    "/loans": "/plan",
 };
 
 /** Link that opens a page directly, skipping the menu. */
@@ -154,6 +154,7 @@ export function redirectOldLink(
         (id) =>
             path === `/${id}` ||
             path.startsWith(`/${id}/`) ||
+            oldPath === `/${id}` ||
             oldPath?.startsWith(`/${id}/`),
     );
     if (!section) return null;

@@ -2,6 +2,7 @@
  * Responsive Application Header
  * Features:
  * - Unified dropdown perspective switcher (all viewports): Combined + dynamic household members
+ * - Floats over the page: content scrolls under a soft veil (HeaderVeil)
  * - Aligned horizontal spacing (px-4 sm:px-6)
  * - Connection status: Demo Mock vs Live Supabase
  * - Theme toggle: Light / Dark mode
@@ -58,13 +59,16 @@ import {
     pop,
 } from "../../lib/motion";
 import { MonthPicker } from "../budget/MonthPicker";
+import { useMainScrolled } from "../../hooks/useMainScrolled";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { HeaderVeil, type VeilSurface } from "./HeaderVeil";
 import { useSpendMonthDockState } from "../../hooks/useSpendMonthDock";
 import type { BandKey } from "../../lib/bubby/greeting";
 
 export interface AppHeaderProps {
     className?: string;
-    /** Home only: tint the header with the time-of-day band; the ink border
-        appears once the band has scrolled under it. */
+    /** Home only: the scroll veil starts in the time-of-day band's tint, then
+        turns to the page colour once the band has scrolled under it. */
     band?: BandKey;
     onOpenQuickAdd?: () => void;
     onNavigateTab?: (tab: string) => void;
@@ -77,23 +81,15 @@ const DOCK_TRANSITION = {
 };
 
 const MEMBER_COLOR_PALETTE = [
-    {
-        activeBg:
-            "bg-(--pastel-butter) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm font-bold",
-    },
-    {
-        activeBg:
-            "bg-(--pastel-pink) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm font-bold",
-    },
-    {
-        activeBg:
-            "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm font-bold",
-    },
-    {
-        activeBg:
-            "bg-(--pastel-mint) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm font-bold",
-    },
+    "bg-(--pastel-butter)",
+    "bg-(--pastel-pink)",
+    "bg-(--pastel-lilac)",
+    "bg-(--pastel-mint)",
 ];
+
+/** Round chrome buttons: 34px to look at, 44px to tap. */
+const ROUND_BTN =
+    "relative flex h-8.5 w-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full after:absolute after:-inset-1.25 after:content-[''] transition-press active:scale-[0.94]";
 
 export function AppHeader({
     className = "",
@@ -136,6 +132,13 @@ export function AppHeader({
 
     const docked = useHomeBubbyDocked();
     const bandPast = useHomeBandPast();
+    const scrolled = useMainScrolled();
+    const veil: VeilSurface = !scrolled
+        ? "none"
+        : band && !bandPast
+          ? "band"
+          : "page";
+    const isDesktop = useMediaQuery("(min-width: 768px)");
     const spendDock = useSpendMonthDockState();
     const showSpendDock =
         spendDock.active &&
@@ -309,19 +312,18 @@ export function AppHeader({
                 key: "household" as PerspectiveType,
                 memberId: null as string | null,
                 label: "Combined",
-                activeBg:
-                    "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm font-bold",
+                activeBg: "bg-(--pastel-lilac)",
             },
         ];
 
         members.forEach((m, idx) => {
-            const palette =
-                MEMBER_COLOR_PALETTE[idx % MEMBER_COLOR_PALETTE.length];
             list.push({
                 key: m.id,
                 memberId: m.id,
                 label: m.display_name,
-                activeBg: palette.activeBg,
+                activeBg: MEMBER_COLOR_PALETTE[
+                    idx % MEMBER_COLOR_PALETTE.length
+                ],
             });
         });
 
@@ -347,13 +349,10 @@ export function AppHeader({
     return (
         <header
             data-band={band}
-            className={`sticky top-0 z-40 h-14 sm:h-16 w-full border-b-2 transition-colors duration-200 motion-reduce:transition-none ${
-                band
-                    ? `bg-(--band-bg) ${bandPast ? "border-(--border-ink)" : "border-transparent"}`
-                    : `${showSpendDock ? "border-(--border-ink) max-md:border-b-transparent max-md:bg-(--bg-card)" : "border-(--border-ink)"} bg-(--bg-card)/95 backdrop-blur-md`
-            } ${className}`}
+            className={`absolute inset-x-0 top-0 z-40 h-(--header-h) ${className}`}
         >
-            <div className="relative flex h-14 sm:h-16 w-full items-center justify-between px-4 sm:px-6">
+            <HeaderVeil surface={veil} />
+            <div className="relative flex h-full w-full items-center justify-between px-4 sm:px-6">
                 {/* Left: Perspective Switcher (dropdown at every viewport) */}
                 <div className="flex items-center gap-3">
                     {/* Perspective Dropdown */}
@@ -373,7 +372,7 @@ export function AppHeader({
                                 isDropdownOpen ? dropdownId : undefined
                             }
                             aria-label="Select Financial Perspective"
-                            className="flex items-center gap-2.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) pl-3.5 pr-3 py-1.5 text-xs font-bold text-(--text-ink) shadow-cute-sm transition-press cursor-pointer"
+                            className="flex items-center relative min-h-8.5 gap-2 rounded-full border border-(--border-slab) bg-(--bg-card) pl-3.5 pr-2.5 text-xs font-bold text-(--text-ink) shadow-slab transition-press active:scale-[0.97] cursor-pointer after:absolute after:-inset-1.25 after:content-['']"
                         >
                             <span>{currentOption.label}</span>
                             <ChevronDown
@@ -392,7 +391,7 @@ export function AppHeader({
                                     ref={popoverRef}
                                     key="perspective-dropdown"
                                     {...pop}
-                                    className="absolute left-0 mt-2 w-52 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-1.5 shadow-cute-lg z-50"
+                                    className="absolute left-0 mt-2 w-52 rounded-[22px] border border-(--border-subtle) bg-(--bg-card) p-1.5 shadow-dock z-50"
                                 >
                                     <div
                                         id={perspectivesLabelId}
@@ -421,7 +420,7 @@ export function AppHeader({
                                                     }
                                                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
                                                         isSelected
-                                                            ? opt.activeBg
+                                                            ? `${opt.activeBg} text-(--text-on-pastel)`
                                                             : "text-(--text-ink) hover:bg-(--bg-cream)"
                                                     }`}
                                                 >
@@ -443,7 +442,7 @@ export function AppHeader({
                                     <div
                                         role="group"
                                         aria-label="Settings & Tools"
-                                        className="mt-2 pt-2 border-t-2 border-(--border-subtle) space-y-1 lg:hidden"
+                                        className="mt-2 pt-2 border-t border-(--border-subtle) space-y-1 lg:hidden"
                                     >
                                         <div className="px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-(--text-muted)">
                                             Settings &amp; Tools
@@ -645,7 +644,7 @@ export function AppHeader({
                                 variant="primary"
                                 size="sm"
                                 onClick={onOpenQuickAdd}
-                                aria-label="Add Spend"
+                                aria-label="Add Expense"
                                 className="hidden md:inline-flex"
                                 leftIcon={
                                     <Plus
@@ -654,7 +653,7 @@ export function AppHeader({
                                     />
                                 }
                             >
-                                Add Spend
+                                Add Expense
                             </Button>
                         </m.div>
                     )}
@@ -664,9 +663,9 @@ export function AppHeader({
                         <m.div
                             layout={glide}
                             title="Demo Mode"
-                            className="flex items-center gap-1.5 rounded-xl border-2 border-(--border-ink) bg-(--pastel-butter) px-2.5 py-1 text-xs font-bold text-(--text-on-pastel) shadow-cute-sm"
+                            className="flex items-center gap-1.5 rounded-full bg-(--pill-spend) px-2.5 py-1 text-xs font-bold text-(--text-ink)"
                         >
-                            <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse border border-(--border-ink)" />
+                            <span className="h-2 w-2 rounded-full bg-(--tone-near) animate-pulse" />
                             <span className="hidden xs:inline">Demo Mode</span>
                             <span className="xs:hidden">Demo</span>
                         </m.div>
@@ -681,7 +680,7 @@ export function AppHeader({
                             aria-label="Open Bubby AI"
                             title="Bubby AI"
                             data-testid="open-bubby-chat-btn"
-                            className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl after:absolute after:-inset-1.5 sm:after:-inset-1 after:content-[''] border-2 border-(--border-ink) bg-(--pastel-lilac-light) text-(--text-ink) shadow-cute-sm hover:bg-(--pastel-lilac) hover:text-(--text-on-pastel) cursor-pointer active:translate-x-0.5 active:translate-y-0.5 transition-press"
+                            className={`${ROUND_BTN} border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-slab hover:bg-(--pill-home)`}
                         >
                             <Sparkles
                                 className="h-4.5 w-4.5"
@@ -691,16 +690,18 @@ export function AppHeader({
                     )}
 
                     {/* Live household Bubby (tap to open the sheet) */}
-                    {/* Home: the slot opens only while Bubby is docked, so the
-                        other buttons glide left to make room */}
-                    {(!band || docked) && (
+                    {/* Home on phones: the slot opens only while Bubby is
+                        docked, so the other buttons glide left to make room */}
+                    {(!band || isDesktop || docked) && (
                         <m.div
                             data-testid="header-bubby-slot"
                             layoutId={
-                                reduceMotion ? undefined : HOME_BUBBY_LAYOUT_ID
+                                reduceMotion || isDesktop
+                                    ? undefined
+                                    : HOME_BUBBY_LAYOUT_ID
                             }
                             transition={DOCK_TRANSITION}
-                            className="relative z-0 h-9 w-9 shrink-0 sm:h-10 sm:w-10"
+                            className="relative z-0 h-8.5 w-8.5 shrink-0"
                         >
                             <BubbyAvatarButton />
                         </m.div>
@@ -715,8 +716,8 @@ export function AppHeader({
                 </div>
             </div>
 
-            {/* Mobile (< md): solid shelf joined to the header (one surface, one bottom line), slid down from under it */}
-            <div className="pointer-events-none absolute inset-x-0 top-full z-30 overflow-hidden md:hidden">
+            {/* Mobile (< md): month pill floating on the veil, just below the header */}
+            <div className="pointer-events-none absolute inset-x-4 top-full z-30 md:hidden">
                 <AnimatePresence>
                     {showSpendDock && spendDock.onChangeMonth && (
                         <m.div
@@ -725,7 +726,7 @@ export function AppHeader({
                             initial={
                                 reduceMotion
                                     ? { opacity: 0 }
-                                    : { y: "-100%", opacity: 0 }
+                                    : { y: -8, opacity: 0 }
                             }
                             animate={{
                                 y: 0,
@@ -744,7 +745,7 @@ export function AppHeader({
                                           },
                                       }
                                     : {
-                                          y: "-100%",
+                                          y: -8,
                                           opacity: 0,
                                           transition: {
                                               duration: DURATION.fast,
@@ -752,7 +753,7 @@ export function AppHeader({
                                           },
                                       }
                             }
-                            className="pointer-events-auto border-b-2 border-(--border-ink) bg-(--bg-card) px-3 py-0.5"
+                            className="pointer-events-auto rounded-full border border-(--border-slab) bg-(--bg-card) px-2 py-0.5 shadow-slab"
                         >
                             <MonthPicker
                                 compact

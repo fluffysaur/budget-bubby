@@ -110,6 +110,9 @@
     --shadow-cute-sm: var(--shadow-cute-sm);
     --shadow-cute: var(--shadow-cute);
     --shadow-cute-lg: var(--shadow-cute-lg);
+    --shadow-slab: var(--shadow-slab);
+    --shadow-dock: var(--shadow-dock);
+    --shadow-satin: var(--shadow-satin);
 
     --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-in-fast: cubic-bezier(0.4, 0, 1, 1);
@@ -124,35 +127,70 @@
 
     color-scheme: light;
 
-    /* Warm Oat Light Mode Tokens (SBW inspired) */
-    --bg-canvas: #e9e2da;
-    --bg-cream: #fbf7f1;
+    /* App header height; pages scroll underneath it */
+    --header-h: 56px;
+
+    /* Blush Warm Oat: white slabs on a blush-cream page */
+    --bg-cream: #fdf8f6;
+    --bg-canvas: var(--bg-cream);
     --bg-card: #ffffff;
     --bg-elevated: #ffffff;
 
-    --text-ink: #1a1a1a;
-    --text-muted: #57504b;
-    --text-faint: #6e645d;
+    --text-ink: #241b20;
+    --text-muted: #66565e;
+    --text-faint: #75656d;
     /* Ink on solid pastel or accent fills: stays dark in both themes */
-    --text-on-pastel: #1a1a1a;
-    --text-on-pastel-muted: #57504b;
+    --text-on-pastel: #241b20;
+    --text-on-pastel-muted: #66565e;
     /* Text on --accent-coral: white in light, ink in dark */
     --text-on-accent: #ffffff;
 
     --border-ink: #222222;
-    --border-subtle: #d8d0c7;
-    --meter-track: #b8ada1;
+    --border-subtle: #ece0dd;
+    /* Edge of form fields: 3:1 on white, softer than ink */
+    --border-field: #94818b;
+    --meter-track: #eadfde;
+    --meter-track-inset: inset 0 1px 2px rgba(45, 25, 38, 0.07);
 
-    /* Home band tints (time of day). Ink on every band is >= 4.5:1 */
-    --band-morning: #ffe6d2;
-    --band-afternoon: var(--accent-lilac-subtle);
-    --band-evening: #ffdfe3;
-    --band-night: #dde2ff;
+    /* Home band washes (time of day), each melting into the page */
+    --band-morning: linear-gradient(
+        165deg,
+        #fcefee 0%,
+        #fef3cf 42%,
+        #f9e4f9 78%,
+        #fdf8f6 100%
+    );
+    --band-afternoon: linear-gradient(
+        165deg,
+        #f9e4f9 0%,
+        #fcefee 42%,
+        #fef3cf 78%,
+        #fdf8f6 100%
+    );
+    --band-evening: linear-gradient(
+        165deg,
+        #ffe3e2 0%,
+        #ffe9da 42%,
+        #f9e4f9 78%,
+        #fdf8f6 100%
+    );
+    --band-night: linear-gradient(
+        165deg,
+        #e3e5fd 0%,
+        #ece3fa 42%,
+        #f9e4f9 78%,
+        #fdf8f6 100%
+    );
+    /* First stop of each wash: status bar, scroll veil and pull gap */
+    --band-morning-tint: #fcefee;
+    --band-afternoon-tint: #f9e4f9;
+    --band-evening-tint: #ffe3e2;
+    --band-night-tint: #e3e5fd;
     --band-star: #4b4fa8;
 
-    --accent-lilac: #dfc2ff;
-    --accent-lilac-subtle: #f3e8ff;
-    --accent-butter: #ffe999;
+    --accent-lilac: #f3cef3;
+    --accent-lilac-subtle: #fae6fa;
+    --accent-butter: #f9eb9b;
     --accent-butter-subtle: #fffdf2;
     --accent-pink: #fcbffa;
     --accent-pink-subtle: #fcdef6;
@@ -167,14 +205,41 @@
     --shadow-cute: 2px 3px 0px #222222;
     --shadow-cute-lg: 3px 4px 0px #222222;
 
+    /* Ambient shadows: slabs and floating chrome */
+    --shadow-slab:
+        0 1px 2px rgba(45, 25, 38, 0.04), 0 4px 14px rgba(45, 25, 38, 0.035);
+    --shadow-dock: 0 10px 30px rgba(45, 25, 38, 0.1);
+    /* Slab edge: none in light (the shadow does it), a hairline in dark */
+    --border-slab: transparent;
+
+    /* Peony satin: primary buttons and the Add orb */
+    --peony: #de68b5;
+    --satin-peony: linear-gradient(155deg, #ea84c6 0%, #de68b5 100%);
+    --shadow-satin:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+        0 4px 12px rgba(45, 25, 38, 0.14);
+
+    /* Category washes behind icons */
+    --wash-food: #fff7d6;
+    --wash-groceries: #eafaf1;
+    --wash-transport: #f7e4f7;
+    --wash-fun: #fce6f6;
+    --wash-bills: #ffede5;
+
+    /* Active section pills */
+    --pill-home: #fae6fa;
+    --pill-spend: #fdf3cc;
+    --pill-accounts: #ffede5;
+    --pill-plan: #eafaf1;
+
     /* Pastel design tokens */
-    --pastel-coral: #ef4444;
+    --pastel-coral: #f04c4c;
     --pastel-coral-light: #fee2e2;
     --pastel-coral-subtle: #fef2f2;
-    --pastel-lilac: #dfc2ff;
-    --pastel-lilac-light: #f3e8ff;
+    --pastel-lilac: #f3cef3;
+    --pastel-lilac-light: #fae6fa;
     --pastel-lilac-dark: #c49bff;
-    --pastel-butter: #ffe999;
+    --pastel-butter: #f9eb9b;
     --pastel-butter-light: #fffdf2;
     --pastel-mint: #bbf7d0;
     --pastel-mint-light: #f0fdf4;
@@ -184,16 +249,19 @@
     --pastel-pink-light: #fcdef6;
     --pastel-cream: var(--bg-cream);
 
-    /* Tone tokens (PR #9 visual meters) */
-    --tone-ok: var(--pastel-mint);
-    --tone-ok-bg: var(--pastel-mint-light);
-    --tone-ok-text: var(--accent-mint-ink);
-    --tone-near: var(--pastel-butter);
-    --tone-near-bg: var(--pastel-butter-light);
+    /* Tone tokens: sorbet meter fills, their washes, text and inner rims */
+    --tone-ok: #5dc592;
+    --tone-ok-bg: #eafaf1;
+    --tone-ok-text: #14532d;
+    --tone-ok-rim: inset 0 0 0 1px rgba(20, 83, 45, 0.14);
+    --tone-near: #f0ae5c;
+    --tone-near-bg: #fff7d6;
     --tone-near-text: #78350f;
-    --tone-over: var(--accent-coral);
-    --tone-over-bg: var(--pastel-coral-light);
-    --tone-over-text: var(--accent-coral-ink);
+    --tone-near-rim: inset 0 0 0 1px rgba(120, 53, 15, 0.14);
+    --tone-over: #de68b5;
+    --tone-over-bg: #fce6f6;
+    --tone-over-text: #701a56;
+    --tone-over-rim: inset 0 0 0 1px rgba(112, 26, 86, 0.16);
 
     --space-1: 4px;
     --space-2: 8px;
@@ -212,28 +280,59 @@
 .dark {
     color-scheme: dark;
 
-    /* Cozy Espresso Dark Mode Tokens */
-    --bg-canvas: #121010;
-    --bg-cream: #211e1c;
-    --bg-card: #262220;
-    --bg-elevated: #2f2b28;
+    /* Cozy Plum Espresso */
+    --bg-cream: #201c1d;
+    --bg-canvas: var(--bg-cream);
+    --bg-card: #292326;
+    --bg-elevated: #332c30;
 
-    --text-ink: #fbf7f1;
-    --text-muted: #b8afa8;
-    --text-faint: #a0968e;
-    --text-on-pastel: #1a1a1a;
+    --text-ink: #fdf6f4;
+    --text-muted: #c2b2b9;
+    --text-faint: #ab9ba2;
+    --text-on-pastel: #241b20;
     --text-on-pastel-muted: #3d3633;
     --text-on-accent: #1a1a1a;
 
     --border-ink: #4a433f;
-    --border-subtle: #38322e;
-    --meter-track: var(--bg-canvas);
+    --border-subtle: #3d3438;
+    --border-field: #857480;
+    --meter-track: #151213;
+    --meter-track-inset:
+        inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
-    /* Home band tints (time of day): muted dark washes, light ink text */
-    --band-morning: #3a2a1f;
-    --band-afternoon: var(--accent-lilac-subtle);
-    --band-evening: #3d2026;
-    --band-night: #1d2150;
+    /* Home band washes (time of day), each melting into the page */
+    --band-morning: linear-gradient(
+        165deg,
+        #3b2a31 0%,
+        #3c2d27 45%,
+        #332437 80%,
+        #201c1d 100%
+    );
+    --band-afternoon: linear-gradient(
+        165deg,
+        #382639 0%,
+        #3b2a31 45%,
+        #3c2d27 80%,
+        #201c1d 100%
+    );
+    --band-evening: linear-gradient(
+        165deg,
+        #40272b 0%,
+        #3c2d27 45%,
+        #332437 80%,
+        #201c1d 100%
+    );
+    --band-night: linear-gradient(
+        165deg,
+        #262742 0%,
+        #2d2540 45%,
+        #332437 80%,
+        #201c1d 100%
+    );
+    --band-morning-tint: #3b2a31;
+    --band-afternoon-tint: #382639;
+    --band-evening-tint: #40272b;
+    --band-night-tint: #262742;
     --band-star: #c7ccff;
 
     --accent-lilac: #c49bff;
@@ -253,6 +352,21 @@
     --shadow-cute: 2px 3px 0px #000000;
     --shadow-cute-lg: 3px 4px 0px #000000;
 
+    --shadow-slab: 0 2px 10px rgba(0, 0, 0, 0.25);
+    --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.5);
+    --border-slab: var(--border-subtle);
+
+    --wash-food: #3c321e;
+    --wash-groceries: #1b3828;
+    --wash-transport: #3a263b;
+    --wash-fun: #45243b;
+    --wash-bills: #422922;
+
+    --pill-home: #3f2740;
+    --pill-spend: #3c321e;
+    --pill-accounts: #422922;
+    --pill-plan: #1b3828;
+
     /* Pastel design tokens */
     --pastel-coral: #f87171;
     --pastel-coral-light: #451a1a;
@@ -270,16 +384,25 @@
     --pastel-pink-light: #451b43;
     --pastel-cream: var(--bg-cream);
 
-    /* Tone tokens (PR #9 visual meters) */
-    --tone-ok: var(--pastel-mint);
-    --tone-ok-bg: var(--pastel-mint-light);
-    --tone-ok-text: var(--accent-mint-ink);
-    --tone-near: var(--pastel-butter);
-    --tone-near-bg: var(--pastel-butter-light);
+    /* Tone tokens: sorbet meter fills, their washes and text */
+    --tone-ok: #78dca8;
+    --tone-ok-bg: #1b3828;
+    --tone-ok-text: #bbf7d0;
+    --tone-ok-rim: 0 0 #0000;
+    --tone-near: #f7cb74;
+    --tone-near-bg: #3c321e;
     --tone-near-text: #fef3c7;
-    --tone-over: var(--accent-coral);
-    --tone-over-bg: var(--pastel-coral-light);
-    --tone-over-text: var(--accent-coral-ink);
+    --tone-near-rim: 0 0 #0000;
+    --tone-over: #ef86c9;
+    --tone-over-bg: #45243b;
+    --tone-over-text: #fbd0ea;
+    --tone-over-rim: 0 0 #0000;
+}
+
+@media (min-width: 640px) {
+    :root {
+        --header-h: 64px;
+    }
 }
 
 /* Base Body Styles */
@@ -365,6 +488,37 @@ html.theme-transition *::after {
     box-shadow: none;
 }
 
+/* Scroll veil: an eased scrim behind the floating header, so content melts
+   away under it. Set --veil to the surface colour at the top of the screen. */
+.top-veil {
+    height: 122px;
+    background-image: linear-gradient(
+        to bottom,
+        var(--veil) 0%,
+        color-mix(in srgb, var(--veil) 96%, transparent) 28%,
+        color-mix(in srgb, var(--veil) 85%, transparent) 48%,
+        color-mix(in srgb, var(--veil) 66%, transparent) 64%,
+        color-mix(in srgb, var(--veil) 40%, transparent) 78%,
+        color-mix(in srgb, var(--veil) 16%, transparent) 90%,
+        color-mix(in srgb, var(--veil) 0%, transparent) 100%
+    );
+}
+
+@keyframes veilSparkle {
+    0%,
+    100% {
+        opacity: 0.35;
+        transform: scale(0.85);
+    }
+    50% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+}
+.animate-veil-sparkle {
+    animation: veilSparkle 3.6s ease-in-out infinite;
+}
+
 /* Shared Motion Utilities */
 @keyframes fadeRiseIn {
     from {
@@ -398,7 +552,8 @@ html.theme-transition *::after {
 
 .transition-press {
     transition-property:
-        transform, box-shadow, background-color, color, border-color, opacity;
+        transform, translate, scale, box-shadow, background-color, color,
+        border-color, opacity;
     transition-duration: var(--duration-instant);
     transition-timing-function: var(--ease-out-soft);
 }
@@ -582,6 +737,24 @@ html.theme-transition *::after {
         animation: modalScaleOut var(--duration-fast) var(--ease-in-fast)
             forwards;
         will-change: transform, opacity;
+    }
+}
+
+/* Detail drawer: bottom sheet on phones, right-hand drawer on md+ */
+.detail-drawer-enter {
+    animation: drawerSlideUp var(--duration-base) var(--ease-out-soft) forwards;
+    will-change: transform;
+}
+.detail-drawer-exit {
+    animation: drawerSlideDown var(--duration-fast) var(--ease-in-fast) forwards;
+    will-change: transform;
+}
+@media (min-width: 768px) {
+    .detail-drawer-enter {
+        animation-name: sideSheetSlideIn;
+    }
+    .detail-drawer-exit {
+        animation-name: sideSheetSlideOut;
     }
 }
 
@@ -1268,7 +1441,8 @@ html.theme-transition *::after {
         scroll-behavior: auto !important;
     }
 
-    .animate-bubby-hammer {
+    .animate-bubby-hammer,
+    .animate-veil-sparkle {
         animation: none;
     }
 
@@ -1333,6 +1507,8 @@ html.theme-transition *::after {
     /* Modals and sheets appear and disappear without sliding or scaling */
     .modal-sheet-enter,
     .modal-sheet-exit,
+    .detail-drawer-enter,
+    .detail-drawer-exit,
     .animate-modal-in,
     .animate-modal-out,
     .animate-drawer-in,
@@ -1346,15 +1522,19 @@ html.theme-transition *::after {
 /* Home band: header and greeting share one wash, picked by data-band */
 [data-band="morning"] {
     --band-bg: var(--band-morning);
+    --band-tint: var(--band-morning-tint);
 }
 [data-band="afternoon"] {
     --band-bg: var(--band-afternoon);
+    --band-tint: var(--band-afternoon-tint);
 }
 [data-band="evening"] {
     --band-bg: var(--band-evening);
+    --band-tint: var(--band-evening-tint);
 }
 [data-band="night"] {
     --band-bg: var(--band-night);
+    --band-tint: var(--band-night-tint);
 }
 
 /* Overlay scroll host: native scrollbar hidden, <OverlayScrollbar /> draws a

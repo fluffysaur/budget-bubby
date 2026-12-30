@@ -2,7 +2,7 @@
  * Desktop Sidebar Navigation
  * Collapsible sidebar for desktop viewports providing grouped navigation:
  * - Core tabs (Home, Spend, Accounts, Plan)
- * - Expanded (`w-60 lg:w-64`) or collapsed to an icon-only rail with tooltips
+ * - Expanded (224px) or collapsed to an icon-only rail with tooltips
  */
 
 import {
@@ -30,7 +30,6 @@ import { m } from "motion/react";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { useAuth } from "../../context/AuthContext";
 import { usePWAInstall } from "../../hooks/usePWAInstall";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PWAInstallButton } from "../pwa/PWAInstallButton";
 import { SignOutConfirm } from "../auth/SignOutConfirm";
 import { BubbyIcon } from "../ui/BubbyIcon";
@@ -46,19 +45,19 @@ import {
     prefersReducedMotion,
 } from "../../lib/motion";
 
-/** Rail width (px) when collapsed; expanded matches `w-60 lg:w-64`. */
+/** Sidebar widths (px): icon rail when collapsed, `w-56` when expanded. */
 const RAIL_WIDTH = 72;
-const EXPANDED_WIDTH = 240;
-const EXPANDED_WIDTH_LG = 256;
+const EXPANDED_WIDTH = 224;
 
 const UTILITY_BTN =
-    "flex items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-press hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer";
+    "flex items-center justify-center rounded-full text-(--text-ink) transition-press hover:bg-(--pill-home) active:scale-[0.94] cursor-pointer";
 
 export interface NavItem {
     id: string;
     label: string;
     icon: ComponentType<{ className?: string; strokeWidth?: number | string }>;
-    section?: "core" | "plan";
+    /** Tint behind the item while its section is open. */
+    pill: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -66,21 +65,25 @@ const NAV_ITEMS: NavItem[] = [
         id: "dashboard",
         label: "Home",
         icon: House,
+        pill: "bg-(--pill-home)",
     },
     {
         id: "spend",
         label: "Spend",
         icon: Receipt,
+        pill: "bg-(--pill-spend)",
     },
     {
         id: "accounts",
         label: "Accounts",
         icon: Landmark,
+        pill: "bg-(--pill-accounts)",
     },
     {
         id: "plan",
         label: "Plan",
         icon: Compass,
+        pill: "bg-(--pill-plan)",
     },
 ];
 
@@ -134,7 +137,6 @@ export function DesktopSidebar({
     className = "",
 }: DesktopSidebarProps) {
     const household = useOptionalHousehold();
-    const isLg = useMediaQuery("(min-width: 1024px)");
     const members = household?.members || [];
     const subtitleText =
         members.length > 0
@@ -179,7 +181,7 @@ export function DesktopSidebar({
             );
         }
         if (itemId === "plan") {
-            return ["plan", "goals", "piggy", "loans", "recurring"].includes(
+            return ["plan", "goals", "piggy", "recurring"].includes(
                 activeTab,
             );
         }
@@ -215,13 +217,13 @@ export function DesktopSidebar({
                             }
                             onSelectTab?.(item.id);
                         }}
-                        className={`relative flex items-center rounded-xl text-sm font-bold transition-press cursor-pointer ${
+                        className={`relative flex items-center rounded-full text-sm font-bold transition-press cursor-pointer ${
                             collapsed
                                 ? "h-11 w-11 justify-center"
-                                : "w-full gap-3 px-3.5 py-2.5"
+                                : "min-h-11 w-full gap-3 px-4"
                         } ${
                             isActive
-                                ? "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm font-extrabold"
+                                ? `${item.pill} text-(--text-ink) font-extrabold`
                                 : "text-(--text-muted) hover:bg-(--bg-cream) hover:text-(--text-ink)"
                         }`}
                     >
@@ -229,7 +231,7 @@ export function DesktopSidebar({
                             strokeWidth={2.5}
                             className={`h-4 w-4 shrink-0 ${
                                 isActive
-                                    ? "text-(--text-on-pastel)"
+                                    ? "text-(--text-ink)"
                                     : "text-(--text-muted)"
                             }`}
                         />
@@ -259,7 +261,6 @@ export function DesktopSidebar({
         );
     };
 
-    const expandedWidth = isLg ? EXPANDED_WIDTH_LG : EXPANDED_WIDTH;
     const btnSize = collapsed
         ? "h-11 w-11"
         : "relative h-9 w-9 after:absolute after:-inset-1.5 after:content-['']";
@@ -269,18 +270,18 @@ export function DesktopSidebar({
     return (
         <m.aside
             initial={false}
-            animate={{ width: collapsed ? RAIL_WIDTH : expandedWidth }}
+            animate={{ width: collapsed ? RAIL_WIDTH : EXPANDED_WIDTH }}
             transition={{
                 duration: prefersReducedMotion() ? 0 : DURATION.base,
                 ease: EASE_OUT_SOFT,
             }}
             id="desktop-sidebar"
             data-collapsed={collapsed}
-            className={`hidden md:flex flex-col bg-(--bg-card) border-r-2 border-(--border-ink) shrink-0 overflow-x-hidden transition-colors duration-200 ${className}`}
+            className={`hidden md:flex flex-col bg-(--bg-card) border-r border-(--border-subtle) shrink-0 overflow-x-hidden transition-colors duration-200 ${className}`}
         >
             {/* Brand Header */}
             <div
-                className={`h-16 shrink-0 flex items-center border-b-2 border-(--border-ink) bg-(--bg-cream) ${
+                className={`h-16 shrink-0 flex items-center ${
                     collapsed ? "justify-center px-0" : "pl-4 pr-3 gap-2.5"
                 }`}
             >
@@ -295,7 +296,7 @@ export function DesktopSidebar({
                                 aria-expanded={false}
                                 aria-controls="desktop-sidebar"
                                 data-testid="sidebar-toggle"
-                                className="group relative flex h-9 w-9 items-center justify-center rounded-xl bg-(--accent-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm overflow-hidden shrink-0 cursor-pointer active:translate-x-0.5 active:translate-y-0.5 transition-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--border-ink)"
+                                className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-(--pill-home) text-(--text-ink) overflow-hidden shrink-0 cursor-pointer active:scale-[0.94] transition-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--border-ink)"
                             >
                                 <span
                                     aria-hidden="true"
@@ -316,7 +317,7 @@ export function DesktopSidebar({
                         )}
                     </RailTip>
                 ) : (
-                    <div className="flex h-9 w-9 items-end justify-center rounded-xl bg-(--accent-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm overflow-hidden shrink-0 pt-0.5">
+                    <div className="flex h-9 w-9 items-end justify-center rounded-full bg-(--pill-home) overflow-hidden shrink-0 pt-0.5">
                         <BubbyIcon className="h-8 w-8" />
                     </div>
                 )}
@@ -339,7 +340,7 @@ export function DesktopSidebar({
                                 aria-controls="desktop-sidebar"
                                 title="Collapse sidebar"
                                 data-testid="sidebar-toggle"
-                                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-transparent text-(--text-muted) hover:border-(--border-ink) hover:bg-(--bg-card) hover:text-(--text-ink) active:translate-x-0.5 active:translate-y-0.5 transition-colors cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+                                className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-(--text-muted) hover:bg-(--pill-home) hover:text-(--text-ink) active:scale-[0.94] transition-press cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
                             >
                                 <PanelLeftClose
                                     className="h-4 w-4"
@@ -363,7 +364,7 @@ export function DesktopSidebar({
 
             {/* Desktop Utilities Footer */}
             <div
-                className={`shrink-0 border-t-2 border-(--border-ink) bg-(--bg-card) p-3 ${
+                className={`shrink-0 border-t border-(--border-subtle) p-3 ${
                     collapsed ? "flex flex-col items-center gap-2" : "space-y-2"
                 }`}
             >

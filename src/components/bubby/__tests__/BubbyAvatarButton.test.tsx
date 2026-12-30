@@ -59,13 +59,14 @@ describe("BubbyAvatarButton", () => {
         );
     });
 
-    it("hides the dot once all daily quests are done", () => {
+    it("swaps the dot for a tick once all daily quests are done", () => {
         mockBubby({ dailyQuests: [quest("log", true), quest("pet", true)] });
         render(<BubbyAvatarButton />);
 
         expect(screen.queryByTestId("bubby-tasks-dot")).not.toBeInTheDocument();
+        expect(screen.getByTestId("bubby-done-badge")).toBeInTheDocument();
         expect(screen.getByTestId("bubby-avatar")).toHaveAccessibleName(
-            "Bubby",
+            "Bubby, all done",
         );
     });
 
@@ -73,6 +74,7 @@ describe("BubbyAvatarButton", () => {
         mockBubby({ isReady: false, dailyQuests: [quest("log", false)] });
         render(<BubbyAvatarButton />);
 
+        expect(screen.queryByTestId("bubby-done-badge")).toBeNull();
         expect(screen.queryByTestId("bubby-tasks-dot")).not.toBeInTheDocument();
         expect(screen.getByTestId("bubby-avatar")).toHaveAccessibleName(
             "Bubby",

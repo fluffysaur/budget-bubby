@@ -43,7 +43,7 @@ export function CoinUndoToast({ toast, onUndo, onDismiss }: CoinUndoToastProps) 
     };
 
     return (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-50 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-50 flex justify-center px-4">
             <AnimatePresence>
                 {toast && (
                     <m.div

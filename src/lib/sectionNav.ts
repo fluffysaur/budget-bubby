@@ -7,7 +7,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
     CalendarClock,
-    CreditCard,
     PieChart,
     PiggyBank,
     Plane,
@@ -48,7 +47,6 @@ export const PLAN_PAGES: SectionPage<PlanSubTab>[] = [
     { id: "piggy", label: "Piggy", icon: PiggyBank },
     { id: "recurring", label: "Recurring", icon: CalendarClock },
     { id: "bonus", label: "Bonus", icon: Sparkles },
-    { id: "loans", label: "Loans", icon: CreditCard },
 ];
 
 export const SECTIONS: {

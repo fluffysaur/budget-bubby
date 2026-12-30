@@ -605,14 +605,14 @@ export function NotificationCenterPopover({
                 aria-label={`Notifications (${unreadCount} unread)`}
                 aria-expanded={isOpen}
                 onClick={handleToggleOpen}
-                className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl after:absolute after:-inset-1.5 sm:after:-inset-1 after:content-[''] border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-press hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus:outline-none cursor-pointer"
+                className="relative flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1.25 after:content-[''] border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-slab transition-press hover:bg-(--pill-home) active:scale-[0.94] cursor-pointer"
             >
                 <Bell className="h-4 w-4" strokeWidth={2.5} />
 
                 {unreadCount > 0 && (
                     <span
                         data-testid="notification-badge-count"
-                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--accent-coral) border border-(--border-ink) px-1 text-2xs font-black text-(--text-on-accent) shadow-cute-sm animate-pop font-mono-num"
+                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--peony) px-1 text-2xs font-black text-(--text-on-pastel) ring-2 ring-(--bg-canvas) animate-pop font-mono-num"
                     >
                         {unreadCount}
                     </span>
