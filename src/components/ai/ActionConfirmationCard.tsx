@@ -163,7 +163,7 @@ export function ActionConfirmationCard({
                         <span className="font-bold text-(--text-ink)">
                             Month
                         </span>
-                        <span className="font-mono-num font-bold text-(--text-ink)">
+                        <span className="font-num font-bold text-(--text-ink)">
                             {action.payload.month}
                         </span>
                     </div>

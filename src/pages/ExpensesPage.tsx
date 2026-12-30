@@ -63,12 +63,13 @@ import { addMonths, formatShortMonth, getCurrentMonth } from "../lib/dateUtils";
 import { prefersReducedMotion } from "../lib/motion";
 import type { ExpensesLink } from "../lib/sectionPaths";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
+import { writeSweptMonth } from "../hooks/useMonthEndSurplus";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import {
     calculateHouseholdSettlement,
     calculateSharedExpenseSettlement,
     calculateExpenseTrendsSummary,
     calculateSpendablePacing,
-    detectUnspentMonthEndSurplus,
     getMemberExpenseShare,
     getMemberSpendShare,
 } from "../lib/financialFormulas";
@@ -79,7 +80,6 @@ import { BulkAddExpenseModal } from "../components/expenses/BulkAddExpenseModal"
 import { ExpenseListTable } from "../components/expenses/ExpenseListTable";
 import { ExpenseTrendsCard } from "../components/expenses/ExpenseTrendsCard";
 import { SettleUpHistory } from "../components/expenses/SettleUpHistory";
-import { MonthEndSweepBanner } from "../components/budget/MonthEndSweepBanner";
 import { BankSurplusModal } from "../components/budget/BankSurplusModal";
 import { keys } from "../lib/queryKeys";
 import type { Expense, ExpenseFilter, SettleUp } from "../types/finance";
@@ -95,6 +95,8 @@ export interface ExpensesPageProps {
     actionsSlot?: HTMLElement | null;
     /** Category and month to filter to; a new object applies again. */
     link?: ExpensesLink | null;
+    /** Phones: the month pill, shown beside the month's summary. */
+    monthControl?: ReactNode;
 }
 
 const EMPTY_SETTLE_UPS: SettleUp[] = [];
@@ -107,7 +109,9 @@ export function ExpensesPage({
     isActive = true,
     actionsSlot = null,
     link = null,
+    monthControl = null,
 }: ExpensesPageProps) {
+    const isPhone = usePhoneLayout();
     const {
         perspective,
         overview,
@@ -250,16 +254,7 @@ export function ExpensesPage({
         activeMonthRange.startMonth === statsMonth &&
         activeMonthRange.endMonth === statsMonth;
 
-    // Read-only: never auto-creates an empty past budget for the sweep check or trends
-    const lastMonth = useMemo(
-        () => addMonths(currentMonth, -1),
-        [currentMonth],
-    );
-    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
-    const lastMonthFilter = useMemo<ExpenseFilter>(
-        () => ({ month: lastMonth }),
-        [lastMonth],
-    );
+    // Read-only: never auto-creates an empty past budget for trends
     const trendMonths = useMemo(
         () => Array.from({ length: 6 }, (_, i) => addMonths(statsMonth, i - 5)),
         [statsMonth],
@@ -295,27 +290,17 @@ export function ExpensesPage({
         }
         return merged;
     }, [m0Data, m1Data, m2Data, m3Data, m4Data, m5Data]);
-    const { data: lastMonthExpensesData, isSuccess: lastMonthExpensesSuccess } =
-        useExpensesQuery(lastMonthFilter);
     const { data: allExpensesData } = useAllExpensesQuery({
         enabled: isActive,
     });
-    const { data: recurringItemsData, isSuccess: recurringItemsSuccess } =
-        useRecurringItemsQuery();
-    const { data: categoriesData, isSuccess: categoriesSuccess } =
-        useCategoriesQuery();
+    const { data: recurringItemsData } = useRecurringItemsQuery();
+    const { data: categoriesData } = useCategoriesQuery();
     const { data: goalsData } = useGoalsQuery();
     const { data: baseProfilesData } = useBaseProfilesQuery();
     const { data: baseAllocationsData } = useBaseAllocationsQuery();
-    const { data: lastMonthHistory, isSuccess: lastMonthHistorySuccess } =
-        useBudgetHistoryQuery(lastMonthList);
     const { data: trendBudgetHistory } = useBudgetHistoryQuery(trendMonths);
 
     const rawMonthExpenses = useMemo(() => expensesData || [], [expensesData]);
-    const lastMonthExpenses = useMemo(
-        () => lastMonthExpensesData || [],
-        [lastMonthExpensesData],
-    );
     const expenses = useMemo(
         () =>
             rawMonthExpenses.filter((e) =>
@@ -378,34 +363,15 @@ export function ExpensesPage({
     const [sweepAmount, setSweepAmount] = useState<number>(0);
     const [isBankSurplusModalOpen, setIsBankSurplusModalOpen] =
         useState<boolean>(false);
-    const [dismissedSweepMonth, setDismissedSweepMonth] = useState<
-        string | null
-    >(() => {
-        try {
-            return localStorage.getItem("budget_bubby_dismissed_sweep");
-        } catch {
-            return null;
-        }
-    });
-
     const handleOpenBankSurplus = (month: string, amount: number) => {
         setSweepMonth(month);
         setSweepAmount(amount);
         setIsBankSurplusModalOpen(true);
     };
 
-    const handleDismissSweep = (month: string) => {
-        setDismissedSweepMonth(month);
-        try {
-            localStorage.setItem("budget_bubby_dismissed_sweep", month);
-        } catch {
-            // Ignore storage errors in restricted contexts
-        }
-    };
-
     const handleConfirmBankSurplus = () => {
         if (sweepMonth) {
-            handleDismissSweep(sweepMonth);
+            writeSweptMonth(sweepMonth);
         }
     };
 
@@ -716,43 +682,6 @@ export function ExpensesPage({
         pacingBudget,
     ]);
 
-    const sweepQueriesReady =
-        lastMonthExpensesSuccess &&
-        categoriesSuccess &&
-        recurringItemsSuccess &&
-        lastMonthHistorySuccess &&
-        (isMockMode || members.length > 0);
-
-    // Check unspent surplus from the prior month
-    const unspentSurplusInfo = useMemo(() => {
-        return detectUnspentMonthEndSurplus({
-            currentMonth,
-            lastMonth,
-            memberId: activeMember?.id,
-            perspective,
-            expenses: lastMonthExpenses,
-            categories,
-            recurringItems: recurringItemsData,
-            history: lastMonthHistory,
-            queriesReady: sweepQueriesReady,
-        });
-    }, [
-        currentMonth,
-        lastMonth,
-        activeMember,
-        perspective,
-        lastMonthExpenses,
-        categories,
-        recurringItemsData,
-        lastMonthHistory,
-        sweepQueriesReady,
-    ]);
-
-    const showSweepBanner =
-        unspentSurplusInfo.hasUnspentSurplus &&
-        dismissedSweepMonth !== unspentSurplusInfo.lastMonth &&
-        statsMonth === currentMonth;
-
     // Embedded in Spend: actions go beside the tabs (inline fallback if no slot)
     const renderEmbeddedActions = (actions: ReactNode) =>
         actionsSlot ? (
@@ -810,6 +739,7 @@ export function ExpensesPage({
                 />
             ) : (
                 isActive &&
+                !isPhone &&
                 renderEmbeddedActions(
                     <>
                         <Button
@@ -906,20 +836,6 @@ export function ExpensesPage({
                 </Alert>
             )}
 
-            {/* Celebratory Month-End Sweep Notification Banner */}
-            {showSweepBanner && (
-                <MonthEndSweepBanner
-                    month={unspentSurplusInfo.lastMonth}
-                    surplusAmount={unspentSurplusInfo.surplusAmount}
-                    onBankSurplusClick={() =>
-                        handleOpenBankSurplus(
-                            unspentSurplusInfo.lastMonth,
-                            unspentSurplusInfo.surplusAmount,
-                        )
-                    }
-                />
-            )}
-
             {/* Content Container (dimmed while loading new month or filter data) */}
             <div
                 className={
@@ -929,59 +845,63 @@ export function ExpensesPage({
                 }
             >
                 {/* Whole-month figures, never list filters */}
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    {isLoading ? (
-                        <SkeletonGroup label="Loading summary">
-                            <Skeleton className="h-6 w-48" />
-                        </SkeletonGroup>
-                    ) : (
-                        <MetaList
-                            data-testid="expenses-summary"
-                            className="text-sm text-(--text-muted)"
-                            items={[
-                                <>
-                                    <CurrencyText
-                                        amount={totalSpent}
-                                        className="text-lg font-bold text-(--text-ink)"
-                                    />{" "}
-                                    spent
-                                </>,
-                                <>
-                                    <MetaFigure>{expenseCount}</MetaFigure>{" "}
-                                    {expenseCount === 1
-                                        ? "expense"
-                                        : "expenses"}
-                                </>,
-                            ]}
-                        />
-                    )}
-                    {!spendablePacing.isCurrentMonth &&
-                        !isSpendableLoading &&
-                        spendablePacing.spendableRemaining > 0 && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="min-h-11"
-                                leftIcon={
-                                    <PiggyBank
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
-                                onClick={() =>
-                                    handleOpenBankSurplus(
-                                        statsMonth ||
-                                            unspentSurplusInfo.lastMonth,
-                                        spendablePacing.spendableRemaining,
-                                    )
-                                }
-                            >
-                                Bank{" "}
-                                <CurrencyText
-                                    amount={spendablePacing.spendableRemaining}
-                                />
-                            </Button>
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        {isLoading ? (
+                            <SkeletonGroup label="Loading summary">
+                                <Skeleton className="h-6 w-48" />
+                            </SkeletonGroup>
+                        ) : (
+                            <MetaList
+                                data-testid="expenses-summary"
+                                className="text-sm text-(--text-muted)"
+                                items={[
+                                    <>
+                                        <CurrencyText
+                                            amount={totalSpent}
+                                            className="text-lg font-bold text-(--text-ink)"
+                                        />{" "}
+                                        spent
+                                    </>,
+                                    <>
+                                        <MetaFigure>{expenseCount}</MetaFigure>{" "}
+                                        {expenseCount === 1
+                                            ? "expense"
+                                            : "expenses"}
+                                    </>,
+                                ]}
+                            />
                         )}
+                        {!spendablePacing.isCurrentMonth &&
+                            !isSpendableLoading &&
+                            spendablePacing.spendableRemaining > 0 && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11"
+                                    leftIcon={
+                                        <PiggyBank
+                                            className="h-4 w-4"
+                                            strokeWidth={2.5}
+                                        />
+                                    }
+                                    onClick={() =>
+                                        handleOpenBankSurplus(
+                                            statsMonth,
+                                            spendablePacing.spendableRemaining,
+                                        )
+                                    }
+                                >
+                                    Bank{" "}
+                                    <CurrencyText
+                                        amount={
+                                            spendablePacing.spendableRemaining
+                                        }
+                                    />
+                                </Button>
+                            )}
+                    </div>
+                    {monthControl}
                 </div>
 
                 <div ref={listRef} className="scroll-mt-20">
@@ -1041,6 +961,16 @@ export function ExpensesPage({
                                                 />
                                             </>
                                         )}
+                                    </Button>
+                                )}
+                                {embedded && isPhone && (
+                                    <Button
+                                        variant="secondary"
+                                        aria-label="+ Bulk Add"
+                                        className="min-h-11 px-3"
+                                        onClick={() => setIsBulkAddOpen(true)}
+                                    >
+                                        Bulk Add
                                     </Button>
                                 )}
                             </>

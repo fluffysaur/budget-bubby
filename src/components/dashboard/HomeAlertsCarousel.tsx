@@ -1,6 +1,6 @@
 /**
  * HomeAlertsCarousel: one swipeable strip of compact alerts at the top of
- * Home (category caps, card bills, piggy news, weekly recap). Native CSS
+ * Home (category caps, card bills, piggy news, unbanked surplus, recap). Native CSS
  * scroll-snap, no auto-advance. Desktop shows two slides inside the Home
  * column (controls hide when both fit); tablet and mobile show one with a
  * peek of the next. Each slide has one line, one figure, one action and a
@@ -78,6 +78,7 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { TruncatedText } from "../ui/TruncatedText";
 import { AnimatedModal, ModalBody, ModalHeader } from "../ui/AnimatedModal";
 import { MarkCardPaidModal } from "../accounts/MarkCardPaidModal";
+import { BankSurplusModal } from "../budget/BankSurplusModal";
 import type {
     CreditCard as CreditCardType,
     CreditCardStatement,
@@ -127,6 +128,12 @@ const KIND_STYLE: Record<
         tile: "bg-(--pastel-pink)",
         label: "Piggy smashed",
     },
+    surplus: {
+        icon: PiggyBankIcon,
+        variant: "lilac",
+        tile: "bg-(--accent-lilac)",
+        label: "Surplus",
+    },
     recap: {
         icon: Sparkles,
         variant: "mint",
@@ -164,6 +171,10 @@ export interface HomeAlertsCarouselProps {
     piggies?: readonly PiggyBank[];
     piggyCoins?: readonly PiggyCoin[];
     currentMemberId?: string | null;
+    /** Last month's unbanked surplus, once loaded. */
+    surplus?: { month: string; amount: number } | null;
+    /** Called once a month's surplus is banked. */
+    onSurplusBanked?: (month: string) => void;
     className?: string;
     /** Overrides "today" ('YYYY-MM-DD', Singapore time). */
     today?: string;
@@ -322,6 +333,8 @@ export function HomeAlertsCarousel({
     piggies,
     piggyCoins,
     currentMemberId,
+    surplus,
+    onSurplusBanked,
     className = "",
     today,
 }: HomeAlertsCarouselProps) {
@@ -335,6 +348,9 @@ export function HomeAlertsCarousel({
     const [payingCycle, setPayingCycle] = useState<
         ReturnType<typeof getUnpaidCardCycles>[number] | null
     >(null);
+    // Kept after closing so the sheet can animate out with its figures
+    const [banking, setBanking] = useState({ month: "", amount: 0 });
+    const [bankOpen, setBankOpen] = useState(false);
     // A recap quest tapped elsewhere may have navigated here to open it
     const [recapOpen, setRecapOpen] = useState(
         () => recapWeek !== null && hasPendingHomeRecap(),
@@ -377,6 +393,7 @@ export function HomeAlertsCarousel({
                 piggyCoins,
                 currentMemberId,
                 today: today ?? formatISODate(getSingaporeDate()),
+                surplus,
             }),
         [
             categories,
@@ -391,6 +408,7 @@ export function HomeAlertsCarousel({
             piggyCoins,
             currentMemberId,
             today,
+            surplus,
         ],
     );
 
@@ -576,6 +594,15 @@ export function HomeAlertsCarousel({
                 case "bill":
                     if (alert.cycle) setPayingCycle(alert.cycle);
                     break;
+                case "surplus":
+                    if (alert.month && alert.figure.amount !== null) {
+                        setBanking({
+                            month: alert.month,
+                            amount: alert.figure.amount,
+                        });
+                        setBankOpen(true);
+                    }
+                    break;
                 case "recap":
                     setRecapOpen(true);
                     break;
@@ -618,7 +645,7 @@ export function HomeAlertsCarousel({
                                 {visible.length > 1 && !fits && (
                                     <span
                                         data-testid="home-alerts-count"
-                                        className="ml-1.5 font-mono-num text-xs font-bold text-(--text-muted)"
+                                        className="ml-1.5 font-num text-xs font-bold text-(--text-muted)"
                                     >
                                         {perView > 1
                                             ? `${index + 1}-${Math.min(index + perView, visible.length)}`
@@ -687,6 +714,17 @@ export function HomeAlertsCarousel({
                 onPaid={onPaid}
             />
 
+            <BankSurplusModal
+                isOpen={bankOpen}
+                onClose={() => {
+                    setBankOpen(false);
+                    requestReset();
+                }}
+                surplusAmount={banking.amount}
+                month={banking.month}
+                onConfirm={() => onSurplusBanked?.(banking.month)}
+            />
+
             {recapWeek && (
                 <AnimatedModal
                     isOpen={recapOpen}
@@ -694,10 +732,7 @@ export function HomeAlertsCarousel({
                     maxWidth="max-w-md"
                     ariaLabel="Weekly recap"
                 >
-                    <ModalHeader
-                        title="Last Week"
-                        onClose={closeRecap}
-                    />
+                    <ModalHeader title="Last Week" onClose={closeRecap} />
                     <ModalBody>
                         <Suspense fallback={null}>
                             <WeeklyRecapCard

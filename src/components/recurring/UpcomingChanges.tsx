@@ -49,7 +49,7 @@ export function UpcomingChanges({ changes }: { changes: UpcomingChange[] }) {
                                 so it isn't shown as a saving. */}
                             {!(c.type === "tax" && c.kind === "ends") && (
                                 <span
-                                    className={`shrink-0 font-mono-num text-xs font-bold ${
+                                    className={`shrink-0 font-num text-xs font-bold ${
                                         c.monthlyDelta < 0
                                             ? "text-rose-600 dark:text-rose-400"
                                             : "text-emerald-700 dark:text-emerald-400"

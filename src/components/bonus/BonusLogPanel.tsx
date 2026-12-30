@@ -151,13 +151,11 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 className={`space-y-4 ${className}`}
                 data-testid="bonus-log-loading"
             >
-                <Card>
-                    <div aria-hidden="true">
-                        <Skeleton className="h-9 w-40 max-w-full" />
-                        <Skeleton className="mt-2 h-4 w-24" />
-                        <Skeleton className="mt-5 h-4 w-full rounded-full" />
-                    </div>
-                </Card>
+                <div aria-hidden="true" className="px-0.5 py-1">
+                    <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
+                    <Skeleton className="mt-0.5 h-5 w-24" />
+                    <Skeleton className="mt-4 h-4 w-full rounded-full" />
+                </div>
                 <Card padding="none" className="px-3.5 py-1">
                     <SkeletonListRow />
                     <SkeletonListRow />
@@ -238,13 +236,13 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 />
             ) : (
                 <>
-                    <Card data-testid="bonus-hero">
+                    <div data-testid="bonus-hero" className="px-0.5 py-1">
                         <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
+                            <div className="@container min-w-0 flex-1">
                                 <div className="text-(--text-ink)">
                                     <CurrencyText
                                         amount={ytd.household.net}
-                                        size="hero"
+                                        size="page"
                                     />
                                 </div>
                                 <p className="mt-0.5 text-sm font-bold text-(--text-muted)">
@@ -301,7 +299,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                                 </ul>
                             </div>
                         )}
-                    </Card>
+                    </div>
 
                     <Card padding="none" className="px-3.5">
                         <ul className="divide-y divide-(--border-subtle)">
@@ -437,21 +435,21 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                                 <div className="min-w-0 flex-1">
                                     <TruncatedText text={row.name} />
                                 </div>
-                                <span className="w-24 shrink-0 text-right font-mono-num">
+                                <span className="w-24 shrink-0 text-right font-num">
                                     <CurrencyText
                                         formatted={formatSGD(
                                             row.totals.gross,
                                         )}
                                     />
                                 </span>
-                                <span className="hidden w-24 shrink-0 text-right font-mono-num sm:block">
+                                <span className="hidden w-24 shrink-0 text-right font-num sm:block">
                                     <CurrencyText
                                         formatted={formatSGD(
                                             row.totals.cpf,
                                         )}
                                     />
                                 </span>
-                                <span className="w-24 shrink-0 text-right font-mono-num">
+                                <span className="w-24 shrink-0 text-right font-num">
                                     <CurrencyText
                                         formatted={formatSGD(
                                             row.totals.net,

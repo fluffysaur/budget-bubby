@@ -42,7 +42,7 @@ export function BulkAddFooterBar({
             {isDesktop && hasRows && (
                 <p className="text-sm text-(--text-muted)">
                     Total{" "}
-                    <span className="font-mono-num font-black text-(--text-ink)">
+                    <span className="font-num font-black text-(--text-ink)">
                         {total}
                     </span>
                 </p>
@@ -65,7 +65,7 @@ export function BulkAddFooterBar({
                 ) : (
                     <span className="flex items-center gap-2">
                         <span>Add {summary.count}</span>
-                        <span className="font-mono-num opacity-80">
+                        <span className="font-num opacity-80">
                             {total}
                         </span>
                     </span>

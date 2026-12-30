@@ -60,7 +60,7 @@ export function BonusAllocationCollapsible({
                         <span className="text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
                             CPF {Math.round(cpfRate * 100)}%
                         </span>
-                        <span className="mt-1 font-mono-num text-lg font-black text-rose-600 dark:text-rose-400">
+                        <span className="mt-1 font-num text-lg font-black text-rose-600 dark:text-rose-400">
                             -<CurrencyText amount={result.cpfDeduction} />
                         </span>
                     </div>

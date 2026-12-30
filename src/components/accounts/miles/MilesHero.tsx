@@ -6,6 +6,7 @@ import type {
 import { formatMilesCount } from "../../../lib/milesMath";
 import { formatAgeShort } from "../../../lib/milesFormat";
 import { getAirlineLabel } from "../../../lib/milesPresets";
+import { figureStyle, MONEY_SIZE_CLASSES } from "../../../lib/moneyStyles";
 import { Badge, Button, Card, DeltaBadge } from "../../ui";
 
 export interface MilesHeroDelta {
@@ -48,12 +49,13 @@ export function MilesHero({
     const isStale = freshness?.isStale ?? false;
 
     return (
-        <Card data-testid="miles-hero">
+        <div data-testid="miles-hero" className="@container px-0.5 py-1">
             {best ? (
                 <>
                     <div
                         data-testid="miles-hero-figure"
-                        className="text-4xl font-black font-display tracking-tight text-(--text-ink) tabular-nums"
+                        className={`font-num tracking-tight whitespace-nowrap text-(--text-ink) ${MONEY_SIZE_CLASSES.page}`}
+                        style={figureStyle(formatMilesCount(best.totalMiles))}
                     >
                         {formatMilesCount(best.totalMiles)}
                     </div>
@@ -97,20 +99,22 @@ export function MilesHero({
             )}
 
             {airlineCount > 0 && (
-                <button
-                    type="button"
-                    onClick={onShowAirlines}
-                    className="mt-3 flex min-h-12 w-full cursor-pointer items-center gap-2 border-t border-(--border-subtle) text-left text-sm font-bold text-(--text-ink) transition-press active:scale-[0.99]"
-                >
-                    <span className="min-w-0 flex-1">All airlines</span>
-                    <Badge variant="slate" size="sm" className="shrink-0">
-                        {airlineCount}
-                    </Badge>
-                    <ChevronRight
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-(--text-muted)"
-                    />
-                </button>
+                <Card padding="none" className="mt-3 px-3.5">
+                    <button
+                        type="button"
+                        onClick={onShowAirlines}
+                        className="flex min-h-12 w-full cursor-pointer items-center gap-2 text-left text-sm font-bold text-(--text-ink) transition-press active:scale-[0.99]"
+                    >
+                        <span className="min-w-0 flex-1">All airlines</span>
+                        <Badge variant="slate" size="sm" className="shrink-0">
+                            {airlineCount}
+                        </Badge>
+                        <ChevronRight
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 text-(--text-muted)"
+                        />
+                    </button>
+                </Card>
             )}
 
             <div className="mt-3 flex items-center gap-2">
@@ -133,6 +137,6 @@ export function MilesHero({
                     Update Balances
                 </Button>
             </div>
-        </Card>
+        </div>
     );
 }

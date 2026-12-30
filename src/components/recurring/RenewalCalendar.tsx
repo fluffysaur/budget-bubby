@@ -138,7 +138,7 @@ export function RenewalCalendar({
                         title={
                             isCurrentYear ? undefined : `Back to ${thisYear}`
                         }
-                        className={`min-w-14 px-2 py-1 rounded-lg font-mono-num text-sm font-black text-(--text-ink) ${
+                        className={`min-w-14 px-2 py-1 rounded-lg font-num text-sm font-black text-(--text-ink) ${
                             isCurrentYear
                                 ? "cursor-default"
                                 : "underline decoration-dotted underline-offset-4 hover:bg-(--bg-cream) cursor-pointer"
@@ -203,7 +203,7 @@ export function RenewalCalendar({
                                     className="relative"
                                 />
                             ) : (
-                                <span className="relative font-mono-num text-xs font-extrabold text-(--text-faint)">
+                                <span className="relative font-num text-xs font-extrabold text-(--text-faint)">
                                     -
                                 </span>
                             )}

@@ -746,7 +746,7 @@ export function ExpenseListTable({
                                                                                 ),
                                                                                 <span
                                                                                     key="slice"
-                                                                                    className="font-mono-num font-bold normal-case tracking-normal text-(--text-faint)"
+                                                                                    className="font-num font-bold normal-case tracking-normal text-(--text-faint)"
                                                                                 >
                                                                                     {
                                                                                         sliceLabel
@@ -815,11 +815,11 @@ export function ExpenseListTable({
                             <div className="flex min-w-0 items-center justify-between gap-3 sm:contents">
                                 <div className="min-w-0 text-(--text-muted) font-medium sm:mr-auto">
                                     Showing{" "}
-                                    <span className="font-mono-num font-black text-(--text-ink)">
+                                    <span className="font-num font-black text-(--text-ink)">
                                         {startIndex}–{endIndex}
                                     </span>{" "}
                                     of{" "}
-                                    <span className="font-mono-num font-black text-(--text-ink)">
+                                    <span className="font-num font-black text-(--text-ink)">
                                         {totalItems}
                                     </span>
                                 </div>
@@ -862,7 +862,7 @@ export function ExpenseListTable({
                                     aria-label={`Page ${validCurrentPage} of ${totalPages}`}
                                     aria-live="polite"
                                     role="status"
-                                    className="font-mono-num text-sm font-black text-(--text-ink) sm:hidden"
+                                    className="font-num text-sm font-black text-(--text-ink) sm:hidden"
                                 >
                                     {validCurrentPage} / {totalPages}
                                 </span>
@@ -905,7 +905,7 @@ export function ExpenseListTable({
                                                                 ? "page"
                                                                 : undefined
                                                         }
-                                                        className={`relative h-8 w-8 cursor-pointer rounded-full font-mono-num text-xs font-bold transition-press after:absolute after:-inset-2 after:content-[''] active:scale-[0.94] ${
+                                                        className={`relative h-8 w-8 cursor-pointer rounded-full font-num text-xs font-bold transition-press after:absolute after:-inset-2 after:content-[''] active:scale-[0.94] ${
                                                             p ===
                                                             validCurrentPage
                                                                 ? "bg-(--pastel-lilac) text-(--text-on-pastel)"

@@ -1,7 +1,7 @@
 /**
- * Whether last month left unspent household surplus, for the monthly
- * "Sweep the surplus" quest. Shares the Expenses page queries and formula,
- * from the household perspective, so both agree on the amount.
+ * Whether last month left unspent surplus, for the "Sweep the surplus" quest
+ * (household view) and the Home alert (the view on screen). Read-only queries.
+ * Banking a month remembers it on this device, which hides the Home alert.
  */
 
 import { useMemo } from "react";
@@ -16,13 +16,39 @@ import { addMonths } from "../lib/dateUtils";
 import { detectUnspentMonthEndSurplus } from "../lib/financialFormulas";
 import type { ExpenseFilter } from "../types/finance";
 
+const SWEPT_MONTH_KEY = "budget_bubby_dismissed_sweep";
+
+/** The last month already banked on this device. */
+export function readSweptMonth(): string | null {
+    try {
+        return localStorage.getItem(SWEPT_MONTH_KEY);
+    } catch {
+        return null;
+    }
+}
+
+export function writeSweptMonth(month: string): void {
+    try {
+        localStorage.setItem(SWEPT_MONTH_KEY, month);
+    } catch {
+        // Ignore storage errors in restricted contexts
+    }
+}
+
 export interface MonthEndSurplusState {
     pending: boolean;
     /** Every input query has loaded or failed, so `pending` is final. */
     settled: boolean;
+    lastMonth: string;
+    /** 0 unless `pending`. */
+    surplusAmount: number;
 }
 
-export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
+export function useMonthEndSurplus(
+    currentMonth: string,
+    view: { perspective?: string; memberId?: string } = {},
+): MonthEndSurplusState {
+    const { perspective = "household", memberId } = view;
     const household = useOptionalHousehold();
     const memberCount = household?.members?.length ?? 0;
     const lastMonth = useMemo(
@@ -40,6 +66,8 @@ export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
         data: expenses,
         isSuccess: expensesReady,
         isPending: expensesPending,
+        // The month before's rows must never count for this one
+        isPlaceholderData: expensesStale,
     } = useExpensesQuery(lastMonthFilter);
     const {
         data: categories,
@@ -57,31 +85,36 @@ export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
         isPending: historyPending,
     } = useBudgetHistoryQuery(lastMonthList);
 
-    const pending = useMemo(
+    const info = useMemo(
         () =>
             detectUnspentMonthEndSurplus({
                 currentMonth,
                 lastMonth,
-                perspective: "household",
+                memberId,
+                perspective,
                 expenses,
                 categories,
                 recurringItems,
                 history,
                 queriesReady:
                     expensesReady &&
+                    !expensesStale &&
                     categoriesReady &&
                     recurringReady &&
                     historyReady &&
                     memberCount > 0,
-            }).hasUnspentSurplus,
+            }),
         [
             currentMonth,
             lastMonth,
+            memberId,
+            perspective,
             expenses,
             categories,
             recurringItems,
             history,
             expensesReady,
+            expensesStale,
             categoriesReady,
             recurringReady,
             historyReady,
@@ -90,8 +123,14 @@ export function useMonthEndSurplus(currentMonth: string): MonthEndSurplusState {
     );
     const settled =
         !expensesPending &&
+        !expensesStale &&
         !categoriesPending &&
         !recurringPending &&
         !historyPending;
-    return { pending, settled };
+    return {
+        pending: info.hasUnspentSurplus,
+        settled,
+        lastMonth,
+        surplusAmount: info.hasUnspentSurplus ? info.surplusAmount : 0,
+    };
 }

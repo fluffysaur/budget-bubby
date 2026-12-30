@@ -97,7 +97,7 @@ function CardPicker({
                                     className="min-w-0 flex-1"
                                 />
                                 {option.last4 && (
-                                    <span className="shrink-0 font-mono-num text-xs">
+                                    <span className="shrink-0 font-mono text-xs">
                                         ••{option.last4}
                                     </span>
                                 )}

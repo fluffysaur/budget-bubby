@@ -66,7 +66,7 @@ export const BulkRowLine = memo(function BulkRowLine({
                     </span>
                 ) : (
                     amount && (
-                        <span className="shrink-0 font-mono-num text-sm font-black text-(--text-ink)">
+                        <span className="shrink-0 font-num text-sm font-black text-(--text-ink)">
                             {amount}
                         </span>
                     )

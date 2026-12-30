@@ -445,10 +445,14 @@ html.theme-transition *::after {
     letter-spacing: -0.025em;
 }
 
-.font-mono-num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
+/* Amounts: the heading font with tabular figures. In a layer so `tracking-*`
+   and `font-mono` utilities still win. */
+@layer components {
+    .font-num {
+        font-family: var(--font-display);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.01em;
+    }
 }
 
 /* Range slider: peony up to the thumb, meter track after it. The browser's own

@@ -141,7 +141,7 @@ export function WeeklyRecapCard({
                                     size="sm"
                                 />
                             </span>
-                            <span className="shrink-0 font-mono-num">
+                            <span className="shrink-0 font-num">
                                 <CurrencyText
                                     amount={recap.topCategory.amount}
                                 />

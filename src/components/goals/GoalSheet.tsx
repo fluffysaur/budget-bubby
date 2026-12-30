@@ -192,7 +192,7 @@ export function GoalSheet({
                 <GoalFigureText figure={figure} size="hero" />
 
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold text-(--text-muted)">
-                    <span className="inline-flex items-center gap-1.5 font-mono-num">
+                    <span className="inline-flex items-center gap-1.5 font-num">
                         <Calendar
                             aria-hidden="true"
                             className="h-3.5 w-3.5 shrink-0"

@@ -177,7 +177,7 @@ export function CreditCardDetailSheet({
                 <MetaList
                     items={[
                         card.last4 && (
-                            <span className="font-mono-num shrink-0 whitespace-nowrap">
+                            <span className="font-mono shrink-0 whitespace-nowrap">
                                 •••• {card.last4}
                             </span>
                         ),

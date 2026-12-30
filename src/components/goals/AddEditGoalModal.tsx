@@ -548,7 +548,7 @@ export function AddEditGoalModal({
                                             text={member.display_name}
                                             className="font-bold"
                                         />
-                                        <div className="font-mono-num">
+                                        <div className="font-num">
                                             <span className="font-black text-(--text-ink)">
                                                 {pct}%
                                             </span>{" "}

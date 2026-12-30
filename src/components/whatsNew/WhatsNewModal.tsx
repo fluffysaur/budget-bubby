@@ -97,7 +97,7 @@ export function WhatsNewModal({
                                     </p>
                                 </div>
                                 {note.headline && (
-                                    <span className="shrink-0 rounded-full bg-(--bg-cream) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
+                                    <span className="shrink-0 rounded-full bg-(--bg-cream) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-num">
                                         v{note.version}
                                     </span>
                                 )}

@@ -104,7 +104,7 @@ function RealityLine({ reality }: { reality: RealityCheck }) {
     return (
         <span
             data-testid="roadmap-reality"
-            className={`inline-flex basis-full items-center gap-1 font-mono-num ${
+            className={`inline-flex basis-full items-center gap-1 font-num ${
                 isBelow
                     ? "font-bold text-amber-700 dark:text-amber-400"
                     : isAbove
@@ -264,7 +264,7 @@ export function RoadmapCard({
                         )}
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--text-muted)">
-                        <span className="font-mono-num">
+                        <span className="font-num">
                             {baseline.source === "actual"
                                 ? "Saving"
                                 : "Estimated saving"}{" "}
@@ -276,7 +276,7 @@ export function RoadmapCard({
                             /mo
                         </span>
                         {result.cpfOa && result.cpfOa.used > 0 && (
-                            <span className="font-mono-num">
+                            <span className="font-num">
                                 CPF OA{" "}
                                 <CurrencyText
                                     formatted={formatSGDEstimate(
@@ -452,7 +452,7 @@ export function RoadmapCard({
                                             : ""
                                     }`}
                                 >
-                                    <span className="w-16 shrink-0 font-mono-num text-[11px] font-bold text-(--text-muted)">
+                                    <span className="w-16 shrink-0 font-num text-[11px] font-bold text-(--text-muted)">
                                         {formatShortMonth(g.goal.targetDate)}
                                     </span>
                                     <span
@@ -466,7 +466,7 @@ export function RoadmapCard({
                                             text={g.goal.title}
                                             className="text-xs font-bold text-(--text-ink)"
                                         />
-                                        <span className="font-mono-num text-[11px] text-(--text-muted)">
+                                        <span className="font-num text-[11px] text-(--text-muted)">
                                             <CurrencyText
                                                 formatted={formatSGDTarget(
                                                     g.goal.targetAmount,

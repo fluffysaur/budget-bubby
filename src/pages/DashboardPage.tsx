@@ -26,6 +26,11 @@ import { usePiggyBanksQuery } from "../hooks/finance/piggy";
 import { useLoggedInMember } from "../hooks/useLoggedInMember";
 import { useNotificationPrefsRead } from "../hooks/useNotificationPrefsRead";
 import { useCurrentMonth, useToday } from "../hooks/useCurrentMonth";
+import {
+    readSweptMonth,
+    useMonthEndSurplus,
+    writeSweptMonth,
+} from "../hooks/useMonthEndSurplus";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
 import {
     computeSpendableCategoryViews,
@@ -124,6 +129,32 @@ export function DashboardPage({
         memberIds,
     );
 
+    // Last month's leftover, until it is banked
+    const surplusState = useMonthEndSurplus(currentMonth, {
+        perspective,
+        memberId: activeMember?.id,
+    });
+    const [sweptMonth, setSweptMonth] = useState(readSweptMonth);
+    const surplus = useMemo(
+        () =>
+            surplusState.pending && sweptMonth !== surplusState.lastMonth
+                ? {
+                      month: surplusState.lastMonth,
+                      amount: surplusState.surplusAmount,
+                  }
+                : null,
+        [
+            surplusState.pending,
+            surplusState.lastMonth,
+            surplusState.surplusAmount,
+            sweptMonth,
+        ],
+    );
+    const handleSurplusBanked = useCallback((month: string) => {
+        writeSweptMonth(month);
+        setSweptMonth(month);
+    }, []);
+
     const recurringItems = useMemo(() => {
         const all = recurringItemsData || [];
         if (perspective === "household") return all;
@@ -165,7 +196,8 @@ export function DashboardPage({
         Boolean(budgetData) &&
         !budgetPlaceholder &&
         cardsSettled &&
-        prefsReady;
+        prefsReady &&
+        surplusState.settled;
 
     const isMembersPending = !isMockMode && members.length === 0;
     const isLoading = isMembersPending || (budgetPending && !budgetData);
@@ -344,6 +376,8 @@ export function DashboardPage({
                         piggies={visiblePiggies}
                         piggyCoins={piggyData?.coins ?? NO_PIGGY_COINS}
                         currentMemberId={me?.id ?? null}
+                        surplus={surplus}
+                        onSurplusBanked={handleSurplusBanked}
                     />
                 </div>
             )}

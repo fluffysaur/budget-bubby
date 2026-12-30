@@ -79,7 +79,7 @@ function TimeField({ id, label, value, testId, onChange }: TimeFieldProps) {
                 value={value}
                 data-testid={testId}
                 onChange={(e) => onChange(e.target.value)}
-                className="font-mono-num font-bold"
+                className="font-num font-bold"
             />
         </div>
     );

@@ -53,7 +53,7 @@ export function StatRow({
     return (
         <div
             title={tooltipText}
-            className={`inline-flex items-center gap-1.5 font-mono-num ${textSizeCls} text-(--text-muted) ${className}`}
+            className={`inline-flex items-center gap-1.5 font-num ${textSizeCls} text-(--text-muted) ${className}`}
         >
             <span
                 className={`inline-flex items-center justify-center shrink-0 ${iconSizeCls} text-(--text-muted)`}

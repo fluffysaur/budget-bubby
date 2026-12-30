@@ -2,6 +2,8 @@
  * Responsive Application Header
  * Features:
  * - Unified dropdown perspective switcher (all viewports): Combined + dynamic household members
+ * - Phone inner pages (Expenses, Miles, Goals...): back link with the page
+ *   name, the docked month pill and an avatar for the perspective menu
  * - Floats over the page: content scrolls under a soft veil (HeaderVeil)
  * - Aligned horizontal spacing (px-4 sm:px-6)
  * - Connection status: Demo Mock vs Live Supabase
@@ -31,7 +33,10 @@ import {
     Eye,
     EyeOff,
     Sparkles,
+    ChevronLeft,
+    Users,
 } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
     useHousehold,
     type PerspectiveType,
@@ -44,6 +49,7 @@ import { NotificationCenterPopover } from "./NotificationCenterPopover";
 import { useSettings } from "../../hooks/useSettings";
 import { usePrivacy } from "../../context/PrivacyContext";
 import { Button } from "../ui/Button";
+import { AvatarDot } from "../ui/AvatarDot";
 import { BubbyAvatarButton } from "../bubby/BubbyAvatarButton";
 import { SignOutConfirm } from "../auth/SignOutConfirm";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
@@ -52,18 +58,16 @@ import {
     useHomeBandPast,
     useHomeBubbyDocked,
 } from "../../hooks/useHomeBubbyDock";
-import {
-    DURATION,
-    EASE_IN_FAST,
-    EASE_OUT_SOFT,
-    pop,
-} from "../../lib/motion";
+import { DURATION, EASE_IN_FAST, EASE_OUT_SOFT, pop } from "../../lib/motion";
 import { MonthPicker } from "../budget/MonthPicker";
 import { useMainScrolled } from "../../hooks/useMainScrolled";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { HeaderVeil, type VeilSurface } from "./HeaderVeil";
 import { useSpendMonthDockState } from "../../hooks/useSpendMonthDock";
 import type { BandKey } from "../../lib/bubby/greeting";
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { SECTIONS } from "../../lib/sectionNav";
+import { resolveSection } from "../../lib/sectionPaths";
 
 export interface AppHeaderProps {
     className?: string;
@@ -140,6 +144,20 @@ export function AppHeader({
           : "page";
     const isDesktop = useMediaQuery("(min-width: 768px)");
     const spendDock = useSpendMonthDockState();
+    // Phones: a section's inner page gets one slim row (back, dock, avatar)
+    const isPhone = usePhoneLayout();
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
+    const route = isPhone ? resolveSection(pathname) : null;
+    const inner = route?.page
+        ? {
+              section: route.section,
+              back: `Back to ${SECTIONS[route.section].title}`,
+              title: SECTIONS[route.section].pages.find(
+                  (page) => page.id === route.page,
+              )?.label,
+          }
+        : null;
     const showSpendDock =
         spendDock.active &&
         spendDock.docked &&
@@ -321,9 +339,8 @@ export function AppHeader({
                 key: m.id,
                 memberId: m.id,
                 label: m.display_name,
-                activeBg: MEMBER_COLOR_PALETTE[
-                    idx % MEMBER_COLOR_PALETTE.length
-                ],
+                activeBg:
+                    MEMBER_COLOR_PALETTE[idx % MEMBER_COLOR_PALETTE.length],
             });
         });
 
@@ -346,294 +363,383 @@ export function AppHeader({
         setIsDropdownOpen(false);
     };
 
+    // The pill on the left; on inner phone pages, the avatar on the right
+    const perspectiveSwitcher = (
+        <div
+            className="relative"
+            ref={dropdownRef}
+            onKeyDown={handleDropdownKeyDown}
+            onBlur={handleDropdownBlur}
+        >
+            <button
+                ref={triggerRef}
+                type="button"
+                onClick={() => setIsDropdownOpen((prev) => !prev)}
+                aria-haspopup="true"
+                aria-expanded={isDropdownOpen}
+                aria-controls={isDropdownOpen ? dropdownId : undefined}
+                aria-label={
+                    inner
+                        ? `Select Financial Perspective, now ${currentOption.label}`
+                        : "Select Financial Perspective"
+                }
+                className={
+                    inner
+                        ? `${ROUND_BTN} border border-(--border-slab) bg-(--bg-card) shadow-slab`
+                        : "flex items-center relative min-h-8.5 gap-2 rounded-full border border-(--border-slab) bg-(--bg-card) pl-3.5 pr-2.5 text-xs font-bold text-(--text-ink) shadow-slab transition-press active:scale-[0.97] cursor-pointer after:absolute after:-inset-1.25 after:content-['']"
+                }
+            >
+                {inner ? (
+                    <AvatarDot
+                        size="md"
+                        decorative
+                        member={members.find(
+                            (member) => member.id === currentOption.memberId,
+                        )}
+                        members={members}
+                        icon={
+                            currentOption.memberId ? undefined : (
+                                <Users className="h-4 w-4" strokeWidth={2.5} />
+                            )
+                        }
+                    />
+                ) : (
+                    <>
+                        <span>{currentOption.label}</span>
+                        <ChevronDown
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                            className={`h-4 w-4 text-(--text-muted) transition-transform duration-150 ${
+                                isDropdownOpen ? "rotate-180" : ""
+                            }`}
+                        />
+                    </>
+                )}
+            </button>
+
+            <AnimatePresence>
+                {isDropdownOpen && (
+                    <m.div
+                        id={dropdownId}
+                        ref={popoverRef}
+                        key="perspective-dropdown"
+                        {...pop}
+                        className={`absolute top-full ${inner ? "right-0" : "left-0"} mt-2 w-52 rounded-[22px] border border-(--border-subtle) bg-(--bg-card) p-1.5 shadow-dock z-50`}
+                    >
+                        <div
+                            id={perspectivesLabelId}
+                            className="px-2.5 py-1 text-2xs font-black uppercase tracking-wider text-(--text-muted)"
+                        >
+                            Perspectives
+                        </div>
+                        <div
+                            role="listbox"
+                            aria-labelledby={perspectivesLabelId}
+                            className="space-y-0.5"
+                        >
+                            {perspectiveOptions.map((opt) => {
+                                const isSelected =
+                                    currentOption.key === opt.key;
+                                return (
+                                    <button
+                                        key={opt.key}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={isSelected}
+                                        onClick={() =>
+                                            handleSelectPerspective(opt.key)
+                                        }
+                                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                                            isSelected
+                                                ? `${opt.activeBg} text-(--text-on-pastel)`
+                                                : "text-(--text-ink) hover:bg-(--bg-cream)"
+                                        }`}
+                                    >
+                                        <span className="truncate">
+                                            {opt.label}
+                                        </span>
+                                        {isSelected && (
+                                            <Check
+                                                aria-hidden="true"
+                                                className="h-3.5 w-3.5 shrink-0 stroke-3"
+                                            />
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Mobile Settings & Utilities section */}
+                        <div
+                            role="group"
+                            aria-label="Settings & Tools"
+                            className="mt-2 pt-2 border-t border-(--border-subtle) space-y-1 lg:hidden"
+                        >
+                            <div className="px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-(--text-muted)">
+                                Settings &amp; Tools
+                            </div>
+                            <button
+                                type="button"
+                                data-testid="mobile-settings-btn"
+                                onClick={() => {
+                                    setIsDropdownOpen(false);
+                                    openSettings();
+                                }}
+                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                            >
+                                <Settings
+                                    className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
+                                    strokeWidth={2.5}
+                                />
+                                <span>Settings</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                data-testid="mobile-privacy-btn"
+                                aria-pressed={isPrivacyMode}
+                                onClick={() => {
+                                    togglePrivacy();
+                                    setIsDropdownOpen(false);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                            >
+                                {isPrivacyMode ? (
+                                    <EyeOff
+                                        className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
+                                        strokeWidth={2.5}
+                                    />
+                                ) : (
+                                    <Eye
+                                        className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
+                                        strokeWidth={2.5}
+                                    />
+                                )}
+                                <span>
+                                    {isPrivacyMode
+                                        ? "Show Amounts"
+                                        : "Hide Amounts"}
+                                </span>
+                            </button>
+
+                            <button
+                                type="button"
+                                data-testid="mobile-refresh-btn"
+                                onClick={() => {
+                                    setIsDropdownOpen(false);
+                                    handleManualRefresh();
+                                }}
+                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <RotateCw
+                                        strokeWidth={2.5}
+                                        className={`h-4 w-4 ${
+                                            isRefreshing
+                                                ? "animate-spin text-purple-700 dark:text-(--pastel-lilac)"
+                                                : "text-(--text-ink) dark:text-(--pastel-lilac)"
+                                        }`}
+                                    />
+                                    <span>Refresh</span>
+                                </div>
+                                {isRefreshing && (
+                                    <span className="text-2xs text-(--text-muted) animate-pulse font-num">
+                                        Refreshing...
+                                    </span>
+                                )}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    toggleTheme();
+                                    setIsDropdownOpen(false);
+                                }}
+                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                            >
+                                <div className="flex items-center gap-2">
+                                    {theme === "dark" ? (
+                                        <Sun
+                                            className="h-4 w-4 text-(--pastel-butter)"
+                                            strokeWidth={2.5}
+                                        />
+                                    ) : (
+                                        <Moon
+                                            className="h-4 w-4 text-(--text-ink)"
+                                            strokeWidth={2.5}
+                                        />
+                                    )}
+                                    <span>
+                                        {theme === "dark"
+                                            ? "Light Mode"
+                                            : "Dark Mode"}
+                                    </span>
+                                </div>
+                            </button>
+
+                            {!isInstalled && canInstall && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        promptInstall();
+                                        setIsDropdownOpen(false);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-300 hover:bg-(--pastel-mint)/30 transition-colors cursor-pointer"
+                                >
+                                    <Download
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                    <span>Install App</span>
+                                </button>
+                            )}
+
+                            {(!isMockMode || isAuthenticated) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsDropdownOpen(false);
+                                        setIsLogoutConfirmOpen(true);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--accent-coral-ink) hover:bg-(--accent-coral-subtle) transition-colors cursor-pointer"
+                                >
+                                    <LogOut
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                    <span>Sign Out</span>
+                                </button>
+                            )}
+                        </div>
+                    </m.div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+
     return (
         <header
             data-band={band}
             className={`absolute inset-x-0 top-0 z-40 h-(--header-h) ${className}`}
         >
             <HeaderVeil surface={veil} />
-            <div className="relative flex h-full w-full items-center justify-between px-4 sm:px-6">
+            <div className="relative flex h-full w-full items-center justify-between gap-3 px-4 sm:px-6">
                 {/* Left: Perspective Switcher (dropdown at every viewport) */}
                 <div className="flex items-center gap-3">
-                    {/* Perspective Dropdown */}
-                    <div
-                        className="relative"
-                        ref={dropdownRef}
-                        onKeyDown={handleDropdownKeyDown}
-                        onBlur={handleDropdownBlur}
-                    >
-                        <button
-                            ref={triggerRef}
-                            type="button"
-                            onClick={() => setIsDropdownOpen((prev) => !prev)}
-                            aria-haspopup="true"
-                            aria-expanded={isDropdownOpen}
-                            aria-controls={
-                                isDropdownOpen ? dropdownId : undefined
-                            }
-                            aria-label="Select Financial Perspective"
-                            className="flex items-center relative min-h-8.5 gap-2 rounded-full border border-(--border-slab) bg-(--bg-card) pl-3.5 pr-2.5 text-xs font-bold text-(--text-ink) shadow-slab transition-press active:scale-[0.97] cursor-pointer after:absolute after:-inset-1.25 after:content-['']"
-                        >
-                            <span>{currentOption.label}</span>
-                            <ChevronDown
-                                strokeWidth={2.5}
+                    {!inner && perspectiveSwitcher}
+                    {inner && (
+                        // The h1 names the page; the button over it goes back
+                        <div className="relative flex min-h-11 items-center gap-1 whitespace-nowrap text-(--text-ink)">
+                            <ChevronLeft
                                 aria-hidden="true"
-                                className={`h-4 w-4 text-(--text-muted) transition-transform duration-150 ${
-                                    isDropdownOpen ? "rotate-180" : ""
-                                }`}
+                                className="-ml-1 h-5 w-5 shrink-0"
+                                strokeWidth={2.5}
                             />
-                        </button>
+                            <h1 className="font-display text-base font-extrabold outline-none">
+                                {inner.title}
+                            </h1>
+                            <button
+                                type="button"
+                                aria-label={inner.back}
+                                onClick={() =>
+                                    navigate(`/${inner.section}`, {
+                                        replace: true,
+                                    })
+                                }
+                                className="absolute inset-y-0 -inset-x-2 cursor-pointer rounded-full transition-press active:scale-[0.97] active:bg-(--text-ink)/5"
+                            />
+                        </div>
+                    )}
 
-                        <AnimatePresence>
-                            {isDropdownOpen && (
+                    {/* Desktop (md+): Spend month picker docks beside the perspective pill */}
+                    <AnimatePresence>
+                        {!isPhone &&
+                            showSpendDock &&
+                            spendDock.onChangeMonth && (
                                 <m.div
-                                    id={dropdownId}
-                                    ref={popoverRef}
-                                    key="perspective-dropdown"
-                                    {...pop}
-                                    className="absolute left-0 mt-2 w-52 rounded-[22px] border border-(--border-subtle) bg-(--bg-card) p-1.5 shadow-dock z-50"
+                                    key="desktop-spend-month-dock"
+                                    data-testid="header-month-dock"
+                                    initial={
+                                        reduceMotion
+                                            ? { opacity: 0 }
+                                            : { opacity: 0, y: 14 }
+                                    }
+                                    animate={{
+                                        opacity: 1,
+                                        y: 0,
+                                        transition: {
+                                            duration: DURATION.base,
+                                            ease: EASE_OUT_SOFT,
+                                        },
+                                    }}
+                                    exit={
+                                        reduceMotion
+                                            ? {
+                                                  opacity: 0,
+                                                  transition: {
+                                                      duration: DURATION.fast,
+                                                  },
+                                              }
+                                            : {
+                                                  opacity: 0,
+                                                  y: 14,
+                                                  transition: {
+                                                      duration: DURATION.fast,
+                                                      ease: EASE_IN_FAST,
+                                                  },
+                                              }
+                                    }
+                                    className="hidden md:flex items-center"
                                 >
-                                    <div
-                                        id={perspectivesLabelId}
-                                        className="px-2.5 py-1 text-2xs font-black uppercase tracking-wider text-(--text-muted)"
-                                    >
-                                        Perspectives
-                                    </div>
-                                    <div
-                                        role="listbox"
-                                        aria-labelledby={perspectivesLabelId}
-                                        className="space-y-0.5"
-                                    >
-                                        {perspectiveOptions.map((opt) => {
-                                            const isSelected =
-                                                currentOption.key === opt.key;
-                                            return (
-                                                <button
-                                                    key={opt.key}
-                                                    type="button"
-                                                    role="option"
-                                                    aria-selected={isSelected}
-                                                    onClick={() =>
-                                                        handleSelectPerspective(
-                                                            opt.key,
-                                                        )
-                                                    }
-                                                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-                                                        isSelected
-                                                            ? `${opt.activeBg} text-(--text-on-pastel)`
-                                                            : "text-(--text-ink) hover:bg-(--bg-cream)"
-                                                    }`}
-                                                >
-                                                    <span className="truncate">
-                                                        {opt.label}
-                                                    </span>
-                                                    {isSelected && (
-                                                        <Check
-                                                            aria-hidden="true"
-                                                            className="h-3.5 w-3.5 shrink-0 stroke-3"
-                                                        />
-                                                    )}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
+                                    <MonthPicker
+                                        compact
+                                        selectedMonth={spendDock.selectedMonth}
+                                        onChangeMonth={spendDock.onChangeMonth}
+                                    />
+                                </m.div>
+                            )}
+                    </AnimatePresence>
+                </div>
 
-                                    {/* Mobile Settings & Utilities section */}
-                                    <div
-                                        role="group"
-                                        aria-label="Settings & Tools"
-                                        className="mt-2 pt-2 border-t border-(--border-subtle) space-y-1 lg:hidden"
-                                    >
-                                        <div className="px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-(--text-muted)">
-                                            Settings &amp; Tools
-                                        </div>
-                                        <button
-                                            type="button"
-                                            data-testid="mobile-settings-btn"
-                                            onClick={() => {
-                                                setIsDropdownOpen(false);
-                                                openSettings();
-                                            }}
-                                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
-                                        >
-                                            <Settings
-                                                className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
-                                                strokeWidth={2.5}
-                                            />
-                                            <span>Settings</span>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            data-testid="mobile-privacy-btn"
-                                            aria-pressed={isPrivacyMode}
-                                            onClick={() => {
-                                                togglePrivacy();
-                                                setIsDropdownOpen(false);
-                                            }}
-                                            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
-                                        >
-                                            {isPrivacyMode ? (
-                                                <EyeOff
-                                                    className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
-                                                    strokeWidth={2.5}
-                                                />
-                                            ) : (
-                                                <Eye
-                                                    className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
-                                                    strokeWidth={2.5}
-                                                />
-                                            )}
-                                            <span>
-                                                {isPrivacyMode
-                                                    ? "Show Amounts"
-                                                    : "Hide Amounts"}
-                                            </span>
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            data-testid="mobile-refresh-btn"
-                                            onClick={() => {
-                                                setIsDropdownOpen(false);
-                                                handleManualRefresh();
-                                            }}
-                                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                <RotateCw
-                                                    strokeWidth={2.5}
-                                                    className={`h-4 w-4 ${
-                                                        isRefreshing
-                                                            ? "animate-spin text-purple-700 dark:text-(--pastel-lilac)"
-                                                            : "text-(--text-ink) dark:text-(--pastel-lilac)"
-                                                    }`}
-                                                />
-                                                <span>Refresh</span>
-                                            </div>
-                                            {isRefreshing && (
-                                                <span className="text-2xs text-(--text-muted) animate-pulse font-mono-num">
-                                                    Refreshing...
-                                                </span>
-                                            )}
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                toggleTheme();
-                                                setIsDropdownOpen(false);
-                                            }}
-                                            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                {theme === "dark" ? (
-                                                    <Sun
-                                                        className="h-4 w-4 text-(--pastel-butter)"
-                                                        strokeWidth={2.5}
-                                                    />
-                                                ) : (
-                                                    <Moon
-                                                        className="h-4 w-4 text-(--text-ink)"
-                                                        strokeWidth={2.5}
-                                                    />
-                                                )}
-                                                <span>
-                                                    {theme === "dark"
-                                                        ? "Light Mode"
-                                                        : "Dark Mode"}
-                                                </span>
-                                            </div>
-                                        </button>
-
-                                        {!isInstalled && canInstall && (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    promptInstall();
-                                                    setIsDropdownOpen(false);
-                                                }}
-                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-300 hover:bg-(--pastel-mint)/30 transition-colors cursor-pointer"
-                                            >
-                                                <Download
-                                                    className="h-4 w-4"
-                                                    strokeWidth={2.5}
-                                                />
-                                                <span>Install App</span>
-                                            </button>
-                                        )}
-
-                                        {(!isMockMode || isAuthenticated) && (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setIsDropdownOpen(false);
-                                                    setIsLogoutConfirmOpen(
-                                                        true,
-                                                    );
-                                                }}
-                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--accent-coral-ink) hover:bg-(--accent-coral-subtle) transition-colors cursor-pointer"
-                                            >
-                                                <LogOut
-                                                    className="h-4 w-4"
-                                                    strokeWidth={2.5}
-                                                />
-                                                <span>Sign Out</span>
-                                            </button>
-                                        )}
-                                    </div>
+                {/* Phones: the month pill docks between page name and avatar */}
+                {inner && (
+                    <div className="flex min-w-0 flex-1 justify-end">
+                        <AnimatePresence>
+                            {showSpendDock && spendDock.onChangeMonth && (
+                                <m.div
+                                    key="mobile-spend-month-dock"
+                                    data-testid="mobile-month-dock"
+                                    initial={
+                                        reduceMotion
+                                            ? { opacity: 0 }
+                                            : { y: 8, opacity: 0 }
+                                    }
+                                    animate={{
+                                        y: 0,
+                                        opacity: 1,
+                                        transition: {
+                                            duration: DURATION.base,
+                                            ease: EASE_OUT_SOFT,
+                                        },
+                                    }}
+                                    exit={{
+                                        opacity: 0,
+                                        transition: {
+                                            duration: DURATION.fast,
+                                            ease: EASE_IN_FAST,
+                                        },
+                                    }}
+                                >
+                                    <MonthPicker
+                                        pill
+                                        selectedMonth={spendDock.selectedMonth}
+                                        onChangeMonth={spendDock.onChangeMonth}
+                                    />
                                 </m.div>
                             )}
                         </AnimatePresence>
                     </div>
-
-                    {/* Desktop (md+): Spend month picker docks beside the perspective pill */}
-                    <AnimatePresence>
-                        {showSpendDock && spendDock.onChangeMonth && (
-                            <m.div
-                                key="desktop-spend-month-dock"
-                                data-testid="header-month-dock"
-                                initial={
-                                    reduceMotion
-                                        ? { opacity: 0 }
-                                        : { opacity: 0, y: 14 }
-                                }
-                                animate={{
-                                    opacity: 1,
-                                    y: 0,
-                                    transition: {
-                                        duration: DURATION.base,
-                                        ease: EASE_OUT_SOFT,
-                                    },
-                                }}
-                                exit={
-                                    reduceMotion
-                                        ? {
-                                              opacity: 0,
-                                              transition: {
-                                                  duration: DURATION.fast,
-                                              },
-                                          }
-                                        : {
-                                              opacity: 0,
-                                              y: 14,
-                                              transition: {
-                                                  duration: DURATION.fast,
-                                                  ease: EASE_IN_FAST,
-                                              },
-                                          }
-                                }
-                                className="hidden md:flex items-center"
-                            >
-                                <MonthPicker
-                                    compact
-                                    selectedMonth={spendDock.selectedMonth}
-                                    onChangeMonth={spendDock.onChangeMonth}
-                                />
-                            </m.div>
-                        )}
-                    </AnimatePresence>
-                </div>
+                )}
 
                 {/* Right: Badges, Quick Add & Desktop Settings */}
                 <div className="flex items-center gap-2 sm:gap-3">
@@ -659,7 +765,7 @@ export function AppHeader({
                     )}
 
                     {/* Connection Status Badge (Only shown in Demo Mode) */}
-                    {isMockMode && (
+                    {isMockMode && !(inner && showSpendDock) && (
                         <m.div
                             layout={glide}
                             title="Demo Mode"
@@ -672,7 +778,7 @@ export function AppHeader({
                     )}
 
                     {/* Bubby AI Assistant trigger */}
-                    {onOpenBubbyChat && (
+                    {onOpenBubbyChat && !inner && (
                         <m.button
                             layout={glide}
                             type="button"
@@ -692,7 +798,7 @@ export function AppHeader({
                     {/* Live household Bubby (tap to open the sheet) */}
                     {/* Home on phones: the slot opens only while Bubby is
                         docked, so the other buttons glide left to make room */}
-                    {(!band || isDesktop || docked) && (
+                    {!inner && (!band || isDesktop || docked) && (
                         <m.div
                             data-testid="header-bubby-slot"
                             layoutId={
@@ -707,65 +813,16 @@ export function AppHeader({
                         </m.div>
                     )}
 
-                    {/* Notification Center Popover */}
-                    <div className="relative z-10">
+                    {/* Stays mounted when hidden: it sends due reminders,
+                        keeps push subscribed and marks tapped pushes read */}
+                    <div className={inner ? "hidden" : "relative z-10"}>
                         <NotificationCenterPopover
                             onNavigateTab={onNavigateTab}
                         />
                     </div>
-                </div>
-            </div>
 
-            {/* Mobile (< md): month pill floating on the veil, just below the header */}
-            <div className="pointer-events-none absolute inset-x-4 top-full z-30 md:hidden">
-                <AnimatePresence>
-                    {showSpendDock && spendDock.onChangeMonth && (
-                        <m.div
-                            key="mobile-spend-month-dock"
-                            data-testid="mobile-month-dock"
-                            initial={
-                                reduceMotion
-                                    ? { opacity: 0 }
-                                    : { y: -8, opacity: 0 }
-                            }
-                            animate={{
-                                y: 0,
-                                opacity: 1,
-                                transition: {
-                                    duration: DURATION.base,
-                                    ease: EASE_OUT_SOFT,
-                                },
-                            }}
-                            exit={
-                                reduceMotion
-                                    ? {
-                                          opacity: 0,
-                                          transition: {
-                                              duration: DURATION.fast,
-                                          },
-                                      }
-                                    : {
-                                          y: -8,
-                                          opacity: 0,
-                                          transition: {
-                                              duration: DURATION.fast,
-                                              ease: EASE_IN_FAST,
-                                          },
-                                      }
-                            }
-                            className="pointer-events-auto rounded-full border border-(--border-slab) bg-(--bg-card) px-2 py-0.5 shadow-slab"
-                        >
-                            <MonthPicker
-                                compact
-                                absorbed
-                                shortLabel={false}
-                                selectedMonth={spendDock.selectedMonth}
-                                onChangeMonth={spendDock.onChangeMonth}
-                                className="w-full"
-                            />
-                        </m.div>
-                    )}
-                </AnimatePresence>
+                    {inner && perspectiveSwitcher}
+                </div>
             </div>
 
             {/* Logout Confirmation Modal */}

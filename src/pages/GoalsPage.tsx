@@ -64,17 +64,17 @@ function GoalsHero({ funded }: { funded: GoalsFundedState }) {
     if (funded.status === "none") return null;
     if (funded.status === "loading") {
         return (
-            <Card aria-hidden="true">
-                <Skeleton className="h-9 w-44 max-w-full" />
-                <Skeleton className="mt-2 h-4 w-32" />
-                <Skeleton className="mt-4 h-2.5 w-full rounded-full" />
-            </Card>
+            <div aria-hidden="true" className="px-0.5 py-1">
+                <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
+                <Skeleton className="mt-0.5 h-5 w-32" />
+                <Skeleton className="mt-3 h-2.5 w-full rounded-full" />
+            </div>
         );
     }
     return (
-        <Card data-testid="goals-hero">
-            <div className="text-(--text-ink)">
-                <CurrencyText amount={funded.saved} size="hero" />
+        <div data-testid="goals-hero" className="px-0.5 py-1">
+            <div className="@container text-(--text-ink)">
+                <CurrencyText amount={funded.saved} size="page" />
             </div>
             <p className="mt-0.5 text-sm font-bold text-(--text-muted)">
                 Saved of{" "}
@@ -87,13 +87,13 @@ function GoalsHero({ funded }: { funded: GoalsFundedState }) {
                 className="mt-3"
                 aria-label="Goals saved"
             />
-        </Card>
+        </div>
     );
 }
 
 /** A tab's count, quiet enough for the slim filter. */
 const tabCount = (count: number) => (
-    <span className="font-mono-num text-2xs font-bold opacity-70">{count}</span>
+    <span className="font-num text-2xs font-bold opacity-70">{count}</span>
 );
 
 export function GoalsPage({

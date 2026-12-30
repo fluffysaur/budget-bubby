@@ -6,7 +6,6 @@
 import { formatSGD } from "../../lib/currency";
 import { useMoneyMask } from "../../hooks/useMoneyMask";
 import { Badge } from "../ui/Badge";
-import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
 import { MetaFigure, MetaList } from "../ui/MetaList";
 import { Skeleton } from "../ui/Skeleton";
@@ -34,24 +33,24 @@ export function CreditCardHero({
 
     if (loading) {
         return (
-            <Card data-testid="credit-card-hero">
+            <div data-testid="credit-card-hero" className="px-0.5 py-1">
                 <div aria-hidden="true">
-                    <Skeleton className="h-9 w-40 max-w-full" />
-                    <Skeleton className="mt-2 h-4 w-32" />
-                    <Skeleton className="mt-5 h-1.5 w-full rounded-full" />
+                    <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
+                    <Skeleton className="mt-0.5 h-5 w-32" />
+                    <Skeleton className="mt-4 h-1.5 w-full rounded-full" />
                 </div>
-            </Card>
+            </div>
         );
     }
 
     return (
-        <Card data-testid="credit-card-hero">
-            <div className="flex items-start justify-between gap-3">
+        <div data-testid="credit-card-hero" className="px-0.5 py-1">
+            <div className="flex items-center justify-between gap-3">
                 <div
                     data-testid="credit-card-unpaid"
-                    className="min-w-0 flex-1 text-(--text-ink)"
+                    className="@container min-w-0 flex-1 text-(--text-ink)"
                 >
-                    <CurrencyText amount={unpaid} size="hero" />
+                    <CurrencyText amount={unpaid} size="page" />
                 </div>
                 {billed > 0 && unpaid === 0 && (
                     <Badge variant="ok" className="shrink-0">
@@ -106,7 +105,7 @@ export function CreditCardHero({
                     `${cardCount} card${cardCount === 1 ? "" : "s"}`,
                 ]}
             />
-        </Card>
+        </div>
     );
 }
 

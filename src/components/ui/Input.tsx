@@ -80,7 +80,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                         className={`${fieldClass(sizeVariant, Boolean(error))} ${
                             leftIcon ? FIELD_LEFT_SLOT_PADDING[sizeVariant] : ""
                         } ${rightElement ? "pr-11" : ""} ${
-                            mono ? "font-mono-num font-bold" : ""
+                            mono ? "font-mono tabular-nums font-bold" : ""
                         } ${className}`}
                         {...props}
                     />

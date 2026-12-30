@@ -64,10 +64,10 @@ export function AccountRow({
     );
 
     return (
-        // The mono font sits on the grid so the `ch` tracks match the figures.
+        // The figure font sits on the grid so the `ch` tracks match the figures.
         <div
             data-testid="account-row"
-            className={`relative grid items-center gap-x-1.5 font-mono-num sm:gap-x-3 ${AMOUNT_TEXT[amountSize]} ${editing ? EDIT_LAYOUT : NORMAL_LAYOUT}`}
+            className={`relative grid items-center gap-x-1.5 font-num sm:gap-x-3 ${AMOUNT_TEXT[amountSize]} ${editing ? EDIT_LAYOUT : NORMAL_LAYOUT}`}
         >
             {editing && <span className="flex">{dragHandle}</span>}
             <AccountAvatar account={account} />
