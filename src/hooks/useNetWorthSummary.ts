@@ -1,6 +1,6 @@
 /**
- * Net worth and its 6-month shape for the active perspective. Shared by the
- * Accounts menu and page so both show the same header.
+ * Net worth and its 6-month shape for the active perspective, for the header
+ * on the Balances page.
  */
 
 import { useMemo } from "react";

@@ -19,3 +19,26 @@ test("a category on Home opens its detail, then its spends", async ({
     await page.waitForTimeout(500);
     await expect(page).toHaveURL(/\/spend\/expenses$/);
 });
+
+test("Home categories swipe sideways without widening the page", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.clock.setFixedTime(new Date("2026-10-28T12:00:00+08:00"));
+    await page.goto("/");
+    const row = page.getByTestId("category-row");
+    const cards = row.getByRole("button");
+    await expect(cards.nth(3)).toBeVisible();
+    // The fourth card peeks in from the right edge
+    const fourth = await cards.nth(3).boundingBox();
+    expect(fourth!.x).toBeLessThan(360);
+    expect(fourth!.x + fourth!.width).toBeGreaterThan(360);
+    expect(
+        await page
+            .locator("main")
+            .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+
+    await cards.last().focus();
+    await expect(cards.last()).toBeInViewport({ ratio: 1 });
+});

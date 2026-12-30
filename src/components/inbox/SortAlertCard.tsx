@@ -1,6 +1,6 @@
 /**
- * A slim bar with the number of captures to sort, on Home, the Spend menu,
- * Expenses and Budget until the Inbox is empty (no dismiss). It keeps its own
+ * A slim bar with the number of captures to sort, on Home and Expenses until
+ * the Inbox is empty (no dismiss). It keeps its own
  * gap (`className`) so the page doesn't jump as it opens and closes.
  */
 

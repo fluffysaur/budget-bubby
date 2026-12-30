@@ -12,10 +12,11 @@ const figure = (id: string) =>
     within(screen.getByTestId(`budget-row-${id}`)).getByTestId("budget-figure")
         .textContent;
 
+/** Whether a row's figure is in the over tone, i.e. needs the user. */
 const isAlert = (id: string) =>
-    screen
-        .getByTestId(`budget-row-${id}`)
-        .className.includes("pastel-coral-light");
+    within(screen.getByTestId(`budget-row-${id}`))
+        .getByTestId("budget-figure")
+        .className.includes("text-(--tone-over-text)");
 
 /** Label → amount pairs in a category's sheet. */
 function sheetDetails(

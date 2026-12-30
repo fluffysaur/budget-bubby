@@ -7,13 +7,23 @@ const row = (page: Page, name: string) =>
         .locator("[data-testid^='budget-row-']")
         .filter({ has: page.getByRole("button", { name, exact: true }) });
 
-/** The "of S$800" amount on a Spend row. */
-const allocated = async (page: Page, name: string) => {
-    const text = await row(page, name).innerText();
-    return Number(text.split("of S$")[1].trim().replace(",", ""));
-};
-
 const sheet = (page: Page) => page.getByTestId("allocation-sheet");
+
+/** A Spend category's cap, from the sheet its row opens (one person's view). */
+const allocated = async (page: Page, name: string) => {
+    await row(page, name).getByRole("button").click();
+    // Buffer is view-only, so its cap is a "Budget" line, not a field
+    const figure =
+        name === "Buffer"
+            ? await sheet(page)
+                  .locator("dt", { hasText: "Budget" })
+                  .locator("+ dd")
+                  .innerText()
+            : await sheet(page).getByRole("textbox").inputValue();
+    await sheet(page).getByRole("button", { name: "Close modal" }).click();
+    await expect(sheet(page)).toBeHidden();
+    return Number(figure.replace(/[^\d.]/g, ""));
+};
 
 /** One person's view, so the sheet has a single amount. */
 async function openAsMember(page: Page) {
@@ -68,25 +78,19 @@ test.describe("Budget rows on a phone", () => {
             el.scrollIntoView({ block: "center", behavior: "instant" }),
         );
         // Anywhere on the row opens it, including the meter
-        await row(page, "Food")
-            .getByRole("progressbar")
-            .click({ force: true });
+        await row(page, "Food").getByRole("progressbar").click({ force: true });
         const amount = sheet(page).getByRole("textbox");
         await amount.fill(String(food + 30));
         await sheet(page)
             .getByRole("button", { name: /Increase/ })
             .click();
-        const next = Number(
-            (await amount.inputValue()).replace(/,/g, ""),
-        );
+        const next = Number((await amount.inputValue()).replace(/,/g, ""));
         expect(next % 10).toBe(0);
         await sheet(page).getByRole("button", { name: "Done" }).click();
         await expect(sheet(page)).toBeHidden();
 
-        await expect(row(page, "Food")).toContainText(
-            `of S$${next.toLocaleString("en-SG")}`,
-        );
-        // Both rows round to whole dollars
+        // The row no longer shows the cap; the sheet does
+        expect(await allocated(page, "Food")).toBe(next);
         const moved = buffer - (await allocated(page, "Buffer"));
         expect(Math.abs(moved - (next - food))).toBeLessThanOrEqual(1);
 
@@ -107,7 +111,9 @@ test.describe("Budget rows on a phone", () => {
             .click();
         await expect(sheet(page)).toBeHidden();
         const editor = page.getByRole("dialog");
-        await expect(editor.getByRole("tab", { name: "Categories" })).toBeVisible();
+        await expect(
+            editor.getByRole("tab", { name: "Categories" }),
+        ).toBeVisible();
         // Still there once the sheet has finished closing
         await page.waitForTimeout(600);
         await expect(editor).toBeVisible();

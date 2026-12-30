@@ -38,7 +38,7 @@ export const RELEASE_NOTE_LINKS: Record<string, ReleaseNoteLink> = {
     "/fast-log": { label: "Fast Log", icon: Zap },
     "/inbox": { label: "Auto-logged", icon: Inbox },
     "/accounts": { label: "Accounts", icon: Landmark },
-    "/accounts/balances": { label: "Accounts", icon: Landmark },
+    "/accounts/balances": { label: "Balances", icon: Landmark },
     "/accounts/cards": { label: "Credit Cards", icon: ReceiptText },
     "/accounts/miles": { label: "Miles", icon: Plane },
     "/plan": { label: "Plan", icon: Compass },

@@ -427,8 +427,8 @@ describe("AccountsPage card debt integration", () => {
             ).toBeInTheDocument();
         });
 
-        // Switch back to Accounts tab -> Net Worth increases by S$842.50 to S$543,849.80, debt drops to S$350.20
-        fireEvent.click(screen.getByRole("tab", { name: /^accounts$/i }));
+        // Switch back to Balances tab -> Net Worth increases by S$842.50 to S$543,849.80, debt drops to S$350.20
+        fireEvent.click(screen.getByRole("tab", { name: /^balances$/i }));
 
         await waitFor(() => {
             expect(

@@ -534,7 +534,7 @@ html.theme-transition *::after {
     );
 }
 
-@keyframes veilSparkle {
+@keyframes heroSparkle {
     0%,
     100% {
         opacity: 0.35;
@@ -545,8 +545,8 @@ html.theme-transition *::after {
         transform: scale(1);
     }
 }
-.animate-veil-sparkle {
-    animation: veilSparkle 3.6s ease-in-out infinite;
+.animate-hero-sparkle {
+    animation: heroSparkle 3.6s ease-in-out infinite;
 }
 
 /* Shared Motion Utilities */
@@ -1474,7 +1474,7 @@ html.theme-transition *::after {
     }
 
     .animate-bubby-hammer,
-    .animate-veil-sparkle {
+    .animate-hero-sparkle {
         animation: none;
     }
 

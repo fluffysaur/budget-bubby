@@ -37,7 +37,7 @@ export const SPEND_PAGES: SectionPage<SpendSubTab>[] = [
 ];
 
 export const ACCOUNTS_PAGES: SectionPage<AccountsSubTab>[] = [
-    { id: "accounts", label: "Accounts", icon: Wallet },
+    { id: "accounts", label: "Balances", icon: Wallet },
     { id: "credit_cards", label: "Credit Cards", icon: ReceiptText },
     { id: "miles", label: "Miles", icon: Plane },
 ];
