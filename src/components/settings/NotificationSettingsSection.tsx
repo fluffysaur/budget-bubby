@@ -239,7 +239,7 @@ export function NotificationSettingsSection({
                     ))}
                 </SettingsGroup>
             ) : (
-                <p className="py-4 text-center text-sm font-bold text-(--text-muted)">
+                <p className="py-4 text-center text-sm font-medium text-(--text-muted)">
                     Push is off.
                 </p>
             )}

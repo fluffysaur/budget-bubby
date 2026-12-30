@@ -106,7 +106,7 @@ export function Badge({
 
     return (
         <span
-            className={`inline-flex items-center font-bold rounded-full ring-1 ring-inset ring-current/12 ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+            className={`inline-flex items-center font-semibold rounded-full ring-1 ring-inset ring-current/12 ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
             {...rest}
         >
             {resolvedIcon && <span className="shrink-0">{resolvedIcon}</span>}

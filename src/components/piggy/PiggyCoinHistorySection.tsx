@@ -88,115 +88,108 @@ export function PiggyCoinHistorySection({
 
     return (
         <div data-testid="piggy-history-panel" className="space-y-2">
-                    {error && (
-                        <Alert variant="danger" title="Delete failed">
-                            {error}
-                        </Alert>
-                    )}
+            {error && (
+                <Alert variant="danger" title="Delete failed">
+                    {error}
+                </Alert>
+            )}
 
-                    {entries.length === 0 ? (
-                        <p className="py-6 text-center text-sm text-(--text-muted)">
-                            No coins dropped yet.
-                        </p>
-                    ) : (
-                        <>
-                            <div className="divide-y divide-(--border-subtle)">
-                                {pageEntries.map((coin) => {
-                                    const who = coin.member_id
-                                        ? (memberMap.get(coin.member_id) ??
-                                          "Member")
-                                        : "Household";
-                                    const dateStr = formatDisplayDate(
-                                        coin.created_at,
-                                    );
-                                    return (
-                                        <div
-                                            key={coin.id}
-                                            data-testid={`coin-history-row-${coin.id}`}
-                                            className="flex min-h-14 items-center gap-3 py-2"
-                                        >
-                                            <div className="min-w-0 flex-1 space-y-0.5">
-                                                <p className="text-sm font-black text-(--text-ink)">
-                                                    <CurrencyText
-                                                        amount={coin.amount}
-                                                        tone="positive"
-                                                    />
-                                                </p>
-                                                {coin.note && (
-                                                    <p className="text-xs text-(--text-ink)">
-                                                        <TruncatedText
-                                                            text={coin.note}
-                                                        />
-                                                    </p>
-                                                )}
-                                                <MetaList
-                                                    items={[who, dateStr]}
-                                                    className="text-2xs text-(--text-muted)"
-                                                />
-                                            </div>
-                                            {canDeleteCoins && (
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon-sm"
-                                                    aria-label="Delete coin entry"
-                                                    isLoading={
-                                                        deletingId === coin.id
-                                                    }
-                                                    onClick={() =>
-                                                        setConfirmCoin(coin)
-                                                    }
-                                                    className="shrink-0 text-(--text-muted) hover:text-(--tone-over-text)"
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-
-                            {totalPages > 1 && (
+            {entries.length === 0 ? (
+                <p className="py-6 text-center text-sm text-(--text-muted)">
+                    No coins dropped yet.
+                </p>
+            ) : (
+                <>
+                    <div className="divide-y divide-(--border-subtle)">
+                        {pageEntries.map((coin) => {
+                            const who = coin.member_id
+                                ? (memberMap.get(coin.member_id) ?? "Member")
+                                : "Household";
+                            const dateStr = formatDisplayDate(coin.created_at);
+                            return (
                                 <div
-                                    data-testid="piggy-history-pagination"
-                                    className="flex items-center justify-between gap-2 pt-1"
+                                    key={coin.id}
+                                    data-testid={`coin-history-row-${coin.id}`}
+                                    className="flex min-h-14 items-center gap-3 py-2"
                                 >
-                                    <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        disabled={safePage === 0}
-                                        leftIcon={
-                                            <ChevronLeft className="h-3.5 w-3.5" />
-                                        }
-                                        data-testid="piggy-history-prev"
-                                        onClick={() =>
-                                            setPage((p) => Math.max(0, p - 1))
-                                        }
-                                    >
-                                        Prev
-                                    </Button>
-                                    <span className="text-xs font-bold text-(--text-muted)">
-                                        {safePage + 1} / {totalPages}
-                                    </span>
-                                    <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        disabled={safePage >= totalPages - 1}
-                                        rightIcon={
-                                            <ChevronRight className="h-3.5 w-3.5" />
-                                        }
-                                        data-testid="piggy-history-next"
-                                        onClick={() =>
-                                            setPage((p) =>
-                                                Math.min(totalPages - 1, p + 1),
-                                            )
-                                        }
-                                    >
-                                        Next
-                                    </Button>
+                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                        <p className="text-sm font-bold text-(--text-ink)">
+                                            <CurrencyText
+                                                amount={coin.amount}
+                                                tone="positive"
+                                            />
+                                        </p>
+                                        {coin.note && (
+                                            <p className="text-xs text-(--text-ink)">
+                                                <TruncatedText
+                                                    text={coin.note}
+                                                />
+                                            </p>
+                                        )}
+                                        <MetaList
+                                            items={[who, dateStr]}
+                                            className="text-2xs text-(--text-muted)"
+                                        />
+                                    </div>
+                                    {canDeleteCoins && (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Delete coin entry"
+                                            isLoading={deletingId === coin.id}
+                                            onClick={() => setConfirmCoin(coin)}
+                                            className="shrink-0 text-(--text-muted) hover:text-(--tone-over-text)"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    )}
                                 </div>
-                            )}
-                        </>
+                            );
+                        })}
+                    </div>
+
+                    {totalPages > 1 && (
+                        <div
+                            data-testid="piggy-history-pagination"
+                            className="flex items-center justify-between gap-2 pt-1"
+                        >
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={safePage === 0}
+                                leftIcon={
+                                    <ChevronLeft className="h-3.5 w-3.5" />
+                                }
+                                data-testid="piggy-history-prev"
+                                onClick={() =>
+                                    setPage((p) => Math.max(0, p - 1))
+                                }
+                            >
+                                Prev
+                            </Button>
+                            <span className="text-xs font-medium text-(--text-muted)">
+                                {safePage + 1} / {totalPages}
+                            </span>
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={safePage >= totalPages - 1}
+                                rightIcon={
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                }
+                                data-testid="piggy-history-next"
+                                onClick={() =>
+                                    setPage((p) =>
+                                        Math.min(totalPages - 1, p + 1),
+                                    )
+                                }
+                            >
+                                Next
+                            </Button>
+                        </div>
                     )}
+                </>
+            )}
             <ConfirmModal
                 isOpen={Boolean(confirmCoin)}
                 onClose={() => setConfirmCoin(null)}
@@ -208,7 +201,7 @@ export function PiggyCoinHistorySection({
                 {confirmCoin && (
                     <p className="text-sm text-(--text-muted)">
                         Remove this{" "}
-                        <span className="font-bold text-(--text-ink)">
+                        <span className="font-semibold text-(--text-ink)">
                             <CurrencyText amount={confirmCoin.amount} />
                         </span>{" "}
                         deposit from coin history?

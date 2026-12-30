@@ -243,15 +243,15 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                     <BubbyIcon className="h-14 w-14" />
                 </div>
 
-                <h1 className="text-2xl font-black tracking-tight text-(--text-ink) mb-1 font-display">
+                <h1 className="text-2xl font-extrabold tracking-tight text-(--text-ink) mb-1 font-display">
                     Budget Bubbies
                 </h1>
                 {isMockMode ? (
-                    <p className="text-xs font-semibold text-(--text-muted) mb-6 text-center">
+                    <p className="text-xs font-medium text-(--text-muted) mb-6 text-center">
                         <button
                             type="button"
                             onClick={() => processPinSubmission("000000")}
-                            className="font-bold underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink) cursor-pointer"
+                            className="font-semibold underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink) cursor-pointer"
                         >
                             Demo PIN: 000000
                         </button>
@@ -326,7 +326,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
 
                 {/* Loading Spinner during authentication */}
                 {authLoading && (
-                    <div className="flex items-center gap-2 mb-6 text-(--text-muted) text-xs font-bold animate-enter">
+                    <div className="flex items-center gap-2 mb-6 text-(--text-muted) text-xs font-medium animate-enter">
                         <Loader2
                             className="h-4 w-4 animate-spin"
                             strokeWidth={2.5}
@@ -344,7 +344,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                             disabled={authLoading}
                             onClick={() => handleDigit(digit)}
                             aria-label={`Digit ${digit}`}
-                            className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-black font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
+                            className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
                         >
                             {digit}
                         </button>
@@ -367,7 +367,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         disabled={authLoading}
                         onClick={() => handleDigit("0")}
                         aria-label="Digit 0"
-                        className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-black font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
+                        className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
                     >
                         0
                     </button>
@@ -390,7 +390,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         type="button"
                         data-testid="disable-biometrics-btn"
                         onClick={handleDisableBiometrics}
-                        className="mt-6 text-xs font-bold text-(--text-muted) hover:text-(--accent-coral-ink) transition-colors cursor-pointer"
+                        className="mt-6 text-xs font-semibold text-(--text-muted) hover:text-(--accent-coral-ink) transition-colors cursor-pointer"
                     >
                         Disable biometric unlock
                     </button>
@@ -400,7 +400,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 <nav
                     aria-label="Legal"
                     data-testid="login-legal-links"
-                    className="mt-6 flex items-center justify-center gap-4 text-xs font-bold text-(--text-muted)"
+                    className="mt-6 flex items-center justify-center gap-4 text-xs font-semibold text-(--text-muted)"
                 >
                     <a
                         href="/privacy"
@@ -430,7 +430,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
 
                     <h2
                         id="enroll-biometrics-title"
-                        className="text-lg font-black text-(--text-ink) mb-2 font-display"
+                        className="text-lg font-bold text-(--text-ink) mb-2 font-display"
                     >
                         Enable Biometric Login?
                     </h2>

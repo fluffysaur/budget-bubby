@@ -144,7 +144,7 @@ export function OnboardingModal({
                 {/* Non-clickable sequential step tracker */}
                 <ol
                     aria-label="Onboarding steps"
-                    className="flex flex-wrap items-center justify-center gap-1 text-xs font-bold"
+                    className="flex flex-wrap items-center justify-center gap-1 text-xs font-semibold"
                 >
                     {STEPS.map((s, idx) => {
                         const active = idx === stepIndex;
@@ -181,7 +181,7 @@ export function OnboardingModal({
                 <div className="flex flex-col items-center gap-4 rounded-[22px] bg-(--bg-cream) p-5 text-center">
                     <StepVisual step={current} hatched={hatched} />
                     <div className="space-y-1.5">
-                        <h3 className="text-xl font-black font-display tracking-tight text-(--text-ink)">
+                        <h3 className="text-xl font-extrabold font-display tracking-tight text-(--text-ink)">
                             {current.title}
                         </h3>
                         <p className="text-sm font-medium text-(--text-muted)">

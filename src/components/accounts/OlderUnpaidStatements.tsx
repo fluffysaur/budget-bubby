@@ -36,9 +36,7 @@ export function OlderUnpaidStatements({
 
     return (
         <section aria-label="Older unpaid statements">
-            <h3 className="mb-2 px-1 text-sm font-bold text-(--text-ink)">
-                Older Unpaid
-            </h3>
+            <h3 className="section-title mb-2 px-1">Older Unpaid</h3>
             <Card padding="none" className="px-3.5">
                 <ul className="divide-y divide-(--border-subtle)">
                     <AnimatePresence initial={false}>
@@ -56,7 +54,7 @@ export function OlderUnpaidStatements({
                                             <div className="min-w-0 flex-1">
                                                 <TruncatedText
                                                     text={`${month}, ${card.name}`}
-                                                    className="text-sm font-bold"
+                                                    className="text-sm font-semibold"
                                                 />
                                             </div>
                                             <CurrencyText

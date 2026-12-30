@@ -107,7 +107,7 @@ export function PiggyShelf({
                                 )}
                             </span>
                             <span
-                                className={`max-w-full truncate rounded-full px-1.5 text-xs font-bold ${
+                                className={`max-w-full truncate rounded-full px-1.5 text-xs font-semibold ${
                                     selected
                                         ? "bg-(--pastel-pink) text-(--text-on-pastel)"
                                         : "text-(--text-ink)"
@@ -128,7 +128,7 @@ export function PiggyShelf({
                         <span className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-(--border-field)">
                             <Plus className="h-5 w-5" strokeWidth={2.5} />
                         </span>
-                        <span className="text-xs font-bold">New</span>
+                        <span className="text-xs font-semibold">New</span>
                     </button>
                 )}
             </div>

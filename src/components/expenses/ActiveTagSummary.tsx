@@ -62,7 +62,7 @@ export function ActiveTagSummary({
                         autoShrink={false}
                     />
                     <MetaList
-                        className="text-xs font-bold text-(--text-muted)"
+                        className="text-xs font-medium text-(--text-muted)"
                         items={[
                             `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}`,
                             scopeLabel,
@@ -83,7 +83,7 @@ export function ActiveTagSummary({
                             }))}
                         />
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                            <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-(--text-ink)">
+                            <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-(--text-ink)">
                                 {slices.map((slice) => (
                                     <li
                                         key={slice.id}

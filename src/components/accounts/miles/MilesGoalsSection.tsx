@@ -79,7 +79,7 @@ function ToGo({ progress }: { progress: MilesGoalProgress }) {
             Ready
         </Badge>
     ) : (
-        <span className="text-sm font-black font-display tabular-nums text-(--text-ink)">
+        <span className="text-sm font-bold font-display tabular-nums text-(--text-ink)">
             {toGoText(progress)}
         </span>
     );
@@ -110,9 +110,7 @@ export function MilesGoalsSection({
     );
 
     const top = goals[0];
-    const topProgress = top
-        ? calculateMilesGoalProgress(top, allPools)
-        : null;
+    const topProgress = top ? calculateMilesGoalProgress(top, allPools) : null;
 
     return (
         <>
@@ -130,11 +128,11 @@ export function MilesGoalsSection({
                                 <TruncatedText
                                     text={top.name}
                                     clickThrough
-                                    className="font-display text-sm font-bold text-(--text-ink)"
+                                    className="font-display text-sm font-semibold text-(--text-ink)"
                                 />
                             </span>
                             {goals.length > 1 && (
-                                <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                                <span className="shrink-0 text-xs font-medium text-(--text-muted)">
                                     +{goals.length - 1} more
                                 </span>
                             )}
@@ -203,7 +201,7 @@ export function MilesGoalsSection({
                                     <div className="min-w-0 flex-1 space-y-1">
                                         <TruncatedText
                                             text={goal.name}
-                                            className="font-bold text-sm text-(--text-ink) font-display"
+                                            className="font-semibold text-sm text-(--text-ink) font-display"
                                         />
                                         {badges(goal)}
                                     </div>
@@ -216,7 +214,7 @@ export function MilesGoalsSection({
                                             <div className="space-y-1 text-xs">
                                                 <div>
                                                     Direct:{" "}
-                                                    <span className="font-bold">
+                                                    <span className="font-semibold">
                                                         {formatMilesCount(
                                                             progress.directMiles,
                                                         )}
@@ -224,7 +222,7 @@ export function MilesGoalsSection({
                                                 </div>
                                                 <div>
                                                     From transfers:{" "}
-                                                    <span className="font-bold">
+                                                    <span className="font-semibold">
                                                         {formatMilesCount(
                                                             progress.bankConvertibleMiles,
                                                         )}
@@ -232,7 +230,7 @@ export function MilesGoalsSection({
                                                 </div>
                                                 <div>
                                                     Target:{" "}
-                                                    <span className="font-bold">
+                                                    <span className="font-semibold">
                                                         {formatMilesCount(
                                                             progress.targetMiles,
                                                         )}
@@ -241,7 +239,7 @@ export function MilesGoalsSection({
                                                 {goal.target_date && (
                                                     <div>
                                                         Date:{" "}
-                                                        <span className="font-bold">
+                                                        <span className="font-semibold">
                                                             {goal.target_date}
                                                         </span>
                                                     </div>

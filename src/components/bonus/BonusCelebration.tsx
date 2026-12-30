@@ -64,10 +64,7 @@ export function BonusCelebration({
                     className="pointer-events-none absolute inset-0 overflow-visible"
                 >
                     {CONFETTI.map((cls) => (
-                        <span
-                            key={cls}
-                            className={cls}
-                        />
+                        <span key={cls} className={cls} />
                     ))}
                 </div>
 
@@ -76,7 +73,7 @@ export function BonusCelebration({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                    <p className="text-xs sm:text-sm font-extrabold">
+                    <p className="text-xs sm:text-sm font-semibold">
                         <CurrencyText amount={celebration.net} /> bonus logged
                     </p>
                 </div>

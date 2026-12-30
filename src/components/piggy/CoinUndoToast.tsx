@@ -22,7 +22,11 @@ export interface CoinUndoToastProps {
     onDismiss: () => void;
 }
 
-export function CoinUndoToast({ toast, onUndo, onDismiss }: CoinUndoToastProps) {
+export function CoinUndoToast({
+    toast,
+    onUndo,
+    onDismiss,
+}: CoinUndoToastProps) {
     const [isUndoing, setIsUndoing] = useState(false);
 
     useEffect(() => {
@@ -54,7 +58,7 @@ export function CoinUndoToast({ toast, onUndo, onDismiss }: CoinUndoToastProps) 
                         className="pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-[22px] border border-(--border-slab) bg-(--bg-card) px-3.5 py-2.5 shadow-dock"
                     >
                         <div className="min-w-0 flex-1 text-xs">
-                            <p className="font-bold text-(--text-ink)">
+                            <p className="font-semibold text-(--text-ink)">
                                 Dropped <CurrencyText amount={toast.amount} />
                             </p>
                             <p className="text-(--text-muted)">

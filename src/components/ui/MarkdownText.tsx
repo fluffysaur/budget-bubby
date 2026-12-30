@@ -18,37 +18,35 @@ const COMPONENTS: Components = {
     p: ({ children }) => (
         <p className="my-1.5 first:mt-0 last:mb-0">{children}</p>
     ),
-    strong: ({ children }) => (
-        <strong className="font-black">{children}</strong>
-    ),
+    strong: ({ children }) => <strong className="font-bold">{children}</strong>,
     em: ({ children }) => <em className="italic">{children}</em>,
     h1: ({ children }) => (
-        <p className="mt-2 mb-1 font-black font-display first:mt-0">
+        <p className="mt-2 mb-1 font-bold font-display first:mt-0">
             {children}
         </p>
     ),
     h2: ({ children }) => (
-        <p className="mt-2 mb-1 font-black font-display first:mt-0">
+        <p className="mt-2 mb-1 font-bold font-display first:mt-0">
             {children}
         </p>
     ),
     h3: ({ children }) => (
-        <p className="mt-2 mb-1 font-black font-display first:mt-0">
+        <p className="mt-2 mb-1 font-bold font-display first:mt-0">
             {children}
         </p>
     ),
     h4: ({ children }) => (
-        <p className="mt-2 mb-1 font-black font-display first:mt-0">
+        <p className="mt-2 mb-1 font-bold font-display first:mt-0">
             {children}
         </p>
     ),
     h5: ({ children }) => (
-        <p className="mt-2 mb-1 font-black font-display first:mt-0">
+        <p className="mt-2 mb-1 font-bold font-display first:mt-0">
             {children}
         </p>
     ),
     h6: ({ children }) => (
-        <p className="mt-2 mb-1 font-black font-display first:mt-0">
+        <p className="mt-2 mb-1 font-bold font-display first:mt-0">
             {children}
         </p>
     ),
@@ -104,7 +102,7 @@ const COMPONENTS: Components = {
     th: ({ children, style }) => (
         <th
             style={style}
-            className="whitespace-nowrap border-b border-(--border-subtle) px-2 py-1.5 text-left font-black"
+            className="whitespace-nowrap border-b border-(--border-subtle) px-2 py-1.5 text-left font-bold"
         >
             {children}
         </th>

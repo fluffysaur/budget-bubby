@@ -14,7 +14,7 @@ export function GoalFigureText({
     return (
         <p
             data-testid="goal-figure"
-            className="flex flex-wrap items-baseline gap-x-1.5 text-xs font-bold text-(--text-muted)"
+            className="flex flex-wrap items-baseline gap-x-1.5 text-xs font-medium text-(--text-muted)"
         >
             <CurrencyText
                 formatted={

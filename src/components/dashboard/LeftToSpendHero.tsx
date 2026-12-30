@@ -71,7 +71,7 @@ export const LeftToSpendFigure = React.memo(function LeftToSpendFigure({
                 />
             </div>
             <div className="mt-0.5 flex items-center gap-1">
-                <span className="text-sm font-bold text-(--text-muted)">
+                <span className="text-sm font-medium text-(--text-muted)">
                     {label}
                 </span>
                 <TooltipPopover
@@ -95,7 +95,7 @@ export interface LeftToSpendPulseProps {
 }
 
 const linkClass =
-    "inline-flex min-h-11 items-center gap-1 px-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink) transition-colors cursor-pointer";
+    "inline-flex min-h-11 items-center gap-1 px-1 text-xs font-semibold text-(--text-muted) hover:text-(--text-ink) transition-colors cursor-pointer";
 
 export const LeftToSpendPulse = React.memo(function LeftToSpendPulse({
     summary,

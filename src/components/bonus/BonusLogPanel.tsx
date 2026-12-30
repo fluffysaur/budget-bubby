@@ -210,9 +210,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 />
             )}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-lg font-black font-display tracking-tight text-(--text-ink)">
-                    Bonuses
-                </h2>
+                <h2 className="section-title">Bonuses</h2>
                 <Button
                     variant="primary"
                     leftIcon={<Plus className="h-4 w-4" strokeWidth={2.5} />}
@@ -245,7 +243,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                                         size="page"
                                     />
                                 </div>
-                                <p className="mt-0.5 text-sm font-bold text-(--text-muted)">
+                                <p className="mt-0.5 text-sm font-medium text-(--text-muted)">
                                     {ytdYear} net
                                 </p>
                             </div>
@@ -278,7 +276,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                                     {split.map((m) => (
                                         <li
                                             key={m.memberId}
-                                            className="flex min-w-0 max-w-full items-start gap-1.5 text-xs font-bold"
+                                            className="flex min-w-0 max-w-full items-start gap-1.5 text-xs font-semibold"
                                         >
                                             <span
                                                 aria-hidden="true"
@@ -311,7 +309,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                                         onClick={() => setOpenYear(group.year)}
                                         className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-(--text-ink) transition-press active:scale-[0.99]"
                                     >
-                                        <span className="shrink-0 text-sm font-black">
+                                        <span className="shrink-0 text-sm font-bold">
                                             {group.year}
                                         </span>
                                         <span className="min-w-0 flex-1 truncate text-xs text-(--text-muted)">
@@ -430,30 +428,24 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                         ].map((row) => (
                             <div
                                 key={row.key}
-                                className={`flex items-center gap-2 py-1.5 ${row.bold ? "font-black" : "font-bold"} text-(--text-ink)`}
+                                className={`flex items-center gap-2 py-1.5 ${row.bold ? "font-bold" : "font-medium"} text-(--text-ink)`}
                             >
                                 <div className="min-w-0 flex-1">
                                     <TruncatedText text={row.name} />
                                 </div>
                                 <span className="w-24 shrink-0 text-right font-num">
                                     <CurrencyText
-                                        formatted={formatSGD(
-                                            row.totals.gross,
-                                        )}
+                                        formatted={formatSGD(row.totals.gross)}
                                     />
                                 </span>
                                 <span className="hidden w-24 shrink-0 text-right font-num sm:block">
                                     <CurrencyText
-                                        formatted={formatSGD(
-                                            row.totals.cpf,
-                                        )}
+                                        formatted={formatSGD(row.totals.cpf)}
                                     />
                                 </span>
                                 <span className="w-24 shrink-0 text-right font-num">
                                     <CurrencyText
-                                        formatted={formatSGD(
-                                            row.totals.net,
-                                        )}
+                                        formatted={formatSGD(row.totals.net)}
                                     />
                                 </span>
                             </div>

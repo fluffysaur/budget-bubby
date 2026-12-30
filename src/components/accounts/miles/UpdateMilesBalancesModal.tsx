@@ -114,7 +114,7 @@ function PoolRow({
                 <div className="min-w-0 flex-1">
                     <TruncatedText
                         text={pool.name}
-                        className="text-sm font-bold text-(--text-ink)"
+                        className="text-sm font-semibold text-(--text-ink)"
                     />
                     {hasLine2 && (
                         <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-(--text-muted)">
@@ -135,7 +135,7 @@ function PoolRow({
                                     aria-expanded={expiryOpen}
                                     aria-controls={expiryId}
                                     aria-label={`${pool.name} expiry`}
-                                    className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1 font-bold transition-colors after:absolute after:-inset-2.5 after:content-[''] ${
+                                    className={`relative inline-flex shrink-0 cursor-pointer items-center gap-1 font-semibold transition-colors after:absolute after:-inset-2.5 after:content-[''] ${
                                         attention && pool.next_expiry_date
                                             ? "rounded-full bg-(--tone-near-bg) px-1.5 text-(--tone-near-text)"
                                             : "hover:text-(--text-ink)"
@@ -402,7 +402,11 @@ export function UpdateMilesBalancesModal({
                             </h3>
                         )}
                         {groups.mine.length > 0 && (
-                            <Card variant="white" elevation="flat" padding="none">
+                            <Card
+                                variant="white"
+                                elevation="flat"
+                                padding="none"
+                            >
                                 <ul className="divide-y divide-(--border-subtle)">
                                     {groups.mine.map((p) =>
                                         renderRow(p, false),

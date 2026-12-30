@@ -37,10 +37,7 @@ function CategoryDetail({
     onOpenBudget,
 }: {
     category: SpendableCategoryItem;
-} & Pick<
-    CategoryDetailSheetProps,
-    "month" | "onSeeSpends" | "onOpenBudget"
->) {
+} & Pick<CategoryDetailSheetProps, "month" | "onSeeSpends" | "onOpenBudget">) {
     const { perspective, activeMember } = useHousehold();
     const today = useToday();
     const pace = getMonthPace(month, today);
@@ -80,7 +77,7 @@ function CategoryDetail({
                     size="hero"
                     className="text-(--text-ink)"
                 />
-                <p className="mt-0.5 text-sm font-bold text-(--text-muted)">
+                <p className="mt-0.5 text-sm font-medium text-(--text-muted)">
                     {isOver ? "Over" : "Left"}
                 </p>
             </div>
@@ -92,7 +89,7 @@ function CategoryDetail({
                 aria-label={`${category.name} progress`}
             />
             {category.status === "covered" && (
-                <p className="text-xs font-semibold text-(--text-muted)">
+                <p className="text-xs font-medium text-(--text-muted)">
                     Buffer covers this.
                 </p>
             )}

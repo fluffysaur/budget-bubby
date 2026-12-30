@@ -152,7 +152,7 @@ export function HatchStage({
                         </button>
 
                         <div className="space-y-2.5">
-                            <p className="text-xl font-black font-display tracking-tight text-white drop-shadow-sm">
+                            <p className="text-xl font-extrabold font-display tracking-tight text-white drop-shadow-sm">
                                 {prompt}
                             </p>
                             <div
@@ -192,7 +192,7 @@ export function HatchStage({
                         </div>
 
                         <div className="space-y-1">
-                            <h3 className="text-2xl font-black font-display tracking-tight text-white drop-shadow-sm">
+                            <h3 className="text-2xl font-extrabold font-display tracking-tight text-white drop-shadow-sm">
                                 Bubby Hatched!
                             </h3>
                             <p className="text-sm font-medium text-white/80">

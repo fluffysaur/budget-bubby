@@ -136,20 +136,22 @@ export function SplitDialog({
             <ModalHeader title="Split" onClose={onClose} />
             <ModalBody className="space-y-5">
                 <div role="status">
-                    <p className="text-sm font-bold text-(--text-muted)">
+                    <p className="text-sm font-medium text-(--text-muted)">
                         Your share
                     </p>
                     <CapturedAmount
                         amount={shareOf(total, split)}
                         currency={currency}
-                        className="block font-display text-4xl font-black text-(--text-ink)"
+                        className="block font-display text-4xl font-extrabold text-(--text-ink)"
                     />
-                    <p className="text-sm font-bold text-(--text-muted)">
+                    <p className="text-sm font-medium text-(--text-muted)">
                         of <CapturedAmount amount={total} currency={currency} />
                     </p>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                    <span className="font-bold text-(--text-ink)">People</span>
+                    <span className="font-semibold text-(--text-ink)">
+                        People
+                    </span>
                     <div className="flex items-center gap-3">
                         <Button
                             variant="secondary"
@@ -162,7 +164,7 @@ export function SplitDialog({
                         </Button>
                         <span
                             data-testid="split-people"
-                            className="min-w-9 text-center font-num text-2xl font-black text-(--text-ink)"
+                            className="min-w-9 text-center font-num text-2xl font-extrabold text-(--text-ink)"
                         >
                             {split.people}
                         </span>
@@ -182,7 +184,7 @@ export function SplitDialog({
                         inert={!canPayForTwo}
                         className={canPayForTwo ? "" : "opacity-40"}
                     >
-                        <p className="mb-1.5 text-sm font-bold text-(--text-muted)">
+                        <p className="mb-1.5 text-sm font-medium text-(--text-muted)">
                             Paying for
                         </p>
                         <SegmentedTabs
@@ -273,7 +275,7 @@ export function EditAllDialog({
                 {hint && (
                     <p
                         role="status"
-                        className="rounded-xl bg-(--tone-near-bg) px-3 py-2 text-sm font-bold text-(--tone-near-text)"
+                        className="rounded-xl bg-(--tone-near-bg) px-3 py-2 text-sm font-semibold text-(--tone-near-text)"
                     >
                         {hint}
                     </p>

@@ -490,7 +490,7 @@ export function BonusFormModal({
                                     Net
                                 </span>
                                 <span
-                                    className="shrink-0 font-num text-sm font-black text-(--text-ink)"
+                                    className="shrink-0 font-num text-sm font-bold text-(--text-ink)"
                                     data-testid="bonus-net"
                                 >
                                     <CurrencyText amount={net} />
@@ -508,7 +508,7 @@ export function BonusFormModal({
                     ) : (
                         <div className="space-y-4">
                             <div className="flex items-center justify-between gap-3">
-                                <p className="text-sm font-bold text-(--text-ink)">
+                                <p className="text-sm font-semibold text-(--text-ink)">
                                     <CurrencyText amount={net} /> net to split
                                 </p>
                                 <Button
@@ -542,7 +542,7 @@ export function BonusFormModal({
                                                         bucket.color,
                                                 }}
                                             />
-                                            <div className="min-w-0 flex-1 text-sm font-bold text-(--text-ink)">
+                                            <div className="min-w-0 flex-1 text-sm font-semibold text-(--text-ink)">
                                                 <TruncatedText
                                                     text={bucket.label}
                                                 />

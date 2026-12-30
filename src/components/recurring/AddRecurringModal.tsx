@@ -509,7 +509,7 @@ export function AddRecurringModal({
                                 )}
                             </div>
                             {linkedGoal && effectiveStartDate && (
-                                <p className="text-xs font-bold text-(--text-muted)">
+                                <p className="text-xs font-medium text-(--text-muted)">
                                     Starts{" "}
                                     <span className="font-num text-(--text-ink)">
                                         {formatShortMonth(effectiveStartDate)}

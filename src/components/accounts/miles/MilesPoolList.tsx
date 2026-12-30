@@ -61,9 +61,7 @@ export function MilesPoolList({
 
     return (
         <section className="space-y-3" data-testid={`miles-pool-list-${kind}`}>
-            <h2 className="text-base font-bold font-display text-(--text-ink)">
-                {title}
-            </h2>
+            <h2 className="section-title">{title}</h2>
             <Card padding="none" className="px-3.5">
                 {sorted.length === 0 ? (
                     <button
@@ -79,7 +77,7 @@ export function MilesPoolList({
                             <Plus className="h-4 w-4" />
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-bold text-(--text-ink)">
+                            <span className="block text-sm font-semibold text-(--text-ink)">
                                 {empty.label}
                             </span>
                             <span className="block text-xs text-(--text-muted)">
@@ -145,7 +143,7 @@ export function MilesPoolList({
                                             <TruncatedText
                                                 text={pool.name}
                                                 clickThrough
-                                                className="text-sm font-bold text-(--text-ink)"
+                                                className="text-sm font-semibold text-(--text-ink)"
                                             />
                                             {/* One line: a fact that does not fit
                                                 wraps out of view, so the owner
@@ -165,7 +163,7 @@ export function MilesPoolList({
                                             )}
                                         </span>
                                         <span className="flex shrink-0 flex-col items-end text-right">
-                                            <span className="font-display text-[15px] leading-tight font-black tabular-nums text-(--text-ink)">
+                                            <span className="font-display text-[15px] leading-tight font-bold tabular-nums text-(--text-ink)">
                                                 {formatMilesCount(pool.balance)}
                                             </span>
                                             {hasExpiry ? (

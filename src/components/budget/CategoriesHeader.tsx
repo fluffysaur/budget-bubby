@@ -14,11 +14,12 @@ export interface CategoriesHeaderProps {
 export function CategoriesHeader({ title, allocated }: CategoriesHeaderProps) {
     return (
         <div className="flex items-baseline justify-between gap-3">
-            <h2 className="min-w-0 flex-1 text-base sm:text-lg font-bold tracking-tight text-(--text-ink)">
-                {title}
-            </h2>
-            <p className="shrink-0 text-sm font-bold text-(--text-muted)">
-                <CurrencyText formatted={formatSGDEstimate(allocated)} />
+            <h2 className="section-title min-w-0 flex-1">{title}</h2>
+            <p className="shrink-0 text-sm font-medium text-(--text-muted)">
+                <CurrencyText
+                    className="font-semibold"
+                    formatted={formatSGDEstimate(allocated)}
+                />
             </p>
         </div>
     );

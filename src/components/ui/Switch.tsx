@@ -65,7 +65,7 @@ export function Switch({
     return (
         <div className="flex min-h-11 items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-(--text-ink)">
+                <span className="block text-sm font-semibold text-(--text-ink)">
                     {label}
                 </span>
                 {hint && (

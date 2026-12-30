@@ -368,9 +368,7 @@ export function NotificationCenterPopover({
             } else if (reminder.actionType === "view_cc") {
                 setIsOpen(false);
                 if (onNavigateTab) {
-                    onNavigateTab(
-                        sectionPagePath("accounts", "credit_cards"),
-                    );
+                    onNavigateTab(sectionPagePath("accounts", "credit_cards"));
                 }
             } else if (reminder.actionType === "view_expenses") {
                 setIsOpen(false);
@@ -488,7 +486,7 @@ export function NotificationCenterPopover({
                 >
                     <div
                         data-testid="push-permission-banner-text"
-                        className="min-w-0 flex-1 text-[11px] text-(--tone-ok-text) font-bold"
+                        className="min-w-0 flex-1 text-[11px] text-(--tone-ok-text) font-semibold"
                     >
                         {needsSystemSettings
                             ? "Allow alerts in browser or system settings, then reopen."
@@ -515,7 +513,7 @@ export function NotificationCenterPopover({
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--tone-ok-bg) text-(--tone-ok-text) mb-2.5">
                         <CheckCircle2 className="h-6 w-6" strokeWidth={2.5} />
                     </div>
-                    <p className="text-sm font-black text-(--text-ink)">
+                    <p className="text-sm font-semibold text-(--text-ink)">
                         No Reminders
                     </p>
                     <p className="text-xs text-(--text-muted) font-medium mt-0.5">
@@ -535,7 +533,7 @@ export function NotificationCenterPopover({
                                     {getReminderIcon(reminder.type)}
                                     <TruncatedText
                                         text={reminder.title}
-                                        className="text-xs font-bold text-(--text-ink)"
+                                        className="text-xs font-semibold text-(--text-ink)"
                                     />
                                     {!readIds.has(reminder.id) && (
                                         <span
@@ -613,7 +611,7 @@ export function NotificationCenterPopover({
                 {unreadCount > 0 && (
                     <span
                         data-testid="notification-badge-count"
-                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--peony) px-1 text-2xs font-black text-(--text-on-pastel) ring-2 ring-(--bg-canvas) animate-pop font-num"
+                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--peony) px-1 text-2xs font-bold text-(--text-on-pastel) ring-2 ring-(--bg-canvas) animate-pop font-num"
                     >
                         {unreadCount}
                     </span>
@@ -645,7 +643,7 @@ export function NotificationCenterPopover({
                     title="Notifications"
                     badge={
                         count > 0 ? (
-                            <span className="rounded-full bg-(--pill-home) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-num">
+                            <span className="rounded-full bg-(--pill-home) px-2 py-0.5 text-2xs font-semibold text-(--text-ink) font-num">
                                 {count}
                             </span>
                         ) : undefined

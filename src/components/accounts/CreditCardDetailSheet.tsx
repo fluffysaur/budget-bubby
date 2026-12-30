@@ -42,7 +42,7 @@ function CardDetail({ entry }: { entry: CreditCardEntry }) {
     return (
         <div className="space-y-4">
             <div>
-                <p className="text-sm font-bold text-(--text-muted)">
+                <p className="text-sm font-medium text-(--text-muted)">
                     {stmt ? "Statement" : "Pending"}{" "}
                     <span className="text-(--text-ink)">
                         {formatShortMonth(cardMonth)}
@@ -83,7 +83,7 @@ function CardDetail({ entry }: { entry: CreditCardEntry }) {
             {stmt && isPartialPayment(stmt) && (
                 <div data-testid={`credit-card-partial-${card.id}`}>
                     <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="font-bold text-(--text-muted)">
+                        <span className="font-medium text-(--text-muted)">
                             Partial
                         </span>
                         <CurrencyText
@@ -104,7 +104,7 @@ function CardDetail({ entry }: { entry: CreditCardEntry }) {
 
             {stmt && limit > 0 && (
                 <div>
-                    <p className="mb-1.5 text-sm font-bold text-(--text-muted)">
+                    <p className="mb-1.5 text-sm font-medium text-(--text-muted)">
                         Limit used
                     </p>
                     <MeterBar

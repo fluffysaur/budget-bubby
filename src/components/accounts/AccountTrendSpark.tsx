@@ -43,7 +43,7 @@ export function AccountTrendSpark({
         return (
             <span
                 data-testid="account-trend-empty"
-                className="shrink-0 text-2xs font-bold text-(--text-muted)"
+                className="shrink-0 text-2xs font-medium text-(--text-muted)"
             >
                 Needs 2 updates
             </span>

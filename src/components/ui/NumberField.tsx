@@ -98,7 +98,7 @@ const BOX_SIZE_CLASS: Record<FieldSize, string> = {
 
 // Mobile text stays at 16px or more so iOS Safari does not zoom on focus.
 const TEXT_SIZE_CLASS: Record<FieldSize, string> = {
-    md: "text-xl font-black",
+    md: "text-xl font-extrabold",
     sm: "text-base font-bold sm:text-sm",
 };
 
@@ -338,7 +338,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             ? `border-transparent bg-transparent hover:border-(--border-subtle) focus-within:border-(--peony) ${isInvalid ? "border-(--accent-coral)!" : ""}`
             : `bg-(--bg-canvas) ${isInvalid ? "border-(--accent-coral)" : "border-(--border-field) focus-within:border-(--peony)"}`;
 
-        const unitClass = `shrink-0 select-none whitespace-nowrap font-bold text-(--text-muted) ${sizeVariant === "md" ? "text-sm" : "text-xs"}`;
+        const unitClass = `shrink-0 select-none whitespace-nowrap font-semibold text-(--text-muted) ${sizeVariant === "md" ? "text-sm" : "text-xs"}`;
 
         return (
             <div
@@ -380,7 +380,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             disabled={isLocked}
                             onMouseDown={keepFocus}
                             onClick={toggleSign}
-                            className={`${END_CLASS} border-r font-num text-sm font-bold ${isNegative ? "bg-(--pastel-lilac) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
+                            className={`${END_CLASS} border-r font-num text-sm font-semibold ${isNegative ? "bg-(--pastel-lilac) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
                         >
                             +/−
                         </button>

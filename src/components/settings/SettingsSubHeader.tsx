@@ -37,7 +37,7 @@ export function SettingsSubHeader({
                     <ArrowLeft className="h-5 w-5" strokeWidth={2.5} />
                 </button>
             )}
-            <Heading className="min-w-0 flex-1 truncate font-display text-lg font-black text-(--text-ink)">
+            <Heading className="min-w-0 flex-1 truncate font-display text-lg font-bold text-(--text-ink)">
                 {title}
             </Heading>
         </div>

@@ -134,7 +134,7 @@ export function ExpenseRow({
             </div>
 
             <div role="cell" className="col-start-2 row-start-1 min-w-0">
-                <div className="flex min-w-0 text-sm font-bold text-(--text-ink)">
+                <div className="flex min-w-0 text-sm font-semibold text-(--text-ink)">
                     <TruncatedText text={expense.item} clickThrough />
                 </div>
                 {(time || expense.remarks) && (
@@ -151,7 +151,7 @@ export function ExpenseRow({
 
             {/* One wrapping line when narrow; its cells become columns when wide */}
             <div className="col-start-2 row-start-2 min-w-0 overflow-hidden @min-[45rem]:contents">
-                <div className="-ml-[calc(1rem+1px)] flex flex-wrap items-center gap-y-0.5 text-xs font-semibold text-(--text-muted) @min-[45rem]:contents">
+                <div className="-ml-[calc(1rem+1px)] flex flex-wrap items-center gap-y-0.5 text-xs font-medium text-(--text-muted) @min-[45rem]:contents">
                     <div
                         role="cell"
                         title={categoryLabel}
@@ -162,7 +162,7 @@ export function ExpenseRow({
                     <div
                         role="cell"
                         title={tags.map((tag) => `#${tag}`).join(", ")}
-                        className={`${shownTag ? FACT : "sr-only @min-[45rem]:not-sr-only"} font-bold text-purple-700 dark:text-purple-300 @min-[45rem]:col-start-4 @min-[45rem]:row-start-1`}
+                        className={`${shownTag ? FACT : "sr-only @min-[45rem]:not-sr-only"} font-semibold text-purple-700 dark:text-purple-300 @min-[45rem]:col-start-4 @min-[45rem]:row-start-1`}
                     >
                         {shownTag && (
                             <>

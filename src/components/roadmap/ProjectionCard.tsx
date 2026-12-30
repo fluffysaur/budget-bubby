@@ -85,7 +85,7 @@ function ChartTooltip({
     const value = row.projection ?? row.history ?? 0;
     return (
         <div className="min-w-36 space-y-1 rounded-xl border border-(--border-subtle) bg-(--bg-card) p-2.5 text-xs shadow-dock">
-            <div className="font-bold text-(--text-ink)">
+            <div className="font-semibold text-(--text-ink)">
                 {formatShortMonth(row.month)}
                 {row.history === undefined && (
                     <span className="font-medium text-(--text-muted)">
@@ -174,7 +174,7 @@ export function ProjectionCard({
                         />
                     </span>
                     <div className="min-w-0">
-                        <h3 className="font-display text-base font-black tracking-tight text-(--text-ink)">
+                        <h3 className="font-display text-base font-bold tracking-tight text-(--text-ink)">
                             Net Worth Projection
                         </h3>
                         <MetaList
@@ -191,7 +191,7 @@ export function ProjectionCard({
                 >
                     <dl className="space-y-1.5 text-xs">
                         <div>
-                            <dt className="font-bold text-(--text-ink)">
+                            <dt className="font-semibold text-(--text-ink)">
                                 Solid line
                             </dt>
                             <dd>
@@ -200,7 +200,7 @@ export function ProjectionCard({
                             </dd>
                         </div>
                         <div>
-                            <dt className="font-bold text-(--text-ink)">
+                            <dt className="font-semibold text-(--text-ink)">
                                 Dashed line
                             </dt>
                             <dd>
@@ -222,7 +222,7 @@ export function ProjectionCard({
                         className="h-5 w-5 text-(--text-muted)"
                         strokeWidth={2.5}
                     />
-                    <p className="text-sm font-bold text-(--text-ink)">
+                    <p className="text-sm font-semibold text-(--text-ink)">
                         Update balances monthly to unlock
                     </p>
                     <p className="font-num text-xs text-(--text-muted)">
@@ -378,7 +378,7 @@ export function ProjectionCard({
                                 <span className="flex min-w-0 flex-1 flex-col">
                                     <TruncatedText
                                         text={c.name}
-                                        className="text-xs font-bold text-(--text-ink)"
+                                        className="text-xs font-semibold text-(--text-ink)"
                                     />
                                     <span className="text-[11px] text-(--text-muted)">
                                         {goalTitle
@@ -411,7 +411,7 @@ export function ProjectionCard({
                         // Takes over the sheet's history entry, so Back
                         // returns to Goals in one step
                         replace
-                        className="flex min-h-11 items-center gap-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink)"
+                        className="flex min-h-11 items-center gap-1 text-xs font-semibold text-(--text-muted) hover:text-(--text-ink)"
                     >
                         <MetaList
                             className="min-w-0 flex-1"

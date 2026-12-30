@@ -50,9 +50,7 @@ export function SetAsideSection({
     return (
         <section className="min-w-0 space-y-3" data-testid="set-aside-section">
             <div className="flex items-center justify-between gap-3">
-                <h2 className="min-w-0 flex-1 text-base font-bold tracking-tight text-(--text-ink) sm:text-lg">
-                    Set aside
-                </h2>
+                <h2 className="section-title min-w-0 flex-1">Set aside</h2>
                 {!byPerson && groups.length > 0 && (
                     <CountBadge items={groups[0].items} />
                 )}

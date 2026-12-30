@@ -172,7 +172,8 @@ export function AllocationSheet({
             const text = texts[id] ?? amountText(person.initial);
             const amount =
                 Math.round(Math.max(0, parseFloat(text) || 0) * 100) / 100;
-            const isChanged = texts[id] !== undefined && amount !== person.initial;
+            const isChanged =
+                texts[id] !== undefined && amount !== person.initial;
             const change = changeAllocation(person.plan, categoryId, amount);
             return {
                 ...person,
@@ -311,7 +312,7 @@ export function AllocationSheet({
                                     className="space-y-2"
                                 >
                                     {editors.length > 1 && (
-                                        <div className="flex items-center gap-2 text-sm font-bold text-(--text-ink)">
+                                        <div className="flex items-center gap-2 text-sm font-semibold text-(--text-ink)">
                                             <AvatarDot
                                                 member={p.member}
                                                 members={members}
@@ -342,7 +343,7 @@ export function AllocationSheet({
                                     >
                                         <span>Buffer</span>
                                         <span
-                                            className={`font-bold ${p.isTooHigh ? "text-(--tone-over-text)" : "text-(--text-ink)"}`}
+                                            className={`font-semibold ${p.isTooHigh ? "text-(--tone-over-text)" : "text-(--text-ink)"}`}
                                         >
                                             {p.isTooHigh ? (
                                                 <>

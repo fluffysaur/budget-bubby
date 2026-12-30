@@ -38,7 +38,7 @@ function NightZzz() {
         <m.span
             aria-hidden="true"
             data-testid="home-greeting-zzz"
-            className="pointer-events-none absolute right-0 top-3 text-2xs font-black leading-none text-(--text-muted)"
+            className="pointer-events-none absolute right-0 top-3 text-2xs font-bold leading-none text-(--text-muted)"
             animate={
                 reduce ? undefined : { y: [0, -3, 0], opacity: [0.5, 1, 0.5] }
             }
@@ -61,7 +61,7 @@ interface SpeechBubbleProps {
 }
 
 const BUBBLE_CLASS =
-    "relative max-w-36 rounded-2xl border border-(--border-slab) bg-(--bg-card) px-3 text-center text-xs font-bold leading-snug text-(--text-ink) shadow-slab";
+    "relative max-w-36 rounded-2xl border border-(--border-slab) bg-(--bg-card) px-3 text-center text-xs font-semibold leading-snug text-(--text-ink) shadow-slab";
 
 /**
  * "2 quests left!" opens the Bubby sheet, and so does "Ready to hatch!".
@@ -275,7 +275,7 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div
                         data-testid="home-greeting-text"
-                        className="flex min-w-0 text-sm font-bold text-(--text-muted)"
+                        className="flex min-w-0 text-sm font-medium text-(--text-muted)"
                     >
                         {isMemberLoading ? (
                             <Skeleton

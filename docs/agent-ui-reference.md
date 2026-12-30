@@ -102,7 +102,21 @@ Never re-declare shared constants or calculations locally across feature modules
 
 - **Touch & Accessibility**: Minimum touch target height `min-h-11` (or `h-10` compact) with press feedback (`transition-press` and `active:scale-*`).
 - **Row & Card Action Icons**: Use a `›` chevron (`ChevronRight`) vertically centred on the right when tapping the whole row or card opens something; reserve the `✎` pencil (`Pencil`) for a separate edit button only.
-- **Clear Information Hierarchy**: Bold primary figures (the money sizes above) paired with uppercase tracked secondary labels in `text-xs font-bold uppercase tracking-wider text-(--text-muted)`.
+- **Text hierarchy (amounts lead)**: Only the main amount of a row or tile is bold and dark, so it is what people see first. Body text is medium (500) by default, so small text needs no weight class.
+
+    | Text | Classes |
+    |---|---|
+    | Page figure | `<CurrencyText size="page" />` (extra bold) |
+    | Main amount of a row or tile, even at S$0 | `font-bold text-(--text-ink)` |
+    | Supporting amount ("of S$X", section totals) | `font-semibold text-(--text-muted)` |
+    | Name of a row or tile | `font-semibold text-(--text-ink)` |
+    | Small text: dates, categories, helper text | `text-(--text-muted)` |
+    | Section title | `section-title` (small grey capitals) |
+    | Field label | `text-xs font-bold uppercase tracking-wider text-(--text-muted)` |
+    | Button, selected tab or chip | `font-bold`; idle ones `font-semibold` |
+    | Pill, status text, text link | `font-semibold` |
+
+    Colour marks only what needs action. Never use `font-black`: the fonts stop at 800, so use `font-extrabold`, and only for figures and titles of `text-xl` or larger. Amounts can't go lighter than `font-semibold`, because the heading font starts at 600.
 - **Sensory & Visual Feedback**: For positive financial milestones (e.g., month-end surplus sweep, reaching a savings goal), trigger celebratory feedback (confetti and soft chime sound effects via `playSuccessSound()`).
 - **Actionable Notification & Banner UX**:
     - **Scannable Copy**: Keep banner headlines short and metric-focused (e.g., `S$X,XXX unspent from [Month] budget`) paired with a single actionable subtitle.

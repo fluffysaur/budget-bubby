@@ -35,7 +35,7 @@ export function StaleBalanceTooltip({
                 </button>
             )}
         >
-            <p className="font-black">Updated {days} days ago</p>
+            <p className="font-semibold">Updated {days} days ago</p>
             <p className="mt-0.5 font-medium">
                 Update the balance so your net worth stays accurate.
             </p>

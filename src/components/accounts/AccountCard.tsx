@@ -58,7 +58,7 @@ export function AccountCard({
                 <CurrencyText amount={account.balance} size="lg" />
             </span>
             {account.currency && account.currency !== "SGD" && (
-                <span className="shrink-0 text-xs text-(--text-muted) font-num font-bold">
+                <span className="shrink-0 text-xs text-(--text-muted) font-num font-semibold">
                     {account.currency}
                 </span>
             )}
@@ -80,19 +80,19 @@ export function AccountCard({
                     {editing && dragHandle}
                     <AccountAvatar account={account} showStaleDot={false} />
                     <div className="min-w-0 flex-1">
-                        <h3 className="flex min-w-0 font-display font-black text-sm text-(--text-ink) tracking-tight">
+                        <h3 className="flex min-w-0 font-display font-bold text-sm text-(--text-ink) tracking-tight">
                             <TruncatedText text={account.name} infoButton />
                         </h3>
                         <div className="flex items-center gap-1.5 mt-0.5">
                             <span
-                                className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-2xs font-bold text-(--text-ink) ${TYPE_BADGE_STYLES[account.type]}`}
+                                className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-2xs font-semibold text-(--text-ink) ${TYPE_BADGE_STYLES[account.type]}`}
                             >
                                 {cpfKindFor(account)
                                     ? `CPF ${cpfKindFor(account)}`
                                     : account.type}
                             </span>
                             {account.is_joint && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-2xs font-bold bg-(--pastel-pink-light) text-(--text-ink)">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-2xs font-semibold bg-(--pastel-pink-light) text-(--text-ink)">
                                     <BubbyPair
                                         penguinClassName="h-3.5 w-3.5"
                                         decorative

@@ -126,7 +126,7 @@ export function StatCard({
             </Component>
 
             {footer && (
-                <div className="border-t border-(--border-subtle) px-4 py-2 text-xs font-bold text-(--text-muted)">
+                <div className="border-t border-(--border-subtle) px-4 py-2 text-xs font-medium text-(--text-muted)">
                     {loading ? (
                         <SkeletonLine className="w-full" />
                     ) : (

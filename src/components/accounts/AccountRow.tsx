@@ -60,7 +60,7 @@ export function AccountRow({
             ? (kind ?? "CPF")
             : null;
     const balance = (
-        <CurrencyText amount={account.balance} className="font-extrabold" />
+        <CurrencyText amount={account.balance} className="font-bold" />
     );
 
     return (
@@ -73,18 +73,18 @@ export function AccountRow({
             <AccountAvatar account={account} />
 
             <div className="min-w-0 font-sans">
-                <div className="flex min-w-0 text-sm font-bold text-(--text-ink)">
+                <div className="flex min-w-0 text-sm font-semibold text-(--text-ink)">
                     <TruncatedText text={account.name} infoButton />
                 </div>
                 {(account.is_joint || cpfBadge || account.notes) && (
                     <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
                         {cpfBadge && (
-                            <span className="shrink-0 rounded-md bg-(--pastel-lilac-light) px-1.5 py-0.5 text-2xs font-bold text-(--text-ink)">
+                            <span className="shrink-0 rounded-md bg-(--pastel-lilac-light) px-1.5 py-0.5 text-2xs font-semibold text-(--text-ink)">
                                 {cpfBadge}
                             </span>
                         )}
                         {account.is_joint && (
-                            <span className="shrink-0 rounded-md bg-(--pastel-pink-light) px-1.5 py-0.5 text-2xs font-bold text-(--text-ink)">
+                            <span className="shrink-0 rounded-md bg-(--pastel-pink-light) px-1.5 py-0.5 text-2xs font-semibold text-(--text-ink)">
                                 Joint
                             </span>
                         )}

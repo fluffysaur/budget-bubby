@@ -45,12 +45,12 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: color }}
                 />
-                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-(--text-muted)">
+                <span className="min-w-0 flex-1 truncate text-xs font-medium text-(--text-muted)">
                     {name}
                 </span>
             </span>
             {ownerName && (
-                <span className="w-full truncate text-2xs font-semibold text-(--text-muted)">
+                <span className="w-full truncate text-2xs font-medium text-(--text-muted)">
                     {ownerName}
                 </span>
             )}

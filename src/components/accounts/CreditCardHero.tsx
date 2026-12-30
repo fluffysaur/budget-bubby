@@ -58,7 +58,7 @@ export function CreditCardHero({
                     </Badge>
                 )}
             </div>
-            <p className="mt-0.5 text-sm font-bold text-(--text-muted)">
+            <p className="mt-0.5 text-sm font-medium text-(--text-muted)">
                 {label}
             </p>
             {billed > 0 && (

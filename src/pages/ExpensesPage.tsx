@@ -1064,7 +1064,7 @@ export function ExpensesPage({
                         amount={settlement.netBalance}
                         className="block text-3xl font-bold text-(--text-ink)"
                     />
-                    <p className="mt-1 text-sm font-semibold wrap-break-word text-(--text-muted)">
+                    <p className="mt-1 text-sm font-medium wrap-break-word text-(--text-muted)">
                         {!isOwing
                             ? "All settled"
                             : settlement.debtorName && settlement.creditorName

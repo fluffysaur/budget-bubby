@@ -6,10 +6,7 @@
 import { useState } from "react";
 import { ArrowRightLeft, Pencil, Trash2 } from "lucide-react";
 import type { HouseholdMember, MilesPool } from "../../../types/finance";
-import {
-    formatMilesCount,
-    getBalanceFreshness,
-} from "../../../lib/milesMath";
+import { formatMilesCount, getBalanceFreshness } from "../../../lib/milesMath";
 import { formatAgeShort, formatShortDate } from "../../../lib/milesFormat";
 import { Button, DetailRows, DetailSheet } from "../../ui";
 import { MilesExpiryBadge } from "./MilesExpiryBadge";
@@ -122,11 +119,11 @@ export function MilesPoolSheet({
         >
             <div className="space-y-4">
                 <div>
-                    <div className="text-4xl font-black font-display tracking-tight text-(--text-ink) tabular-nums">
+                    <div className="text-4xl font-extrabold font-display tracking-tight text-(--text-ink) tabular-nums">
                         {formatMilesCount(shown.balance)}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-(--text-muted)">
+                        <span className="text-sm font-medium text-(--text-muted)">
                             {shown.unit_label}
                         </span>
                         <MilesExpiryBadge pool={shown} />

@@ -544,7 +544,7 @@ export function ExpenseListTable({
                 <div className="sm:hidden flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-1.5 text-(--text-muted)">
                         <ArrowUpDown className="h-3.5 w-3.5" />
-                        <span className="font-bold">Sort by:</span>
+                        <span className="font-semibold">Sort by:</span>
                     </div>
                     <Select
                         aria-label="Sort ledger"
@@ -645,7 +645,7 @@ export function ExpenseListTable({
                                                 onClick={() =>
                                                     handleSort("category")
                                                 }
-                                                className="inline-flex cursor-pointer items-center font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                                className="inline-flex cursor-pointer items-center font-bold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
                                             >
                                                 Category{" "}
                                                 {renderSortIcon("category")}
@@ -661,7 +661,7 @@ export function ExpenseListTable({
                                                 onClick={() =>
                                                     handleSort("payer")
                                                 }
-                                                className="inline-flex cursor-pointer items-center font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                                className="inline-flex cursor-pointer items-center font-bold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
                                             >
                                                 Payer {renderSortIcon("payer")}
                                             </button>
@@ -676,7 +676,7 @@ export function ExpenseListTable({
                                                 onClick={() =>
                                                     handleSort("amount")
                                                 }
-                                                className="inline-flex cursor-pointer items-center justify-end font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                                className="inline-flex cursor-pointer items-center justify-end font-bold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
                                             >
                                                 Amount{" "}
                                                 {renderSortIcon("amount")}
@@ -731,7 +731,7 @@ export function ExpenseListTable({
                                                             <div
                                                                 role="row"
                                                                 data-testid="expense-day"
-                                                                className="flex items-center justify-between gap-3 px-3 pt-4 pb-1 text-xs font-bold [&+*]:border-t-0 text-(--text-muted) sm:px-4"
+                                                                className="flex items-center justify-between gap-3 px-3 pt-4 pb-1 text-xs font-medium [&+*]:border-t-0 text-(--text-muted) sm:px-4"
                                                             >
                                                                 <span
                                                                     role="rowheader"
@@ -746,7 +746,7 @@ export function ExpenseListTable({
                                                                                 ),
                                                                                 <span
                                                                                     key="slice"
-                                                                                    className="font-num font-bold normal-case tracking-normal text-(--text-faint)"
+                                                                                    className="font-num font-semibold normal-case tracking-normal text-(--text-faint)"
                                                                                 >
                                                                                     {
                                                                                         sliceLabel
@@ -765,11 +765,12 @@ export function ExpenseListTable({
                                                                     className="shrink-0"
                                                                 >
                                                                     {dayHeader.isContinued ? (
-                                                                        <span className="font-bold text-(--text-faint)">
+                                                                        <span className="font-medium text-(--text-faint)">
                                                                             Continued
                                                                         </span>
                                                                     ) : (
                                                                         <CurrencyText
+                                                                            className="font-semibold"
                                                                             amount={
                                                                                 dayTotals.get(
                                                                                     expense.date,
@@ -815,11 +816,11 @@ export function ExpenseListTable({
                             <div className="flex min-w-0 items-center justify-between gap-3 sm:contents">
                                 <div className="min-w-0 text-(--text-muted) font-medium sm:mr-auto">
                                     Showing{" "}
-                                    <span className="font-num font-black text-(--text-ink)">
+                                    <span className="font-num font-bold text-(--text-ink)">
                                         {startIndex}–{endIndex}
                                     </span>{" "}
                                     of{" "}
-                                    <span className="font-num font-black text-(--text-ink)">
+                                    <span className="font-num font-bold text-(--text-ink)">
                                         {totalItems}
                                     </span>
                                 </div>
@@ -839,7 +840,7 @@ export function ExpenseListTable({
                                         options={PAGE_SIZE_OPTIONS}
                                         sizeVariant="sm"
                                         containerClassName="w-auto"
-                                        className="py-1 text-xs font-bold"
+                                        className="py-1 text-xs font-semibold"
                                     />
                                 </div>
                             </div>
@@ -862,7 +863,7 @@ export function ExpenseListTable({
                                     aria-label={`Page ${validCurrentPage} of ${totalPages}`}
                                     aria-live="polite"
                                     role="status"
-                                    className="font-num text-sm font-black text-(--text-ink) sm:hidden"
+                                    className="font-num text-sm font-bold text-(--text-ink) sm:hidden"
                                 >
                                     {validCurrentPage} / {totalPages}
                                 </span>
@@ -905,7 +906,7 @@ export function ExpenseListTable({
                                                                 ? "page"
                                                                 : undefined
                                                         }
-                                                        className={`relative h-8 w-8 cursor-pointer rounded-full font-num text-xs font-bold transition-press after:absolute after:-inset-2 after:content-[''] active:scale-[0.94] ${
+                                                        className={`relative h-8 w-8 cursor-pointer rounded-full font-num text-xs font-semibold transition-press after:absolute after:-inset-2 after:content-[''] active:scale-[0.94] ${
                                                             p ===
                                                             validCurrentPage
                                                                 ? "bg-(--pastel-lilac) text-(--text-on-pastel)"

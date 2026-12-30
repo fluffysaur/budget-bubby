@@ -87,7 +87,7 @@ describe("LeftToSpendPulse", () => {
     it("keeps only the amount loud on a category card", () => {
         render(<LeftToSpendPulse summary={summary} />);
         const name = screen.getByText("Category 1");
-        expect(name).toHaveClass("font-semibold", "text-(--text-muted)");
+        expect(name).toHaveClass("font-medium", "text-(--text-muted)");
         expect(name).not.toHaveClass("font-display");
     });
 });

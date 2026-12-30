@@ -34,9 +34,7 @@ export function CategoryLimitToastView({
                         {...pop}
                         className="fixed top-[calc(1.25rem+env(safe-area-inset-top))] left-4 right-4 sm:left-auto sm:right-5 z-50 max-w-sm sm:max-w-md sm:w-full pointer-events-auto"
                     >
-                        <div
-                            className="p-4 rounded-[22px] border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-dock flex items-start gap-3"
-                        >
+                        <div className="p-4 rounded-[22px] border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-dock flex items-start gap-3">
                             <div
                                 className={`p-2 rounded-xl shrink-0 ${
                                     toast.type === "covered"
@@ -62,10 +60,10 @@ export function CategoryLimitToastView({
                                 )}
                             </div>
                             <div className="flex-1 min-w-0 pr-1">
-                                <h4 className="text-xs font-black uppercase tracking-wider mb-0.5 font-display">
+                                <h4 className="text-xs font-bold uppercase tracking-wider mb-0.5 font-display">
                                     {toast.title}
                                 </h4>
-                                <p className="text-xs font-bold leading-relaxed">
+                                <p className="text-xs font-semibold leading-relaxed">
                                     {mask(toast.message)}
                                 </p>
                             </div>

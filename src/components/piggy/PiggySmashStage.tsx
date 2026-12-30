@@ -134,7 +134,7 @@ export function PiggySmashStage({
                         </button>
 
                         <div className="space-y-1.5">
-                            <p className="text-xl font-black font-display tracking-tight text-white drop-shadow-sm">
+                            <p className="text-xl font-extrabold font-display tracking-tight text-white drop-shadow-sm">
                                 {isSmashing ? "Smashing..." : prompt}
                             </p>
                             <p className="text-sm font-bold text-white/80">
@@ -145,7 +145,7 @@ export function PiggySmashStage({
                                     Converts{" "}
                                     <CurrencyText
                                         amount={total}
-                                        className="font-black text-white"
+                                        className="font-extrabold text-white"
                                     />{" "}
                                     into a Goal
                                 </p>
@@ -183,12 +183,19 @@ export function PiggySmashStage({
                         </div>
 
                         <div className="space-y-1.5">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-(--pastel-butter) px-3 py-1 text-xs font-black text-(--text-on-pastel)">
-                                <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-(--pastel-butter) px-3 py-1 text-xs font-semibold text-(--text-on-pastel)">
+                                <Sparkles
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
                                 {mode === "full" ? "Smashed!" : "Cracked open"}
                             </span>
-                            <h2 className="text-2xl font-black font-display tracking-tight text-white pt-1">
-                                <CurrencyText amount={total} size="hero" className="text-white" />
+                            <h2 className="text-2xl font-extrabold font-display tracking-tight text-white pt-1">
+                                <CurrencyText
+                                    amount={total}
+                                    size="hero"
+                                    className="text-white"
+                                />
                             </h2>
                             <p className="text-sm font-bold text-white/80">
                                 <TruncatedText text={piggyName} />
@@ -218,9 +225,7 @@ export function PiggySmashStage({
                                 <Button
                                     variant="primary"
                                     size="md"
-                                    leftIcon={
-                                        <Target className="h-4 w-4" />
-                                    }
+                                    leftIcon={<Target className="h-4 w-4" />}
                                     onClick={() => {
                                         onClose();
                                         onSeeGoal(createdGoal);

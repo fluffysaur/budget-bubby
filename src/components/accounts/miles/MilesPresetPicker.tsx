@@ -44,7 +44,7 @@ function PresetGroup({
     if (presets.length === 0) return null;
     return (
         <section aria-label={title} className="space-y-2">
-            <h3 className="text-xs font-black uppercase tracking-wide text-(--text-muted)">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-(--text-muted)">
                 {title}
             </h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -64,7 +64,7 @@ function PresetGroup({
                         />
                         <span className="min-w-0 flex-1">
                             {/* Wraps: tier variants differ only at the end. */}
-                            <span className="block text-sm font-bold wrap-break-word text-(--text-ink)">
+                            <span className="block text-sm font-semibold wrap-break-word text-(--text-ink)">
                                 {preset.name}
                             </span>
                             <TruncatedText
@@ -127,7 +127,7 @@ export function MilesPresetPicker({
                     <Plus className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-(--text-ink)">
+                    <span className="block text-sm font-semibold text-(--text-ink)">
                         Custom
                     </span>
                     <span className="block text-xs text-(--text-muted)">

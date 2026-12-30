@@ -671,7 +671,7 @@ export function CaptureSetupWizardModal({
                     <div className="flex h-76 sm:h-80 flex-col justify-between gap-3 overflow-y-auto rounded-2xl border border-(--border-subtle) bg-(--bg-card) p-3.5">
                         <div className="space-y-2.5">
                             <div>
-                                <h3 className="font-display text-sm font-black text-(--text-ink)">
+                                <h3 className="font-display text-sm font-bold text-(--text-ink)">
                                     {safeIndex + 1}. {currentStep.title}
                                 </h3>
                                 <p className="mt-0.5 text-xs font-medium text-(--text-muted)">
@@ -686,7 +686,7 @@ export function CaptureSetupWizardModal({
                                 <button
                                     type="button"
                                     onClick={handleToggleIosMode}
-                                    className="text-left text-xs font-bold text-(--text-muted) underline decoration-(--pastel-lilac) underline-offset-2 hover:text-(--text-ink) cursor-pointer"
+                                    className="text-left text-xs font-semibold text-(--text-muted) underline decoration-(--pastel-lilac) underline-offset-2 hover:text-(--text-ink) cursor-pointer"
                                 >
                                     {iosMode === "ai"
                                         ? "No Apple Intelligence? Switch to manual steps"

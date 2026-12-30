@@ -32,7 +32,7 @@ export function SegmentedToggle<T extends string>({
                     onClick={() => onChange(option.value)}
                     aria-label={option.label}
                     aria-pressed={value === option.value}
-                    className={`relative inline-flex h-7 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-bold transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] ${
+                    className={`relative inline-flex h-7 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] ${
                         value === option.value
                             ? "border border-(--border-field) bg-(--bg-card) text-(--text-ink)"
                             : "text-(--text-muted) hover:text-(--text-ink)"

@@ -92,14 +92,8 @@ export function GoalSheet({
     const [showExpenses, setShowExpenses] = useState<boolean>(true);
     const [isMatchingSpend, setIsMatchingSpend] = useState<boolean>(false);
 
-    const {
-        isDone,
-        status,
-        targetAmount,
-        linkedSpend,
-        goalSpend,
-        figure,
-    } = getGoalView(goal, plan, linkedExpenses, share);
+    const { isDone, status, targetAmount, linkedSpend, goalSpend, figure } =
+        getGoalView(goal, plan, linkedExpenses, share);
     const canMatchTargetToSpend =
         !share && isDone && goalSpend > 0 && goalSpend < targetAmount;
     const isShort = status === "short";
@@ -191,7 +185,7 @@ export function GoalSheet({
             <div className="space-y-4">
                 <GoalFigureText figure={figure} size="hero" />
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold text-(--text-muted)">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-(--text-muted)">
                     <span className="inline-flex items-center gap-1.5 font-num">
                         <Calendar
                             aria-hidden="true"
@@ -207,7 +201,7 @@ export function GoalSheet({
                                     <span className="font-medium opacity-75">
                                         Buffer
                                     </span>{" "}
-                                    <span className="font-black">
+                                    <span className="font-semibold">
                                         {goal.buffer_months} mo
                                     </span>
                                 </>
@@ -237,6 +231,7 @@ export function GoalSheet({
                             </span>{" "}
                             of{" "}
                             <CurrencyText
+                                className="font-semibold"
                                 formatted={formatSGDTarget(
                                     round2(share.householdTarget),
                                 )}
@@ -288,6 +283,7 @@ export function GoalSheet({
                     >
                         Spent <CurrencyText amount={goalSpend} /> of{" "}
                         <CurrencyText
+                            className="font-semibold"
                             formatted={formatSGDTarget(targetAmount)}
                         />
                         .
@@ -307,9 +303,7 @@ export function GoalSheet({
                         {
                             label: "Covered Today",
                             value: (
-                                <CurrencyText
-                                    amount={plan?.fundedToday ?? 0}
-                                />
+                                <CurrencyText amount={plan?.fundedToday ?? 0} />
                             ),
                         },
                         {
@@ -337,7 +331,7 @@ export function GoalSheet({
                             type="button"
                             aria-expanded={showExpenses}
                             onClick={() => setShowExpenses((prev) => !prev)}
-                            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-sm font-bold text-(--text-ink)"
+                            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-(--text-ink)"
                         >
                             <span className="flex items-center gap-1.5">
                                 <Receipt
@@ -378,7 +372,7 @@ export function GoalSheet({
                                                     clickThrough={Boolean(
                                                         onEditSpend,
                                                     )}
-                                                    className="font-bold text-(--text-ink)"
+                                                    className="font-semibold text-(--text-ink)"
                                                 />
                                                 <span className="text-2xs text-(--text-faint)">
                                                     {formatDisplayDate(

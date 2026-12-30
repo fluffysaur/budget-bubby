@@ -76,9 +76,12 @@ function GoalsHero({ funded }: { funded: GoalsFundedState }) {
             <div className="@container text-(--text-ink)">
                 <CurrencyText amount={funded.saved} size="page" />
             </div>
-            <p className="mt-0.5 text-sm font-bold text-(--text-muted)">
+            <p className="mt-0.5 text-sm font-medium text-(--text-muted)">
                 Saved of{" "}
-                <CurrencyText formatted={formatSGDTarget(funded.target)} />
+                <CurrencyText
+                    className="font-semibold"
+                    formatted={formatSGDTarget(funded.target)}
+                />
             </p>
             <MeterBar
                 value={funded.saved}
@@ -515,9 +518,7 @@ export function GoalsPage({
                 variant="primary"
                 className="min-h-11"
                 aria-label="+ New Goal"
-                leftIcon={
-                    <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-                }
+                leftIcon={<Plus className="h-3.5 w-3.5" strokeWidth={2.5} />}
                 onClick={handleOpenCreateModal}
             >
                 New Goal
@@ -742,7 +743,7 @@ export function GoalsPage({
                                     }
                                     className="mt-0.5 h-4 w-4 shrink-0 rounded accent-(--peony) cursor-pointer"
                                 />
-                                <span className="min-w-0 flex-1 text-xs font-bold text-(--text-ink)">
+                                <span className="min-w-0 flex-1 text-xs font-semibold text-(--text-ink)">
                                     Match target to actual spend (
                                     <CurrencyText amount={doneGoalSpend} />)
                                 </span>

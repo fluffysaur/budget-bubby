@@ -101,10 +101,10 @@ export function DropCoinModal({
                             className="h-12 w-12 shrink-0"
                         />
                         <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-(--text-muted)">
+                            <p className="text-xs font-medium text-(--text-muted)">
                                 Drop coins into
                             </p>
-                            <p className="text-sm font-black font-display text-(--text-ink)">
+                            <p className="text-sm font-semibold font-display text-(--text-ink)">
                                 <TruncatedText text={piggyName} />
                             </p>
                         </div>

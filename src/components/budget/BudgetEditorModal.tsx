@@ -748,7 +748,8 @@ export function BudgetEditorModal({
                     profile.id,
                     localCategories,
                     allocations,
-                    (id) => (parseFloat(categoryPercentages[id] || "0") || 0) / 100,
+                    (id) =>
+                        (parseFloat(categoryPercentages[id] || "0") || 0) / 100,
                 ),
                 taxes: effectiveTaxes,
                 insurance: effectiveInsurance,
@@ -1016,7 +1017,7 @@ export function BudgetEditorModal({
                             className="space-y-3"
                         >
                             <div className="space-y-1.5">
-                                <p className="text-xs font-bold text-(--text-muted)">
+                                <p className="text-xs font-medium text-(--text-muted)">
                                     Disposable:{" "}
                                     <span className="text-(--text-ink)">
                                         <CurrencyText
@@ -1075,7 +1076,7 @@ export function BudgetEditorModal({
                             {catFormMode && (
                                 <div className="rounded-[22px] border border-(--border-subtle) bg-(--bg-card) p-3.5 space-y-3 animate-enter">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="min-w-0 flex-1 text-xs font-bold text-(--text-ink)">
+                                        <span className="min-w-0 flex-1 text-xs font-semibold text-(--text-ink)">
                                             {catFormMode === "create"
                                                 ? "New Category"
                                                 : `Edit Category: ${editingCat?.name}`}
@@ -1083,7 +1084,7 @@ export function BudgetEditorModal({
                                         <button
                                             type="button"
                                             onClick={() => setCatFormMode(null)}
-                                            className="relative after:absolute after:-inset-2.5 after:content-[''] text-xs font-bold text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
+                                            className="relative after:absolute after:-inset-2.5 after:content-[''] text-xs font-semibold text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
                                         >
                                             Cancel
                                         </button>
@@ -1123,7 +1124,9 @@ export function BudgetEditorModal({
                                                         setCatColor(c)
                                                     }
                                                     aria-label={`Colour ${c}`}
-                                                    aria-pressed={catColor === c}
+                                                    aria-pressed={
+                                                        catColor === c
+                                                    }
                                                     className={`relative h-5 w-5 rounded-full after:absolute after:-inset-3 after:content-[''] flex items-center justify-center transition-transform cursor-pointer ${
                                                         catColor === c
                                                             ? "ring-2 ring-(--peony) ring-offset-2 ring-offset-(--bg-card)"
@@ -1188,7 +1191,7 @@ export function BudgetEditorModal({
                                                     handleRestorePresetsInline
                                                 }
                                                 disabled={isCatSaving}
-                                                className="relative after:absolute after:-inset-2.5 after:content-[''] inline-flex items-center gap-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink) hover:underline transition-colors cursor-pointer disabled:opacity-50"
+                                                className="relative after:absolute after:-inset-2.5 after:content-[''] inline-flex items-center gap-1 text-xs font-semibold text-(--text-muted) hover:text-(--text-ink) hover:underline transition-colors cursor-pointer disabled:opacity-50"
                                             >
                                                 <RotateCcw className="h-3 w-3" />
                                                 <span>Restore presets</span>
@@ -1272,7 +1275,7 @@ export function BudgetEditorModal({
                         <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
                             {/* Sticky Total Percentage Indicator */}
                             <div
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
                                     isValidTotal
                                         ? "bg-(--tone-ok-bg) text-(--tone-ok-text)"
                                         : "bg-(--accent-coral-subtle) text-(--accent-coral-ink)"

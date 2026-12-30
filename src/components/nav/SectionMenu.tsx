@@ -120,7 +120,7 @@ function RowContent({
                 <Icon className="h-5 w-5" strokeWidth={2.5} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-                <span className="w-full truncate font-display text-base font-extrabold">
+                <span className="w-full truncate font-display text-base font-semibold">
                     {label}
                 </span>
                 {pill && <RowPill pill={pill} />}
@@ -191,7 +191,7 @@ function SpendLeftCard({ left }: { left: SpendLeft }) {
                     amount={Math.abs(left.left)}
                     className="text-2xl font-bold"
                 />
-                <span className="text-sm font-bold text-(--text-muted)">
+                <span className="text-sm font-medium text-(--text-muted)">
                     {left.left < 0 ? "over" : "left to spend"}
                 </span>
             </p>
@@ -238,7 +238,7 @@ function GoalsFundedCard({ funded }: { funded: GoalsFundedState }) {
                 <span className={`text-2xl font-bold ${MONEY_BASE_CLASSES}`}>
                     {pct}%
                 </span>
-                <span className="text-sm font-bold text-(--text-muted)">
+                <span className="text-sm font-medium text-(--text-muted)">
                     of goals funded
                 </span>
             </p>

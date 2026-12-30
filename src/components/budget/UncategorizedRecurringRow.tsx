@@ -33,7 +33,7 @@ export function UncategorizedRecurringRow({
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-(--bg-cream) text-(--text-ink)">
                     <Repeat className="h-4 w-4" strokeWidth={2.5} />
                 </div>
-                <span className="text-sm font-bold text-(--text-ink)">
+                <span className="text-sm font-semibold text-(--text-ink)">
                     Uncategorized
                 </span>
                 {items.length > 0 && (

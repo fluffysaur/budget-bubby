@@ -274,7 +274,7 @@ const BILL_PROP = (
 );
 
 const QUESTION = (
-    <span className="font-display text-4xl leading-none font-black">?</span>
+    <span className="font-display text-4xl leading-none font-extrabold">?</span>
 );
 
 /** Softer than the category's own colour, so ink and Bubby stand out on it. */

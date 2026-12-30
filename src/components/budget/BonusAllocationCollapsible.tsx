@@ -60,13 +60,13 @@ export function BonusAllocationCollapsible({
                         <span className="text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
                             CPF {Math.round(cpfRate * 100)}%
                         </span>
-                        <span className="mt-1 font-num text-lg font-black text-rose-600 dark:text-rose-400">
+                        <span className="mt-1 font-num text-lg font-bold text-rose-600 dark:text-rose-400">
                             -<CurrencyText amount={result.cpfDeduction} />
                         </span>
                     </div>
 
                     <div className="rounded-xl bg-(--tone-ok-bg) p-3 flex flex-col justify-center">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-(--text-ink)">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-(--text-ink)">
                             Take-Home
                         </span>
                         <span className="mt-1 text-(--tone-ok-text)">
@@ -83,11 +83,11 @@ export function BonusAllocationCollapsible({
                             className="rounded-xl bg-(--bg-canvas) p-3 flex flex-col justify-between"
                         >
                             <div className="flex items-center justify-between gap-1">
-                                <span className="text-xs font-bold text-(--text-ink)">
+                                <span className="text-xs font-semibold text-(--text-ink)">
                                     {bucket.name}
                                 </span>
                                 <span
-                                    className="rounded-full px-1.5 py-0.5 text-2xs font-black text-white"
+                                    className="rounded-full px-1.5 py-0.5 text-2xs font-extrabold text-white"
                                     style={{ backgroundColor: bucket.color }}
                                 >
                                     {Math.round(bucket.percentage * 100)}%

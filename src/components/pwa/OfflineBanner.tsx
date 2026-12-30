@@ -193,17 +193,15 @@ export const OfflineBanner: React.FC = () => {
                 }, 3500);
 
                 if (householdRef.current?.refreshData) {
-                    householdRef.current
-                        .refreshData()
-                        .catch((err: unknown) => {
-                            if (!isMounted) return;
-                            emitAppEvent("app:error", {
-                                title: "Refresh failed",
-                                subtitle:
-                                    err instanceof Error && err.message
-                                        ? err.message
-                                        : "Could not refresh data.",
-                            });
+                    householdRef.current.refreshData().catch((err: unknown) => {
+                        if (!isMounted) return;
+                        emitAppEvent("app:error", {
+                            title: "Refresh failed",
+                            subtitle:
+                                err instanceof Error && err.message
+                                    ? err.message
+                                    : "Could not refresh data.",
+                        });
                     });
                 }
             }
@@ -245,7 +243,7 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-butter) text-(--text-on-pastel)"
+                            className="w-full py-1.5 px-4 text-xs font-semibold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-butter) text-(--text-on-pastel)"
                         >
                             <WifiOff className="w-3.5 h-3.5 shrink-0" />
                             <span>Offline</span>
@@ -274,7 +272,7 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-lilac) text-(--text-on-pastel)"
+                            className="w-full py-1.5 px-4 text-xs font-semibold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-lilac) text-(--text-on-pastel)"
                         >
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                             <span>Syncing...</span>
@@ -285,7 +283,7 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--accent-coral-subtle) text-(--accent-coral-ink)"
+                            className="w-full py-1.5 px-4 text-xs font-semibold flex items-center justify-center gap-2 transition-colors z-40 bg-(--accent-coral-subtle) text-(--accent-coral-ink)"
                         >
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-(--accent-coral)" />
                             <button
@@ -302,7 +300,7 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-mint) text-(--text-on-pastel)"
+                            className="w-full py-1.5 px-4 text-xs font-semibold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-mint) text-(--text-on-pastel)"
                         >
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>✓ All changes synced to Supabase</span>
@@ -333,7 +331,7 @@ export const OfflineBanner: React.FC = () => {
                             <div className="min-w-0 flex-1">
                                 <TruncatedText
                                     text={mask(formatMutationLabel(mutation))}
-                                    className="text-sm font-bold text-(--text-ink)"
+                                    className="text-sm font-semibold text-(--text-ink)"
                                 />
                                 {mutation.lastError && (
                                     <p className="text-xs text-(--text-muted) mt-0.5 wrap-break-word">

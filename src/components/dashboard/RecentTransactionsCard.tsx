@@ -59,10 +59,9 @@ function RowTile({ expense, cat }: { expense: Expense; cat?: Category }) {
             {expense.goal_id ? (
                 <span className="text-base">🎯</span>
             ) : (
-                createElement(
-                    cat ? getCategoryIconComponent(cat.icon) : Tag,
-                    { className: "h-4 w-4 text-(--text-ink)" },
-                )
+                createElement(cat ? getCategoryIconComponent(cat.icon) : Tag, {
+                    className: "h-4 w-4 text-(--text-ink)",
+                })
             )}
         </span>
     );
@@ -121,14 +120,12 @@ export function RecentTransactionsCard({
             className={`px-4 py-2 ${className}`}
         >
             <div className="flex min-h-11 items-center justify-between gap-3">
-                <h2 className="min-w-0 truncate text-sm font-black font-display text-(--text-ink)">
-                    Recent
-                </h2>
+                <h2 className="section-title min-w-0 truncate">Recent</h2>
                 {onSeeAll && recent.length > 0 && (
                     <button
                         type="button"
                         onClick={onSeeAll}
-                        className="inline-flex min-h-11 shrink-0 items-center gap-1 px-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink) transition-colors cursor-pointer"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1 px-1 text-xs font-semibold text-(--text-muted) hover:text-(--text-ink) transition-colors cursor-pointer"
                     >
                         <span>View All</span>
                         <ChevronRight
@@ -187,7 +184,7 @@ export function RecentTransactionsCard({
                                 >
                                     <RowTile expense={e} cat={cat} />
                                     <div className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm font-bold text-(--text-ink)">
+                                        <span className="block truncate text-sm font-semibold text-(--text-ink)">
                                             <span className="sr-only">
                                                 Edit{" "}
                                             </span>
@@ -195,7 +192,7 @@ export function RecentTransactionsCard({
                                         </span>
                                         <MetaList
                                             nowrap
-                                            className="mt-0.5 text-xs font-semibold text-(--text-muted)"
+                                            className="mt-0.5 text-xs font-medium text-(--text-muted)"
                                             items={[
                                                 e.goal_id ? "Goal" : cat?.name,
                                                 shortDate(e.date),

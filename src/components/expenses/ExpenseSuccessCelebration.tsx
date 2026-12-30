@@ -133,8 +133,8 @@ export function ExpenseSuccessCelebration({
                         </div>
 
                         {/* Details Container */}
-                        <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold min-w-0 flex-1">
-                            <span className="text-(--tone-ok-text) font-extrabold shrink-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold min-w-0 flex-1">
+                            <span className="text-(--tone-ok-text) font-semibold shrink-0">
                                 Cha-ching!
                             </span>
                             <span className="shrink-0">

@@ -392,7 +392,7 @@ export function ExpenseFormFields({
                                       onClick={() =>
                                           setShowMoreGoals((prev) => !prev)
                                       }
-                                      className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
+                                      className="cursor-pointer text-[11px] font-semibold text-(--text-muted) underline hover:text-(--text-ink)"
                                   >
                                       {showMoreGoals
                                           ? "Show less"
@@ -405,7 +405,7 @@ export function ExpenseFormFields({
                                       onClick={() =>
                                           setShowMoreCategories((prev) => !prev)
                                       }
-                                      className="cursor-pointer text-[11px] font-bold text-(--text-muted) underline hover:text-(--text-ink)"
+                                      className="cursor-pointer text-[11px] font-semibold text-(--text-muted) underline hover:text-(--text-ink)"
                                   >
                                       {showMoreCategories
                                           ? "Spend only"
@@ -422,7 +422,7 @@ export function ExpenseFormFields({
                     >
                         {goals.length === 0 ? (
                             <div className="w-full py-2 text-center">
-                                <p className="text-xs font-bold text-(--text-ink)">
+                                <p className="text-xs font-semibold text-(--text-ink)">
                                     No Goals
                                 </p>
                                 <p className="mt-0.5 text-xs text-(--text-muted)">
@@ -437,7 +437,7 @@ export function ExpenseFormFields({
                                             window.location.href = goalPath();
                                         }
                                     }}
-                                    className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-(--text-ink) hover:underline"
+                                    className="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-(--text-ink) hover:underline"
                                 >
                                     <Plus className="h-3 w-3 stroke-3" />
                                     <span>Add Goal</span>
@@ -611,18 +611,18 @@ export function ExpenseFormFields({
                     type="button"
                     onClick={() => setShowMoreOptions((prev) => !prev)}
                     aria-expanded={isAccordionExpanded}
-                    className="flex w-full cursor-pointer items-center justify-between py-2 text-xs font-bold text-(--text-muted) transition-colors hover:text-(--text-ink)"
+                    className="flex w-full cursor-pointer items-center justify-between py-2 text-xs font-semibold text-(--text-muted) transition-colors hover:text-(--text-ink)"
                 >
                     <div className="flex min-w-0 items-center gap-2">
                         <span className="shrink-0">More</span>
                         <MetaList
                             data-testid="expense-more-summary"
-                            className="font-semibold text-(--text-faint)"
+                            className="font-medium text-(--text-faint)"
                             items={moreSummary}
                             nowrap
                         />
                         {moreOptionsActiveCount > 0 && (
-                            <span className="shrink-0 rounded-full bg-(--pastel-butter) px-2 py-0.5 text-2xs font-bold text-(--text-on-pastel)">
+                            <span className="shrink-0 rounded-full bg-(--pastel-butter) px-2 py-0.5 text-2xs font-semibold text-(--text-on-pastel)">
                                 {moreOptionsActiveCount} active
                             </span>
                         )}
@@ -725,7 +725,7 @@ export function ExpenseFormFields({
                         <div className="space-y-2 rounded-2xl bg-(--bg-cream) p-3">
                             {members.length > 0 && (
                                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                    <span className="text-[11px] font-bold text-(--text-muted)">
+                                    <span className="text-[11px] font-medium text-(--text-muted)">
                                         Payer:
                                     </span>
                                     <div
@@ -769,7 +769,7 @@ export function ExpenseFormFields({
 
                             {draft.isShared && (
                                 <div className="space-y-1 pt-1">
-                                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-(--text-muted)">
+                                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-(--text-muted)">
                                         <label htmlFor={splitRatioId}>
                                             Partner's share
                                         </label>
@@ -898,7 +898,7 @@ export function ExpenseFormFields({
                                 {draft.tags.map((tag) => (
                                     <span
                                         key={tag}
-                                        className="inline-flex items-center gap-1 rounded-full bg-(--pastel-lilac-light) px-2.5 py-0.5 text-[11px] font-bold text-(--text-ink)"
+                                        className="inline-flex items-center gap-1 rounded-full bg-(--pastel-lilac-light) px-2.5 py-0.5 text-[11px] font-semibold text-(--text-ink)"
                                     >
                                         <span>#{normalizeExpenseTag(tag)}</span>
                                         <button

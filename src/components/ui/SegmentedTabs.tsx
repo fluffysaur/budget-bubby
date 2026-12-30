@@ -63,10 +63,10 @@ export function SegmentedTabs<T extends string = string>({
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => onChange(tab.id)}
-                        className={`relative after:absolute after:-inset-2 after:content-[''] flex flex-1 sm:flex-initial justify-center items-center gap-1.5 rounded-full font-bold whitespace-nowrap transition-press active:scale-[0.97] cursor-pointer border border-transparent ${sizeStyles} ${tabClassName} ${
+                        className={`relative after:absolute after:-inset-2 after:content-[''] flex flex-1 sm:flex-initial justify-center items-center gap-1.5 rounded-full whitespace-nowrap transition-press active:scale-[0.97] cursor-pointer border border-transparent ${sizeStyles} ${tabClassName} ${
                             isActive
-                                ? accentMap[accent].text
-                                : "text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card)/60"
+                                ? `font-bold ${accentMap[accent].text}`
+                                : "font-semibold text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card)/60"
                         }`}
                     >
                         {isActive && (

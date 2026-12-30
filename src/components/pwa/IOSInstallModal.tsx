@@ -40,7 +40,7 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({
                         <div className="p-1.5 rounded-full bg-(--accent-lilac-subtle) text-(--text-ink) shrink-0">
                             <Share className="w-4 h-4" />
                         </div>
-                        <p className="text-xs font-bold text-(--text-ink)">
+                        <p className="text-xs font-semibold text-(--text-ink)">
                             1. Tap Share
                         </p>
                     </div>
@@ -49,16 +49,16 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({
                         <div className="p-1.5 rounded-full bg-(--accent-lilac-subtle) text-(--text-ink) shrink-0">
                             <PlusSquare className="w-4 h-4" />
                         </div>
-                        <p className="text-xs font-bold text-(--text-ink)">
+                        <p className="text-xs font-semibold text-(--text-ink)">
                             2. Add to Home Screen
                         </p>
                     </div>
 
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-(--bg-cream)">
-                        <div className="flex items-center justify-center w-7 h-7 rounded-full bg-(--accent-lilac-subtle) text-(--text-ink) text-xs font-bold shrink-0">
+                        <div className="flex items-center justify-center w-7 h-7 rounded-full bg-(--accent-lilac-subtle) text-(--text-ink) text-xs font-semibold shrink-0">
                             3
                         </div>
-                        <p className="text-xs font-bold text-(--text-ink)">
+                        <p className="text-xs font-semibold text-(--text-ink)">
                             3. Tap Add
                         </p>
                     </div>

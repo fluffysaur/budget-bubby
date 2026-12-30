@@ -60,7 +60,7 @@ export function MilesHero({
                         {formatMilesCount(best.totalMiles)}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-(--text-muted)">
+                        <span className="text-sm font-medium text-(--text-muted)">
                             {getAirlineLabel(best.airlineCode)} miles
                         </span>
                         {isCombined && (
@@ -74,7 +74,7 @@ export function MilesHero({
                 <>
                     <div
                         data-testid="miles-hero-empty"
-                        className="text-2xl font-black font-display tracking-tight text-(--text-ink)"
+                        className="text-2xl font-extrabold font-display tracking-tight text-(--text-ink)"
                     >
                         No Airline Yet
                     </div>

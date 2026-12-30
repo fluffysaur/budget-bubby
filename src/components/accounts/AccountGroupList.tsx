@@ -10,14 +10,7 @@
  */
 
 import { useState, useMemo, type ReactNode } from "react";
-import {
-    PiggyBank,
-    Pencil,
-    LayoutGrid,
-    List,
-    Check,
-    Plus,
-} from "lucide-react";
+import { PiggyBank, Pencil, LayoutGrid, List, Check, Plus } from "lucide-react";
 import type { Account, AccountType } from "../../types/finance";
 import { m, AnimatePresence } from "motion/react";
 import { listItem } from "../../lib/motion";
@@ -122,10 +115,13 @@ export function AccountGroupList({
         />
     );
 
-    const renderSection = (groups: { type: AccountType; accounts: Account[] }[]) => {
+    const renderSection = (
+        groups: { type: AccountType; accounts: Account[] }[],
+    ) => {
         const isCards = viewMode === "cards";
         const render = isCards ? renderCard : renderRow;
-        const gridClass = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4";
+        const gridClass =
+            "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4";
         const rowsClass = "divide-y divide-(--border-subtle)";
         const rowClass = "transition-press active:scale-[0.99]";
 
@@ -230,7 +226,7 @@ export function AccountGroupList({
                     {/* The change period, shown once instead of on every row */}
                     <p
                         aria-hidden="true"
-                        className={`truncate text-2xs font-bold text-(--text-faint) transition-opacity ${editing ? "opacity-0" : "opacity-100"}`}
+                        className={`truncate text-2xs font-medium text-(--text-faint) transition-opacity ${editing ? "opacity-0" : "opacity-100"}`}
                     >
                         {TREND_MONTHS}m change
                     </p>
@@ -314,7 +310,7 @@ export function AccountGroupList({
             {sections.map((section) => (
                 <section key={section.title} className="space-y-2">
                     <div className="flex items-baseline justify-between gap-3 px-1">
-                        <h2 className="min-w-0 truncate font-display text-base font-black tracking-tight text-(--text-ink)">
+                        <h2 className="section-title min-w-0 truncate">
                             {section.title}
                         </h2>
                         <span className="shrink-0 text-(--text-ink)">

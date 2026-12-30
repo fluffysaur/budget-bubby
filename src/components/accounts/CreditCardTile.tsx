@@ -56,7 +56,7 @@ export function CreditCardTile({
                             <TruncatedText
                                 text={card.name}
                                 clickThrough
-                                className="font-display text-sm font-black text-(--text-ink)"
+                                className="font-display text-sm font-semibold text-(--text-ink)"
                             />
                             {owner && (
                                 <span className="flex min-w-0 items-center gap-1 text-xs text-(--text-muted)">
@@ -81,7 +81,7 @@ export function CreditCardTile({
                                 className="shrink-0 text-(--text-ink)"
                             />
                         ) : (
-                            <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                            <span className="shrink-0 text-xs font-medium text-(--text-muted)">
                                 Not logged
                             </span>
                         )}

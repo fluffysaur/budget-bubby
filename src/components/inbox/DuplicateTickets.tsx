@@ -141,7 +141,7 @@ export function DuplicateTickets({
                                 className="h-9 w-9"
                             />
                             <span
-                                className={`rounded-full px-2 py-0.5 text-2xs font-extrabold ${
+                                className={`rounded-full px-2 py-0.5 text-2xs font-semibold ${
                                     t.badge === "New"
                                         ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
                                         : "bg-(--bg-canvas) text-(--text-ink)"
@@ -150,18 +150,18 @@ export function DuplicateTickets({
                                 {t.badge}
                             </span>
                         </span>
-                        <span className="line-clamp-2 min-h-9 text-sm leading-tight font-extrabold wrap-break-word">
+                        <span className="line-clamp-2 min-h-9 text-sm leading-tight font-semibold wrap-break-word">
                             {t.name}
                         </span>
                         <CapturedAmount
                             amount={t.amount}
                             currency={t.currency}
-                            className="text-base font-black"
+                            className="text-base font-bold"
                         />
-                        <span className="text-xs font-bold opacity-75">
+                        <span className="text-xs font-semibold opacity-75">
                             {t.when}
                         </span>
-                        <span className="min-h-4 truncate text-xs font-bold opacity-75">
+                        <span className="min-h-4 truncate text-xs font-semibold opacity-75">
                             {t.detail}
                         </span>
                     </button>

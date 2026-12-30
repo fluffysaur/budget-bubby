@@ -74,7 +74,7 @@ export function OptionList({
             {visibleOptions.length === 0 && (
                 <p
                     role="status"
-                    className="-mt-1.5 flex min-h-11 shrink-0 items-center px-4.5 pb-1.5 text-sm font-semibold text-(--text-muted)"
+                    className="-mt-1.5 flex min-h-11 shrink-0 items-center px-4.5 pb-1.5 text-sm font-medium text-(--text-muted)"
                 >
                     {emptyLabel}
                 </p>

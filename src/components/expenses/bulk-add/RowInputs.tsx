@@ -77,7 +77,7 @@ export function RowAmountInput({
                 <p
                     id={errorId}
                     role="alert"
-                    className={`mt-1 text-xs font-bold text-(--accent-coral) ${quiet ? "text-right" : ""}`}
+                    className={`mt-1 text-xs font-semibold text-(--accent-coral) ${quiet ? "text-right" : ""}`}
                 >
                     {error}
                 </p>
@@ -133,7 +133,7 @@ export function RowItemInput({
                 <p
                     id={errorId}
                     role="alert"
-                    className="mt-1 text-xs font-bold text-(--accent-coral)"
+                    className="mt-1 text-xs font-semibold text-(--accent-coral)"
                 >
                     {error}
                 </p>

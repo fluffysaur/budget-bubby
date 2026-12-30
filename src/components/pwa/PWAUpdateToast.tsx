@@ -49,7 +49,7 @@ export const PWAUpdateToast: React.FC = () => {
                         </div>
 
                         <div className="flex-1 pr-2">
-                            <p className="text-sm font-bold text-(--text-ink) font-display">
+                            <p className="text-sm font-semibold text-(--text-ink) font-display">
                                 {needRefresh ? "Update ready" : "Offline ready"}
                             </p>
 

@@ -39,13 +39,17 @@ export function NetWorthHeader({ summary, onOpen }: NetWorthHeaderProps) {
                         size="page"
                         tone={amount < 0 ? "negative" : "inherit"}
                     />
-                    <p className="mt-0.5 text-sm font-bold text-(--text-muted)">
+                    <p className="mt-0.5 text-sm font-medium text-(--text-muted)">
                         Net worth
                         {cardDebt > 0 && (
                             <span className="font-medium">
                                 {" "}
-                                after <CurrencyText amount={cardDebt} /> card
-                                debt
+                                after{" "}
+                                <CurrencyText
+                                    className="font-semibold"
+                                    amount={cardDebt}
+                                />{" "}
+                                card debt
                             </span>
                         )}
                     </p>

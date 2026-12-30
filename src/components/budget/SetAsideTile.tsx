@@ -47,7 +47,7 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
                     <TruncatedText
                         text={name}
                         clickThrough
-                        className="text-sm font-bold"
+                        className="text-sm font-semibold"
                     />
                 </span>
             </span>
@@ -55,16 +55,15 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
                 <span className="min-w-0 flex-1">
                     <CurrencyText
                         formatted={formatSGDTarget(isDone ? target : saved)}
-                        className={`block text-base font-bold ${
-                            isDone || saved === 0
-                                ? "text-(--text-muted)"
-                                : "text-(--text-ink)"
-                        }`}
+                        className="block text-base font-bold text-(--text-ink)"
                     />
                     {!isDone && (
-                        <span className="block text-xs font-semibold text-(--text-muted)">
+                        <span className="block text-xs font-medium text-(--text-muted)">
                             of{" "}
-                            <CurrencyText formatted={formatSGDTarget(target)} />
+                            <CurrencyText
+                                className="font-semibold"
+                                formatted={formatSGDTarget(target)}
+                            />
                         </span>
                     )}
                 </span>

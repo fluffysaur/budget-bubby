@@ -198,7 +198,6 @@
     --accent-coral-subtle: #fff1ee;
     --accent-coral-ink: #9a1b1b;
 
-
     /* Ambient shadows: slabs and floating chrome */
     --shadow-slab:
         0 1px 2px rgba(45, 25, 38, 0.04), 0 4px 14px rgba(45, 25, 38, 0.035);
@@ -342,7 +341,6 @@
     --accent-coral-subtle: #3d1c1a;
     --accent-coral-ink: #fecdd3;
 
-
     --shadow-slab: 0 2px 10px rgba(0, 0, 0, 0.25);
     --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.5);
     --border-slab: var(--border-subtle);
@@ -399,6 +397,7 @@
 /* Base Body Styles */
 body {
     font-family: var(--font-sans);
+    font-weight: 500;
     background-color: var(--bg-canvas);
     color: var(--text-ink);
 }
@@ -452,6 +451,16 @@ html.theme-transition *::after {
         font-family: var(--font-display);
         font-variant-numeric: tabular-nums;
         letter-spacing: -0.01em;
+    }
+
+    /* Titles a section of a page or sheet: small grey capitals */
+    .section-title {
+        color: var(--text-muted);
+        font-size: var(--text-2xs);
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        line-height: 1rem;
+        text-transform: uppercase;
     }
 }
 

@@ -106,7 +106,7 @@ export function SnapshotHistoryList({
                 <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-(--bg-canvas) text-(--text-ink)">
                     <History className="h-5 w-5" strokeWidth={2.5} />
                 </div>
-                <p className="text-sm font-bold text-(--text-ink)">
+                <p className="text-sm font-semibold text-(--text-ink)">
                     No History
                 </p>
                 <p className="text-xs text-(--text-muted)">
@@ -214,7 +214,7 @@ export function SnapshotHistoryList({
                             className="flex min-h-11 items-center gap-2 px-4 py-1.5 sm:px-5"
                         >
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold text-(--text-ink) sm:text-sm">
+                                <p className="text-xs font-semibold text-(--text-ink) sm:text-sm">
                                     {formatDisplayDate(snap.snapshot_date)}
                                 </p>
                                 {older && Math.abs(diff) >= 0.01 && (

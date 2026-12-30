@@ -69,7 +69,7 @@ function FlowRow({
             className={`flex items-center justify-between gap-3 ${
                 sub
                     ? "pl-6 text-xs text-(--text-muted)"
-                    : "text-sm font-bold text-(--text-ink)"
+                    : "text-sm font-semibold text-(--text-ink)"
             }`}
         >
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -81,7 +81,7 @@ function FlowRow({
                 )}
             </div>
             <span
-                className={`shrink-0 font-num ${bold ? "font-black" : "font-bold"} ${TONE_CLASS[tone]}`}
+                className={`shrink-0 font-num ${bold ? "font-bold" : "font-semibold"} ${TONE_CLASS[tone]}`}
             >
                 {sign}
                 <CurrencyText amount={amount} />
@@ -199,7 +199,7 @@ export function BudgetWaterfall({
                     data-testid="waterfall-bonus-strip"
                     className="flex flex-wrap items-center gap-2 rounded-2xl bg-(--pastel-lilac-light) px-3.5 py-2"
                 >
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold text-(--text-ink)">
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-(--text-ink)">
                         <Sparkles className="h-3.5 w-3.5 shrink-0 text-purple-700 dark:text-purple-300" />
                         <span>Bonus</span>
                         <TooltipPopover title="Bonus">
@@ -207,7 +207,7 @@ export function BudgetWaterfall({
                             limits. Split them in Plan › Bonus.
                         </TooltipPopover>
                     </div>
-                    <span className="shrink-0 font-num text-sm font-black text-purple-700 dark:text-purple-300">
+                    <span className="shrink-0 font-num text-sm font-bold text-purple-700 dark:text-purple-300">
                         <CurrencyText amount={bonusNet} /> net
                     </span>
                     <Badge variant="lilac" size="sm" className="shrink-0">
@@ -230,10 +230,8 @@ export function BudgetWaterfall({
             {categories.length > 0 && (
                 <div className="space-y-2">
                     <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-bold text-(--text-ink)">
-                            Categories
-                        </span>
-                        <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                        <span className="section-title">Categories</span>
+                        <span className="shrink-0 text-xs font-medium text-(--text-muted)">
                             100%
                         </span>
                     </div>
@@ -247,7 +245,7 @@ export function BudgetWaterfall({
                             return (
                                 <div
                                     key={catDetail.id || catDetail.category_id}
-                                    className="flex items-center gap-2 py-2.5 text-sm font-bold text-(--text-ink)"
+                                    className="flex items-center gap-2 py-2.5 text-sm font-semibold text-(--text-ink)"
                                 >
                                     <span
                                         className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -256,7 +254,7 @@ export function BudgetWaterfall({
                                     <div className="min-w-0 flex-1">
                                         <TruncatedText text={name} />
                                     </div>
-                                    <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                                    <span className="shrink-0 text-xs font-medium text-(--text-muted)">
                                         {percentDisplay}
                                     </span>
                                     <span className="shrink-0 font-num">

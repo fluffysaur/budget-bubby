@@ -176,7 +176,7 @@ export function MonthPicker({
                         onClick={() => handleSelectMonth(index)}
                         aria-label={`Select ${monthName} ${navYear}`}
                         aria-pressed={isSelected}
-                        className={`flex items-center justify-center rounded-xl font-bold transition-press cursor-pointer active:scale-[0.97] ${
+                        className={`flex items-center justify-center rounded-xl font-semibold transition-press cursor-pointer active:scale-[0.97] ${
                             size === "sheet" ? "h-12 text-sm" : "h-10 text-xs"
                         } ${
                             isSelected
@@ -249,7 +249,7 @@ export function MonthPicker({
                     </div>
                 )}
                 <span
-                    className={`font-display font-black tracking-tight text-(--text-ink) whitespace-nowrap ${
+                    className={`font-display font-bold tracking-tight text-(--text-ink) whitespace-nowrap ${
                         compact || pill ? "text-xs" : "text-sm"
                     }`}
                 >
@@ -291,7 +291,7 @@ export function MonthPicker({
                             >
                                 <ChevronLeft className="h-5 w-5" />
                             </button>
-                            <span className="font-display font-black text-xl tracking-tight text-(--text-ink) font-num">
+                            <span className="font-display font-extrabold text-xl tracking-tight text-(--text-ink) font-num">
                                 {navYear}
                             </span>
                             <button
@@ -343,7 +343,7 @@ export function MonthPicker({
                                         >
                                             <ChevronLeft className="h-3.5 w-3.5" />
                                         </button>
-                                        <span className="font-display font-black text-sm tracking-tight text-(--text-ink) px-1 font-num">
+                                        <span className="font-display font-bold text-sm tracking-tight text-(--text-ink) px-1 font-num">
                                             {navYear}
                                         </span>
                                         <button

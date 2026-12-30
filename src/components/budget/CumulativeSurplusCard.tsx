@@ -207,7 +207,7 @@ function CumulativeSurplusView({
                                     : "bg-(--pastel-coral-light)"
                             }`}
                         >
-                            <span className="block text-xs font-bold text-(--text-muted)">
+                            <span className="block text-xs font-medium text-(--text-muted)">
                                 {featured.label}
                             </span>
                             <CurrencyText
@@ -222,7 +222,7 @@ function CumulativeSurplusView({
                             data-testid="total-banked-surplus-badge"
                             className="min-w-0 rounded-2xl bg-(--pastel-butter-light) p-3.5 text-(--text-ink)"
                         >
-                            <span className="block text-xs font-bold text-(--text-muted)">
+                            <span className="block text-xs font-medium text-(--text-muted)">
                                 Banked
                             </span>
                             <CurrencyText
@@ -258,9 +258,7 @@ function CumulativeSurplusView({
             {hasHistory && (
                 <div className="pt-1">
                     <div className="flex items-center justify-between gap-3">
-                        <h3 className="text-sm font-bold text-(--text-ink)">
-                            Last 6 Months
-                        </h3>
+                        <h3 className="section-title">Last 6 Months</h3>
                         <Sparkline
                             data={summary.monthlyHistory.map(
                                 (p) => p.cumulative,
@@ -282,7 +280,7 @@ function CumulativeSurplusView({
                                     <span
                                         className={
                                             point.month === selectedMonth
-                                                ? "font-bold text-(--text-ink)"
+                                                ? "font-semibold text-(--text-ink)"
                                                 : "text-(--text-muted)"
                                         }
                                     >
@@ -293,7 +291,7 @@ function CumulativeSurplusView({
                                             title={mask(
                                                 `Goal-funded spending of ${formatSGD(point.goalSpent)} safely excluded`,
                                             )}
-                                            className="rounded-full bg-(--pastel-lilac-light) px-2 py-0.5 text-2xs font-bold text-(--text-ink)"
+                                            className="rounded-full bg-(--pastel-lilac-light) px-2 py-0.5 text-2xs font-semibold text-(--text-ink)"
                                         >
                                             Goal
                                         </span>

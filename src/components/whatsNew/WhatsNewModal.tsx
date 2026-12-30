@@ -88,16 +88,16 @@ export function WhatsNewModal({
                                 <div className="min-w-0 flex-1">
                                     <h3
                                         id={`whats-new-${note.version}`}
-                                        className="text-base font-black font-display leading-tight text-(--text-ink) wrap-break-word"
+                                        className="text-base font-bold font-display leading-tight text-(--text-ink) wrap-break-word"
                                     >
                                         {note.headline ?? `v${note.version}`}
                                     </h3>
-                                    <p className="text-xs font-semibold text-(--text-muted)">
+                                    <p className="text-xs font-medium text-(--text-muted)">
                                         {formatNoteDate(note.date)}
                                     </p>
                                 </div>
                                 {note.headline && (
-                                    <span className="shrink-0 rounded-full bg-(--bg-cream) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-num">
+                                    <span className="shrink-0 rounded-full bg-(--bg-cream) px-2 py-0.5 text-2xs font-semibold text-(--text-ink) font-num">
                                         v{note.version}
                                     </span>
                                 )}

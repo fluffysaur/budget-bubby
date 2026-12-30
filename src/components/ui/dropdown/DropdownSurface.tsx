@@ -80,7 +80,7 @@ export function DropdownSurface({
                                 <div className="flex min-h-11 shrink-0 items-center gap-3 px-4">
                                     <h2
                                         id={ids.titleId}
-                                        className="min-w-0 flex-1 truncate font-display text-base font-black text-(--text-ink)"
+                                        className="min-w-0 flex-1 truncate font-display text-base font-bold text-(--text-ink)"
                                     >
                                         {title}
                                     </h2>

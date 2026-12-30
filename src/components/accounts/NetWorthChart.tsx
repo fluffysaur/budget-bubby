@@ -69,7 +69,7 @@ function CustomTooltip({ active, payload, label }: NetWorthCustomTooltipProps) {
 
     return (
         <div className="rounded-xl border border-(--border-subtle) bg-(--bg-card) p-3 shadow-dock text-xs space-y-2 min-w-42.5">
-            <div className="font-bold text-(--text-ink) font-display pb-1 border-b border-(--border-subtle)">
+            <div className="font-semibold text-(--text-ink) font-display pb-1 border-b border-(--border-subtle)">
                 {label}
             </div>
             {payload.map((entry) => (

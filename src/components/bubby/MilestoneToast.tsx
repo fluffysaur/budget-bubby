@@ -96,15 +96,15 @@ export function MilestoneToast({
                     </div>
                 )}
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black text-(--text-ink) font-display">
+                    <p className="truncate text-sm font-semibold text-(--text-ink) font-display">
                         {title}
                     </p>
                     {subtitle && (
                         <p
                             className={
                                 isError
-                                    ? "line-clamp-2 wrap-break-word text-xs font-semibold text-(--text-muted)"
-                                    : "truncate text-xs font-semibold text-(--text-muted)"
+                                    ? "line-clamp-2 wrap-break-word text-xs font-medium text-(--text-muted)"
+                                    : "truncate text-xs font-medium text-(--text-muted)"
                             }
                         >
                             {subtitle}

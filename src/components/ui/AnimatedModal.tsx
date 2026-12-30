@@ -1053,7 +1053,7 @@ export function AnimatedModal({
                             <div className="min-w-0 flex-1">
                                 <h3
                                     id="discard-dialog-title"
-                                    className="font-display font-black text-base text-(--text-ink) leading-tight"
+                                    className="font-display font-bold text-base text-(--text-ink) leading-tight"
                                 >
                                     {discardTitle}
                                 </h3>
