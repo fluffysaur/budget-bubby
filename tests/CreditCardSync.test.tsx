@@ -41,7 +41,6 @@ function HomePaymentsHarness({ today }: { today: string }) {
             month="2026-11"
             perspectiveKey="household"
             ready
-            inboxPending={0}
             recapWeek={null}
             today={today}
             onPaid={invalidateCreditCards}

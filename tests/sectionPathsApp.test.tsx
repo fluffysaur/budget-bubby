@@ -4,6 +4,7 @@
  */
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { closeSheet, openFilters } from "./helpers/sheet";
 import {
     act,
     fireEvent,
@@ -72,8 +73,15 @@ describe("section paths in the app", () => {
     it("keeps the Expenses search and scroll when switching tabs", async () => {
         render(<App initialEntries={["/spend"]} />);
         const main = screen.getByRole("main");
-        const search = await within(main).findByPlaceholderText(/Search merchant/i);
-        fireEvent.change(search, { target: { value: "coffee" } });
+        await within(main).findByRole("button", { name: "Filter" });
+        openFilters();
+        fireEvent.change(screen.getByPlaceholderText(/Search merchant/i), {
+            target: { value: "coffee" },
+        });
+        expect(
+            await within(main).findByRole("button", { name: "Filter, 1 on" }),
+        ).toBeInTheDocument();
+        await closeSheet("Filter");
         // The first load sets scroll again on the next frame; let that pass first
         await act(() => new Promise((done) => requestAnimationFrame(done)));
         main.scrollTop = 120;
@@ -83,8 +91,11 @@ describe("section paths in the app", () => {
         fireEvent.click(await tab("Expenses"));
         await waitFor(() => expect(url()).toBe("/spend/expenses"));
 
-        expect(within(main).getByPlaceholderText(/Search merchant/i)).toBe(search);
-        expect(search).toHaveValue("coffee");
+        expect(
+            within(main).getByRole("button", {
+                name: 'Remove filter "coffee"',
+            }),
+        ).toBeInTheDocument();
         expect(main.scrollTop).toBe(120);
     });
 

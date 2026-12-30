@@ -36,9 +36,10 @@ test.describe("Cold start cache & Demo Mode isolation", () => {
 
         // Navigate to Expenses and reload
         await page.goto("/spend/expenses");
-        await expect(page.getByText("Left to Spend")).toBeVisible();
+        const summary = page.getByTestId("expenses-summary");
+        await expect(summary).toContainText(/S\$[\d,.]+ spent/);
         await page.reload();
-        await expect(page.getByText("Left to Spend")).toBeVisible();
+        await expect(summary).toContainText(/S\$[\d,.]+ spent/);
         await expect(page.getByTestId("bubby-avatar")).toHaveAttribute(
             "data-hatched",
             "true",

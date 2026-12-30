@@ -105,12 +105,12 @@ export function CategoryProgressList({
                             data-testid={`budget-row-${id}`}
                             className={`relative px-3.5 py-3 transition-colors ${
                                 isAlert ? "bg-(--pastel-coral-light)/50" : ""
-                            } ${onCategoryClick ? "hover:bg-(--pastel-butter-light)/20" : ""}`}
+                            } ${onCategoryClick ? "hover:bg-(--bg-cream)/60" : ""}`}
                         >
                             <div className="flex items-center gap-2.5">
                                 <span
                                     aria-hidden="true"
-                                    className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-(--border-ink)"
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                                     style={{
                                         backgroundColor: detail.category?.color,
                                     }}
@@ -122,14 +122,14 @@ export function CategoryProgressList({
                                             aria-haspopup="dialog"
                                             onClick={() => onCategoryClick(id)}
                                             // Covers the row, so all of it is tappable
-                                            className="min-w-0 cursor-pointer truncate text-left font-display text-sm font-black text-(--text-ink) after:absolute after:inset-0 after:z-10 after:content-['']"
+                                            className="min-w-0 cursor-pointer truncate text-left text-sm font-bold text-(--text-ink) after:absolute after:inset-0 after:z-10 after:content-['']"
                                         >
                                             {name}
                                         </button>
                                     ) : (
                                         <TruncatedText
                                             text={name}
-                                            className="font-display text-sm font-black text-(--text-ink)"
+                                            className="text-sm font-bold text-(--text-ink)"
                                         />
                                     )}
                                     {memberId && (
@@ -148,7 +148,7 @@ export function CategoryProgressList({
                                     data-testid="budget-figure"
                                     className={`shrink-0 text-sm font-bold ${
                                         isSpendable && remaining < 0
-                                            ? "text-rose-600 dark:text-rose-400"
+                                            ? "text-(--tone-over-text)"
                                             : "text-(--text-ink)"
                                     }`}
                                 >
@@ -184,6 +184,7 @@ export function CategoryProgressList({
                             {isSpendable && (
                                 <div className="mt-2 flex items-center gap-2.5">
                                     <MeterBar
+                                        size="sm"
                                         value={view?.meterValue ?? 0}
                                         max={allocated}
                                         className="min-w-0 flex-1"

@@ -1,6 +1,6 @@
 /**
- * The one figure each section-menu row shows. Every figure matches the
- * headline on the page it opens, for the active perspective and this month.
+ * The one figure each section-menu row shows. Every figure matches one on the
+ * page it opens, for the active perspective and this month.
  * Nothing to show (failed, offline, or nothing added yet) is `none`: the row
  * still opens its page.
  */
@@ -38,7 +38,10 @@ import type {
 import type { CreditCard, CreditCardStatement } from "../types/finance";
 import { useAccountsQuery } from "./finance/accounts";
 import { useBudgetDetailQuery, useRecurringItemsQuery } from "./finance/budget";
-import { useCreditCardsQuery, useCreditCardStatementsQuery } from "./finance/cards";
+import {
+    useCreditCardsQuery,
+    useCreditCardStatementsQuery,
+} from "./finance/cards";
 import { useCategoriesQuery } from "./finance/categories";
 import { useExpensesQuery } from "./finance/expenses";
 import { useGoalsQuery } from "./finance/goals";
@@ -51,7 +54,13 @@ export type SectionFigure =
     | { status: "loading" }
     | { status: "none" }
     /** `label` says what the number is, for screen readers. */
-    | { status: "ready"; amount: number; label: string }
+    | {
+          status: "ready";
+          amount: number;
+          label: string;
+          /** A budget or limit: shown without cents. */
+          isEstimate?: boolean;
+      }
     | { status: "ready"; text: string; label: string };
 
 const LOADING: SectionFigure = { status: "loading" };
@@ -93,7 +102,22 @@ function unpaidOnCards(
     );
 }
 
-export function useSpendFigures(): Record<SpendSubTab, SectionFigure> {
+/** What's left to spend this month, for the bar above the Spend menu. */
+export type SpendLeft =
+    | { status: "loading" }
+    | { status: "none" }
+    | {
+          status: "ready";
+          month: string;
+          left: number;
+          spent: number;
+          allocated: number;
+      };
+
+export function useSpendFigures(): {
+    left: SpendLeft;
+    figures: Record<SpendSubTab, SectionFigure>;
+} {
     const { perspective, activeMember, members } = useHousehold();
     const month = useCurrentMonth();
     const memberIds = useMemo(() => members.map((m) => m.id), [members]);
@@ -127,21 +151,44 @@ export function useSpendFigures(): Record<SpendSubTab, SectionFigure> {
                 ),
             ),
     );
-    const left = budget.data?.spendableRemaining;
+    const detail = budget.data;
+    const budgetPending = hasMembers ? pending(budget) : LOADING;
+    const left = detail?.spendableRemaining;
+    const allocated = detail?.spendableAllocated;
+    const hasBudget =
+        !budgetPending && left !== undefined && allocated !== undefined;
 
     return {
-        // Set-aside entries don't count as spent, so categories must be known
-        expenses: pending(expenses, categories) ?? {
-            status: "ready",
-            amount: spent,
-            label: "spent",
+        left: hasBudget
+            ? {
+                  status: "ready",
+                  month,
+                  left,
+                  spent: allocated - left,
+                  allocated,
+              }
+            : {
+                  status:
+                      budgetPending?.status === "loading" ? "loading" : "none",
+              },
+        figures: {
+            // Set-aside entries don't count as spent, so categories must be known
+            expenses: pending(expenses, categories) ?? {
+                status: "ready",
+                amount: spent,
+                label: "spent",
+            },
+            budget:
+                budgetPending ??
+                (hasBudget
+                    ? {
+                          status: "ready",
+                          amount: allocated,
+                          label: "to spend",
+                          isEstimate: true,
+                      }
+                    : NONE),
         },
-        budget: !hasMembers
-            ? LOADING
-            : (pending(budget) ??
-              (left === undefined
-                  ? NONE
-                  : { status: "ready", amount: left, label: "left" })),
     };
 }
 

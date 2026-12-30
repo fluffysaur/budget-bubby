@@ -12,7 +12,13 @@
  * - The open tab renders its actions into a slot beside the tabs
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { m } from "motion/react";
 import { DURATION, EASE_OUT_SOFT } from "../lib/motion";
@@ -101,9 +107,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
     const { docked } = useSpendMonthDockState();
 
     // Slot beside the tabs where the open tab renders its actions
-    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(
-        null,
-    );
+    const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
 
     // Register shared month controls for AppHeader sticky-docking
     useEffect(() => {
@@ -124,10 +128,28 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
         };
     }, []);
 
+    // Both tabs share one scroll position. The page can measure short while
+    // they swap, which would jump to the top, so put it back before paint.
+    const keepScrollRef = useRef<number | null>(null);
+    useLayoutEffect(() => {
+        const main = document.querySelector("main");
+        const top = keepScrollRef.current;
+        keepScrollRef.current = null;
+        if (!main || top === null) return;
+        main.scrollTop = top;
+        // Again once a tab opened for the first time has its content
+        const frame = requestAnimationFrame(() => {
+            main.scrollTop = top;
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [activeTab]);
+
     const handleTabChange = useCallback(
         (tabId: string) => {
             const nextTab = tabId as SpendSubTab;
             if (nextTab !== activeTab) {
+                keepScrollRef.current =
+                    document.querySelector("main")?.scrollTop ?? null;
                 feedback.routine("tab");
             }
             navigate(sectionPagePath("spend", nextTab), { replace: true });
@@ -196,7 +218,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
 
             {/* Embedded Sub-Tab Content: mounted once visited, animated cleanly on switch */}
             <div className="pt-1">
-                {visitedTabs.expenses && (
+                {(visitedTabs.expenses || activeTab === "expenses") && (
                     <m.div
                         initial={false}
                         animate={{ opacity: activeTab === "expenses" ? 1 : 0 }}
@@ -219,7 +241,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                         />
                     </m.div>
                 )}
-                {visitedTabs.budget && (
+                {(visitedTabs.budget || activeTab === "budget") && (
                     <m.div
                         initial={false}
                         animate={{ opacity: activeTab === "budget" ? 1 : 0 }}

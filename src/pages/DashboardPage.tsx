@@ -1,17 +1,15 @@
 /**
  * DashboardPage Component
  * Home screen focused on the daily question "how much can I still spend?":
- * - Greeting card: your Bubby, a greeting and the quest bars
- * - Alerts carousel (category caps, card bills, Inbox, weekly recap)
- * - Left to Spend hero with per-category meters
- * - Set aside tiles from payday until they are done
- * - Recent expenses and upcoming bills
+ * - Greeting band: Left to Spend beside your Bubby, a pace meter and a card
+ *   per category (tap one for its detail)
+ * - Alerts carousel (category caps, card bills, piggy news, weekly recap)
+ * - Captures to sort, set aside tiles from payday, recent expenses, bills
  *
- * Net worth lives on Accounts, goals on Plan, settlement on Spend > Expenses,
- * and the live Bubby in the header.
+ * Net worth lives on Accounts, goals and piggies on Plan, settlement on
+ * Spend > Expenses, and the live Bubby in the header.
  */
 
-import { RoadmapChip } from "../components/roadmap/RoadmapChip";
 import { useCallback, useMemo, useState } from "react";
 import { useHousehold } from "../context/HouseholdContext";
 import { DashboardSkeleton, QueryErrorAlert } from "../components/ui";
@@ -24,11 +22,10 @@ import {
     useCreditCardsQuery,
 } from "../hooks/finance/cards";
 import { useInvalidateFinance } from "../hooks/finance/shared";
-import { useInboxSummary } from "../hooks/finance/inbox";
 import { usePiggyBanksQuery } from "../hooks/finance/piggy";
 import { useLoggedInMember } from "../hooks/useLoggedInMember";
 import { useNotificationPrefsRead } from "../hooks/useNotificationPrefsRead";
-import { useCurrentMonth } from "../hooks/useCurrentMonth";
+import { useCurrentMonth, useToday } from "../hooks/useCurrentMonth";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
 import {
     computeSpendableCategoryViews,
@@ -42,10 +39,18 @@ import { CategoryLimitToastHost } from "../components/budget/CategoryLimitToast"
 import { HomeAlertsCarousel } from "../components/dashboard/HomeAlertsCarousel";
 import { HomeGreetingCard } from "../components/dashboard/HomeGreetingCard";
 import { RecentTransactionsCard } from "../components/dashboard/RecentTransactionsCard";
-import { LeftToSpendHero } from "../components/dashboard/LeftToSpendHero";
+import {
+    LeftToSpendFigure,
+    LeftToSpendFigureSkeleton,
+    LeftToSpendPulse,
+    LeftToSpendPulseSkeleton,
+} from "../components/dashboard/LeftToSpendHero";
+import { CategoryDetailSheet } from "../components/dashboard/CategoryDetailSheet";
+import { SortAlertCard } from "../components/inbox/SortAlertCard";
 import { SetAsideHomeCard } from "../components/dashboard/SetAsideHomeCard";
-import { PiggyHomeCard } from "../components/piggy/PiggyHomeCard";
 import { recapWeekFor } from "../lib/bubby/recap";
+import { getMonthPace } from "../lib/spendPace";
+import { expensesPath } from "../lib/sectionPaths";
 import { readBubbyStore } from "../lib/bubby/storage";
 import type {
     CreditCard,
@@ -90,6 +95,7 @@ export function DashboardPage({
     );
 
     const currentMonth = useCurrentMonth();
+    const pace = getMonthPace(currentMonth, useToday());
     const memberIds = useMemo(() => members.map((m) => m.id), [members]);
 
     // TanStack Query Cached Data Hooks
@@ -101,7 +107,6 @@ export function DashboardPage({
     const { me } = useLoggedInMember();
     const { prefs: notificationPrefs, isReady: prefsReady } =
         useNotificationPrefsRead(me?.id ?? "");
-    const { data: inboxSummary, isPending: inboxPending } = useInboxSummary();
     const { data: piggyData } = usePiggyBanksQuery();
     const { invalidateCreditCards } = useInvalidateFinance();
     // Combined view shows the household total, same as Budget
@@ -160,12 +165,7 @@ export function DashboardPage({
         Boolean(budgetData) &&
         !budgetPlaceholder &&
         cardsSettled &&
-        !inboxPending &&
         prefsReady;
-    const inboxCount =
-        inboxSummary?.available && inboxSummary.pendingCount > 0
-            ? inboxSummary.pendingCount
-            : 0;
 
     const isMembersPending = !isMockMode && members.length === 0;
     const isLoading = isMembersPending || (budgetPending && !budgetData);
@@ -246,10 +246,6 @@ export function DashboardPage({
               daysInMonthOf(toSgtDateString())
             : null;
 
-    const handleOpenInbox = useCallback(
-        () => onNavigateTab?.("inbox"),
-        [onNavigateTab],
-    );
     const handleOpenPath = useCallback(
         (path: string) => onNavigateTab?.(path),
         [onNavigateTab],
@@ -262,10 +258,6 @@ export function DashboardPage({
         () => onNavigateTab?.("expenses"),
         [onNavigateTab],
     );
-    const handleNavigateGoals = useCallback(
-        () => onNavigateTab?.("goals"),
-        [onNavigateTab],
-    );
     const handleNavigateRecurring = useCallback(
         () => onNavigateTab?.("recurring"),
         [onNavigateTab],
@@ -275,23 +267,63 @@ export function DashboardPage({
         [onNavigateTab],
     );
 
+    // Tapped category. The id stays while its sheet closes, so it doesn't empty
+    const [detail, setDetail] = useState({ id: "", isOpen: false });
+    const openDetail = useCallback(
+        (id: string) => setDetail({ id, isOpen: true }),
+        [],
+    );
+    const closeDetail = useCallback(
+        () => setDetail((prev) => ({ ...prev, isOpen: false })),
+        [],
+    );
+    const detailCategory =
+        spendableSummary.categories.find((c) => c.id === detail.id) ?? null;
+    const handleSeeSpends = useCallback(
+        (categoryId: string) =>
+            onNavigateTab?.(expensesPath({ categoryId, month: currentMonth })),
+        [onNavigateTab, currentMonth],
+    );
+
     const categoriesList = useMemo(
         () => monthlyBudget?.categories || [],
         [monthlyBudget?.categories],
     );
 
+    const hasBudget = !budgetError || Boolean(budgetData);
+    const dimClass = `transition-opacity ${budgetPlaceholder ? "opacity-60" : ""}`;
+
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
-            <HomeGreetingCard />
-            {/* Alerts: caps, card bills, Inbox, recap (full-bleed scroller) */}
-            {!isLoading && (!budgetError || Boolean(budgetData)) && (
-                <div
-                    className={
-                        budgetPlaceholder
-                            ? "opacity-60 transition-opacity"
-                            : "transition-opacity"
-                    }
-                >
+            <HomeGreetingCard
+                figure={
+                    isLoading ? (
+                        <LeftToSpendFigureSkeleton />
+                    ) : hasBudget ? (
+                        <div className={dimClass}>
+                            <LeftToSpendFigure summary={spendableSummary} />
+                        </div>
+                    ) : null
+                }
+            >
+                {isLoading ? (
+                    <LeftToSpendPulseSkeleton />
+                ) : hasBudget ? (
+                    <div className={dimClass}>
+                        <LeftToSpendPulse
+                            summary={spendableSummary}
+                            elapsed={pace?.elapsed}
+                            onSelectCategory={openDetail}
+                            onNavigateBudget={
+                                onNavigateTab ? handleNavigateBudget : undefined
+                            }
+                        />
+                    </div>
+                ) : null}
+            </HomeGreetingCard>
+            {/* Alerts: caps, card bills, piggies, recap (full-bleed scroller) */}
+            {!isLoading && hasBudget && (
+                <div className={dimClass}>
                     <HomeAlertsCarousel
                         categories={categoriesList}
                         cards={billsReady ? creditCards : NO_CARDS}
@@ -303,11 +335,9 @@ export function DashboardPage({
                         perspectiveKey={perspective}
                         ready={alertsReady}
                         warningPct={notificationPrefs.budget_warning_pct}
-                        inboxPending={inboxCount}
                         recapWeek={recapWeek}
                         weeklyBudget={weeklyBudget}
                         onNavigateCategory={handleNavigateBudget}
-                        onOpenInbox={handleOpenInbox}
                         onOpenPiggy={handleNavigatePiggy}
                         onSeeSpend={handleNavigateExpenses}
                         onPaid={invalidateCreditCards}
@@ -331,25 +361,11 @@ export function DashboardPage({
                 {isLoading ? (
                     <DashboardSkeleton />
                 ) : (
-                    (!budgetError || Boolean(budgetData)) && (
-                        <div
-                            className={
-                                budgetPlaceholder
-                                    ? "space-y-5 opacity-60 transition-opacity"
-                                    : "space-y-5 transition-opacity"
-                            }
-                        >
-                            {/* One child, so the gap collapses with the card */}
+                    hasBudget && (
+                        <div className={`space-y-5 ${dimClass}`}>
+                            {/* One child, so each gap collapses with its card */}
                             <div>
-                                {/* Left to Spend hero */}
-                                <LeftToSpendHero
-                                    summary={spendableSummary}
-                                    onNavigateBudget={
-                                        onNavigateTab
-                                            ? handleNavigateBudget
-                                            : undefined
-                                    }
-                                />
+                                <SortAlertCard className="pb-5" />
 
                                 {/* Payday checklist */}
                                 <SetAsideHomeCard
@@ -362,34 +378,16 @@ export function DashboardPage({
                                     }
                                     onOpenPath={handleOpenPath}
                                 />
+
+                                {/* Latest expenses this month */}
+                                <RecentTransactionsCard
+                                    onSeeAll={
+                                        onNavigateTab
+                                            ? handleNavigateExpenses
+                                            : undefined
+                                    }
+                                />
                             </div>
-
-                            {/* Latest expenses this month */}
-                            <RecentTransactionsCard
-                                onSeeAll={
-                                    onNavigateTab
-                                        ? handleNavigateExpenses
-                                        : undefined
-                                }
-                            />
-
-                            {/* Piggy Bank one-tap savings jar */}
-                            <PiggyHomeCard
-                                onOpenPiggy={
-                                    onNavigateTab
-                                        ? handleNavigatePiggy
-                                        : undefined
-                                }
-                            />
-
-                            {/* Household plan verdict */}
-                            <RoadmapChip
-                                onOpen={
-                                    onNavigateTab
-                                        ? handleNavigateGoals
-                                        : undefined
-                                }
-                            />
 
                             {/* Upcoming bills */}
                             <UpcomingBillsWidget
@@ -400,6 +398,15 @@ export function DashboardPage({
                     )
                 )}
             </div>
+
+            <CategoryDetailSheet
+                category={detailCategory}
+                isOpen={detail.isOpen}
+                onClose={closeDetail}
+                month={currentMonth}
+                onSeeSpends={handleSeeSpends}
+                onOpenBudget={handleNavigateBudget}
+            />
         </div>
     );
 }

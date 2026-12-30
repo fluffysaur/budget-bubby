@@ -260,7 +260,8 @@ export function AllocationSheet({
             isOpen={isOpen}
             onClose={onClose}
             isDirty={isDirty}
-            maxWidth="max-w-sm"
+            variant="side-sheet"
+            isDrawerOnMobile
             ariaLabelledBy={titleId}
             data-testid="allocation-sheet"
         >
@@ -341,7 +342,7 @@ export function AllocationSheet({
                                     >
                                         <span>Buffer</span>
                                         <span
-                                            className={`font-bold ${p.isTooHigh ? "text-rose-600 dark:text-rose-400" : "text-(--text-ink)"}`}
+                                            className={`font-bold ${p.isTooHigh ? "text-(--tone-over-text)" : "text-(--text-ink)"}`}
                                         >
                                             {p.isTooHigh ? (
                                                 <>
@@ -399,7 +400,7 @@ export function AllocationSheet({
                     <dl
                         className={`space-y-1.5 text-sm text-(--text-muted) empty:hidden ${
                             canEdit
-                                ? "border-t-2 border-(--border-subtle) pt-3"
+                                ? "border-t border-(--border-subtle) pt-3"
                                 : ""
                         }`}
                     >
@@ -442,7 +443,7 @@ export function AllocationSheet({
                             <DetailRow
                                 label="Covered by Buffer"
                                 amount={view.absorbed}
-                                tone="text-emerald-700 dark:text-emerald-300"
+                                tone="text-(--tone-ok-text)"
                             />
                         )}
                         {!isBuffer &&
@@ -452,7 +453,7 @@ export function AllocationSheet({
                                 <DetailRow
                                     label="Not covered"
                                     amount={view.uncovered}
-                                    tone="text-rose-600 dark:text-rose-400"
+                                    tone="text-(--tone-over-text)"
                                 />
                             )}
                         {isSpendable && (
@@ -461,7 +462,7 @@ export function AllocationSheet({
                                 amount={Math.abs(remaining)}
                                 tone={
                                     remaining < 0
-                                        ? "text-rose-600 dark:text-rose-400"
+                                        ? "text-(--tone-over-text)"
                                         : "text-(--text-ink)"
                                 }
                             />

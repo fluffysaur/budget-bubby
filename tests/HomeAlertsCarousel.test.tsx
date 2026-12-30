@@ -77,27 +77,33 @@ const card: CreditCard = {
     is_active: true,
 };
 
+/** Always the most urgent slide, so tests have one to compare against. */
+const FIRST = cat("first", 100, 900);
+const FIRST_ID = "home-alert-cap:household:first";
+
 function renderCarousel(
     props: Partial<React.ComponentProps<typeof HomeAlertsCarousel>> = {},
+    { withFirst = true } = {},
 ) {
-    props = { inboxPending: 2, ...props };
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false } },
     });
     const ui = (p: typeof props) => (
         <QueryClientProvider client={queryClient}>
             <HomeAlertsCarousel
-                categories={[]}
                 cards={[]}
                 statements={[]}
                 month="2026-11"
                 perspectiveKey="household"
                 ready
-                inboxPending={0}
                 recapWeek={null}
                 today="2026-11-12"
                 onPaid={vi.fn()}
                 {...p}
+                categories={[
+                    ...(withFirst ? [FIRST] : []),
+                    ...(p.categories ?? []),
+                ]}
             />
         </QueryClientProvider>
     );
@@ -123,7 +129,7 @@ describe("HomeAlertsCarousel", () => {
         const region = screen.getByRole("region", { name: "Alerts" });
         expect(region).toHaveAttribute("aria-roledescription", "carousel");
         const slides = within(region).getAllByRole("group");
-        // inbox, over-cap, card bill, near-cap
+        // over-cap (largest first), card bill, near-cap
         expect(slides).toHaveLength(4);
         expect(slides.map((s) => s.getAttribute("aria-label"))).toEqual([
             "1 of 4",
@@ -131,7 +137,7 @@ describe("HomeAlertsCarousel", () => {
             "3 of 4",
             "4 of 4",
         ]);
-        expect(slides[0]).toHaveAttribute("data-testid", "home-alert-inbox");
+        expect(slides[0]).toHaveAttribute("data-testid", FIRST_ID);
         expect(slides[1]).toHaveAttribute(
             "data-testid",
             "home-alert-cap:household:over",
@@ -150,11 +156,9 @@ describe("HomeAlertsCarousel", () => {
 
     it("runs each slide's action", () => {
         const onNavigateCategory = vi.fn();
-        const onOpenInbox = vi.fn();
         renderCarousel({
             categories: [cat("over", 100, 150)],
             onNavigateCategory,
-            onOpenInbox,
         });
         fireEvent.click(
             within(
@@ -162,8 +166,8 @@ describe("HomeAlertsCarousel", () => {
             ).getByRole("button", { name: "Review" }),
         );
         expect(onNavigateCategory).toHaveBeenCalledWith("over");
-        fireEvent.click(screen.getByRole("button", { name: "Sort Now" }));
-        expect(onOpenInbox).toHaveBeenCalled();
+        // Captures have their own bar on Home, not a slide
+        expect(screen.queryByRole("button", { name: "Sort Now" })).toBeNull();
     });
 
     it("dismiss hides the slide and persists it", async () => {
@@ -179,7 +183,7 @@ describe("HomeAlertsCarousel", () => {
             ).not.toBeInTheDocument(),
         );
         expect(readDismissedAlerts()["cap:household:over"]).toBeTruthy();
-        expect(screen.getByTestId("home-alert-inbox")).toBeInTheDocument();
+        expect(screen.getByTestId(FIRST_ID)).toBeInTheDocument();
     });
 
     it("stays hidden on remount, and returns when the content changes", async () => {
@@ -238,11 +242,11 @@ describe("HomeAlertsCarousel", () => {
     });
 
     it("renders nothing when there are no alerts or all are dismissed", async () => {
-        const empty = renderCarousel({ inboxPending: 0 });
+        const empty = renderCarousel({}, { withFirst: false });
         expect(screen.queryByRole("region", { name: "Alerts" })).toBeNull();
         empty.unmount();
 
-        renderCarousel({ inboxPending: 1 });
+        renderCarousel();
         fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
         await waitFor(() =>
             expect(
@@ -303,7 +307,6 @@ describe("HomeAlertsCarousel", () => {
         const categories = [cat("x", 100, 150)];
         const { rerenderWith } = renderCarousel({
             categories,
-            inboxPending: 0,
         });
         fireEvent.click(
             within(screen.getByTestId("home-alert-cap:household:x")).getByRole(
@@ -334,48 +337,9 @@ describe("HomeAlertsCarousel", () => {
         expect(readDismissedAlerts()["cap:household:x"]).toBeTruthy();
     });
 
-    it("keeps a dismissed inbox hidden when the count drops and brings it back when it rises", async () => {
-        const { rerenderWith } = renderCarousel({ inboxPending: 3 });
-        fireEvent.click(
-            within(screen.getByTestId("home-alert-inbox")).getByRole("button", {
-                name: "Dismiss",
-            }),
-        );
-        await waitFor(() =>
-            expect(
-                screen.queryByTestId("home-alert-inbox"),
-            ).not.toBeInTheDocument(),
-        );
-
-        rerenderWith({ inboxPending: 2 });
-        expect(screen.queryByTestId("home-alert-inbox")).toBeNull();
-        rerenderWith({ inboxPending: 3 });
-        // Back to the dismissed count after dropping: new captures count again
-        await waitFor(() =>
-            expect(screen.getByTestId("home-alert-inbox")).toBeInTheDocument(),
-        );
-    });
-
-    it("keeps the inbox hidden at the dismissed count and shows it above it", async () => {
-        const { rerenderWith } = renderCarousel({ inboxPending: 2 });
-        fireEvent.click(
-            within(screen.getByTestId("home-alert-inbox")).getByRole("button", {
-                name: "Dismiss",
-            }),
-        );
-        await waitFor(() =>
-            expect(screen.queryByTestId("home-alert-inbox")).toBeNull(),
-        );
-        rerenderWith({ inboxPending: 2 });
-        expect(screen.queryByTestId("home-alert-inbox")).toBeNull();
-        rerenderWith({ inboxPending: 4 });
-        expect(screen.getByTestId("home-alert-inbox")).toBeInTheDocument();
-    });
-
     it("brings a dismissed bill back once it turns overdue", async () => {
         const { rerenderWith } = renderCarousel({
             cards: [card],
-            inboxPending: 0,
             today: "2026-11-20",
         });
         const slide = () => screen.queryByTestId(/^home-alert-bill:/);
@@ -391,7 +355,7 @@ describe("HomeAlertsCarousel", () => {
     });
 
     it("opens the payment modal from Pay", async () => {
-        renderCarousel({ cards: [card], inboxPending: 0 });
+        renderCarousel({ cards: [card] });
         fireEvent.click(screen.getByRole("button", { name: "Pay" }));
         expect(
             await screen.findByRole("button", { name: "Mark Paid" }),
@@ -401,7 +365,6 @@ describe("HomeAlertsCarousel", () => {
     it("moves focus to the next slide's dismiss button, then to the region", async () => {
         renderCarousel({
             categories: [cat("over", 100, 150)],
-            inboxPending: 2,
         });
         const dismissIn = (testId: string) =>
             within(screen.getByTestId(testId)).getByRole("button", {
@@ -410,7 +373,7 @@ describe("HomeAlertsCarousel", () => {
 
         fireEvent.click(dismissIn("home-alert-cap:household:over"));
         await waitFor(() =>
-            expect(dismissIn("home-alert-inbox")).toHaveFocus(),
+            expect(dismissIn(FIRST_ID)).toHaveFocus(),
         );
 
         // Last slide: focus goes to the region (which then collapses away,
@@ -418,7 +381,7 @@ describe("HomeAlertsCarousel", () => {
         const region = screen.getByRole("region", { name: "Alerts" });
         expect(region).toHaveAttribute("tabindex", "-1");
         const focus = vi.spyOn(region, "focus");
-        fireEvent.click(dismissIn("home-alert-inbox"));
+        fireEvent.click(dismissIn(FIRST_ID));
         expect(focus).toHaveBeenCalled();
     });
 
@@ -429,13 +392,13 @@ describe("HomeAlertsCarousel", () => {
             "2/2",
         );
         fireEvent.click(
-            within(screen.getByTestId("home-alert-inbox")).getByRole("button", {
+            within(screen.getByTestId(FIRST_ID)).getByRole("button", {
                 name: "Dismiss",
             }),
         );
         await waitFor(() =>
             expect(
-                screen.queryByTestId("home-alert-inbox"),
+                screen.queryByTestId(FIRST_ID),
             ).not.toBeInTheDocument(),
         );
         // One slide left: no dots or counter
@@ -443,17 +406,18 @@ describe("HomeAlertsCarousel", () => {
     });
 
     describe("return to the first alert", () => {
+        const SLIDES = [cat("near", 100, 90), cat("over", 100, 150)];
         const count = () => screen.getByTestId("home-alerts-count");
         const setup = (
             props: Partial<
                 React.ComponentProps<typeof HomeAlertsCarousel>
             > = {},
+            options?: { withFirst?: boolean },
         ) => {
-            const result = renderCarousel({
-                categories: [cat("near", 100, 90), cat("over", 100, 150)],
-                cards: [card],
-                ...props,
-            });
+            const result = renderCarousel(
+                { categories: SLIDES, cards: [card], ...props },
+                options,
+            );
             fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
             fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
             expect(count()).toHaveTextContent(/^3\//);
@@ -466,27 +430,34 @@ describe("HomeAlertsCarousel", () => {
             expect(count()).toHaveTextContent("1/4");
         });
 
-        it("when a new alert or more captures arrive", async () => {
-            const { rerenderWith } = setup({ inboxPending: 0 });
-            rerenderWith({ inboxPending: 1 });
+        it("when a new alert arrives or one changes", async () => {
+            const { rerenderWith } = setup({}, { withFirst: false });
+            rerenderWith({ categories: [...SLIDES, cat("new", 100, 500)] });
             await waitFor(() => expect(count()).toHaveTextContent("1/4"));
 
             fireEvent.click(screen.getByRole("button", { name: "Next alert" }));
-            rerenderWith({ inboxPending: 2 });
+            // "near" goes over its cap
+            rerenderWith({
+                categories: [
+                    cat("near", 100, 130),
+                    SLIDES[1],
+                    cat("new", 100, 500),
+                ],
+            });
             await waitFor(() => expect(count()).toHaveTextContent("1/4"));
         });
 
         it("waits while the user is swiping", async () => {
             const { rerenderWith } = setup();
             const strip = screen
-                .getByTestId("home-alert-inbox")
+                .getByTestId(FIRST_ID)
                 .closest("section")!
                 .querySelector(".snap-x")!;
             fireEvent.touchStart(strip);
-            rerenderWith({ inboxPending: 5 });
-            expect(count()).toHaveTextContent("3/4");
+            rerenderWith({ categories: [...SLIDES, cat("new", 100, 500)] });
+            expect(count()).toHaveTextContent("3/5");
             fireEvent.touchEnd(strip);
-            await waitFor(() => expect(count()).toHaveTextContent("1/4"));
+            await waitFor(() => expect(count()).toHaveTextContent("1/5"));
         });
 
         it("when Sort or a payment closes", async () => {
@@ -502,10 +473,8 @@ describe("HomeAlertsCarousel", () => {
             await waitFor(() => expect(count()).toHaveTextContent("1/4"));
         });
 
-        it("not when an alert is dismissed or captures are sorted", async () => {
-            const { rerenderWith } = setup();
-            rerenderWith({ inboxPending: 1 });
-            expect(count()).toHaveTextContent("3/4");
+        it("not when an alert is dismissed", async () => {
+            setup();
             fireEvent.click(
                 within(
                     screen.getByTestId("home-alert-cap:household:near"),
@@ -524,7 +493,6 @@ describe("HomeAlertsCarousel", () => {
             renderCarousel({
                 recapWeek: WEEK,
                 weeklyBudget: 200,
-                inboxPending: 0,
             });
             fireEvent.click(
                 await screen.findByRole("button", { name: "See Recap" }),
@@ -547,7 +515,7 @@ describe("HomeAlertsCarousel", () => {
         });
 
         it("the recap quest event opens the sheet even when the slide was dismissed", async () => {
-            renderCarousel({ recapWeek: WEEK, inboxPending: 0 });
+            renderCarousel({ recapWeek: WEEK });
             fireEvent.click(
                 within(await screen.findByTestId("home-alert-recap")).getByRole(
                     "button",
@@ -563,7 +531,7 @@ describe("HomeAlertsCarousel", () => {
         });
 
         it("ignores the recap event when no recap week exists", () => {
-            renderCarousel({ recapWeek: null, inboxPending: 0 });
+            renderCarousel({ recapWeek: null });
             act(() => emitAppEvent("home:open-recap", {}));
             expect(screen.queryByRole("dialog")).toBeNull();
         });

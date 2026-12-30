@@ -1,6 +1,7 @@
 /**
  * Phone landing menu for Spend, Accounts or Plan: one card with a row per
- * page (icon, name, one figure). Desktop keeps the tabs instead.
+ * page (icon, name, one figure). Spend also shows what's left this month
+ * above its rows. Desktop keeps the tabs instead.
  */
 
 import { ChevronRight, type LucideIcon } from "lucide-react";
@@ -10,14 +11,19 @@ import {
     usePlanFigures,
     useSpendFigures,
     type SectionFigure,
+    type SpendLeft,
 } from "../../hooks/useSectionFigures";
+import { useToday } from "../../hooks/useCurrentMonth";
+import { formatSGDEstimate } from "../../lib/currency";
 import { feedback } from "../../lib/delight/feedback";
 import { MONEY_BASE_CLASSES } from "../../lib/moneyStyles";
 import { SECTIONS } from "../../lib/sectionNav";
 import { sectionPagePath, type SectionId } from "../../lib/sectionPaths";
+import { getMonthPace } from "../../lib/spendPace";
 import { SortAlertCard } from "../inbox/SortAlertCard";
 import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
+import { MeterBar } from "../ui/MeterBar";
 import { PageHeader } from "../ui/PageHeader";
 import { Skeleton } from "../ui/Skeleton";
 
@@ -36,10 +42,16 @@ function RowFigure({ figure }: { figure: SectionFigure }) {
     return (
         <span className="shrink-0 text-sm font-bold tabular-nums text-(--text-ink)">
             {"amount" in figure ? (
-                <CurrencyText
-                    amount={figure.amount}
-                    tone={figure.amount < 0 ? "negative" : "inherit"}
-                />
+                figure.isEstimate ? (
+                    <CurrencyText
+                        formatted={formatSGDEstimate(figure.amount)}
+                    />
+                ) : (
+                    <CurrencyText
+                        amount={figure.amount}
+                        tone={figure.amount < 0 ? "negative" : "inherit"}
+                    />
+                )
             ) : (
                 <span className={MONEY_BASE_CLASSES}>{figure.text}</span>
             )}
@@ -111,8 +123,52 @@ function MenuList({ section, figures }: MenuListProps) {
     );
 }
 
+/** What's left this month, with a tick for how far into the month it is. */
+function SpendLeftCard({ left }: { left: SpendLeft }) {
+    const today = useToday();
+    if (left.status === "none") return null;
+    if (left.status === "loading") {
+        return (
+            <Card aria-hidden="true">
+                <Skeleton className="h-7 w-36" />
+                <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
+            </Card>
+        );
+    }
+    const pace = getMonthPace(left.month, today);
+    return (
+        <Card data-testid="spend-left">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-(--text-ink)">
+                <CurrencyText
+                    amount={Math.abs(left.left)}
+                    className="text-2xl font-bold"
+                />
+                <span className="text-sm font-bold text-(--text-muted)">
+                    {left.left < 0 ? "over" : "left to spend"}
+                </span>
+            </p>
+            {left.allocated > 0 && (
+                <MeterBar
+                    value={left.spent}
+                    max={left.allocated}
+                    marker={pace ? pace.elapsed * left.allocated : undefined}
+                    size="sm"
+                    className="mt-3"
+                    aria-label="Spend budget progress"
+                />
+            )}
+        </Card>
+    );
+}
+
 function SpendMenu() {
-    return <MenuList section="spend" figures={useSpendFigures()} />;
+    const { left, figures } = useSpendFigures();
+    return (
+        <>
+            <SpendLeftCard left={left} />
+            <MenuList section="spend" figures={figures} />
+        </>
+    );
 }
 
 function AccountsMenu() {

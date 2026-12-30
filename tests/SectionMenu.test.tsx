@@ -65,11 +65,7 @@ describe("Section menus", () => {
     it.each([
         ["/spend", "Spend", ["Expenses", "Budget"]],
         ["/accounts", "Accounts", ["Accounts", "Credit Cards", "Miles"]],
-        [
-            "/plan",
-            "Plan",
-            ["Goals", "Piggy", "Recurring", "Bonus"],
-        ],
+        ["/plan", "Plan", ["Goals", "Piggy", "Recurring", "Bonus"]],
     ])("%s opens its menu on phones", async (path, title, pages) => {
         mockViewport(true);
         render(<App initialEntries={[path]} />);
@@ -140,9 +136,25 @@ describe("Section menus", () => {
             expect(row(/^Goals/)).toHaveAccessibleName(/^Goals\s*\d+ active$/),
         );
         await waitFor(() =>
-            expect(row(/^Recurring/)).toHaveAccessibleName(/S\$[\d,.]+ a month/),
+            expect(row(/^Recurring/)).toHaveAccessibleName(
+                /S\$[\d,.]+ a month/,
+            ),
         );
         expect(screen.queryByText("Loans")).not.toBeInTheDocument();
+    });
+
+    it("Spend leads with what's left, over a bar of the budget spent", async () => {
+        mockViewport(true);
+        render(<App initialEntries={["/spend"]} />);
+
+        const card = await screen.findByTestId("spend-left");
+        expect(card).toHaveTextContent(/S\$[\d,.]+\s*(left to spend|over)/);
+        expect(
+            within(card).getByRole("progressbar", {
+                name: "Spend budget progress",
+            }),
+        ).toBeInTheDocument();
+        expect(screen.getAllByTestId("spend-left")).toHaveLength(1);
     });
 
     it("still opens a page whose figure can't load", async () => {

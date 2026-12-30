@@ -6,7 +6,7 @@
  */
 
 import React, { useMemo } from "react";
-import { CalendarClock, ChevronRight, Bell, Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import {
     formatDueInDays,
     formatISODate,
@@ -19,6 +19,8 @@ import { RecurringTypeBadge } from "../recurring/RecurringTypeBadge";
 import type { RecurringItem } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
 import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { EmptyStateCard } from "../ui/EmptyStateCard";
 
 interface BillRow {
     days: number | null;
@@ -47,42 +49,29 @@ export const UpcomingBillRow = React.memo(function UpcomingBillRow({
     const due = getDueStatus(item, days);
 
     return (
-        <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) p-3 sm:p-3.5 shadow-cute-sm transition-colors hover:bg-(--bg-card)">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-(--bg-card) border-2 border-(--border-ink) text-(--text-ink) shadow-cute-sm shrink-0">
-                    <Bell className="h-4 w-4" strokeWidth={2.5} />
-                </div>
-                <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 min-w-0">
-                        <div className="min-w-0 flex-1">
-                            <TruncatedText
-                                text={item.name}
-                                className="text-sm font-bold text-(--text-ink) font-display"
-                            />
-                        </div>
-                        <RecurringTypeBadge type={item.type} compactOnMobile />
+        <div className="flex min-h-14 items-center gap-3 py-2.5">
+            <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                        <TruncatedText
+                            text={item.name}
+                            className="text-sm font-bold text-(--text-ink)"
+                        />
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5">
-                        <span
-                            className={`text-xs font-bold ${
-                                due.urgent
-                                    ? "text-amber-700 dark:text-amber-400"
-                                    : "text-(--text-muted)"
-                            }`}
-                        >
-                            {due.text}
-                        </span>
-                        <span className="text-[11px] font-medium text-(--text-muted) capitalize">
-                            • {item.frequency}
-                        </span>
-                    </div>
+                    <RecurringTypeBadge type={item.type} compactOnMobile />
                 </div>
+                <span
+                    className={`mt-0.5 block text-xs font-semibold ${
+                        due.urgent
+                            ? "text-(--tone-near-text)"
+                            : "text-(--text-muted)"
+                    }`}
+                >
+                    {due.text}
+                </span>
             </div>
-
-            <div className="text-right shrink-0">
-                <div className="text-(--text-ink)">
-                    <CurrencyText amount={item.amount} size="md" />
-                </div>
+            <div className="shrink-0 text-right text-(--text-ink)">
+                <CurrencyText amount={item.amount} size="md" />
                 {item.frequency === "annually" && (
                     <div className="text-2xs font-mono-num text-(--text-muted)">
                         ~
@@ -130,52 +119,38 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
     const displayItems = sortedItems.slice(0, 3);
 
     return (
-        <div
+        <Card
             role="region"
             aria-label="Upcoming Bills"
-            className={`rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-5 sm:p-6 shadow-cute transition-colors ${className}`}
+            padding="none"
+            className={`px-4 py-2 ${className}`}
         >
-            {/* Header */}
-            <div className="flex items-center justify-between gap-3 pb-4 border-b-2 border-(--border-ink)">
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--pastel-butter) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm">
-                        <CalendarClock className="h-5 w-5" strokeWidth={2.5} />
-                    </div>
-                    <div className="min-w-0">
-                        <h3 className="text-sm sm:text-base font-black text-(--text-ink) font-display">
-                            Upcoming Bills
-                        </h3>
-                    </div>
-                </div>
-
-                {onViewAll && (
+            <div className="flex min-h-11 items-center justify-between gap-3">
+                <h2 className="min-w-0 truncate font-display text-sm font-black text-(--text-ink)">
+                    Upcoming Bills
+                </h2>
+                {onViewAll && displayItems.length > 0 && (
                     <button
                         type="button"
                         onClick={onViewAll}
-                        className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) px-3 py-1.5 text-xs font-bold text-(--text-ink) shadow-cute-sm hover:bg-(--bg-card) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 px-1 text-xs font-bold text-(--text-muted) transition-colors hover:text-(--text-ink)"
                     >
                         <span>View All</span>
                         <ChevronRight
                             className="h-3.5 w-3.5"
                             strokeWidth={2.5}
+                            aria-hidden="true"
                         />
                     </button>
                 )}
             </div>
 
-            {/* Content */}
-            <div className="mt-4">
-                {displayItems.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-(--border-ink) py-8 text-center bg-(--bg-cream)">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-(--bg-card) border-2 border-(--border-ink) shadow-cute-sm text-lg mb-2">
-                            📋
-                        </div>
-                        <p className="text-sm font-bold text-(--text-ink) font-display">
-                            Nothing Due
-                        </p>
-                        <p className="mt-1 text-xs text-(--text-muted) max-w-xs font-medium mb-3">
-                            Add a recurring item to track due dates.
-                        </p>
+            {displayItems.length === 0 ? (
+                <EmptyStateCard
+                    compact
+                    title="Nothing Due"
+                    description="Add a recurring item to track due dates."
+                    action={
                         <Button
                             variant="primary"
                             size="sm"
@@ -193,20 +168,20 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
                         >
                             Add Recurring
                         </Button>
-                    </div>
-                ) : (
-                    <div className="space-y-2.5">
-                        {displayItems.map((row) => (
-                            <UpcomingBillRow
-                                key={row.item.id}
-                                item={row.item}
-                                days={row.days}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
-        </div>
+                    }
+                />
+            ) : (
+                <div className="divide-y divide-(--border-subtle)">
+                    {displayItems.map((row) => (
+                        <UpcomingBillRow
+                            key={row.item.id}
+                            item={row.item}
+                            days={row.days}
+                        />
+                    ))}
+                </div>
+            )}
+        </Card>
     );
 });
 UpcomingBillsWidget.displayName = "UpcomingBillsWidget";

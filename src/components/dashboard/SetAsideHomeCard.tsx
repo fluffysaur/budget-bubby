@@ -38,7 +38,7 @@ export function SetAsideHomeCard({
         <AnimatePresence initial={false}>
             {budget && groups.length > 0 && (
                 <m.div key="set-aside" {...collapse}>
-                    <div className="pt-5">
+                    <div className="pb-5">
                         <SetAsideSection
                             // Switching view swaps the groups without animating
                             key={budget.budget.owner_id}

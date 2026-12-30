@@ -82,8 +82,8 @@ export function RecentTransactionsCard({
             role="region"
             aria-label="Recent"
             data-testid="recent-transactions"
-            padding="sm"
-            className={className}
+            padding="none"
+            className={`px-4 py-2 ${className}`}
         >
             <div className="flex min-h-11 items-center justify-between gap-3">
                 <h2 className="min-w-0 truncate text-sm font-black font-display text-(--text-ink)">
@@ -138,7 +138,7 @@ export function RecentTransactionsCard({
                     />
                 </div>
             ) : (
-                <ul className="divide-y-2 divide-(--border-subtle)">
+                <ul className="divide-y divide-(--border-subtle)">
                     {recent.map((e) => {
                         const cat = e.category_id
                             ? categoryById.get(e.category_id)
@@ -148,7 +148,7 @@ export function RecentTransactionsCard({
                                 <button
                                     type="button"
                                     onClick={() => setEditing(e)}
-                                    className="flex min-h-11 w-full items-center gap-3 py-2 text-left cursor-pointer"
+                                    className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left cursor-pointer"
                                 >
                                     <div className="min-w-0 flex-1">
                                         <span className="block truncate text-sm font-bold text-(--text-ink)">

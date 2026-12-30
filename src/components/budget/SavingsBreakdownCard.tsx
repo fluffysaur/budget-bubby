@@ -1,10 +1,8 @@
-import { PiggyBank } from "lucide-react";
-import { StatCard } from "../ui";
 import { Badge } from "../ui/Badge";
 import { CurrencyText } from "../ui/CurrencyText";
+import { DetailRows } from "../ui/DetailSheet";
 import { computeSavingsBreakdown } from "../../lib/financialFormulas";
 import { formatSGD } from "../../lib/currency";
-import { useMoneyMask } from "../../hooks/useMoneyMask";
 
 interface SavingsBreakdownCardProps {
     /** Budgeted Savings target for the month. */
@@ -12,53 +10,54 @@ interface SavingsBreakdownCardProps {
     /** Spendable budget incl. Buffer. */
     spendableAllocated: number;
     spendableSpent: number;
-    loading?: boolean;
 }
 
-/** Total actual savings = base target + unspent (or overspent) remainder. */
+/**
+ * For the Savings sheet: total actual savings = base target + unspent (or
+ * overspent) remainder.
+ */
 export function SavingsBreakdownCard({
     baseSavings,
     spendableAllocated,
     spendableSpent,
-    loading,
 }: SavingsBreakdownCardProps) {
     const { base, excess, total } = computeSavingsBreakdown({
         baseSavings,
         spendableAllocated,
         spendableSpent,
     });
-    const mask = useMoneyMask();
-    const money = (n: number) => mask(formatSGD(n));
 
     return (
-        <StatCard
-            title="Savings"
-            loading={loading}
-            value={<CurrencyText formatted={formatSGD(Math.abs(total))} />}
-            badge={
-                excess < 0 ? (
-                    <Badge variant="over">Below Base</Badge>
-                ) : (
-                    <Badge variant="ok">On Track</Badge>
-                )
-            }
-            tooltip="Base savings plus whatever Spend budget (Buffer included) is left unspent. Overspending reduces it."
-            icon={<PiggyBank className="h-4 w-4" />}
-            iconBg="bg-(--pastel-mint-light) text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-            footer={
-                <div
-                    className="flex items-center justify-between gap-3 text-xs font-bold text-(--text-muted)"
-                    data-testid="savings-breakdown"
+        <div className="space-y-4" data-testid="savings-breakdown">
+            <div className="flex items-start justify-between gap-3">
+                <CurrencyText
+                    formatted={formatSGD(Math.abs(total))}
+                    className="min-w-0 text-3xl font-bold text-(--text-ink)"
+                />
+                <Badge
+                    variant={excess < 0 ? "over" : "ok"}
+                    className="shrink-0"
                 >
-                    <span className="min-w-0 flex-1 truncate">
-                        Base {money(base)}
-                    </span>
-                    <span className="shrink-0">
-                        Excess {excess < 0 ? "-" : "+"}
-                        {money(Math.abs(excess))}
-                    </span>
-                </div>
-            }
-        />
+                    {excess < 0 ? "Below Base" : "On Track"}
+                </Badge>
+            </div>
+            <DetailRows
+                rows={[
+                    { label: "Base", value: <CurrencyText amount={base} /> },
+                    {
+                        label: "Excess",
+                        value: (
+                            <CurrencyText
+                                formatted={`${excess < 0 ? "-" : "+"}${formatSGD(Math.abs(excess))}`}
+                            />
+                        ),
+                    },
+                ]}
+            />
+            <p className="text-xs text-(--text-muted)">
+                Excess is Spend budget left unspent, Buffer included.
+                Overspending reduces it.
+            </p>
+        </div>
     );
 }

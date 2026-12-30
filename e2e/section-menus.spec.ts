@@ -140,10 +140,17 @@ test.describe("Section menus on phones", () => {
 
         await pin("2026-10-28");
         await page.goto("/spend");
-        const left = await figure("Budget");
+        const menuLeft = page.getByTestId("spend-left");
+        await expect(menuLeft).toContainText(/S\$[1-9]/);
+        const left = (await menuLeft.innerText()).match(/S\$[\d,.]+/)![0];
+        // What's left is the same number on the menu, Budget and Expenses
+        await page.goto("/spend/budget");
+        await expect(page.getByTestId("budget-left-amount")).toHaveText(left);
         await page.goto("/spend/expenses");
-        // Left to Spend on Expenses is the same number as Budget's amount left
-        await expect(main).toContainText(left);
+        await page.getByRole("button", { name: "Trends" }).click();
+        await expect(
+            page.getByRole("dialog", { name: "Trends" }),
+        ).toContainText(left);
     });
 });
 
@@ -202,9 +209,16 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    // A month with enough demo spends to scroll
+    await page.clock.setFixedTime(new Date("2026-10-28T12:00:00+08:00"));
     await page.goto("/spend");
-    const search = page.getByPlaceholder(/Search merchant/i);
-    await search.fill("a");
+    const filter = page.getByRole("button", { name: /^Filter/ });
+    await filter.click();
+    const sheet = page.getByRole("dialog", { name: "Filter" });
+    await sheet.getByPlaceholder(/Search merchant/i).fill("a");
+    await sheet.getByRole("button", { name: "Done" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(filter).toHaveAccessibleName("Filter, 1 on");
     const main = page.locator("main");
     // Real mouse clicks, as Playwright's click() may scroll the page itself
     const switchTo = async (name: string, url: RegExp) => {
@@ -229,7 +243,7 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
         .toBe(60);
     await switchTo("Budget", /\/spend\/budget$/);
     await switchTo("Expenses", /\/spend\/expenses$/);
-    await expect(search).toHaveValue("a");
+    await expect(filter).toHaveAccessibleName("Filter, 1 on");
     expect(await main.evaluate((el) => el.scrollTop)).toBe(60);
 });
 

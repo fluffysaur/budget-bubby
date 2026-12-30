@@ -551,7 +551,7 @@ describe("Offline-First Sync Queue & Fast Lazy Loading", () => {
             await waitFor(
                 () => {
                     expect(
-                        screen.getByPlaceholderText(/Search merchant/i),
+                        screen.getByRole("button", { name: "Filter" }),
                     ).toBeInTheDocument();
                 },
                 { timeout: 5000 },

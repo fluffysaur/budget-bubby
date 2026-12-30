@@ -1,5 +1,6 @@
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { openFilters } from "./helpers/sheet";
 import { ExpensesPage } from "../src/pages/ExpensesPage";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { queryClient } from "../src/lib/queryClient";
@@ -55,6 +56,7 @@ describe("Expenses tag scope", () => {
         expect(screen.queryByText("Old Trip Dinner")).not.toBeInTheDocument();
 
         // Open the Tags MultiSelect in the filter bar and select #Trip
+        openFilters();
         const tagsTrigger = await screen.findByRole("combobox", {
             name: /Tags/i,
         });
@@ -78,9 +80,11 @@ describe("Expenses tag scope", () => {
         );
         // The month query ignores the tag, so the Spent card keeps the month.
         expect(calls.every(([f]) => !f?.tag)).toBe(true);
-        // Both the Spendable card (month) and the tag summary read "1 expense"
+        // The month's summary line and the tag summary both read "1 expense"
         await waitFor(() =>
-            expect(screen.getAllByText(/1 expense$/)).toHaveLength(2),
+            expect(screen.getByTestId("expenses-summary")).toHaveTextContent(
+                /1 expense$/,
+            ),
         );
 
         // The summary sums what the ledger lists, so other filters apply to it

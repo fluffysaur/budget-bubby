@@ -48,8 +48,8 @@ export function BankSurplusModal({
 
             <ModalBody className="space-y-4">
                 {/* Visual callout card */}
-                <div className="rounded-2xl border-2 border-(--border-ink) bg-(--accent-butter-subtle) p-4 shadow-cute-sm flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--accent-butter) text-(--text-on-pastel)">
+                <div className="rounded-2xl bg-(--accent-butter-subtle) p-4 flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--accent-butter) text-(--text-on-pastel)">
                         <Shield className="h-5 w-5" strokeWidth={2.5} />
                     </div>
                     <div>
@@ -64,7 +64,7 @@ export function BankSurplusModal({
                 </div>
 
                 {/* Destination */}
-                <div className="rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) p-3 flex items-center justify-between text-xs">
+                <div className="rounded-xl bg-(--bg-cream) p-3 flex items-center justify-between text-xs">
                     <span className="text-(--text-muted)">Destination:</span>
                     <span className="font-bold text-(--text-ink) flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />

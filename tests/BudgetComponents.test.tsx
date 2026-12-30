@@ -132,16 +132,14 @@ describe("MonthPicker", () => {
         expect(screen.queryByText(/current month/i)).not.toBeInTheDocument();
     });
 
-    it("renders with border-2 and shadow-cute-sm tokens", () => {
-        const onChange = vi.fn();
+    it("sits on a soft slab without an ink outline", () => {
         const { container } = render(
-            <MonthPicker selectedMonth="2026-09" onChangeMonth={onChange} />,
+            <MonthPicker selectedMonth="2026-09" onChangeMonth={vi.fn()} />,
         );
 
-        const rootDiv = container.firstChild as HTMLElement;
-        expect(rootDiv).toHaveClass("border-2");
-        expect(rootDiv).toHaveClass("border-(--border-ink)");
-        expect(rootDiv).toHaveClass("shadow-cute-sm");
+        const root = container.firstChild as HTMLElement;
+        expect(root).toHaveClass("shadow-slab");
+        expect(root.className).not.toMatch(/border-ink|shadow-cute/);
     });
 
     it("opens month selector popover when tapping the month display pill", () => {
@@ -1083,11 +1081,14 @@ describe("BudgetPage", () => {
         expect(screen.getByText("S$367.92")).toBeInTheDocument();
         expect(screen.queryByText(/^S\$3,16\d\.\d\d$/)).not.toBeInTheDocument();
 
-        // The hero meter is the only spendable meter (1140 / 1507.92 = 76%)
-        const heroBar = screen.getByRole("progressbar", {
-            name: "Monthly budget spent",
-        });
-        expect(heroBar).toHaveAttribute("aria-valuenow", "76");
+        // One bar splits the month's budget; everything here is spendable
+        const hero = screen.getByTestId("budget-hero");
+        expect(
+            within(hero).getByRole("img", { name: "Budget split" }),
+        ).toBeInTheDocument();
+        expect(within(hero).getByTestId("budget-split")).toHaveTextContent(
+            /^SpendS\$1,508$/,
+        );
         expect(
             screen.queryByRole("progressbar", { name: "Categories spent" }),
         ).not.toBeInTheDocument();
