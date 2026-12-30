@@ -3,9 +3,9 @@
  * Full Credit Card Statements & Due Date Tracker:
  * - List configured credit cards (name, bank, last4, statement day, due day, limit, color)
  * - Select month (e.g. '2026-10') to see and log monthly statement balances
- * - Statement status: statement amount, due date ('In 4 days' or 'Overdue 2 days'), and 1-tap Paid / Unpaid toggle with timestamp
- * - Summary cards: Total CC Bill Due this Month, Total Paid, Total Unpaid
- * - Add / Edit Credit Card modal to configure new cards or update billing/due days
+ * - Hero: what is still unpaid; one compact tile per card with a 1-tap
+ *   Paid / Unpaid button
+ * - Each card's statement, settings and actions open in a detail sheet
  */
 
 import { useState, useMemo, type FormEvent } from "react";
@@ -13,29 +13,18 @@ import {
     CreditCard as CreditCardIcon,
     Plus,
     Calendar,
-    CheckCircle2,
-    AlertTriangle,
-    Pencil,
     ChevronLeft,
     ChevronRight,
     ReceiptText,
     DollarSign,
-    FileCheck2,
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Alert } from "../ui/Alert";
+import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { QueryErrorAlert } from "../ui/QueryErrorAlert";
-import { StatCard } from "../ui/StatCard";
 import { CreditCardListSkeleton } from "../ui/PageSkeletons";
-import { TruncatedText } from "../ui/TruncatedText";
-import { Badge } from "../ui/Badge";
-import { MeterBar } from "../ui/MeterBar";
-import { AvatarDot } from "../ui/AvatarDot";
-import { CalendarStrip } from "../ui/CalendarStrip";
-import { StackedBar } from "../ui/StackedBar";
-import { StatRow } from "../ui/StatRow";
 import {
     AnimatedModal,
     ModalHeader,
@@ -44,21 +33,15 @@ import {
 } from "../ui/AnimatedModal";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { StatementPaidModal } from "./StatementPaidModal";
-import { isPartialPayment } from "../../lib/creditCardPayments";
-import { m, AnimatePresence } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { feedback } from "../../lib/delight/feedback";
-import { listItem } from "../../lib/motion";
 import { financeService } from "../../services/financeService";
-import { formatSGD, formatSGDEstimate } from "../../lib/currency";
 import {
     getCurrentMonth,
-    formatCountdown,
     getTodayDateString,
     formatDisplayMonth,
     formatShortMonth,
-    formatDisplayDate,
     addMonths,
-    ordinal,
     getDefaultStatementDueDate,
 } from "../../lib/dateUtils";
 import { useFollowCurrentMonth } from "../../hooks/useCurrentMonth";
@@ -69,6 +52,10 @@ import {
 import { useInvalidateFinance } from "../../hooks/finance/shared";
 import { AddEditCreditCardModal } from "./AddEditCreditCardModal";
 import { MarkCardPaidModal } from "./MarkCardPaidModal";
+import { CreditCardHero } from "./CreditCardHero";
+import { CreditCardTile } from "./CreditCardTile";
+import { CreditCardDetailSheet } from "./CreditCardDetailSheet";
+import { getRelativeDueLabel, type CreditCardEntry } from "./creditCardEntry";
 import {
     getCardCycle,
     getLatestClosedMonth,
@@ -80,8 +67,9 @@ import type {
     HouseholdMember,
     UpsertCreditCardStatementInput,
 } from "../../types/finance";
-import { CurrencyText } from "../ui/CurrencyText";
-import { useMoneyMask } from "../../hooks/useMoneyMask";
+
+// eslint-disable-next-line react-refresh/only-export-components
+export { getRelativeDueLabel };
 
 export interface CreditCardTrackerSectionProps {
     members: HouseholdMember[];
@@ -90,67 +78,12 @@ export interface CreditCardTrackerSectionProps {
     className?: string;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function getRelativeDueLabel(
-    dueDateStr: string,
-    isPaid: boolean,
-    paidAt?: string | null,
-): {
-    label: string;
-    isOverdue: boolean;
-    isDueToday: boolean;
-    daysDiff: number;
-} {
-    if (isPaid) {
-        const formatted = paidAt ? formatDisplayDate(paidAt.slice(0, 10)) : "";
-        return {
-            label: formatted ? `Paid on ${formatted}` : "Paid",
-            isOverdue: false,
-            isDueToday: false,
-            daysDiff: 0,
-        };
-    }
-
-    const todayStr = getTodayDateString();
-    const todayParts = todayStr.split("-").map(Number);
-    const dueParts = dueDateStr.split("-").map(Number);
-    const today = new Date(todayParts[0], todayParts[1] - 1, todayParts[2]);
-    const due = new Date(dueParts[0], dueParts[1] - 1, dueParts[2]);
-
-    const diffMs = due.getTime() - today.getTime();
-    const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) {
-        return {
-            label: formatCountdown(diffDays),
-            isOverdue: true,
-            isDueToday: false,
-            daysDiff: diffDays,
-        };
-    } else if (diffDays === 0) {
-        return {
-            label: formatCountdown(0),
-            isOverdue: false,
-            isDueToday: true,
-            daysDiff: 0,
-        };
-    } else {
-        return {
-            label: formatCountdown(diffDays),
-            isOverdue: false,
-            isDueToday: false,
-            daysDiff: diffDays,
-        };
-    }
-}
-
 export function CreditCardTrackerSection({
     members = [],
     perspective = "household",
     activeMemberId,
     className = "",
 }: CreditCardTrackerSectionProps) {
-    const mask = useMoneyMask();
     const { invalidateCreditCards } = useInvalidateFinance();
 
     const [viewMode, setViewMode] = useState<"active" | "month">("active");
@@ -177,6 +110,9 @@ export function CreditCardTrackerSection({
     const statements = useMemo(() => statementsData || [], [statementsData]);
     const isLoading =
         (cardsLoading && !cardsData) || (statementsLoading && !statementsData);
+
+    // The card whose detail sheet is open
+    const [openCardId, setOpenCardId] = useState<string | null>(null);
 
     // Card modal states
     const [isAddEditCardOpen, setIsAddEditCardOpen] = useState<boolean>(false);
@@ -228,14 +164,21 @@ export function CreditCardTrackerSection({
 
     const todayStr = getTodayDateString();
 
-    const cardEntries = useMemo(() => {
+    const cardEntries = useMemo<CreditCardEntry[]>(() => {
         return filteredCards.map((card) => {
             const cardMonth =
                 viewMode === "active"
                     ? getLatestClosedMonth(card, todayStr)
                     : selectedMonth;
             const stmt = statementByKey.get(`${card.id}:${cardMonth}`);
-            return { card, cardMonth, stmt };
+            // No logged statement: show dates computed from card config
+            const pendingCycle = stmt
+                ? null
+                : getCardCycle(card, cardMonth, null, todayStr);
+            const status = stmt
+                ? getRelativeDueLabel(stmt.due_date, stmt.is_paid, stmt.paid_at)
+                : getRelativeDueLabel(pendingCycle!.dueDate, false);
+            return { card, cardMonth, stmt, pendingCycle, status };
         });
     }, [filteredCards, viewMode, todayStr, selectedMonth, statementByKey]);
 
@@ -262,6 +205,15 @@ export function CreditCardTrackerSection({
             totalUnpaid: Math.round(unpaidSum * 100) / 100,
         };
     }, [cardEntries]);
+
+    // Looked up so a save updates the open sheet, and a delete closes it
+    const openEntry =
+        cardEntries.find((entry) => entry.card.id === openCardId) ?? null;
+
+    const openCardModal = (card: CreditCard | null) => {
+        setCardToEdit(card);
+        setIsAddEditCardOpen(true);
+    };
 
     // Save paid state. amountPaid null = full payment (or unpaid).
     const savePaidState = async (
@@ -384,74 +336,6 @@ export function CreditCardTrackerSection({
             className={`space-y-5 ${className}`}
             data-testid="credit-card-tracker-section"
         >
-            {/* Month Navigation & Add Card Action */}
-            <div className="p-4 rounded-2xl bg-(--bg-card) border-2 border-(--border-ink) shadow-cute">
-                <div
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    data-testid="credit-card-header-actions"
-                >
-                    {/* Cycle / Month Stepper */}
-                    <div className="flex w-full sm:w-auto items-center justify-between gap-1 rounded-xl border border-(--border-ink) bg-(--bg-canvas) p-1 shadow-cute-sm">
-                        <button
-                            type="button"
-                            aria-label="Previous Month"
-                            onClick={() => {
-                                setToggleError(null);
-                                if (viewMode === "active") {
-                                    setSelectedMonth(getCurrentMonth());
-                                    setViewMode("month");
-                                } else {
-                                    setSelectedMonth((m) => addMonths(m, -1));
-                                }
-                            }}
-                            className="relative flex h-7 w-7 items-center justify-center rounded-lg after:absolute after:-inset-2 after:content-[''] text-(--text-ink) hover:bg-(--pastel-butter-light) transition-colors cursor-pointer"
-                        >
-                            <ChevronLeft className="h-4 w-4" />
-                        </button>
-                        <div
-                            data-testid="credit-card-period-label"
-                            className="px-2 text-xs font-mono-num font-bold text-(--text-ink) min-w-24 text-center"
-                        >
-                            {viewMode === "active"
-                                ? "Current"
-                                : formatDisplayMonth(selectedMonth)}
-                        </div>
-                        <button
-                            type="button"
-                            aria-label="Next Month"
-                            disabled={viewMode === "active"}
-                            onClick={() => {
-                                setToggleError(null);
-                                const currentCal = getCurrentMonth();
-                                const next = addMonths(selectedMonth, 1);
-                                if (next > currentCal) {
-                                    setViewMode("active");
-                                } else {
-                                    setSelectedMonth(next);
-                                }
-                            }}
-                            className="relative flex h-7 w-7 items-center justify-center rounded-lg after:absolute after:-inset-2 after:content-[''] text-(--text-ink) hover:bg-(--pastel-butter-light) disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-                        >
-                            <ChevronRight className="h-4 w-4" />
-                        </button>
-                    </div>
-
-                    <Button
-                        variant="primary"
-                        size="sm"
-                        aria-label="Add Credit Card"
-                        className="w-full sm:w-auto min-h-11 sm:min-h-0 justify-center"
-                        leftIcon={<Plus className="h-4 w-4 stroke-3" />}
-                        onClick={() => {
-                            setCardToEdit(null);
-                            setIsAddEditCardOpen(true);
-                        }}
-                    >
-                        Add Card
-                    </Button>
-                </div>
-            </div>
-
             {(cardsError || statementsError) && (
                 <QueryErrorAlert
                     error={cardsErrorObj ?? statementsErrorObj}
@@ -468,7 +352,97 @@ export function CreditCardTrackerSection({
                 </Alert>
             )}
 
-            {/* 3 Summary Cards & Card Listing (dimmed during month switch) */}
+            {/* Hero (dimmed during month switch, like the listing). Hidden if
+                statements failed to load: S$0.00 unpaid would be wrong. */}
+            {(!cardsError || Boolean(cardsData)) &&
+                (!statementsError || Boolean(statementsData)) &&
+                (isLoading || filteredCards.length > 0) && (
+                    <div
+                        className={
+                            statementsPlaceholder
+                                ? "opacity-60 transition-opacity"
+                                : "transition-opacity"
+                        }
+                    >
+                        <CreditCardHero
+                            loading={isLoading}
+                            billed={totalBillDue}
+                            paid={totalPaid}
+                            unpaid={totalUnpaid}
+                            cardCount={filteredCards.length}
+                            label={
+                                viewMode === "active"
+                                    ? "Unpaid"
+                                    : `Unpaid for ${formatShortMonth(selectedMonth)}`
+                            }
+                        />
+                    </div>
+                )}
+
+            {/* Month Navigation & Add Card Action */}
+            <div
+                className="flex items-center justify-between gap-2"
+                data-testid="credit-card-header-actions"
+            >
+                {/* Cycle / Month Stepper */}
+                <div className="flex min-w-0 flex-1 sm:flex-none items-center justify-between gap-1 rounded-full border border-(--border-subtle) bg-(--bg-card)">
+                    <button
+                        type="button"
+                        aria-label="Previous Month"
+                        onClick={() => {
+                            setToggleError(null);
+                            if (viewMode === "active") {
+                                setSelectedMonth(getCurrentMonth());
+                                setViewMode("month");
+                            } else {
+                                setSelectedMonth((m) => addMonths(m, -1));
+                            }
+                        }}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-(--text-ink) hover:bg-(--pastel-butter-light) transition-press active:scale-[0.94] cursor-pointer"
+                    >
+                        <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <div
+                        data-testid="credit-card-period-label"
+                        className="min-w-0 truncate px-1 text-xs font-mono-num font-bold text-(--text-ink) sm:min-w-28 text-center"
+                    >
+                        {viewMode === "active"
+                            ? "Current"
+                            : formatDisplayMonth(selectedMonth)}
+                    </div>
+                    <button
+                        type="button"
+                        aria-label="Next Month"
+                        disabled={viewMode === "active"}
+                        onClick={() => {
+                            setToggleError(null);
+                            const currentCal = getCurrentMonth();
+                            const next = addMonths(selectedMonth, 1);
+                            if (next > currentCal) {
+                                setViewMode("active");
+                            } else {
+                                setSelectedMonth(next);
+                            }
+                        }}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-(--text-ink) hover:bg-(--pastel-butter-light) disabled:opacity-40 disabled:pointer-events-none transition-press active:scale-[0.94] cursor-pointer"
+                    >
+                        <ChevronRight className="h-4 w-4" />
+                    </button>
+                </div>
+
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label="Add Credit Card"
+                    className="min-h-11 shrink-0 justify-center whitespace-nowrap"
+                    leftIcon={<Plus className="h-4 w-4 stroke-3" />}
+                    onClick={() => openCardModal(null)}
+                >
+                    Add Card
+                </Button>
+            </div>
+
+            {/* Card Listing (dimmed during month switch) */}
             {(!cardsError || Boolean(cardsData)) && (
                 <div
                     className={
@@ -477,524 +451,70 @@ export function CreditCardTrackerSection({
                             : "space-y-4 transition-opacity"
                     }
                 >
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <StatCard
-                            title="Due"
-                            loading={isLoading}
-                            value={formatSGD(totalBillDue)}
-                            subtitle={`${filteredCards.length} card${filteredCards.length === 1 ? "" : "s"}`}
-                            icon={<ReceiptText className="h-4 w-4" />}
-                            tone="lilac"
-                            footer={
-                                totalBillDue > 0 ? (
-                                    <StackedBar
-                                        segments={[
-                                            {
-                                                id: "paid",
-                                                label: "Paid",
-                                                value: totalPaid,
-                                                tooltip: mask(
-                                                    `Paid: ${formatSGD(totalPaid)}`,
-                                                ),
-                                                tone: "ok",
-                                            },
-                                            {
-                                                id: "unpaid",
-                                                label: "Unpaid",
-                                                value: totalUnpaid,
-                                                tooltip: mask(
-                                                    `Unpaid: ${formatSGD(totalUnpaid)}`,
-                                                ),
-                                                tone: "near",
-                                            },
-                                        ]}
-                                        size="xs"
-                                        ariaLabel={mask(
-                                            `Paid ${formatSGD(totalPaid)}, Unpaid ${formatSGD(totalUnpaid)}`,
-                                        )}
-                                    />
-                                ) : undefined
-                            }
-                        />
-
-                        <StatCard
-                            title="Paid"
-                            loading={isLoading}
-                            value={formatSGD(totalPaid)}
-                            icon={<FileCheck2 className="h-4 w-4" />}
-                            tone="ok"
-                        />
-
-                        <StatCard
-                            title="Unpaid"
-                            loading={isLoading}
-                            value={formatSGD(totalUnpaid)}
-                            subtitle={totalUnpaid > 0 ? "Pending" : "All paid"}
-                            icon={<AlertTriangle className="h-4 w-4" />}
-                            tone={totalUnpaid > 0 ? "near" : "ok"}
-                        />
-                    </div>
-
-                    {/* Card Listing */}
                     {isLoading ? (
                         <CreditCardListSkeleton />
                     ) : filteredCards.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
+                        <Card className="flex flex-col items-center text-center">
                             <CreditCardIcon className="h-10 w-10 text-(--text-faint) mb-3" />
-                            <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+                            <h3 className="text-sm font-bold text-(--text-ink)">
                                 No Cards
                             </h3>
-                            <p className="text-xs text-slate-500 dark:text-(--text-faint) max-w-sm mt-1">
+                            <p className="text-xs text-(--text-muted) max-w-sm mt-1">
                                 Add a card to track statements.
                             </p>
                             <Button
                                 variant="primary"
                                 size="sm"
-                                className="mt-4"
+                                className="mt-4 min-h-11"
                                 leftIcon={<Plus className="h-4 w-4" />}
-                                onClick={() => {
-                                    setCardToEdit(null);
-                                    setIsAddEditCardOpen(true);
-                                }}
+                                onClick={() => openCardModal(null)}
                             >
                                 Add Card
                             </Button>
-                        </div>
+                        </Card>
                     ) : (
                         <div
-                            className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-4"
+                            className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3"
                             data-testid="credit-card-list"
                         >
                             <AnimatePresence initial={false}>
-                                {cardEntries.map(
-                                    ({ card, cardMonth, stmt }) => {
-                                        const owner = members.find(
-                                            (m) => m.id === card.owner_id,
-                                        );
-                                        const dueStatus = stmt
-                                            ? getRelativeDueLabel(
-                                                  stmt.due_date,
-                                                  stmt.is_paid,
-                                                  stmt.paid_at,
-                                              )
-                                            : null;
-                                        // No logged statement: show dates computed from card config
-                                        const pendingCycle = stmt
-                                            ? null
-                                            : getCardCycle(
-                                                  card,
-                                                  cardMonth,
-                                                  null,
-                                                  todayStr,
-                                              );
-                                        const pendingStatus = pendingCycle
-                                            ? getRelativeDueLabel(
-                                                  pendingCycle.dueDate,
-                                                  false,
-                                              )
-                                            : null;
-
-                                        return (
-                                            <m.div
-                                                key={card.id}
-                                                data-testid={`credit-card-card-${card.id}`}
-                                                {...listItem}
-                                                className="flex flex-col justify-between rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-5 shadow-cute-sm hover:shadow-cute transition-press relative overflow-hidden"
-                                            >
-                                                {/* Color Top Stripe */}
-                                                <div
-                                                    className="absolute top-0 left-0 right-0 h-1.5"
-                                                    style={{
-                                                        backgroundColor:
-                                                            card.color ||
-                                                            "#dfc2ff",
-                                                    }}
-                                                />
-
-                                                <div>
-                                                    {/* Card Header */}
-                                                    <div className="flex items-start justify-between gap-2 mt-1">
-                                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                                            <div
-                                                                className="flex h-10 w-10 items-center justify-center rounded-xl text-white font-black text-xs shadow-cute-sm shrink-0 border border-(--border-ink)"
-                                                                style={{
-                                                                    backgroundColor:
-                                                                        card.color ||
-                                                                        "#dfc2ff",
-                                                                }}
-                                                            >
-                                                                {card.bank.slice(
-                                                                    0,
-                                                                    4,
-                                                                )}
-                                                            </div>
-                                                            <div className="min-w-0 flex-1">
-                                                                <h4 className="font-display font-black text-sm text-(--text-ink) truncate">
-                                                                    <TruncatedText
-                                                                        text={
-                                                                            card.name
-                                                                        }
-                                                                    />
-                                                                </h4>
-                                                                <div className="flex items-center gap-2 text-xs text-(--text-muted) mt-0.5 min-w-0">
-                                                                    {card.last4 && (
-                                                                        <span className="font-mono-num font-bold text-xs bg-(--bg-canvas) text-(--text-ink) border border-(--border-ink) px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap">
-                                                                            ••••{" "}
-                                                                            {
-                                                                                card.last4
-                                                                            }
-                                                                        </span>
-                                                                    )}
-                                                                    <span className="font-semibold truncate min-w-0">
-                                                                        {
-                                                                            card.bank
-                                                                        }
-                                                                    </span>
-                                                                    {owner && (
-                                                                        <div className="inline-flex items-center gap-1 min-w-0">
-                                                                            <AvatarDot
-                                                                                name={
-                                                                                    owner.display_name
-                                                                                }
-                                                                                avatarUrl={
-                                                                                    owner.avatar_url
-                                                                                }
-                                                                                member={
-                                                                                    owner
-                                                                                }
-                                                                                members={
-                                                                                    members
-                                                                                }
-                                                                                size="xs"
-                                                                                decorative
-                                                                            />
-                                                                            <span className="font-semibold truncate whitespace-nowrap min-w-0">
-                                                                                {
-                                                                                    owner.display_name
-                                                                                }
-                                                                            </span>
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="flex items-center gap-1 shrink-0">
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Edit ${card.name}`}
-                                                                onClick={() => {
-                                                                    setCardToEdit(
-                                                                        card,
-                                                                    );
-                                                                    setIsAddEditCardOpen(
-                                                                        true,
-                                                                    );
-                                                                }}
-                                                                className="relative flex h-7 w-7 items-center justify-center rounded-lg after:absolute after:-inset-2.5 after:content-[''] border border-(--border-ink) text-(--text-ink) hover:bg-(--pastel-butter-light) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 transition-colors cursor-pointer"
-                                                            >
-                                                                <Pencil className="h-3.5 w-3.5" />
-                                                            </button>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Card Configuration Specs as Icon Rows */}
-                                                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-(--text-muted) border-t border-(--border-subtle) pt-2.5">
-                                                        <StatRow
-                                                            icon={
-                                                                <ReceiptText className="h-3.5 w-3.5" />
-                                                            }
-                                                            label="Statement Day"
-                                                            value={ordinal(
-                                                                card.billing_day,
-                                                            )}
-                                                            showLabel
-                                                        />
-                                                        <StatRow
-                                                            icon={
-                                                                <Calendar className="h-3.5 w-3.5" />
-                                                            }
-                                                            label="Due Day"
-                                                            value={ordinal(
-                                                                card.due_day,
-                                                            )}
-                                                            showLabel
-                                                        />
-                                                        <span className="font-mono-num font-medium text-[11px]">
-                                                            {card.credit_limit
-                                                                ? mask(
-                                                                      `Limit ${formatSGDEstimate(card.credit_limit)}`,
-                                                                  )
-                                                                : "No limit"}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Statement Information for Selected Month */}
-                                                    <div className="mt-3 border-t border-(--border-subtle) pt-3">
-                                                        {stmt ? (
-                                                            <div className="space-y-2.5">
-                                                                <div className="flex items-baseline justify-between">
-                                                                    <span className="text-xs font-bold text-(--text-muted)">
-                                                                        {viewMode ===
-                                                                        "active" ? (
-                                                                            <>
-                                                                                Statement{" "}
-                                                                                <span className="text-(--text-ink)">
-                                                                                    {formatShortMonth(
-                                                                                        cardMonth,
-                                                                                    )}
-                                                                                </span>
-                                                                            </>
-                                                                        ) : (
-                                                                            "Statement"
-                                                                        )}
-                                                                    </span>
-                                                                    <span className="text-(--text-ink) font-display font-black text-lg">
-                                                                        <CurrencyText
-                                                                            amount={
-                                                                                stmt.statement_amount
-                                                                            }
-                                                                            size="md"
-                                                                        />
-                                                                    </span>
-                                                                </div>
-
-                                                                {/* Due Date & Status Badge Countdown */}
-                                                                <div className="flex items-center justify-between text-xs">
-                                                                    <div className="flex items-center gap-2">
-                                                                        <span
-                                                                            className="text-[11px] font-mono-num text-(--text-muted)"
-                                                                            title={`Due ${formatDisplayDate(stmt.due_date)}`}
-                                                                        >
-                                                                            {formatDisplayDate(
-                                                                                stmt.due_date,
-                                                                            )}
-                                                                        </span>
-                                                                        <CalendarStrip
-                                                                            daysRemaining={
-                                                                                stmt.is_paid
-                                                                                    ? null
-                                                                                    : dueStatus?.isOverdue
-                                                                                      ? -1
-                                                                                      : (dueStatus?.daysDiff ??
-                                                                                        null)
-                                                                            }
-                                                                            status={
-                                                                                stmt.is_paid
-                                                                                    ? "paid"
-                                                                                    : dueStatus?.isOverdue
-                                                                                      ? "overdue"
-                                                                                      : undefined
-                                                                            }
-                                                                            totalDots={
-                                                                                5
-                                                                            }
-                                                                            size="xs"
-                                                                        />
-                                                                    </div>
-
-                                                                    {dueStatus && (
-                                                                        <Badge
-                                                                            variant={
-                                                                                stmt.is_paid
-                                                                                    ? "paid"
-                                                                                    : dueStatus.isOverdue
-                                                                                      ? "over"
-                                                                                      : "due"
-                                                                            }
-                                                                            size="sm"
-                                                                            title={`Due ${formatDisplayDate(stmt.due_date)}`}
-                                                                        >
-                                                                            {
-                                                                                dueStatus.label
-                                                                            }
-                                                                        </Badge>
-                                                                    )}
-                                                                </div>
-
-                                                                {isPartialPayment(
-                                                                    stmt,
-                                                                ) && (
-                                                                    <div
-                                                                        className="flex items-center justify-between gap-2 text-xs"
-                                                                        data-testid={`credit-card-partial-${card.id}`}
-                                                                    >
-                                                                        <span className="font-bold text-(--text-muted)">
-                                                                            Partial
-                                                                        </span>
-                                                                        <CurrencyText
-                                                                            amount={
-                                                                                stmt.amount_paid!
-                                                                            }
-                                                                            size="sm"
-                                                                        />
-                                                                    </div>
-                                                                )}
-
-                                                                {/* Utilisation meter if limit configured */}
-                                                                {card.credit_limit &&
-                                                                    card.credit_limit >
-                                                                        0 && (
-                                                                        <div className="pt-1">
-                                                                            <MeterBar
-                                                                                value={
-                                                                                    stmt.statement_amount
-                                                                                }
-                                                                                max={
-                                                                                    card.credit_limit
-                                                                                }
-                                                                                size="sm"
-                                                                                aria-label={`${card.name} limit utilisation`}
-                                                                            />
-                                                                        </div>
-                                                                    )}
-
-                                                                {stmt.notes && (
-                                                                    <p className="text-xs text-(--text-muted) italic line-clamp-1">
-                                                                        &ldquo;
-                                                                        {
-                                                                            stmt.notes
-                                                                        }
-                                                                        &rdquo;
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        ) : (
-                                                            <div
-                                                                className="flex items-center justify-between gap-2 py-1"
-                                                                data-testid={`credit-card-pending-${card.id}`}
-                                                            >
-                                                                <div className="min-w-0 flex-1">
-                                                                    <div className="text-xs font-bold text-(--text-muted)">
-                                                                        {viewMode ===
-                                                                        "active" ? (
-                                                                            <>
-                                                                                Pending{" "}
-                                                                                <span className="text-(--text-ink)">
-                                                                                    {formatShortMonth(
-                                                                                        cardMonth,
-                                                                                    )}
-                                                                                </span>
-                                                                            </>
-                                                                        ) : (
-                                                                            "Pending"
-                                                                        )}
-                                                                    </div>
-                                                                    <div className="text-[11px] text-(--text-muted)">
-                                                                        Statement{" "}
-                                                                        {formatDisplayDate(
-                                                                            pendingCycle!
-                                                                                .statementDate,
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                                <Badge
-                                                                    variant={
-                                                                        pendingStatus!
-                                                                            .isOverdue
-                                                                            ? "over"
-                                                                            : "due"
-                                                                    }
-                                                                    size="sm"
-                                                                    className="shrink-0"
-                                                                    title={`Due ${formatDisplayDate(pendingCycle!.dueDate)}`}
-                                                                >
-                                                                    {
-                                                                        pendingStatus!
-                                                                            .label
-                                                                    }
-                                                                </Badge>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                {/* Footer Actions: 1-Tap Paid / Unpaid Toggle & Log Statement */}
-                                                <div className="mt-4 border-t border-(--border-subtle) pt-3 flex items-center justify-between gap-2">
-                                                    {stmt ? (
-                                                        <>
-                                                            <button
-                                                                type="button"
-                                                                aria-label={
-                                                                    stmt.is_paid
-                                                                        ? `Mark ${card.name} statement as Unpaid`
-                                                                        : `Mark ${card.name} statement as Paid`
-                                                                }
-                                                                onClick={() =>
-                                                                    handleTogglePaid(
-                                                                        stmt,
-                                                                    )
-                                                                }
-                                                                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold border border-(--border-ink) shadow-cute-sm transition-press cursor-pointer ${
-                                                                    stmt.is_paid
-                                                                        ? "bg-(--pastel-mint) text-(--text-on-pastel) hover:opacity-90"
-                                                                        : "bg-(--bg-card) hover:bg-(--pastel-mint-light) text-(--text-ink)"
-                                                                }`}
-                                                            >
-                                                                <CheckCircle2 className="h-3.5 w-3.5 text-(--text-ink)" />
-                                                                <span>
-                                                                    {stmt.is_paid
-                                                                        ? "Paid"
-                                                                        : "Mark as Paid"}
-                                                                </span>
-                                                            </button>
-
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Edit ${card.name} statement`}
-                                                                onClick={() =>
-                                                                    handleOpenLogStatement(
-                                                                        card,
-                                                                        cardMonth,
-                                                                    )
-                                                                }
-                                                                className="py-1.5 px-2.5 rounded-xl text-xs font-bold text-(--text-ink) bg-(--bg-canvas) hover:bg-(--pastel-butter-light) border border-(--border-ink) shadow-cute-sm transition-colors cursor-pointer shrink-0"
-                                                            >
-                                                                Edit
-                                                            </button>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Mark ${card.name} statement as Paid`}
-                                                                onClick={() =>
-                                                                    setCycleToPay(
-                                                                        pendingCycle,
-                                                                    )
-                                                                }
-                                                                className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold border border-(--border-ink) shadow-cute-sm transition-press cursor-pointer bg-(--bg-card) hover:bg-(--pastel-mint-light) text-(--text-ink)"
-                                                            >
-                                                                <CheckCircle2 className="h-3.5 w-3.5 text-(--text-ink)" />
-                                                                <span>
-                                                                    Paid
-                                                                </span>
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Log statement for ${card.name}`}
-                                                                onClick={() =>
-                                                                    handleOpenLogStatement(
-                                                                        card,
-                                                                        cardMonth,
-                                                                    )
-                                                                }
-                                                                className="py-1.5 px-2.5 rounded-xl text-xs font-bold text-(--text-ink) bg-(--pastel-lilac-light) hover:bg-(--pastel-lilac) hover:text-(--text-on-pastel) border border-(--border-ink) shadow-cute-sm transition-colors cursor-pointer shrink-0"
-                                                            >
-                                                                Edit Statement
-                                                            </button>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </m.div>
-                                        );
-                                    },
-                                )}
+                                {cardEntries.map((entry) => (
+                                    <CreditCardTile
+                                        key={entry.card.id}
+                                        entry={entry}
+                                        members={members}
+                                        onOpen={() =>
+                                            setOpenCardId(entry.card.id)
+                                        }
+                                        onPay={() => {
+                                            if (entry.stmt) {
+                                                void handleTogglePaid(
+                                                    entry.stmt,
+                                                );
+                                            } else {
+                                                setCycleToPay(
+                                                    entry.pendingCycle,
+                                                );
+                                            }
+                                        }}
+                                    />
+                                ))}
                             </AnimatePresence>
                         </div>
                     )}
                 </div>
             )}
+
+            <CreditCardDetailSheet
+                entry={openEntry}
+                members={members}
+                onClose={() => setOpenCardId(null)}
+                onEditStatement={({ card, cardMonth }) =>
+                    handleOpenLogStatement(card, cardMonth)
+                }
+                onEditCard={({ card }) => openCardModal(card)}
+                onDeleteCard={({ card }) => setCardToDelete(card)}
+            />
 
             {/* Add / Edit Card Modal */}
             <AddEditCreditCardModal

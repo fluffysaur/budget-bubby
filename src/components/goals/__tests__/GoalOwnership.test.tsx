@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { LazyMotion, domAnimation } from "motion/react";
 import { GoalCard } from "../GoalCard";
+import { GoalSheet } from "../GoalSheet";
 import { AddEditGoalModal } from "../AddEditGoalModal";
 import { financeService } from "../../../services/financeService";
 import { mockMembers } from "../../../data/mockSeedData";
@@ -57,20 +58,20 @@ describe("GoalCard ownership", () => {
 
     it("captions the member's share of a household goal", () => {
         wrap(
-            <GoalCard
+            <GoalSheet
+                isOpen
+                onClose={() => {}}
                 goal={goal}
                 share={{ pct: 60, householdTarget: 160000, spent: 0 }}
             />,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Renovation" }));
         const caption = screen.getByTestId("goal-share-caption");
         expect(caption).toHaveTextContent("Your 60% of");
         expect(caption).toHaveTextContent("160,000");
     });
 
     it("shows no caption without a share", () => {
-        wrap(<GoalCard goal={goal} />);
-        fireEvent.click(screen.getByRole("button", { name: "Renovation" }));
+        wrap(<GoalSheet isOpen onClose={() => {}} goal={goal} />);
         expect(
             screen.queryByTestId("goal-share-caption"),
         ).not.toBeInTheDocument();

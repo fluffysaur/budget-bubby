@@ -44,7 +44,7 @@ test.describe("Mobile header layout", () => {
         await expectStackedBelow(picker, editButton, actions);
     });
 
-    test("credit cards: month stepper full width with Add Card below", async ({
+    test("credit cards: month stepper and Add Card share one row", async ({
         page,
     }) => {
         await page.goto("/accounts/cards");
@@ -61,6 +61,24 @@ test.describe("Mobile header layout", () => {
         const stepper = actions
             .getByRole("button", { name: "Previous Month" })
             .locator("..");
-        await expectStackedBelow(stepper, addButton, actions);
+        const stepperBox = (await stepper.boundingBox())!;
+        const addBox = (await addButton.boundingBox())!;
+        const containerBox = (await actions.boundingBox())!;
+
+        // Same row, stepper first, nothing spilling out, 44px button
+        expect(addBox.x).toBeGreaterThanOrEqual(
+            stepperBox.x + stepperBox.width - 1,
+        );
+        expect(
+            Math.abs(
+                addBox.y +
+                    addBox.height / 2 -
+                    (stepperBox.y + stepperBox.height / 2),
+            ),
+        ).toBeLessThanOrEqual(2);
+        expect(addBox.x + addBox.width).toBeLessThanOrEqual(
+            containerBox.x + containerBox.width + 1,
+        );
+        expect(addBox.height).toBeGreaterThanOrEqual(44);
     });
 });

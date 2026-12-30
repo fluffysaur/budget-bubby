@@ -1,7 +1,7 @@
 /**
  * UpcomingChanges: recurring items that start or end after today, soonest
- * first. Hidden when there are none. Each row shows its type icon, and
- * deductions (tax, insurance) are labelled as such.
+ * first, for the Recurring page's sheet. Hidden when there are none. Each
+ * row shows its type icon, and deductions (tax, insurance) are labelled.
  */
 
 import { formatSGD } from "../../lib/currency";
@@ -11,22 +11,21 @@ import {
     RECURRING_TYPE_ICONS,
 } from "../../lib/recurringItems";
 import type { UpcomingChange } from "../../lib/recurringUpcoming";
-import { Card, CurrencyText, MetaList, TruncatedText } from "../ui";
+import { CurrencyText, MetaList, TruncatedText } from "../ui";
 
 export function UpcomingChanges({ changes }: { changes: UpcomingChange[] }) {
     if (changes.length === 0) return null;
     return (
-        <Card variant="white" padding="md">
-            <h3 className="mb-2 font-display text-base font-black text-(--text-ink)">
-                Upcoming Changes
-            </h3>
-            <ul aria-label="Upcoming changes" className="space-y-1.5">
+        <ul
+            aria-label="Upcoming changes"
+            className="divide-y divide-(--border-subtle)"
+        >
                 {changes.map((c) => {
                     const Icon = RECURRING_TYPE_ICONS[c.type];
                     return (
                         <li
                             key={c.id}
-                            className="flex min-h-11 items-center gap-2 rounded-xl bg-(--bg-cream) px-3 py-1.5"
+                            className="flex min-h-14 items-center gap-2 py-2"
                         >
                             <Icon
                                 aria-hidden="true"
@@ -68,8 +67,7 @@ export function UpcomingChanges({ changes }: { changes: UpcomingChange[] }) {
                         </li>
                     );
                 })}
-            </ul>
-        </Card>
+        </ul>
     );
 }
 

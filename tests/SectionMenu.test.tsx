@@ -157,6 +157,47 @@ describe("Section menus", () => {
         expect(screen.getAllByTestId("spend-left")).toHaveLength(1);
     });
 
+    it("Accounts leads with net worth over its 6-month curve", async () => {
+        mockViewport(true);
+        render(<App initialEntries={["/accounts"]} />);
+
+        const card = await screen.findByTestId("net-worth-header");
+        expect(card).toHaveTextContent(/S\$[\d,.]+\s*Net worth$/);
+        expect(
+            await within(card).findByRole("img", {
+                name: /^Net worth over the last \d months$/,
+            }),
+        ).toBeInTheDocument();
+        // The menu only links onwards; the full history lives on the page
+        expect(within(card).queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("leaves net worth out when accounts can't load", async () => {
+        mockViewport(true);
+        vi.spyOn(financeService, "getAccounts").mockRejectedValue(
+            new Error("offline"),
+        );
+        render(<App initialEntries={["/accounts"]} />);
+        await screen.findByTestId("section-menu");
+
+        await waitFor(
+            () => expect(row(/^Accounts/)).toHaveAccessibleName("Accounts"),
+            { timeout: 5000 },
+        );
+        expect(screen.queryByTestId("net-worth-header")).toBeNull();
+    });
+
+    it("Plan leads with how much of the goals is funded", async () => {
+        mockViewport(true);
+        render(<App initialEntries={["/plan"]} />);
+
+        const card = await screen.findByTestId("goals-funded");
+        expect(card).toHaveTextContent(/^\d+%\s*of goals funded$/);
+        expect(
+            within(card).getByRole("progressbar", { name: "Goals funded" }),
+        ).toBeInTheDocument();
+    });
+
     it("still opens a page whose figure can't load", async () => {
         mockViewport(true);
         vi.spyOn(financeService, "getMilesPools").mockRejectedValue(

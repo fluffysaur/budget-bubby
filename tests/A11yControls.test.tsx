@@ -4,7 +4,6 @@ import {
     screen,
     fireEvent,
     within,
-    waitFor,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
@@ -260,18 +259,17 @@ describe("Accessibility & Keyboard Controls (#418)", () => {
     });
 
     describe("Icon-only buttons and pickers have aria-label & aria-pressed", () => {
-        it("RecurringPage refresh buttons expose explicit aria-label in standalone and embedded modes", async () => {
+        it("RecurringPage has no Refresh button and keeps Add Recurring in both modes", async () => {
             const { rerender } = render(
                 <HouseholdProvider initialPerspective="household">
                     <RecurringPage />
                 </HouseholdProvider>,
             );
 
-            await waitFor(() => {
-                expect(
-                    screen.getByRole("button", { name: "Refresh" }),
-                ).toBeInTheDocument();
-            });
+            await screen.findByTestId("recurring-hero");
+            expect(
+                screen.queryByRole("button", { name: "Refresh" }),
+            ).not.toBeInTheDocument();
 
             rerender(
                 <HouseholdProvider initialPerspective="household">
@@ -280,7 +278,10 @@ describe("Accessibility & Keyboard Controls (#418)", () => {
             );
 
             expect(
-                screen.getByRole("button", { name: "Refresh" }),
+                screen.queryByRole("button", { name: "Refresh" }),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.getByRole("button", { name: "Add Recurring" }),
             ).toBeInTheDocument();
         });
 

@@ -1,15 +1,9 @@
 /**
- * Collapsible, paginated Coin History section for the active Piggy Bank card.
+ * A piggy's paginated coin drop log, shown in the Coin History sheet.
  */
 
 import { useEffect, useMemo, useState } from "react";
-import {
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    History,
-    Trash2,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import type { HouseholdMember, PiggyCoin } from "../../types/finance";
 import { formatDisplayDate } from "../../lib/dateUtils";
 import { Alert } from "../ui/Alert";
@@ -36,7 +30,6 @@ export function PiggyCoinHistorySection({
     canDeleteCoins,
     onDeleteCoin,
 }: PiggyCoinHistorySectionProps) {
-    const [expanded, setExpanded] = useState(false);
     const [page, setPage] = useState(0);
     const [confirmCoin, setConfirmCoin] = useState<PiggyCoin | null>(null);
     const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -94,37 +87,7 @@ export function PiggyCoinHistorySection({
     };
 
     return (
-        <div className="mt-1 w-full border-t-2 border-(--border-ink)/10 pt-2">
-            <button
-                type="button"
-                aria-expanded={expanded}
-                data-testid="piggy-history-toggle"
-                onClick={() => setExpanded((prev) => !prev)}
-                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-bold text-(--text-ink) transition-colors hover:bg-(--bg-cream)"
-            >
-                <span className="flex items-center gap-2">
-                    <History
-                        className="h-3.5 w-3.5 text-(--text-muted)"
-                        strokeWidth={2.5}
-                    />
-                    <span>Coin History</span>
-                    <span className="rounded-full border border-(--border-ink)/20 bg-(--bg-cream) px-2 py-0.5 text-[11px] font-bold text-(--text-muted)">
-                        {entries.length}
-                    </span>
-                </span>
-                <ChevronDown
-                    className={`h-4 w-4 text-(--text-muted) transition-transform duration-150 ${
-                        expanded ? "rotate-180" : ""
-                    }`}
-                    strokeWidth={2.5}
-                />
-            </button>
-
-            {expanded && (
-                <div
-                    data-testid="piggy-history-panel"
-                    className="mt-2 space-y-2 text-left"
-                >
+        <div data-testid="piggy-history-panel" className="space-y-2">
                     {error && (
                         <Alert variant="danger" title="Delete failed">
                             {error}
@@ -132,12 +95,12 @@ export function PiggyCoinHistorySection({
                     )}
 
                     {entries.length === 0 ? (
-                        <p className="py-3 text-center text-xs text-(--text-muted)">
+                        <p className="py-6 text-center text-sm text-(--text-muted)">
                             No coins dropped yet.
                         </p>
                     ) : (
                         <>
-                            <div className="space-y-2">
+                            <div className="divide-y divide-(--border-subtle)">
                                 {pageEntries.map((coin) => {
                                     const who = coin.member_id
                                         ? (memberMap.get(coin.member_id) ??
@@ -150,7 +113,7 @@ export function PiggyCoinHistorySection({
                                         <div
                                             key={coin.id}
                                             data-testid={`coin-history-row-${coin.id}`}
-                                            className="flex items-center gap-3 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) px-3 py-2"
+                                            className="flex min-h-14 items-center gap-3 py-2"
                                         >
                                             <div className="min-w-0 flex-1 space-y-0.5">
                                                 <p className="text-sm font-black text-(--text-ink)">
@@ -182,7 +145,7 @@ export function PiggyCoinHistorySection({
                                                     onClick={() =>
                                                         setConfirmCoin(coin)
                                                     }
-                                                    className="shrink-0 text-(--text-muted) hover:text-rose-600"
+                                                    className="shrink-0 text-(--text-muted) hover:text-(--tone-over-text)"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
@@ -234,8 +197,6 @@ export function PiggyCoinHistorySection({
                             )}
                         </>
                     )}
-                </div>
-            )}
             <ConfirmModal
                 isOpen={Boolean(confirmCoin)}
                 onClose={() => setConfirmCoin(null)}

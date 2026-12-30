@@ -9,7 +9,7 @@
  *    - Heaviest renewal month calculation
  *    - Upcoming renewal detection
  * 2. RecurringTable component:
- *    - Renders all columns, type badges, formatSGD amounts
+ *    - Slim rows, with the rest in a detail sheet
  *    - Filters by search term
  *    - Filters by recurring item type and status (Active / Ended / All)
  *    - Empty state
@@ -27,7 +27,7 @@
  * 5. Service Layer:
  *    - addRecurringItem, updateRecurringItem, deleteRecurringItem on mockFinanceService / financeService
  * 6. RecurringPage component:
- *    - 2 summary cards (Annual Outflow, Next Renewal)
+ *    - Monthly and annual totals, renewal strip, sheets
  *    - Perspective filtering (household vs partner1 vs partner2)
  *    - Modal opening, recurring item addition, editing, and deletion flow
  */
@@ -38,16 +38,19 @@ import {
     fireEvent,
     waitFor,
     act,
+    within,
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { RecurringTable } from "../src/components/recurring/RecurringTable";
 import { RenewalCalendar } from "../src/components/recurring/RenewalCalendar";
 import { AddRecurringModal } from "../src/components/recurring/AddRecurringModal";
+import { RenewalStrip } from "../src/components/recurring/RenewalStrip";
 import { RecurringPage } from "../src/pages/RecurringPage";
 import { financeService } from "../src/services/financeService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import { selectOption } from "./helpers/select";
+import { openSheet } from "./helpers/sheet";
 import { formatSGD } from "../src/lib/currency";
 import {
     buildYearOutlay,
@@ -177,60 +180,51 @@ describe("Recurring Calculations & Logic", () => {
 });
 
 describe("RecurringTable Component", () => {
-    it("renders all table columns, recurring item details, and badges", () => {
-        const onEdit = vi.fn();
-        const onDelete = vi.fn();
-
+    it("renders slim rows with name, type, amount and next date", () => {
         render(
             <RecurringTable
                 recurringItems={sampleItems}
-                onEdit={onEdit}
-                onDelete={onDelete}
+                referenceDate={new Date(2026, 8, 10)}
             />,
         );
 
-        // Headers
+        expect(screen.queryByRole("table")).not.toBeInTheDocument();
+        const row = screen.getByRole("button", { name: /Manulife/ });
+        expect(row).toHaveTextContent("Insurance");
+        expect(row).toHaveTextContent(formatSGD(3200));
+        expect(row).toHaveTextContent("Next Sep '27");
         expect(
-            screen.getByRole("columnheader", { name: /^Name$/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("columnheader", { name: /Type/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("columnheader", { name: /Owner/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("columnheader", { name: /Frequency/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("columnheader", { name: /^Amount$/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("columnheader", { name: /Per Month/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("columnheader", { name: /Renewal/i }),
-        ).toBeInTheDocument();
+            screen.getByRole("button", { name: /Spotify/ }),
+        ).toHaveTextContent("Next 1 Oct");
+        expect(screen.queryByText(formatSGD(266.67))).not.toBeInTheDocument();
+    });
 
-        // Item names
-        expect(
-            screen.getByText("Manulife - Lifeready 25 Plus"),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText("Income Enhanced Incomeshield Preferred"),
-        ).toBeInTheDocument();
-        expect(screen.getByText("Spotify Family Plan")).toBeInTheDocument();
-
-        // Type badges
-        const badges = screen.getAllByLabelText(
-            /^(Insurance|Tax|Subscription|Bill|Other)$/,
+    it("puts the rest of an item in its detail sheet", async () => {
+        render(
+            <RecurringTable
+                recurringItems={sampleItems}
+                referenceDate={new Date(2026, 8, 10)}
+                onEdit={vi.fn()}
+                onDelete={vi.fn()}
+            />,
         );
-        expect(badges.length).toBeGreaterThan(0);
 
-        // Currency values
-        // Amount renders twice: mobile row and desktop column
-        expect(screen.getAllByText(formatSGD(3200.0)).length).toBe(2);
-        expect(screen.getByText(formatSGD(266.67))).toBeInTheDocument();
+        const sheet = await openSheet(/Manulife/, sampleItems[0].name);
+        for (const label of [
+            "Owner",
+            "Frequency",
+            "Amount",
+            "Per Month",
+            "Renewal",
+            "Notes",
+        ]) {
+            expect(within(sheet).getByText(label)).toBeInTheDocument();
+        }
+        expect(within(sheet).getByText(formatSGD(266.67))).toBeInTheDocument();
+        expect(within(sheet).getByText("Sep (M9)")).toBeInTheDocument();
+        expect(
+            within(sheet).getByText("Annual premium renewed in September"),
+        ).toBeInTheDocument();
     });
 
     it("filters recurring items by search query", () => {
@@ -395,7 +389,7 @@ describe("RecurringTable Component", () => {
         expect(screen.getByText("2 of 5 items")).toBeInTheDocument();
     });
 
-    it("triggers onEdit and onDelete callbacks", () => {
+    it("triggers onEdit and onDelete callbacks from the detail sheet", async () => {
         const onEdit = vi.fn();
         const onDelete = vi.fn();
 
@@ -407,15 +401,16 @@ describe("RecurringTable Component", () => {
             />,
         );
 
-        const editButtons = screen.getAllByRole("button", { name: /edit/i });
-        fireEvent.click(editButtons[0]);
+        const sheet = await openSheet(/Manulife/, sampleItems[0].name);
+        fireEvent.click(
+            within(sheet).getByRole("button", { name: /^Edit / }),
+        );
         expect(onEdit).toHaveBeenCalledWith(sampleItems[0]);
 
-        const deleteButtons = screen.getAllByRole("button", {
-            name: /delete/i,
-        });
-        fireEvent.click(deleteButtons[0]);
-        expect(onDelete).toHaveBeenCalledWith(sampleItems[0].id);
+        fireEvent.click(
+            within(sheet).getByRole("button", { name: /^Delete / }),
+        );
+        expect(onDelete).toHaveBeenCalledWith(sampleItems[0]);
     });
 });
 
@@ -568,6 +563,64 @@ describe("RenewalCalendar Component", () => {
         }
         expect(screen.getByText("September 2016")).toBeInTheDocument();
         expect(screen.getByText("Nothing due")).toBeInTheDocument();
+    });
+});
+
+describe("RenewalStrip", () => {
+    const today = new Date(2026, 10, 5); // 5 Nov 2026
+    const annual = (i: number, month: number): RecurringItem => ({
+        ...sampleItems[0],
+        id: `strip-${i}`,
+        name: `Plan ${i}`,
+        payment_month: month,
+        start_date: null,
+        end_date: null,
+    });
+
+    it("shows four months from this one, across the year end", () => {
+        render(
+            <RenewalStrip
+                recurringItems={[annual(1, 1), sampleItems[4]]}
+                referenceDate={today}
+                onOpen={vi.fn()}
+            />,
+        );
+        const columns = within(
+            screen.getByRole("list", { name: "Renewals by month" }),
+        ).getAllByRole("listitem");
+        expect(columns).toHaveLength(4);
+        expect(columns.map((c) => c.textContent?.slice(0, 3))).toEqual([
+            "Nov",
+            "Dec",
+            "Jan",
+            "Feb",
+        ]);
+        // Monthly items are not renewals
+        expect(columns[0]).toHaveTextContent("November 2026: no renewals");
+        expect(columns[2]).toHaveTextContent(
+            "January 2027: 1 renewal, Plan 1",
+        );
+        expect(within(columns[2]).getAllByTestId("renewal-dot")).toHaveLength(
+            1,
+        );
+    });
+
+    it("caps a busy month with +N and opens on tap", () => {
+        const onOpen = vi.fn();
+        render(
+            <RenewalStrip
+                recurringItems={[1, 2, 3, 4, 5, 6].map((i) => annual(i, 11))}
+                referenceDate={today}
+                onOpen={onOpen}
+            />,
+        );
+        expect(screen.getAllByTestId("renewal-dot")).toHaveLength(3);
+        expect(screen.getByText("+3")).toBeInTheDocument();
+        expect(screen.getByText(/6 renewals, Plan 1/)).toBeInTheDocument();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Renewal calendar" }),
+        );
+        expect(onOpen).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -939,22 +992,137 @@ describe("RecurringPage Component", () => {
         mockFinanceService.resetState();
     });
 
-    it("renders 2 summary cards: Annual Outflow and Next Renewal", async () => {
+    const renderPage = () =>
         render(
             <HouseholdProvider initialPerspective="household">
                 <RecurringPage />
             </HouseholdProvider>,
         );
 
-        // Verify metric card labels
-        await waitFor(() => {
-            expect(screen.getByText(/Annual Outflow/i)).toBeInTheDocument();
-            expect(screen.getByText(/Next Renewal/i)).toBeInTheDocument();
-        });
+    it("leads with the monthly and annual totals and next renewal", async () => {
+        renderPage();
+
+        const hero = await screen.findByTestId("recurring-hero");
+        expect(hero).toHaveTextContent("a month");
+        expect(hero).toHaveTextContent(`Annual Outflow ${formatSGD(7700)}`);
+        expect(screen.getByText("Next Renewal")).toBeInTheDocument();
         expect(screen.queryByText(/Heaviest Month/i)).not.toBeInTheDocument();
-        await waitFor(() => {
-            expect(screen.getByText(/^Calendar$/)).toBeInTheDocument();
+        expect(
+            screen.queryByRole("button", { name: "Refresh" }),
+        ).not.toBeInTheDocument();
+    });
+
+    it("opens the 12-month calendar from the renewal strip", async () => {
+        renderPage();
+        await screen.findByTestId("recurring-hero");
+        expect(screen.queryByTestId("month-fill")).not.toBeInTheDocument();
+
+        const sheet = await openSheet("Renewal calendar", "Calendar");
+        expect(within(sheet).getAllByTestId("month-fill")).toHaveLength(12);
+    });
+
+    it("opens upcoming changes from a row showing the count", async () => {
+        const year = new Date().getFullYear() + 2;
+        await financeService.addRecurringItem({
+            owner_id: "joint",
+            type: "subscription",
+            name: "Later Plan",
+            amount: 10,
+            frequency: "monthly",
+            start_date: `${year}-01-01`,
         });
+        renderPage();
+
+        const sheet = await openSheet(/^Upcoming Changes/, "Upcoming Changes");
+        expect(
+            within(sheet).getByRole("list", { name: "Upcoming changes" }),
+        ).toHaveTextContent("Later Plan");
+    });
+
+    it("leaves out the upcoming changes row when there are none", async () => {
+        vi.spyOn(financeService, "getRecurringItems").mockResolvedValue([
+            sampleItems[1],
+        ]);
+        renderPage();
+        await screen.findByTestId("recurring-hero");
+        expect(
+            screen.queryByRole("button", { name: /Upcoming Changes/ }),
+        ).not.toBeInTheDocument();
+        vi.restoreAllMocks();
+    });
+
+    it("updates the open sheet on save and closes it on delete", async () => {
+        renderPage();
+        const [row] = await screen.findAllByRole("button", {
+            name: /Spotify/,
+        });
+        fireEvent.click(row);
+        fireEvent.click(screen.getByRole("button", { name: /^Edit Spotify/ }));
+        fireEvent.change(screen.getByLabelText(/^Name/i), {
+            target: { value: "Renamed Music" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+
+        const sheet = await screen.findByRole("dialog", {
+            name: "Renamed Music",
+        });
+        fireEvent.click(
+            await within(sheet).findByRole("button", {
+                name: "Delete Renamed Music",
+            }),
+        );
+        const confirm = screen.getByRole("dialog", {
+            name: /Delete Recurring/,
+        });
+        expect(confirm).toHaveTextContent("Renamed Music");
+        fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+        await waitFor(() =>
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
+        expect(screen.queryByText("Renamed Music")).not.toBeInTheDocument();
+    });
+
+    it("keeps the item when the delete is cancelled", async () => {
+        const deleteSpy = vi.spyOn(financeService, "deleteRecurringItem");
+        renderPage();
+        const [row] = await screen.findAllByRole("button", {
+            name: /Spotify/,
+        });
+        fireEvent.click(row);
+        fireEvent.click(screen.getByRole("button", { name: /^Delete Spot/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+        await waitFor(() =>
+            expect(screen.getAllByRole("dialog")).toHaveLength(1),
+        );
+        expect(
+            screen.getByRole("dialog", { name: /Spotify/ }),
+        ).toBeInTheDocument();
+        expect(deleteSpy).not.toHaveBeenCalled();
+        vi.restoreAllMocks();
+    });
+
+    it("shows a failed delete in the confirmation", async () => {
+        vi.spyOn(financeService, "deleteRecurringItem").mockRejectedValue(
+            new Error("Delete blocked"),
+        );
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        renderPage();
+        const [row] = await screen.findAllByRole("button", {
+            name: /Spotify/,
+        });
+        fireEvent.click(row);
+        fireEvent.click(screen.getByRole("button", { name: /^Delete Spot/ }));
+
+        const confirm = screen.getByRole("dialog", {
+            name: /Delete Recurring/,
+        });
+        fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+        expect(
+            await within(confirm).findByText("Delete blocked"),
+        ).toBeInTheDocument();
+        expect(screen.getAllByText("Delete blocked")).toHaveLength(1);
+        vi.restoreAllMocks();
     });
 
     it("filters recurring items and metrics by perspective (Alex vs Sam)", async () => {

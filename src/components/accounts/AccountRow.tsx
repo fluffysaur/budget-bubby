@@ -1,7 +1,8 @@
 /**
  * AccountRow
- * One compact, brokerage-style account row. All rows share the same grid and
- * the amount track width from `--acct-amount`, so columns line up.
+ * One brokerage-style account row. All rows share the same grid and amount
+ * track width, so columns line up. On phones the trend runs along the bottom
+ * of the row, which leaves the name its full width.
  */
 
 import type { ReactNode } from "react";
@@ -9,6 +10,7 @@ import { ChevronRight, Settings } from "lucide-react";
 import type { Account } from "../../types/finance";
 import type { AmountSize, ChangeMode } from "../../lib/accountChange";
 import type { AccountTrend } from "../../lib/accountTrend";
+import { cpfKindFor } from "../../lib/cpfAccounts";
 import { TruncatedText } from "../ui/TruncatedText";
 import { CurrencyText } from "../ui/CurrencyText";
 import { AccountAvatar } from "./AccountAvatar";
@@ -34,10 +36,11 @@ const AMOUNT_TEXT: Record<AmountSize, string> = {
     smallest: "text-[11px] sm:text-sm",
 };
 
-const NORMAL_COLUMNS =
-    "grid-cols-[1.75rem_minmax(0,1fr)_clamp(4rem,18vw,7.5rem)_var(--acct-amount)]";
-const EDIT_COLUMNS =
-    "grid-cols-[1.5rem_1.75rem_minmax(0,1fr)_var(--acct-amount-plain)_2rem]";
+/** The bottom padding on phones holds the trend, clear of the text. */
+const NORMAL_LAYOUT =
+    "min-h-19 grid-cols-[1.75rem_minmax(0,1fr)_var(--acct-amount-plain)] pt-1 pb-6.5 sm:min-h-14 sm:grid-cols-[1.75rem_minmax(0,1fr)_7.5rem_var(--acct-amount)] sm:py-2";
+const EDIT_LAYOUT =
+    "min-h-14 grid-cols-[1.5rem_1.75rem_minmax(0,1fr)_var(--acct-amount-plain)_2rem] py-2";
 
 export function AccountRow({
     account,
@@ -49,6 +52,13 @@ export function AccountRow({
     onUpdateBalance,
     onEditAccount,
 }: AccountRowProps) {
+    // The CPF badge, unless the name already says OA, SA or MA
+    const kind = cpfKindFor(account);
+    const cpfBadge =
+        account.type === "CPF" &&
+        !(kind && new RegExp(`\\b${kind}\\b`).test(account.name))
+            ? (kind ?? "CPF")
+            : null;
     const balance = (
         <CurrencyText amount={account.balance} className="font-extrabold" />
     );
@@ -57,7 +67,7 @@ export function AccountRow({
         // The mono font sits on the grid so the `ch` tracks match the figures.
         <div
             data-testid="account-row"
-            className={`relative grid min-h-14 items-center gap-x-1.5 px-3 py-2 font-mono-num sm:gap-x-3 sm:px-3.5 ${AMOUNT_TEXT[amountSize]} ${editing ? EDIT_COLUMNS : NORMAL_COLUMNS}`}
+            className={`relative grid items-center gap-x-1.5 font-mono-num sm:gap-x-3 ${AMOUNT_TEXT[amountSize]} ${editing ? EDIT_LAYOUT : NORMAL_LAYOUT}`}
         >
             {editing && <span className="flex">{dragHandle}</span>}
             <AccountAvatar account={account} />
@@ -66,10 +76,15 @@ export function AccountRow({
                 <div className="flex min-w-0 text-sm font-bold text-(--text-ink)">
                     <TruncatedText text={account.name} infoButton />
                 </div>
-                {(account.is_joint || account.notes) && (
+                {(account.is_joint || cpfBadge || account.notes) && (
                     <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                        {cpfBadge && (
+                            <span className="shrink-0 rounded-md bg-(--pastel-lilac-light) px-1.5 py-0.5 text-2xs font-bold text-(--text-ink)">
+                                {cpfBadge}
+                            </span>
+                        )}
                         {account.is_joint && (
-                            <span className="shrink-0 rounded-md border border-(--border-ink) bg-(--pastel-pink-light) px-1.5 py-0.5 text-2xs font-bold text-(--text-ink)">
+                            <span className="shrink-0 rounded-md bg-(--pastel-pink-light) px-1.5 py-0.5 text-2xs font-bold text-(--text-ink)">
                                 Joint
                             </span>
                         )}
@@ -93,7 +108,7 @@ export function AccountRow({
                             onClick={() => onEditAccount(account)}
                             aria-label={`Edit ${account.name}`}
                             title="Edit"
-                            className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-(--pastel-butter-light)"
+                            className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-(--border-field) bg-(--bg-card) text-(--text-ink) transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-(--pastel-butter-light)"
                         >
                             <Settings className="h-3.5 w-3.5" />
                         </button>
@@ -124,7 +139,7 @@ export function AccountRow({
                             )}
                         </span>
                         <ChevronRight
-                            className="h-4 w-4 shrink-0 text-(--text-muted)"
+                            className="hidden h-4 w-4 shrink-0 text-(--text-muted) sm:block"
                             strokeWidth={2.5}
                             aria-hidden="true"
                         />

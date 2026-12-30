@@ -55,6 +55,7 @@ vi.mock("../../hooks/finance/shared", () => ({
 
 vi.mock("../../hooks/useRoadmap", () => ({
     useRoadmap: () => ({
+        result: { verdict: "none", goals: [] },
         byGoalId: new Map(),
         baseline: { averageMonthlySpend: 3000 },
     }),
@@ -67,12 +68,8 @@ vi.mock("../../lib/delight/feedback", () => ({
     },
 }));
 
-vi.mock("../../components/roadmap/RoadmapCard", () => ({
-    RoadmapCard: () => <div data-testid="roadmap-card" />,
-}));
-
-vi.mock("../../components/roadmap/ProjectionCard", () => ({
-    ProjectionCard: () => <div data-testid="projection-card" />,
+vi.mock("../../hooks/useGoalsFunded", () => ({
+    useGoalsFunded: () => ({ status: "none" }),
 }));
 
 vi.mock("../../components/goals/AddEditGoalModal", () => ({

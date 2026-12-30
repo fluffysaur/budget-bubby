@@ -6,6 +6,7 @@ import {
     fireEvent,
     waitFor,
     act,
+    within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -148,15 +149,16 @@ describe("Goal Notification Navigation and Scroll", () => {
                 ).toBeInTheDocument();
             });
 
-            // The linked goal opens; the others stay closed
+            // The linked goal's sheet opens
+            const sheet = await screen.findByRole("dialog", {
+                name: "Renovation Fund",
+            });
             expect(
-                screen.getAllByRole("button", { expanded: true }).length,
-            ).toBe(1);
-            expect(
-                screen.getByRole("button", {
+                within(sheet).getByRole("button", {
                     name: "Edit Renovation Fund",
                 }),
             ).toBeInTheDocument();
+            expect(screen.getAllByRole("dialog")).toHaveLength(1);
 
             // Should have called scrollIntoView with smooth behavior
             await waitFor(() => {
@@ -192,7 +194,9 @@ describe("Goal Notification Navigation and Scroll", () => {
 
             // Since Wedding Fund is achieved, GoalsPage should ensure it is displayed
             await waitFor(() => {
-                expect(screen.getByText("Wedding Fund")).toBeInTheDocument();
+                expect(
+                    screen.getByRole("dialog", { name: "Wedding Fund" }),
+                ).toBeInTheDocument();
                 expect(
                     screen.getByRole("tab", { name: /All/i }),
                 ).toHaveAttribute("aria-selected", "true");
@@ -241,6 +245,9 @@ describe("Goal Notification Navigation and Scroll", () => {
                     screen.getByTestId("goal-card-highlight-ring"),
                 ).toBeInTheDocument();
                 expect(scrollIntoViewMock).toHaveBeenCalled();
+                expect(
+                    screen.getByRole("dialog", { name: "Renovation Fund" }),
+                ).toBeInTheDocument();
             });
         });
     });
@@ -252,11 +259,9 @@ describe("Goal Notification Navigation and Scroll", () => {
             ]);
 
             // GoalsPage should be rendered inside PlanPage
-            await waitFor(() => {
-                expect(
-                    screen.getAllByText("Renovation Fund").length,
-                ).toBeGreaterThan(0);
-            });
+            expect(
+                await screen.findByRole("dialog", { name: "Renovation Fund" }),
+            ).toBeInTheDocument();
         });
     });
 });

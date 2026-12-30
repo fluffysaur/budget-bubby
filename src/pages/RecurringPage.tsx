@@ -1,26 +1,31 @@
 /**
  * RecurringPage Component
  * Recurring items (insurance, tax, subscriptions, bills, other) & renewal calendar:
- * - 2 summary cards (as of today): Annual Outflow (with per-month figure) and Next Renewal
+ * - Hero (as of today): monthly outflow, with the annual figure
  * - Perspective filtering (Combined Household vs each member)
- * - RenewalCalendar with year stepper and month detail
- * - RecurringTable with search, type filters, edit, and delete
+ * - Four-month renewal strip with the next renewal; RenewalCalendar and
+ *   upcoming changes open in sheets
+ * - RecurringTable with search, type filters, and a detail sheet
  * - AddRecurringModal integration
  */
 
 import { useState, useMemo } from "react";
-import { Plus, DollarSign, CalendarCheck, RefreshCw } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
     Button,
-    StatCard,
+    Badge,
     Card,
+    ConfirmModal,
+    CurrencyText,
+    DetailSheet,
+    MetaList,
+    TooltipPopover,
     RecurringContentSkeleton,
     TruncatedText,
     QueryErrorAlert,
 } from "../components/ui";
-import { Alert } from "../components/ui/Alert";
 import {
     useRecurringItemsQuery,
     useAddRecurringItemMutation,
@@ -29,9 +34,6 @@ import {
 } from "../hooks/finance/budget";
 import { useCategoriesQuery } from "../hooks/finance/categories";
 import { useGoalsQuery } from "../hooks/finance/goals";
-import { useInvalidateFinance } from "../hooks/finance/shared";
-import { useSubmitLock } from "../hooks/useSubmitLock";
-import { formatSGD } from "../lib/currency";
 import {
     findNextRenewal,
     getRecurringItemStatus,
@@ -48,6 +50,7 @@ import {
 } from "../lib/dateUtils";
 import { RecurringTable } from "../components/recurring/RecurringTable";
 import { RenewalCalendar } from "../components/recurring/RenewalCalendar";
+import { RenewalStrip } from "../components/recurring/RenewalStrip";
 import { UpcomingChanges } from "../components/recurring/UpcomingChanges";
 import { upcomingRecurringChanges } from "../lib/recurringUpcoming";
 import { AddRecurringModal } from "../components/recurring/AddRecurringModal";
@@ -64,9 +67,6 @@ export function RecurringPage({
     embedded = false,
 }: RecurringPageProps) {
     const { perspective, activeMember } = useHousehold();
-    const { invalidateRecurring } = useInvalidateFinance();
-    const { isPending: isDeletingRecurring, runWithLock: runDeleteLock } =
-        useSubmitLock();
     const addRecurringMutation = useAddRecurringItemMutation();
     const updateRecurringMutation = useUpdateRecurringItemMutation();
     const deleteRecurringMutation = useDeleteRecurringItemMutation();
@@ -88,9 +88,14 @@ export function RecurringPage({
     const { data: goalsData } = useGoalsQuery();
     const goals = useMemo(() => goalsData || [], [goalsData]);
     const isLoading = recurringItemsLoading && !recurringItemsData;
-    const [actionError, setActionError] = useState<string | null>(null);
+    const [deletingItem, setDeletingItem] = useState<RecurringItem | null>(
+        null,
+    );
 
-    // Modal states
+    // Sheet and modal states
+    const [openSheet, setOpenSheet] = useState<"calendar" | "upcoming" | null>(
+        null,
+    );
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [editingItem, setEditingItem] = useState<RecurringItem | null>(null);
 
@@ -147,15 +152,14 @@ export function RecurringPage({
         [inScopeItems, goals],
     );
 
-    const nextRenewalSub = (() => {
-        if (!nextRenewal) return "None";
-        const { date, item } = nextRenewal;
-        const yearSuffix =
-            date.getFullYear() !== getSingaporeDate().getFullYear()
-                ? ` '${String(date.getFullYear()).slice(2)}`
-                : "";
-        return `${MONTH_NAMES_SHORT[date.getMonth()]}${yearSuffix} • ${formatSGD(item.amount)}`;
-    })();
+    const nextRenewalDate = nextRenewal
+        ? `${MONTH_NAMES_SHORT[nextRenewal.date.getMonth()]}${
+              nextRenewal.date.getFullYear() !==
+              getSingaporeDate().getFullYear()
+                  ? ` '${String(nextRenewal.date.getFullYear()).slice(2)}`
+                  : ""
+          }`
+        : null;
 
     // Handlers
     const handleOpenAddModal = () => {
@@ -168,21 +172,12 @@ export function RecurringPage({
         setIsModalOpen(true);
     };
 
-    const handleDeleteItem = async (itemId: string) => {
-        await runDeleteLock(async () => {
-            try {
-                setActionError(null);
-                await deleteRecurringMutation.mutateAsync(itemId);
-                feedback.routine("delete");
-            } catch (err: unknown) {
-                console.error("Failed to delete recurring item:", err);
-                setActionError(
-                    err instanceof Error
-                        ? err.message
-                        : "Failed to delete recurring item",
-                );
-            }
-        });
+    // A failure is shown in the confirmation, which stays open
+    const handleConfirmDelete = async () => {
+        if (!deletingItem) return;
+        await deleteRecurringMutation.mutateAsync(deletingItem.id);
+        feedback.routine("delete");
+        setDeletingItem(null);
     };
 
     const handleSaveItem = async (
@@ -198,6 +193,25 @@ export function RecurringPage({
         }
     };
 
+    const showsContent =
+        !recurringItemsIsError || Boolean(recurringItemsData);
+    // The figure leads; without it the button stays at the top
+    const hasHero = showsContent && !isLoading;
+    const addButton = (
+        <div className="flex items-center justify-end w-full">
+            <Button
+                variant="primary"
+                className="min-h-11"
+                leftIcon={
+                    <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
+                }
+                onClick={handleOpenAddModal}
+            >
+                Add Recurring
+            </Button>
+        </div>
+    );
+
     return (
         <div
             className={`space-y-5 ${!embedded ? "pb-20 md:pb-12" : ""} ${className}`.trim()}
@@ -207,67 +221,20 @@ export function RecurringPage({
                 <PageHeader
                     title="Recurring"
                     actions={
-                        <div className="flex items-center gap-2 w-full sm:w-auto">
-                            <Button
-                                variant="secondary"
-                                onClick={() => invalidateRecurring()}
-                                aria-label="Refresh"
-                                title="Refresh"
-                                leftIcon={
-                                    <RefreshCw
-                                        aria-hidden="true"
-                                        className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
-                                    />
-                                }
-                            />
-                            <Button
-                                variant="primary"
-                                className="w-full sm:w-auto"
-                                leftIcon={
-                                    <Plus
-                                        className="w-4 h-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
-                                onClick={handleOpenAddModal}
-                            >
-                                Add Recurring
-                            </Button>
-                        </div>
-                    }
-                />
-            ) : (
-                <div className="flex items-center justify-end w-full">
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => invalidateRecurring()}
-                            aria-label="Refresh"
-                            title="Refresh"
-                            leftIcon={
-                                <RefreshCw
-                                    aria-hidden="true"
-                                    className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`}
-                                />
-                            }
-                        />
                         <Button
                             variant="primary"
-                            size="sm"
-                            className="flex-1 sm:flex-initial whitespace-nowrap"
+                            className="w-full sm:w-auto"
                             leftIcon={
-                                <Plus
-                                    className="w-3.5 h-3.5"
-                                    strokeWidth={2.5}
-                                />
+                                <Plus className="w-4 h-4" strokeWidth={2.5} />
                             }
                             onClick={handleOpenAddModal}
                         >
                             Add Recurring
                         </Button>
-                    </div>
-                </div>
+                    }
+                />
+            ) : (
+                !hasHero && addButton
             )}
 
             {/* Error Banners */}
@@ -277,74 +244,145 @@ export function RecurringPage({
                     onRetry={() => void refetchRecurringItems()}
                 />
             )}
-            {actionError && (
-                <Alert
-                    variant="danger"
-                    title="Couldn't delete"
-                    onClose={() => setActionError(null)}
-                >
-                    {actionError}
-                </Alert>
-            )}
 
-            {/* Summary Cards (as of today) */}
-            {(!recurringItemsIsError || Boolean(recurringItemsData)) && (
-                <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                        <StatCard
-                            title="Annual Outflow"
-                            loading={isLoading}
-                            value={formatSGD(totalAnnualOutflow)}
-                            subtitle={`${formatSGD(monthlyAmortizedOutflow)}/mo`}
-                            tooltip="Insurance and tax active today."
-                            icon={<DollarSign className="w-4 h-4" />}
-                            iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400"
+            {showsContent &&
+                (isLoading ? (
+                    <RecurringContentSkeleton />
+                ) : (
+                    <>
+                        {/* Totals as of today */}
+                        <Card data-testid="recurring-hero">
+                            <div className="text-(--text-ink)">
+                                <CurrencyText
+                                    amount={monthlyAmortizedOutflow}
+                                    size="hero"
+                                />
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1">
+                                <span className="text-sm font-bold text-(--text-muted)">
+                                    a month
+                                </span>
+                                <TooltipPopover
+                                    title="Outflow"
+                                    ariaLabel="Outflow info"
+                                    align="left"
+                                >
+                                    Insurance and tax active today.
+                                </TooltipPopover>
+                            </div>
+                            <p className="mt-3 text-sm text-(--text-muted)">
+                                Annual Outflow{" "}
+                                <CurrencyText
+                                    amount={totalAnnualOutflow}
+                                    className="text-(--text-ink)"
+                                />
+                            </p>
+                        </Card>
+
+                        {embedded && addButton}
+
+                        <RenewalStrip
+                            recurringItems={inScopeItems}
+                            goals={goals}
+                            onOpen={() => setOpenSheet("calendar")}
+                        >
+                            <div className="flex min-h-14 items-center gap-3 py-2 text-sm">
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                        Next Renewal
+                                    </span>
+                                    <TruncatedText
+                                        text={nextRenewal?.item.name ?? "None"}
+                                        className="font-bold text-(--text-ink)"
+                                    />
+                                </span>
+                                {nextRenewal && (
+                                    <MetaList
+                                        nowrap
+                                        className="shrink-0 text-xs text-(--text-muted)"
+                                        items={[
+                                            nextRenewalDate,
+                                            <CurrencyText
+                                                amount={nextRenewal.item.amount}
+                                                className="text-(--text-ink)"
+                                            />,
+                                        ]}
+                                    />
+                                )}
+                            </div>
+                            {upcomingChanges.length > 0 && (
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    onClick={() => setOpenSheet("upcoming")}
+                                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-(--text-ink) transition-press active:scale-[0.99]"
+                                >
+                                    <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                                        Upcoming Changes
+                                    </span>
+                                    <Badge variant="slate" className="shrink-0">
+                                        {upcomingChanges.length}
+                                    </Badge>
+                                    <ChevronRight
+                                        aria-hidden="true"
+                                        className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                        strokeWidth={2.5}
+                                    />
+                                </button>
+                            )}
+                        </RenewalStrip>
+
+                        <RecurringTable
+                            title="All Recurring"
+                            recurringItems={inScopeItems}
+                            goals={goals}
+                            onEdit={handleEditItem}
+                            onDelete={setDeletingItem}
+                            onAdd={handleOpenAddModal}
                         />
 
-                        <StatCard
-                            title="Next Renewal"
-                            loading={isLoading}
-                            value={
-                                <TruncatedText
-                                    as="div"
-                                    className="font-display font-black tracking-tight text-base sm:text-lg"
-                                    text={nextRenewal?.item.name ?? "None"}
-                                />
-                            }
-                            subtitle={nextRenewalSub}
-                            icon={<CalendarCheck className="w-4 h-4" />}
-                            iconBg="bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400"
-                        />
-                    </div>
-
-                    {isLoading ? (
-                        <RecurringContentSkeleton />
-                    ) : (
-                        <>
-                            {/* 12-Month Renewal Calendar */}
-                            <Card variant="white" padding="md">
-                                <RenewalCalendar
-                                    recurringItems={inScopeItems}
-                                    goals={goals}
-                                />
-                            </Card>
-
-                            <UpcomingChanges changes={upcomingChanges} />
-
-                            {/* Recurring Table */}
-                            <RecurringTable
-                                title="All Recurring"
+                        <DetailSheet
+                            isOpen={openSheet === "calendar"}
+                            onClose={() => setOpenSheet(null)}
+                            title="Calendar"
+                        >
+                            <RenewalCalendar
                                 recurringItems={inScopeItems}
                                 goals={goals}
-                                onEdit={handleEditItem}
-                                onDelete={handleDeleteItem}
-                                isDeleting={isDeletingRecurring}
-                                onAdd={handleOpenAddModal}
                             />
-                        </>
-                    )}
-                </>
-            )}
+                        </DetailSheet>
+                        <DetailSheet
+                            isOpen={
+                                openSheet === "upcoming" &&
+                                upcomingChanges.length > 0
+                            }
+                            onClose={() => setOpenSheet(null)}
+                            title="Upcoming Changes"
+                        >
+                            <UpcomingChanges changes={upcomingChanges} />
+                        </DetailSheet>
+                    </>
+                ))}
+
+            <ConfirmModal
+                isOpen={Boolean(deletingItem)}
+                onClose={() => setDeletingItem(null)}
+                onConfirm={handleConfirmDelete}
+                title="Delete Recurring?"
+                variant="danger"
+                confirmLabel="Delete"
+            >
+                {deletingItem && (
+                    <p className="wrap-break-word text-sm text-(--text-ink)">
+                        {deletingItem.name},{" "}
+                        <CurrencyText amount={deletingItem.amount} />{" "}
+                        {deletingItem.frequency === "monthly"
+                            ? "a month"
+                            : "a year"}
+                        .
+                    </p>
+                )}
+            </ConfirmModal>
 
             {/* Add / Edit Recurring Modal */}
             <AddRecurringModal

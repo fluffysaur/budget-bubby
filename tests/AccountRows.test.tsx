@@ -126,6 +126,15 @@ describe("rows", () => {
         expect(screen.queryByTestId("account-trend-change")).toBeNull();
     });
 
+    it("names each account's trend for screen readers", () => {
+        renderList();
+        expect(
+            screen.getByRole("img", {
+                name: "Alpha balance trend, last 6 months",
+            }),
+        ).toBeInTheDocument();
+    });
+
     it("shows a logo or an initial instead of the institution tag", () => {
         renderList();
         expect(screen.getByRole("img", { name: "OCBC" })).toHaveAttribute(

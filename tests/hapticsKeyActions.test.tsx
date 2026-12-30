@@ -451,9 +451,12 @@ describe("Haptics on Key Actions (Issue #49)", () => {
 
                 renderWithProviders(<RecurringPage />);
 
+                fireEvent.click(await screen.findByRole("button", { name: /spotify duo/i }));
                 const deleteBtn = await screen.findByRole("button", { name: /delete spotify duo/i });
+                fireEvent.click(deleteBtn);
+                expect(deleteSpy).not.toHaveBeenCalledWith("delete");
                 await act(async () => {
-                    fireEvent.click(deleteBtn);
+                    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
                 });
 
                 expect(deleteSpy).toHaveBeenCalledWith("delete");
@@ -627,6 +630,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
 
                 renderWithProviders(<BonusLogPanel />);
 
+                fireEvent.click(await screen.findByRole("button", { name: /1 bonus/i }));
                 const deleteBtn = await screen.findByRole("button", { name: /delete bonus/i });
                 fireEvent.click(deleteBtn);
 
@@ -685,7 +689,8 @@ describe("Haptics on Key Actions (Issue #49)", () => {
 
                 renderWithProviders(<CreditCardTrackerSection members={[mockMember]} />);
 
-                // Log statement
+                // Log statement, from the card's sheet
+                fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${mockCreditCard.name}`) }));
                 const logStmtBtn = await screen.findByRole("button", { name: /log statement/i });
                 fireEvent.click(logStmtBtn);
 

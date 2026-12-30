@@ -3,8 +3,15 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import {
+    render,
+    screen,
+    fireEvent,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import { getSelectTrigger, selectOption } from "./helpers/select";
+import { closeSheet, openSheet } from "./helpers/sheet";
 import {
     CreditCardTrackerSection,
     getRelativeDueLabel,
@@ -79,6 +86,26 @@ describe("Credit Card Statements & Due Date Tracker", () => {
             vi.useRealTimers();
         });
 
+        it("shows no unpaid total when statements failed to load", async () => {
+            vi.spyOn(
+                financeService,
+                "getCreditCardStatements",
+            ).mockRejectedValue(new Error("offline"));
+            render(
+                <CreditCardTrackerSection
+                    members={testMembers}
+                    perspective="household"
+                />,
+            );
+
+            // After the query's one retry
+            expect(
+                await screen.findByText("offline", {}, { timeout: 5000 }),
+            ).toBeInTheDocument();
+            expect(await screen.findByTestId("credit-card-list")).toBeVisible();
+            expect(screen.queryByTestId("credit-card-hero")).toBeNull();
+        });
+
         it("renders configured cards and monthly summary statistics for 2026-10", async () => {
             render(
                 <CreditCardTrackerSection
@@ -103,12 +130,6 @@ describe("Credit Card Statements & Due Date Tracker", () => {
                 screen.getByRole("button", { name: "Previous Month" }),
             );
 
-            // Card last 4 and bank details
-            const last4Chip = screen.getByText(/4128/);
-            expect(last4Chip).toBeInTheDocument();
-            expect(last4Chip).toHaveClass("shrink-0", "whitespace-nowrap");
-            expect(screen.getByText(/8832/)).toBeInTheDocument();
-
             // Owner label flex defense
             const ownerLabels = screen.getAllByText("Alex");
             expect(ownerLabels.length).toBeGreaterThanOrEqual(1);
@@ -120,21 +141,6 @@ describe("Credit Card Statements & Due Date Tracker", () => {
                 );
             });
 
-            // Bank label flex defense
-            const dbsLabels = screen.getAllByText("DBS");
-            dbsLabels.forEach((label) => {
-                if (label.tagName === "SPAN") {
-                    expect(label).toHaveClass("truncate", "min-w-0");
-                }
-            });
-
-            // Summary cards
-            expect(screen.getByText("Due")).toBeInTheDocument();
-            expect(screen.getAllByText("Paid").length).toBeGreaterThanOrEqual(
-                1,
-            );
-            expect(screen.getByText("Unpaid")).toBeInTheDocument();
-
             // In mock seed data for 2026-10:
             // DBS: 842.50 (unpaid)
             // UOB: 620.00 (paid)
@@ -142,11 +148,139 @@ describe("Credit Card Statements & Due Date Tracker", () => {
             // Total due = 842.50 + 620.00 + 350.20 = 1812.70
             // Total paid = 620.00
             // Total unpaid = 842.50 + 350.20 = 1192.70
-            expect(screen.getByText(formatSGD(1812.7))).toBeInTheDocument();
+            const hero = screen.getByTestId("credit-card-hero");
             expect(
-                screen.getAllByText(formatSGD(620.0)).length,
-            ).toBeGreaterThanOrEqual(1);
-            expect(screen.getByText(formatSGD(1192.7))).toBeInTheDocument();
+                within(hero).getByTestId("credit-card-unpaid"),
+            ).toHaveTextContent(formatSGD(1192.7));
+            expect(hero).toHaveTextContent("Unpaid for Oct 2026");
+            expect(hero).toHaveTextContent(`Billed ${formatSGD(1812.7)}`);
+            expect(hero).toHaveTextContent(`Paid ${formatSGD(620.0)}`);
+            expect(hero).toHaveTextContent("3 cards");
+
+            // Card last 4 and bank details are in the card's sheet
+            const sheet = await openSheet(
+                /^DBS Altitude Visa/,
+                "DBS Altitude Visa",
+            );
+            const last4Chip = within(sheet).getByText(/4128/);
+            expect(last4Chip).toHaveClass("shrink-0", "whitespace-nowrap");
+            expect(within(sheet).getByText("DBS")).toHaveClass(
+                "truncate",
+                "min-w-0",
+            );
+            await closeSheet("DBS Altitude Visa");
+            const uob = await openSheet(/^UOB One Card/, "UOB One Card");
+            expect(within(uob).getByText(/8832/)).toBeInTheDocument();
+        });
+
+        it("labels the unpaid figure", async () => {
+            render(
+                <CreditCardTrackerSection
+                    members={testMembers}
+                    perspective="household"
+                />,
+            );
+
+            await screen.findByText("DBS Altitude Visa");
+            expect(
+                within(screen.getByTestId("credit-card-hero")).getByText(
+                    "Unpaid",
+                ),
+            ).toBeInTheDocument();
+        });
+
+        it("keeps the pay button beside the card's open button", async () => {
+            render(
+                <CreditCardTrackerSection
+                    members={testMembers}
+                    perspective="household"
+                />,
+            );
+
+            const pay = await screen.findByRole("button", {
+                name: /Mark DBS Altitude Visa statement as Paid/i,
+            });
+            const open = screen.getByRole("button", {
+                name: /^DBS Altitude Visa/,
+            });
+            expect(open).not.toContainElement(pay);
+            expect(pay).toHaveClass("min-h-11");
+            expect(pay).toHaveTextContent("Mark Paid");
+        });
+
+        it("updates the open sheet when a statement is logged from it", async () => {
+            render(
+                <CreditCardTrackerSection
+                    members={testMembers}
+                    perspective="household"
+                />,
+            );
+
+            await screen.findByText("DBS Altitude Visa");
+            const prev = screen.getByRole("button", { name: "Previous Month" });
+            fireEvent.click(prev);
+            fireEvent.click(prev);
+
+            const sheet = await openSheet(
+                /^DBS Altitude Visa/,
+                "DBS Altitude Visa",
+            );
+            expect(sheet).toHaveTextContent("Pending Sep");
+            fireEvent.click(
+                within(sheet).getByRole("button", {
+                    name: "Log statement for DBS Altitude Visa",
+                }),
+            );
+            fireEvent.change(screen.getByLabelText(/Balance/i), {
+                target: { value: "450.75" },
+            });
+            fireEvent.change(screen.getByLabelText("Notes"), {
+                target: { value: "Dining" },
+            });
+            fireEvent.click(
+                screen.getByRole("button", { name: "Save Statement" }),
+            );
+
+            await waitFor(() => {
+                expect(
+                    screen.getByRole("dialog", { name: "DBS Altitude Visa" }),
+                ).toHaveTextContent(formatSGD(450.75));
+            });
+            expect(
+                screen.getByRole("dialog", { name: "DBS Altitude Visa" }),
+            ).toHaveTextContent("Dining");
+        });
+
+        it("closes the sheet when its card is deleted", async () => {
+            render(
+                <CreditCardTrackerSection
+                    members={testMembers}
+                    perspective="household"
+                />,
+            );
+
+            const sheet = await openSheet(
+                /^DBS Altitude Visa/,
+                "DBS Altitude Visa",
+            );
+            fireEvent.click(
+                within(sheet).getByRole("button", {
+                    name: "Delete DBS Altitude Visa",
+                }),
+            );
+            const confirm = await screen.findByRole("dialog", {
+                name: "Delete DBS Altitude Visa?",
+            });
+            fireEvent.click(
+                within(confirm).getByRole("button", { name: "Delete" }),
+            );
+
+            await waitFor(() => {
+                expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+                expect(
+                    screen.queryByText("DBS Altitude Visa"),
+                ).not.toBeInTheDocument();
+            });
         });
 
         it("marks a statement paid in full via the paid modal", async () => {
@@ -189,7 +323,9 @@ describe("Credit Card Statements & Due Date Tracker", () => {
 
             // Check updated Total Paid summary: 620.00 + 842.50 = 1462.50
             await waitFor(() => {
-                expect(screen.getByText(formatSGD(1462.5))).toBeInTheDocument();
+                expect(
+                    screen.getByTestId("credit-card-hero"),
+                ).toHaveTextContent(`Paid ${formatSGD(1462.5)}`);
             });
         });
 
@@ -316,6 +452,7 @@ describe("Credit Card Statements & Due Date Tracker", () => {
             });
 
             // Click "Log Statement" for DBS Altitude Visa
+            await openSheet(/^DBS Altitude Visa/, "DBS Altitude Visa");
             const logStmtBtns = await waitFor(() => {
                 const btns = screen.getAllByRole("button", {
                     name: /Log statement for/i,
@@ -365,6 +502,7 @@ describe("Credit Card Statements & Due Date Tracker", () => {
                 ).toBeInTheDocument();
             });
 
+            await openSheet(/^Citibank Rewards/, "Citibank Rewards");
             expect(screen.getByText("1st")).toBeInTheDocument();
             expect(screen.getByText("22nd")).toBeInTheDocument();
             expect(screen.queryByText("1th")).not.toBeInTheDocument();
@@ -398,6 +536,7 @@ describe("Credit Card Statements & Due Date Tracker", () => {
                 screen.getByRole("button", { name: "Previous Month" }),
             );
 
+            await openSheet(/^End-of-Month Card/, "End-of-Month Card");
             const logStmtBtn = screen.getByRole("button", {
                 name: /Log statement for End-of-Month Card/i,
             });
@@ -433,6 +572,7 @@ describe("Credit Card Statements & Due Date Tracker", () => {
                 ).toBeInTheDocument();
             });
 
+            await openSheet(/^Mid-Month Due Card/, "Mid-Month Due Card");
             const logStmtBtn = screen.getByRole("button", {
                 name: /Log statement for Mid-Month Due Card/i,
             });

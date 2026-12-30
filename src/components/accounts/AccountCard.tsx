@@ -18,6 +18,7 @@ import { AccountAvatar } from "./AccountAvatar";
 import { AccountTrendSpark } from "./AccountTrendSpark";
 import { StaleBalanceTooltip } from "./StaleBalanceTooltip";
 import { daysSince, isStale, type AccountTrend } from "../../lib/accountTrend";
+import { cpfKindFor } from "../../lib/cpfAccounts";
 import type { ChangeMode } from "../../lib/accountChange";
 
 export interface AccountCardProps {
@@ -67,9 +68,9 @@ export function AccountCard({
     return (
         <div
             data-testid="account-card"
-            className={`relative flex h-full flex-col justify-between rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3.5 sm:p-4 shadow-cute-sm hover:shadow-cute transition-press ${
+            className={`relative flex h-full flex-col justify-between rounded-[22px] border border-(--border-slab) bg-(--bg-card) p-3.5 shadow-slab transition-press sm:p-4 ${
                 !editing && onUpdateBalance
-                    ? "cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+                    ? "cursor-pointer active:scale-[0.99]"
                     : ""
             } ${className}`}
         >
@@ -84,12 +85,14 @@ export function AccountCard({
                         </h3>
                         <div className="flex items-center gap-1.5 mt-0.5">
                             <span
-                                className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-2xs font-bold border border-(--border-ink) text-(--text-ink) ${TYPE_BADGE_STYLES[account.type]}`}
+                                className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-2xs font-bold text-(--text-ink) ${TYPE_BADGE_STYLES[account.type]}`}
                             >
-                                {account.type}
+                                {cpfKindFor(account)
+                                    ? `CPF ${cpfKindFor(account)}`
+                                    : account.type}
                             </span>
                             {account.is_joint && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-2xs font-bold bg-(--pastel-pink-light) text-(--text-ink) border border-(--border-ink)">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-2xs font-bold bg-(--pastel-pink-light) text-(--text-ink)">
                                     <BubbyPair
                                         penguinClassName="h-3.5 w-3.5"
                                         decorative
@@ -106,7 +109,7 @@ export function AccountCard({
                             onClick={() => onEditAccount(account)}
                             aria-label={`Edit ${account.name}`}
                             title="Edit"
-                            className="relative inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-press after:absolute after:-inset-1.5 after:content-[''] hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5"
+                            className="relative inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-(--border-field) bg-(--bg-card) text-(--text-ink) transition-press after:absolute after:-inset-1.5 after:content-[''] hover:bg-(--pastel-butter-light) active:scale-[0.94]"
                         >
                             <Settings className="h-3.5 w-3.5" />
                         </button>
@@ -125,7 +128,7 @@ export function AccountCard({
                                 type="button"
                                 onClick={() => onUpdateBalance?.(account)}
                                 aria-label={`Update balance for ${account.name}`}
-                                className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 text-left after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-(--pastel-lilac)"
+                                className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 text-left after:absolute after:inset-0 after:rounded-[22px] after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-(--pastel-lilac)"
                             >
                                 {balance}
                             </button>

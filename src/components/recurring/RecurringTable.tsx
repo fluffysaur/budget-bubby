@@ -1,21 +1,29 @@
 /**
  * RecurringTable Component
- * Table of recurring items: insurance, tax, subscriptions, bills and other.
+ * Slim list of recurring items: insurance, tax, subscriptions, bills and
+ * other.
  * Features:
- * - Columns: Name, Type badge, Owner, Frequency, Amount, Monthly Amortized, Due, Actions
+ * - Rows: name, type, amount, next date; the rest is in a detail sheet
  * - Optional title with a count that follows the filters ("7 of 9 items")
  * - Search by recurring item name or notes
  * - Type and Status dropdowns (Status defaults to Active; Active includes not-yet-started)
  * - Ended items dimmed with an "Ended" badge; future items show "Starts Mon 'YY"
- * - Stacked rows on mobile, table from sm up
  * - Empty states: no items (add CTA) and no matches (clear filters)
- * - Edit and Delete actions
+ * - Edit and Delete from the sheet
  */
 
 import { useState, useMemo } from "react";
-import { Pencil, Trash2, Search, AlertCircle, Plus } from "lucide-react";
+import {
+    AlertCircle,
+    ChevronRight,
+    Pencil,
+    Plus,
+    Search,
+    Trash2,
+} from "lucide-react";
 import {
     formatMonth,
+    formatShortMonth,
     getSingaporeDate,
     MONTH_NAMES_SHORT as MONTH_NAMES,
 } from "../../lib/dateUtils";
@@ -24,6 +32,9 @@ import { Input } from "../ui/Input";
 import { TruncatedText } from "../ui/TruncatedText";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
+import { Card } from "../ui/Card";
+import { DetailRows, DetailSheet } from "../ui/DetailSheet";
+import { getNextRecurringDate } from "./nextDate";
 import { RecurringTypeBadge } from "./RecurringTypeBadge";
 import {
     getRecurringItemStatus,
@@ -48,8 +59,8 @@ import { BubbyPair, MemberBubby } from "../bubby/MemberBubby";
 export interface RecurringTableProps {
     recurringItems: RecurringItem[];
     onEdit?: (recurringItem: RecurringItem) => void;
-    onDelete?: (itemId: string) => void;
-    isDeleting?: boolean;
+    /** Asks for confirmation; the item is deleted by the caller. */
+    onDelete?: (item: RecurringItem) => void;
     /** Shown as the empty-state CTA when there are no items at all */
     onAdd?: () => void;
     className?: string;
@@ -84,13 +95,29 @@ function formatStartsLabel(startDate: string): string {
     return `Starts ${MONTH_NAMES[Number(m) - 1]} '${y.slice(2)}`;
 }
 
+/** "12 Sep", or "Sep" without a due day; the year only when it differs. */
+function formatNextDate(
+    item: RecurringItem,
+    date: Date,
+    today: Date,
+): string {
+    const day =
+        item.frequency === "monthly" || item.due_day
+            ? `${date.getDate()} `
+            : "";
+    const year =
+        date.getFullYear() === today.getFullYear()
+            ? ""
+            : ` '${String(date.getFullYear()).slice(2)}`;
+    return `${day}${MONTH_NAMES[date.getMonth()]}${year}`;
+}
+
 const NO_MEMBERS: HouseholdMember[] = [];
 
 export function RecurringTable({
     recurringItems,
     onEdit,
     onDelete,
-    isDeleting = false,
     onAdd,
     className = "",
     referenceDate,
@@ -108,6 +135,11 @@ export function RecurringTable({
     );
     const [selectedStatus, setSelectedStatus] =
         useState<StatusFilter>("active");
+    const [openId, setOpenId] = useState<string | null>(null);
+    const today = useMemo(
+        () => referenceDate ?? getSingaporeDate(),
+        [referenceDate],
+    );
 
     const goalsById = useMemo(
         () => new Map(goals.map((g) => [g.id, g])),
@@ -116,13 +148,13 @@ export function RecurringTable({
 
     // Status of each item as of this month
     const statusById = useMemo(() => {
-        const month = formatMonth(referenceDate ?? getSingaporeDate());
+        const month = formatMonth(today);
         const map = new Map<string, RecurringItemStatus>();
         for (const item of recurringItems) {
             map.set(item.id, getRecurringItemStatus(item, month, goalsById));
         }
         return map;
-    }, [recurringItems, referenceDate, goalsById]);
+    }, [recurringItems, today, goalsById]);
 
     // Filtered recurring items
     const filteredItems = useMemo(() => {
@@ -170,6 +202,128 @@ export function RecurringTable({
             label: member.display_name,
             member,
         };
+    };
+
+    const statusBadges = (item: RecurringItem) => {
+        const status = statusById.get(item.id);
+        const linkedGoal = item.goal_id
+            ? goalsById.get(item.goal_id)
+            : undefined;
+        const start = resolveRecurringStartDate(item, goalsById);
+        const offset = item.goal_offset_months ?? 0;
+        const startsSoon = status === "upcoming" && start;
+        if (!linkedGoal && status !== "ended" && !startsSoon) return null;
+        return (
+            <span className="flex min-w-0 flex-wrap items-center gap-1">
+                {linkedGoal && (
+                    <Badge
+                        variant="butter"
+                        size="sm"
+                        className="min-w-0 max-w-full"
+                    >
+                        <span className="truncate">
+                            {linkedGoal.emoji || "🎯"} {linkedGoal.title}
+                            {offset > 0 ? ` +${offset}m` : ""}
+                        </span>
+                    </Badge>
+                )}
+                {status === "ended" ? (
+                    <Badge variant="slate" size="sm">
+                        Ended
+                    </Badge>
+                ) : (
+                    startsSoon && (
+                        <Badge variant="lilac" size="sm">
+                            {formatStartsLabel(start)}
+                        </Badge>
+                    )
+                )}
+            </span>
+        );
+    };
+
+    const nextDateText = (item: RecurringItem): string | null => {
+        const date = getNextRecurringDate(item, today, goalsById);
+        return date ? formatNextDate(item, date, today) : null;
+    };
+
+    const ownerMark = (ownerId: string) => {
+        const { label, member } = getOwner(ownerId);
+        return (
+            <span className="flex shrink-0 items-center">
+                {member ? (
+                    <MemberBubby
+                        member={member}
+                        members={members}
+                        className="h-5 w-5"
+                        decorative
+                    />
+                ) : (
+                    <BubbyPair
+                        members={members}
+                        penguinClassName="h-4.5 w-4.5"
+                        decorative
+                    />
+                )}
+                <span className="sr-only">{label}</span>
+            </span>
+        );
+    };
+
+    // Looked up by id so the open sheet follows saves and closes on delete
+    const openItem = recurringItems.find((item) => item.id === openId);
+
+    const detailRows = (item: RecurringItem) => {
+        const isMonthly = item.frequency === "monthly";
+        const next = nextDateText(item);
+        const linkedGoal = item.goal_id
+            ? goalsById.get(item.goal_id)
+            : undefined;
+        const paymentMonth = item.payment_month ?? 0;
+        const renewal = isMonthly
+            ? "Monthly"
+            : paymentMonth >= 1 && paymentMonth <= 12
+              ? `${MONTH_NAMES[paymentMonth - 1]} (M${paymentMonth})`
+              : "N/A";
+        const start = resolveRecurringStartDate(item, goalsById);
+        return [
+            { label: "Owner", value: getOwner(item.owner_id).label },
+            {
+                label: "Frequency",
+                value: <span className="capitalize">{item.frequency}</span>,
+            },
+            {
+                label: "Amount",
+                value: <CurrencyText amount={item.amount} />,
+            },
+            {
+                label: "Per Month",
+                value: (
+                    <CurrencyText amount={item.monthly_amortized_amount} />
+                ),
+            },
+            { label: "Renewal", value: renewal },
+            ...(next ? [{ label: "Next Date", value: next }] : []),
+            ...(start ? [{ label: "Starts", value: formatShortMonth(start) }] : []),
+            ...(item.end_date
+                ? [{ label: "Ends", value: formatShortMonth(item.end_date) }]
+                : []),
+            ...(item.paid_from_cpf_oa
+                ? [{ label: "Paid From", value: "CPF OA" }]
+                : []),
+            ...(linkedGoal
+                ? [
+                      {
+                          label: "Goal",
+                          value: (
+                              <span className="block max-w-48">
+                                  <TruncatedText text={linkedGoal.title} />
+                              </span>
+                          ),
+                      },
+                  ]
+                : []),
+        ];
     };
 
     return (
@@ -234,328 +388,160 @@ export function RecurringTable({
                 </div>
             </div>
 
-            {/* Table Container */}
-            <div className="overflow-x-auto rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute">
-                <table className="w-full text-left border-collapse block sm:table">
-                    <thead className="hidden sm:table-header-group">
-                        <tr className="border-b-2 border-(--border-ink) bg-(--bg-cream) text-xs font-bold text-(--text-ink) uppercase tracking-wider font-display">
-                            <th scope="col" className="py-3.5 px-4">
-                                Name
-                            </th>
-                            <th scope="col" className="py-3.5 px-4">
-                                Type
-                            </th>
-                            <th scope="col" className="py-3.5 px-4">
-                                Owner
-                            </th>
-                            <th scope="col" className="py-3.5 px-4">
-                                Frequency
-                            </th>
-                            <th scope="col" className="py-3.5 px-4 text-right">
-                                Amount
-                            </th>
-                            <th scope="col" className="py-3.5 px-4 text-right">
-                                Per Month
-                            </th>
-                            <th scope="col" className="py-3.5 px-4">
-                                Renewal
-                            </th>
-                            <th scope="col" className="py-3.5 px-4 text-right">
-                                Actions
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y-2 divide-(--border-ink) text-sm block sm:table-row-group">
-                        {filteredItems.length === 0 ? (
-                            <tr className="block sm:table-row">
-                                <td
-                                    colSpan={8}
-                                    className="block sm:table-cell py-12 px-4 text-center text-(--text-muted)"
-                                >
-                                    <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-60" />
-                                    <p className="font-bold text-base text-(--text-ink) font-display">
-                                        {hasNoItems
-                                            ? "Nothing Recurring"
-                                            : "No Matches"}
-                                    </p>
-                                    <p className="text-xs text-(--text-muted) mt-1">
-                                        {hasNoItems
-                                            ? "Add a bill or subscription to start tracking."
-                                            : "Try another search or filter."}
-                                    </p>
-                                    {hasNoItems
-                                        ? onAdd && (
-                                              <Button
-                                                  variant="primary"
-                                                  size="sm"
-                                                  className="mt-3"
-                                                  leftIcon={
-                                                      <Plus
-                                                          className="w-3.5 h-3.5"
-                                                          strokeWidth={2.5}
-                                                      />
-                                                  }
-                                                  onClick={onAdd}
-                                              >
-                                                  Add Recurring
-                                              </Button>
-                                          )
-                                        : (searchTerm ||
-                                              selectedType !== "all" ||
-                                              selectedStatus !== "all") && (
-                                              <Button
-                                                  variant="secondary"
-                                                  size="sm"
-                                                  className="mt-3"
-                                                  onClick={() => {
-                                                      setSearchTerm("");
-                                                      setSelectedType("all");
-                                                      setSelectedStatus("all");
-                                                  }}
-                                              >
-                                                  Clear Filters
-                                              </Button>
-                                          )}
-                                </td>
-                            </tr>
-                        ) : (
-                            <AnimatePresence initial={false}>
-                                {filteredItems.map((recurringItem) => {
-                                    const isMonthly =
-                                        recurringItem.frequency === "monthly";
-                                    const renewalMonthText = isMonthly
-                                        ? "Monthly"
-                                        : recurringItem.payment_month &&
-                                            recurringItem.payment_month >= 1 &&
-                                            recurringItem.payment_month <= 12
-                                          ? `${MONTH_NAMES[recurringItem.payment_month - 1]} (M${recurringItem.payment_month})`
-                                          : "N/A";
-                                    const {
-                                        label: owner,
-                                        member: ownerMember,
-                                    } = getOwner(recurringItem.owner_id);
-
-                                    const status = statusById.get(
-                                        recurringItem.id,
-                                    );
-                                    const isEnded = status === "ended";
-                                    const linkedGoal = recurringItem.goal_id
-                                        ? goalsById.get(recurringItem.goal_id)
-                                        : undefined;
-                                    const effectiveStart =
-                                        resolveRecurringStartDate(
-                                            recurringItem,
-                                            goalsById,
-                                        );
-                                    const goalOffset =
-                                        recurringItem.goal_offset_months ?? 0;
-
-                                    return (
-                                        <m.tr
-                                            key={recurringItem.id}
-                                            {...listItem}
-                                            className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 p-3 sm:p-0 sm:table-row hover:bg-(--bg-cream)/70 transition-colors ${
+            <Card padding="none" className="px-3.5">
+                {filteredItems.length === 0 ? (
+                    <div className="py-12 text-center text-(--text-muted)">
+                        <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-60" />
+                        <p className="font-bold text-base text-(--text-ink) font-display">
+                            {hasNoItems ? "Nothing Recurring" : "No Matches"}
+                        </p>
+                        <p className="text-xs text-(--text-muted) mt-1">
+                            {hasNoItems
+                                ? "Add a bill or subscription to start tracking."
+                                : "Try another search or filter."}
+                        </p>
+                        {hasNoItems
+                            ? onAdd && (
+                                  <Button
+                                      variant="primary"
+                                      size="sm"
+                                      className="mt-3"
+                                      leftIcon={
+                                          <Plus
+                                              className="w-3.5 h-3.5"
+                                              strokeWidth={2.5}
+                                          />
+                                      }
+                                      onClick={onAdd}
+                                  >
+                                      Add Recurring
+                                  </Button>
+                              )
+                            : (searchTerm ||
+                                  selectedType !== "all" ||
+                                  selectedStatus !== "all") && (
+                                  <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      className="mt-3"
+                                      onClick={() => {
+                                          setSearchTerm("");
+                                          setSelectedType("all");
+                                          setSelectedStatus("all");
+                                      }}
+                                  >
+                                      Clear Filters
+                                  </Button>
+                              )}
+                    </div>
+                ) : (
+                    <ul className="divide-y divide-(--border-subtle)">
+                        <AnimatePresence initial={false}>
+                            {filteredItems.map((item) => {
+                                const next = nextDateText(item);
+                                const isEnded =
+                                    statusById.get(item.id) === "ended";
+                                return (
+                                    <m.li key={item.id} {...listItem}>
+                                        <button
+                                            type="button"
+                                            aria-haspopup="dialog"
+                                            onClick={() => setOpenId(item.id)}
+                                            className={`flex min-h-16 w-full cursor-pointer items-center gap-3 py-2 text-left text-(--text-ink) transition-press active:scale-[0.99] ${
                                                 isEnded ? "opacity-60" : ""
                                             }`}
                                         >
-                                            {/* Name & Notes */}
-                                            <td className="order-1 w-full min-w-0 sm:w-auto sm:table-cell sm:py-3.5 sm:px-4 font-bold text-(--color-ink) dark:text-white">
-                                                <div className="flex items-start gap-2">
-                                                    <div className="min-w-0 flex-1 sm:max-w-65">
+                                            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                                                <span className="flex w-full min-w-0 items-center gap-1.5">
+                                                    {ownerMark(item.owner_id)}
+                                                    <span className="min-w-0 flex-1">
                                                         <TruncatedText
-                                                            text={
-                                                                recurringItem.name
-                                                            }
-                                                            className="font-display font-bold"
-                                                        />
-                                                        {recurringItem.notes && (
-                                                            <p className="text-xs text-slate-500 dark:text-(--text-faint) line-clamp-1 font-normal">
-                                                                {
-                                                                    recurringItem.notes
-                                                                }
-                                                            </p>
-                                                        )}
-                                                        {(recurringItem.paid_from_cpf_oa ||
-                                                            linkedGoal ||
-                                                            isEnded ||
-                                                            (status ===
-                                                                "upcoming" &&
-                                                                effectiveStart)) && (
-                                                            <div className="mt-1 flex flex-wrap items-center gap-1">
-                                                                {recurringItem.paid_from_cpf_oa && (
-                                                                    <Badge
-                                                                        variant="mint"
-                                                                        size="sm"
-                                                                        className="shrink-0"
-                                                                    >
-                                                                        CPF OA
-                                                                    </Badge>
-                                                                )}
-                                                                {linkedGoal && (
-                                                                    <Badge
-                                                                        variant="butter"
-                                                                        size="sm"
-                                                                        className="shrink-0"
-                                                                    >
-                                                                        {linkedGoal.emoji ||
-                                                                            "🎯"}{" "}
-                                                                        {
-                                                                            linkedGoal.title
-                                                                        }
-                                                                        {goalOffset >
-                                                                        0
-                                                                            ? ` +${goalOffset}m`
-                                                                            : ""}
-                                                                    </Badge>
-                                                                )}
-                                                                {isEnded ? (
-                                                                    <Badge
-                                                                        variant="slate"
-                                                                        size="sm"
-                                                                    >
-                                                                        Ended
-                                                                    </Badge>
-                                                                ) : (
-                                                                    status ===
-                                                                        "upcoming" &&
-                                                                    effectiveStart && (
-                                                                        <Badge
-                                                                            variant="lilac"
-                                                                            size="sm"
-                                                                        >
-                                                                            {formatStartsLabel(
-                                                                                effectiveStart,
-                                                                            )}
-                                                                        </Badge>
-                                                                    )
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    {/* Amount (mobile) */}
-                                                    <span className="sm:hidden shrink-0">
-                                                        <CurrencyText
-                                                            amount={
-                                                                recurringItem.amount
-                                                            }
+                                                            text={item.name}
+                                                            className="text-sm font-bold"
+                                                            clickThrough
                                                         />
                                                     </span>
-                                                </div>
-                                            </td>
-
-                                            {/* Type Badge */}
-                                            <td className="order-3 inline-flex sm:table-cell sm:py-3 sm:px-4 whitespace-nowrap">
-                                                <RecurringTypeBadge
-                                                    type={recurringItem.type}
-                                                />
-                                            </td>
-
-                                            {/* Owner / Insured */}
-                                            <td className="order-6 inline-flex sm:table-cell sm:py-3 sm:px-4 whitespace-nowrap text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-                                                <span className="inline-flex items-center gap-1 sm:gap-2 font-bold">
-                                                    {ownerMember ? (
-                                                        <MemberBubby
-                                                            member={ownerMember}
-                                                            members={members}
-                                                            className="h-5 w-5"
-                                                            decorative
-                                                        />
-                                                    ) : (
-                                                        <BubbyPair
-                                                            members={members}
-                                                            penguinClassName="h-4.5 w-4.5"
-                                                            decorative
-                                                        />
-                                                    )}
-                                                    {owner}
                                                 </span>
-                                            </td>
-
-                                            {/* Frequency */}
-                                            <td className="order-4 hidden sm:table-cell sm:py-3 sm:px-4 whitespace-nowrap text-slate-600 dark:text-slate-300 font-medium capitalize">
-                                                {recurringItem.frequency}
-                                            </td>
-
-                                            {/* Amount */}
-                                            <td className="hidden sm:table-cell py-3 px-4 whitespace-nowrap text-right text-(--color-ink) dark:text-white">
+                                                <span className="flex flex-wrap items-center gap-1.5">
+                                                    <RecurringTypeBadge
+                                                        type={item.type}
+                                                    />
+                                                    {next && (
+                                                        <span className="text-xs text-(--text-muted)">
+                                                            Next {next}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                {statusBadges(item)}
+                                            </span>
+                                            <span className="shrink-0">
                                                 <CurrencyText
-                                                    amount={
-                                                        recurringItem.amount
-                                                    }
+                                                    amount={item.amount}
                                                 />
-                                            </td>
+                                            </span>
+                                            <ChevronRight
+                                                aria-hidden="true"
+                                                className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                                strokeWidth={2.5}
+                                            />
+                                        </button>
+                                    </m.li>
+                                );
+                            })}
+                        </AnimatePresence>
+                    </ul>
+                )}
+            </Card>
 
-                                            {/* Monthly Amortized Outflow */}
-                                            <td className="hidden sm:table-cell py-3 px-4 whitespace-nowrap text-right text-slate-700 dark:text-slate-300 font-bold font-mono-num">
-                                                <CurrencyText
-                                                    amount={
-                                                        recurringItem.monthly_amortized_amount
-                                                    }
-                                                />
-                                                <span className="text-xs text-(--text-faint) font-normal ml-0.5">
-                                                    /mo
-                                                </span>
-                                            </td>
-
-                                            {/* Renewal Month */}
-                                            <td className="order-5 inline-flex sm:table-cell sm:py-3 sm:px-4 whitespace-nowrap text-slate-600 dark:text-slate-300">
-                                                <span
-                                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border-2 border-(--border-ink) ${
-                                                        isMonthly
-                                                            ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                                            : "bg-(--pastel-mint-subtle) text-emerald-900 dark:text-emerald-200"
-                                                    }`}
-                                                >
-                                                    {renewalMonthText}
-                                                </span>
-                                            </td>
-
-                                            {/* Actions */}
-                                            <td className="order-7 ml-auto inline-flex sm:table-cell sm:py-3 sm:px-4 whitespace-nowrap text-right">
-                                                <div className="flex items-center justify-end gap-2.5">
-                                                    {onEdit && (
-                                                        <button
-                                                            type="button"
-                                                            aria-label={`Edit ${recurringItem.name}`}
-                                                            onClick={() =>
-                                                                onEdit(
-                                                                    recurringItem,
-                                                                )
-                                                            }
-                                                            className="relative p-1.5 rounded-lg after:absolute after:-inset-2 after:content-[''] border-2 border-transparent hover:border-(--border-ink) hover:bg-(--pastel-butter) text-slate-600 dark:text-(--text-muted) hover:text-(--text-on-pastel) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
-                                                            title="Edit recurring item"
-                                                        >
-                                                            <Pencil className="w-4 h-4" />
-                                                        </button>
-                                                    )}
-                                                    {onDelete && (
-                                                        <button
-                                                            type="button"
-                                                            aria-label={`Delete ${recurringItem.name}`}
-                                                            disabled={
-                                                                isDeleting
-                                                            }
-                                                            onClick={() =>
-                                                                onDelete(
-                                                                    recurringItem.id,
-                                                                )
-                                                            }
-                                                            className="relative p-1.5 rounded-lg after:absolute after:-inset-2 after:content-[''] border-2 border-transparent hover:border-(--border-ink) hover:bg-(--pastel-coral-subtle) text-rose-500 hover:text-rose-700 active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-                                                            title="Delete recurring item"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </m.tr>
-                                    );
-                                })}
-                            </AnimatePresence>
+            <DetailSheet
+                isOpen={Boolean(openItem)}
+                onClose={() => setOpenId(null)}
+                title={openItem?.name ?? "Recurring"}
+                subtitle={openItem && RECURRING_TYPE_LABELS[openItem.type]}
+                footer={
+                    openItem && (onEdit || onDelete) ? (
+                        <div className="flex w-full items-center justify-end gap-2">
+                            {onDelete && (
+                                <Button
+                                    variant="secondary"
+                                    className="min-h-11"
+                                    aria-label={`Delete ${openItem.name}`}
+                                    leftIcon={<Trash2 className="h-4 w-4" />}
+                                    onClick={() => onDelete(openItem)}
+                                >
+                                    Delete
+                                </Button>
+                            )}
+                            {onEdit && (
+                                <Button
+                                    variant="primary"
+                                    className="min-h-11"
+                                    aria-label={`Edit ${openItem.name}`}
+                                    leftIcon={<Pencil className="h-4 w-4" />}
+                                    onClick={() => onEdit(openItem)}
+                                >
+                                    Edit
+                                </Button>
+                            )}
+                        </div>
+                    ) : undefined
+                }
+            >
+                {openItem && (
+                    <div className="space-y-3">
+                        {statusBadges(openItem)}
+                        <DetailRows rows={detailRows(openItem)} />
+                        {openItem.notes && (
+                            <div className="text-sm">
+                                <p className="text-(--text-muted)">Notes</p>
+                                <p className="wrap-break-word text-(--text-ink)">
+                                    {openItem.notes}
+                                </p>
+                            </div>
                         )}
-                    </tbody>
-                </table>
-            </div>
+                    </div>
+                )}
+            </DetailSheet>
         </div>
     );
 }

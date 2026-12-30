@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fullText } from "./helpers/fullText";
 import {
     render,
     screen,
@@ -8,6 +7,7 @@ import {
     within,
 } from "@testing-library/react";
 import { getSelectTrigger, openSelect } from "./helpers/select";
+import { openSheet } from "./helpers/sheet";
 import { MemoryRouter } from "react-router-dom";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { BonusLogPanel } from "../src/components/bonus/BonusLogPanel";
@@ -16,6 +16,9 @@ import * as soundEffects from "../src/lib/soundEffects";
 import { cloneDefaultSplit, computeBonusSplit } from "../src/lib/bonusFormulas";
 
 const SAM = "mem-00000000-0012";
+
+const openYear = (year = new Date().getFullYear()) =>
+    openSheet(new RegExp(`^${year}`), String(year));
 
 function renderPanel() {
     return render(
@@ -27,9 +30,11 @@ function renderPanel() {
     );
 }
 
-async function seedBonus(overrides: { received_on?: string } = {}) {
+async function seedBonus(
+    overrides: { received_on?: string; recipient_id?: string } = {},
+) {
     return mockFinanceService.saveBonusEvent({
-        recipient_id: SAM,
+        recipient_id: overrides.recipient_id ?? SAM,
         type: "performance",
         received_on:
             overrides.received_on ?? `${new Date().getFullYear()}-03-10`,
@@ -125,7 +130,8 @@ describe("BonusLogPanel", () => {
             await screen.findByTestId("bonus-celebration"),
         ).toHaveTextContent("bonus logged");
         expect(chime).toHaveBeenCalled();
-        expect(await screen.findByTestId("bonus-row")).toBeInTheDocument();
+        const sheet = await openYear();
+        expect(within(sheet).getByTestId("bonus-row")).toBeInTheDocument();
 
         const { events } = await mockFinanceService.getBonusEvents();
         expect(events).toHaveLength(1);
@@ -135,16 +141,51 @@ describe("BonusLogPanel", () => {
         await seedBonus();
         renderPanel();
 
+        expect(await screen.findByTestId("bonus-hero")).toHaveTextContent(
+            "S$8,000.00",
+        );
+        const year = new Date().getFullYear();
         expect(
-            (
-                await screen.findAllByText(
-                    fullText(/^S\$8,000\.00 net, 1 bonus$/),
-                )
-            ).length,
-        ).toBeGreaterThan(0);
-        const table = screen.getByTestId("bonus-ytd-table");
+            screen.getByRole("button", { name: new RegExp(`^${year}`) }),
+        ).toHaveTextContent(/1 bonus.*S\$8,000\.00/);
+
+        const sheet = await openSheet("Breakdown", "Breakdown");
+        const table = within(sheet).getByTestId("bonus-ytd-table");
         expect(within(table).getAllByText("S$10,000.00")).not.toHaveLength(0);
         expect(within(table).getAllByText("S$8,000.00")).not.toHaveLength(0);
+        expect(within(sheet).getByText("20% avg")).toBeInTheDocument();
+    });
+
+    it("has no split bar when only one person has bonuses", async () => {
+        await seedBonus();
+        renderPanel();
+        await screen.findByTestId("bonus-hero");
+        expect(
+            screen.queryByRole("img", { name: "Net by person" }),
+        ).not.toBeInTheDocument();
+    });
+
+    it("splits the hero by person when two people have bonuses", async () => {
+        await seedBonus();
+        await seedBonus({ recipient_id: "mem-00000000-0011" });
+        renderPanel();
+        const hero = await screen.findByTestId("bonus-hero");
+        expect(
+            await within(hero).findByRole("img", { name: "Net by person" }),
+        ).toBeInTheDocument();
+        const legend = within(hero).getAllByRole("listitem");
+        expect(legend).toHaveLength(2);
+        expect(legend.map((l) => l.textContent).join()).toMatch(/Sam/);
+    });
+
+    it("shows gross, CPF and net in the year sheet", async () => {
+        await seedBonus();
+        renderPanel();
+        const sheet = await openYear();
+        for (const label of ["Gross", "CPF", "Net"]) {
+            expect(within(sheet).getByText(label)).toBeInTheDocument();
+        }
+        expect(within(sheet).getByText("S$2,000.00")).toBeInTheDocument();
     });
 
     it("pre-fills edit and does not celebrate on save", async () => {
@@ -154,9 +195,8 @@ describe("BonusLogPanel", () => {
         await seedBonus();
         renderPanel();
 
-        fireEvent.click(
-            await screen.findByRole("button", { name: "Edit bonus" }),
-        );
+        await openYear();
+        fireEvent.click(screen.getByRole("button", { name: "Edit bonus" }));
         expect(await screen.findByText("Edit Bonus")).toBeInTheDocument();
         expect((screen.getByLabelText("Gross") as HTMLInputElement).value).toBe(
             "10,000.00",
@@ -181,9 +221,8 @@ describe("BonusLogPanel", () => {
     it("confirms delete without goals copy", async () => {
         await seedBonus();
         renderPanel();
-        fireEvent.click(
-            await screen.findByRole("button", { name: "Delete bonus" }),
-        );
+        await openYear();
+        fireEvent.click(screen.getByRole("button", { name: "Delete bonus" }));
         expect(await screen.findByText("Delete Bonus?")).toBeInTheDocument();
         expect(screen.getByText(/Performance for Sam\./)).toBeInTheDocument();
         expect(screen.queryByText(/from goals/)).not.toBeInTheDocument();
@@ -198,7 +237,13 @@ describe("BonusLogPanel", () => {
         await seedBonus({ received_on: `${year - 1}-12-15` });
         renderPanel();
 
-        const table = await screen.findByTestId("bonus-ytd-table");
+        expect(
+            await screen.findByRole("button", {
+                name: new RegExp(`^${year - 1}`),
+            }),
+        ).toBeInTheDocument();
+        await openSheet("Breakdown", "Breakdown");
+        const table = screen.getByTestId("bonus-ytd-table");
         expect(within(table).getByText("Sam")).toBeInTheDocument();
         expect(within(table).getByText("Household")).toBeInTheDocument();
         expect(getSelectTrigger("Year")).toHaveTextContent(String(year));

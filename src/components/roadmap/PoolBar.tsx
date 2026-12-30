@@ -66,7 +66,7 @@ export function PoolBar({
         <div className={`space-y-1 ${className}`}>
             <div
                 data-testid="pool-bar"
-                className="relative h-11 overflow-hidden rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) shadow-cute-sm"
+                className="relative h-11 overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-cream)"
             >
                 {/* Fill: a full-width block scaled from the left */}
                 <m.div

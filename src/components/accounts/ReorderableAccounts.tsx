@@ -132,7 +132,7 @@ interface SortableAccountProps {
 }
 
 const MOVE_BUTTON_CLASSES =
-    "sr-only cursor-pointer items-center justify-center rounded-lg border-2 border-(--border-ink) bg-(--pastel-butter-light) text-(--text-ink) shadow-cute-sm focus:not-sr-only focus:flex focus:h-11 focus:w-11 aria-disabled:opacity-50";
+    "sr-only cursor-pointer items-center justify-center rounded-lg border border-(--border-field) bg-(--pastel-butter-light) text-(--text-ink) focus:not-sr-only focus:flex focus:h-11 focus:w-11 aria-disabled:opacity-50";
 
 function SortableAccount({
     id,
@@ -198,7 +198,7 @@ function SortableAccount({
                 onDrop();
             }}
             whileDrag={prefersReducedMotion() ? undefined : { rotate: 1.5 }}
-            className={`relative ${className} ${isDragging ? "shadow-cute-lg" : ""}`}
+            className={`relative ${className} ${isDragging ? "shadow-dock" : ""}`}
         >
             {children(handle)}
         </Reorder.Item>

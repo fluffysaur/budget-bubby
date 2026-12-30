@@ -48,7 +48,7 @@ export function BonusRow({
                     <Badge variant="lilac" size="sm" className="shrink-0">
                         {typeLabel}
                     </Badge>
-                    <span className="shrink-0 text-sm font-bold text-(--text-ink)">
+                    <span className="min-w-0 truncate text-sm font-bold text-(--text-ink)">
                         {recipientName}
                     </span>
                 </div>

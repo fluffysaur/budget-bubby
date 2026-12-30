@@ -140,3 +140,46 @@ test.describe("Bubby with reduced motion", () => {
         expect(running).toBe(0);
     });
 });
+
+test.describe("Piggy on a phone", () => {
+    test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 800 });
+    });
+
+    test("leads with the piggy; history and trophies open in sheets", async ({
+        page,
+    }) => {
+        await page.goto("/plan/piggy");
+        const drop = page.getByRole("button", { name: /^Drop Coin into/ });
+        await expect(drop).toBeInViewport();
+        await expect(page.getByTestId("piggy-shelf-new")).toBeAttached();
+        // The shelf scrolls sideways; the page never does
+        expect(
+            await page.evaluate(() => {
+                const main = document.querySelector("main")!;
+                return main.scrollWidth - main.clientWidth;
+            }),
+        ).toBeLessThanOrEqual(0);
+
+        await page.getByRole("button", { name: /^Coin History/ }).click();
+        const history = page.getByRole("dialog", { name: "Coin History" });
+        await expect(history.getByTestId("piggy-history-panel")).toBeVisible();
+        await history
+            .getByRole("button", { name: "Close Coin History" })
+            .click();
+        await expect(history).toBeHidden();
+
+        await page.getByRole("button", { name: /^Trophies/ }).click();
+        const trophies = page.getByRole("dialog", { name: "Trophies" });
+        await trophies
+            .getByRole("button", { name: /^View history for/ })
+            .first()
+            .click();
+        await expect(history).toBeVisible();
+        await history
+            .getByRole("button", { name: "Close Coin History" })
+            .click();
+        await expect(history).toBeHidden();
+        await expect(trophies).toBeVisible();
+    });
+});

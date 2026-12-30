@@ -1,7 +1,7 @@
 /**
  * Phone landing menu for Spend, Accounts or Plan: one card with a row per
- * page (icon, name, one figure). Spend also shows what's left this month
- * above its rows. Desktop keeps the tabs instead.
+ * page (icon, name, one figure), under one figure for the whole section.
+ * Desktop keeps the tabs instead.
  */
 
 import { ChevronRight, type LucideIcon } from "lucide-react";
@@ -14,12 +14,16 @@ import {
     type SpendLeft,
 } from "../../hooks/useSectionFigures";
 import { useToday } from "../../hooks/useCurrentMonth";
+import { useGoalsFunded } from "../../hooks/useGoalsFunded";
+import { useNetWorthSummary } from "../../hooks/useNetWorthSummary";
+import { useRoadmap } from "../../hooks/useRoadmap";
 import { formatSGDEstimate } from "../../lib/currency";
 import { feedback } from "../../lib/delight/feedback";
 import { MONEY_BASE_CLASSES } from "../../lib/moneyStyles";
 import { SECTIONS } from "../../lib/sectionNav";
 import { sectionPagePath, type SectionId } from "../../lib/sectionPaths";
 import { getMonthPace } from "../../lib/spendPace";
+import { NetWorthHeader } from "../accounts/NetWorthHeader";
 import { SortAlertCard } from "../inbox/SortAlertCard";
 import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -171,12 +175,58 @@ function SpendMenu() {
     );
 }
 
+/** How much of the active goals is funded, over one bar. */
+function GoalsFundedCard() {
+    const funded = useGoalsFunded(useRoadmap());
+    if (funded.status === "none") return null;
+    if (funded.status === "loading") {
+        return (
+            <Card aria-hidden="true">
+                <Skeleton className="h-7 w-36" />
+                <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
+            </Card>
+        );
+    }
+    // Rounded down, so it only reads 100% once every goal is covered
+    const pct = Math.floor((funded.saved / funded.target) * 100);
+    return (
+        <Card data-testid="goals-funded">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-(--text-ink)">
+                <span className={`text-2xl font-bold ${MONEY_BASE_CLASSES}`}>
+                    {pct}%
+                </span>
+                <span className="text-sm font-bold text-(--text-muted)">
+                    of goals funded
+                </span>
+            </p>
+            <MeterBar
+                value={funded.saved}
+                max={funded.target}
+                tone="ok"
+                size="sm"
+                className="mt-3"
+                aria-label="Goals funded"
+            />
+        </Card>
+    );
+}
+
 function AccountsMenu() {
-    return <MenuList section="accounts" figures={useAccountsFigures()} />;
+    return (
+        <>
+            <NetWorthHeader summary={useNetWorthSummary()} />
+            <MenuList section="accounts" figures={useAccountsFigures()} />
+        </>
+    );
 }
 
 function PlanMenu() {
-    return <MenuList section="plan" figures={usePlanFigures()} />;
+    return (
+        <>
+            <GoalsFundedCard />
+            <MenuList section="plan" figures={usePlanFigures()} />
+        </>
+    );
 }
 
 const MENUS = { spend: SpendMenu, accounts: AccountsMenu, plan: PlanMenu };
