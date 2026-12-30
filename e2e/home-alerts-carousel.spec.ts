@@ -1,13 +1,21 @@
 import { test, expect, type Locator } from "@playwright/test";
 
-/** Slide count once it has stopped changing (data loads in after first paint). */
+/**
+ * Slide count once it has stopped changing (data loads in after first paint).
+ * Slides on their way out still count, so it must match the counter too.
+ */
 async function settledSlideCount(region: Locator): Promise<number> {
     let previous = -1;
     await expect
         .poll(
             async () => {
                 const current = await region.getByRole("group").count();
-                const stable = current > 0 && current === previous;
+                const counter = region.getByTestId("home-alerts-count");
+                const total = (await counter.count())
+                    ? Number((await counter.innerText()).split("/").pop())
+                    : current;
+                const stable =
+                    current > 0 && current === previous && current === total;
                 previous = current;
                 return stable;
             },
