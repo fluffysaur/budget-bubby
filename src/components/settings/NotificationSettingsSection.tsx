@@ -15,6 +15,7 @@ import {
     BookOpen,
     PiggyBank,
     RotateCcw,
+    type LucideIcon,
 } from "lucide-react";
 import { m, AnimatePresence } from "motion/react";
 import { collapse } from "../../lib/motion";
@@ -35,9 +36,7 @@ import { SwitchButton } from "../ui/Switch";
 import { SettingsGroup, SettingsRow } from "./SettingsRow";
 
 interface CategoryToggleRowProps {
-    icon: React.ReactNode;
-    /** Pastel wash behind the icon. */
-    wash: string;
+    icon: LucideIcon;
     title: string;
     description: string;
     isChecked: boolean;
@@ -49,7 +48,6 @@ interface CategoryToggleRowProps {
 
 function CategoryToggleRow({
     icon,
-    wash,
     title,
     description,
     isChecked,
@@ -60,7 +58,6 @@ function CategoryToggleRow({
     return (
         <SettingsRow
             icon={icon}
-            wash={wash}
             title={title}
             hint={description}
             testId={`${testId}-card`}
@@ -96,9 +93,7 @@ interface CategoryDef {
     testId: string;
     title: string;
     description: string;
-    icon: React.ReactNode;
-    /** Pastel wash behind the icon. */
-    wash: string;
+    icon: LucideIcon;
     /** Treated as on when the stored value is missing (column not migrated yet). */
     defaultOn?: boolean;
     settings?: React.ReactNode;
@@ -111,8 +106,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-cc-payment-due",
             title: "Card Due",
             description: "Alert before statement due date",
-            icon: <CreditCard className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-bills)",
+            icon: CreditCard,
             settings: <CcDueDaysSetting notif={notif} />,
         },
         {
@@ -120,8 +114,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-cc-missing-statement",
             title: "Card Statement",
             description: "Alert when statement is not yet logged",
-            icon: <CreditCard className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-food)",
+            icon: CreditCard,
         },
         {
             // Bubby nudges are stored as streak_and_logging
@@ -129,8 +122,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-streak-logging",
             title: "Bubby Nudges",
             description: "Nudge when Bubby needs a snack",
-            icon: <Flame className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-food)",
+            icon: Flame,
             settings: <CheckinTimeSetting notif={notif} />,
         },
         {
@@ -138,16 +130,14 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-monthly-balances",
             title: "Balances",
             description: "Month-end balance refresh prompt",
-            icon: <Landmark className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-transport)",
+            icon: Landmark,
         },
         {
             key: "partner_shared_spend",
             testId: "toggle-partner-shared-spend",
             title: "Partner Spend",
             description: "Partner spend and split updates",
-            icon: <Users className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-fun)",
+            icon: Users,
             settings: <SettlementCapSetting notif={notif} />,
         },
         {
@@ -155,8 +145,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-budget-limit-alerts",
             title: "Budget Limits",
             description: "Warn when categories near budget limit",
-            icon: <AlertTriangle className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-bills)",
+            icon: AlertTriangle,
             settings: <BudgetWarningSetting notif={notif} />,
         },
         {
@@ -164,32 +153,28 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             testId: "toggle-recurring-bills",
             title: "Recurring",
             description: "Remind before recurring items are due",
-            icon: <CalendarClock className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-groceries)",
+            icon: CalendarClock,
         },
         {
             key: "goal_pacing_alerts",
             testId: "toggle-goal-pacing",
             title: "Goals",
             description: "Goal pacing and achievement alerts",
-            icon: <Target className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-groceries)",
+            icon: Target,
         },
         {
             key: "monthly_budget_review",
             testId: "toggle-monthly-budget-review",
             title: "Budget Review",
             description: "Early month budget review prompt",
-            icon: <BookOpen className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-transport)",
+            icon: BookOpen,
         },
         {
             key: "allocation_funding_alerts",
             testId: "toggle-allocation-funding",
             title: "Set aside",
             description: "Nudge after payday to set money aside",
-            icon: <PiggyBank className="h-4 w-4" strokeWidth={2.5} />,
-            wash: "bg-(--wash-groceries)",
+            icon: PiggyBank,
             defaultOn: true,
             settings: <FundingTimingSetting notif={notif} />,
         },
@@ -226,7 +211,6 @@ export function NotificationSettingsSection({
                         <CategoryToggleRow
                             key={c.key}
                             icon={c.icon}
-                            wash={c.wash}
                             title={c.title}
                             description={c.description}
                             isChecked={Boolean(

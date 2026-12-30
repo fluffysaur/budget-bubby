@@ -11,7 +11,7 @@
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, Target } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
@@ -51,6 +51,7 @@ import { goalVisibleToMember, memberGoalShare } from "../lib/goalShares";
 import type { SavingsGoal, Expense } from "../types/finance";
 import { m, AnimatePresence } from "motion/react";
 import { listItem } from "../lib/motion";
+import { StickerIcon } from "../components/ui/stickers/StickerIcon";
 
 export interface GoalsPageProps {
     className?: string;
@@ -615,7 +616,12 @@ export function GoalsPage({
 
                         {displayedGoals.length === 0 ? (
                             <EmptyStateCard
-                                icon={<span className="text-2xl">🎯</span>}
+                                illustration={
+                                    <StickerIcon
+                                        icon={Target}
+                                        className="h-14 w-14"
+                                    />
+                                }
                                 title="No Goals"
                                 description={
                                     perspectiveGoals.length === 0

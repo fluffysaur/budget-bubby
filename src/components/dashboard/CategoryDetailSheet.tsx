@@ -18,6 +18,8 @@ import { getSpendTone } from "../../lib/spendTone";
 import { Button, DetailRows, DetailSheet, MeterBar, Sparkline } from "../ui";
 import { CurrencyText } from "../ui/CurrencyText";
 import type { SpendableCategoryItem } from "./LeftToSpendHero";
+import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface CategoryDetailSheetProps {
     /** Keep the last category while closing, so the sheet doesn't empty out. */
@@ -167,12 +169,9 @@ export function CategoryDetailSheet({
             title={category.name}
             subtitle={category.ownerName}
             icon={
-                <span
-                    className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: category.color }}
-                />
+                <StickerIcon icon={getCategoryIconComponent(category.icon)} />
             }
-            iconBgColor="bg-(--bg-canvas)"
+            iconBgColor="bg-transparent"
             data-testid="category-detail"
         >
             <CategoryDetail category={category} {...detail} />

@@ -66,6 +66,7 @@ import { prefersReducedMotion } from "../lib/motion";
 import { openSetAside } from "../lib/openSetAside";
 import { sectionPagePath } from "../lib/sectionPaths";
 import { getSetAsideGroups } from "../lib/setAside";
+import { StickerIcon } from "../components/ui/stickers/StickerIcon";
 
 const EMPTY_CHECKINS: DailyCheckin[] = [];
 
@@ -508,7 +509,12 @@ export function BudgetPage({
 
                                 {categories.length === 0 ? (
                                     <EmptyStateCard
-                                        icon={<Tag className="h-6 w-6" />}
+                                        illustration={
+                                            <StickerIcon
+                                                icon={Tag}
+                                                className="h-14 w-14"
+                                            />
+                                        }
                                         title="No Categories"
                                         description="Add categories or restore presets to start tracking."
                                         action={

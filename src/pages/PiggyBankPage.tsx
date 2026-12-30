@@ -84,6 +84,7 @@ import { PiggyShelf } from "../components/piggy/PiggyShelf";
 import { PiggySmashStage } from "../components/piggy/PiggySmashStage";
 import { PiggyTrophyList } from "../components/piggy/PiggyTrophyList";
 import { goalPath } from "../lib/sectionPaths";
+import { StickerIcon } from "../components/ui/stickers/StickerIcon";
 
 const NO_PIGGIES: PiggyBank[] = [];
 const NO_COINS: PiggyCoin[] = [];
@@ -97,14 +98,12 @@ export interface PiggyBankPageProps {
 function SheetRow({
     label,
     count,
-    icon: Icon,
-    tile,
+    icon,
     onOpen,
 }: {
     label: string;
     count: number;
     icon: LucideIcon;
-    tile: string;
     onOpen: () => void;
 }) {
     return (
@@ -117,9 +116,9 @@ function SheetRow({
             >
                 <span
                     aria-hidden="true"
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile}`}
+                    className="flex w-9 shrink-0 items-center justify-center"
                 >
-                    <Icon className="h-4 w-4" strokeWidth={2.5} />
+                    <StickerIcon icon={icon} />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                     {label}
@@ -679,7 +678,6 @@ export function PiggyBankPage({
                                             ).length
                                         }
                                         icon={Coins}
-                                        tile="bg-(--pastel-butter-light)"
                                         onOpen={() =>
                                             openHistory(stage.piggy.id)
                                         }
@@ -690,7 +688,6 @@ export function PiggyBankPage({
                                         label="Trophies"
                                         count={smashedPiggies.length}
                                         icon={Trophy}
-                                        tile="bg-(--pastel-pink-light)"
                                         onOpen={() => setIsTrophiesOpen(true)}
                                     />
                                 )}
@@ -704,8 +701,8 @@ export function PiggyBankPage({
                 isOpen={isTrophiesOpen}
                 onClose={() => setIsTrophiesOpen(false)}
                 title="Trophies"
-                icon={<Trophy className="h-4 w-4" strokeWidth={2.5} />}
-                iconBgColor="bg-(--pastel-pink-light)"
+                icon={<StickerIcon icon={Trophy} />}
+                iconBgColor="bg-transparent"
                 data-testid="piggy-trophy-shelf"
             >
                 <PiggyTrophyList

@@ -27,6 +27,7 @@ import {
     TooltipPopover,
     TruncatedText,
 } from "../../ui";
+import { StickerIcon } from "../../ui/stickers/StickerIcon";
 
 export interface MilesGoalsSectionProps {
     goals: MilesGoal[];
@@ -153,7 +154,9 @@ export function MilesGoalsSection({
             ) : (
                 <EmptyStateCard
                     compact
-                    icon={<Target className="h-5 w-5" />}
+                    illustration={
+                        <StickerIcon icon={Target} className="h-14 w-14" />
+                    }
                     title="No Goals"
                     description="Set a miles goal for your next flight."
                     action={

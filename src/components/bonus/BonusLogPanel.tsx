@@ -45,6 +45,7 @@ import { formatSGD } from "../../lib/currency";
 import { getTodayDateString } from "../../lib/dateUtils";
 import { financeService } from "../../services/financeService";
 import type { BaseBudgetProfile, BonusEvent } from "../../types/finance";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 const EMPTY_BONUSES: BonusEvent[] = [];
 const EMPTY_PROFILES: BaseBudgetProfile[] = [];
@@ -223,7 +224,9 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
 
             {visibleEvents.length === 0 ? (
                 <EmptyStateCard
-                    icon={<Sparkles className="h-5 w-5" />}
+                    illustration={
+                        <StickerIcon icon={Sparkles} className="h-14 w-14" />
+                    }
                     title="No Bonuses"
                     description="Log a bonus to track it."
                     action={

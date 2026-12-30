@@ -52,13 +52,12 @@ describe("CategoryProgressList spend rows", () => {
         expect(within(row).getByRole("progressbar")).toBeInTheDocument();
     });
 
-    it("has an icon tile on a wash instead of a colour dot", () => {
+    it("has a sticker instead of a colour dot", () => {
         renderList();
         const tile = within(screen.getByTestId("budget-row-food")).getByTestId(
             "category-tile",
         );
-        expect(tile.className).toContain("bg-(--wash-food)");
-        expect(tile.querySelector("svg")).not.toBeNull();
+        expect(tile.querySelector("[data-sticker]")).not.toBeNull();
     });
 
     it("tints only the amount when overspent", () => {

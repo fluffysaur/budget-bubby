@@ -17,6 +17,8 @@ export interface SpendableCategoryItem {
     id: string;
     name: string;
     color: string;
+    /** Preset icon id, as saved on the category. */
+    icon?: string;
     spent: number;
     allocated: number;
     remaining: number;

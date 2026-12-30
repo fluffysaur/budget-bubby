@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Card } from "../ui/Card";
 import { DetailSheet } from "../ui/DetailSheet";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface BudgetInsightsProps {
     /** Subtitle of each sheet, e.g. "Oct 2026". */
@@ -29,7 +30,6 @@ interface Insight {
     id: InsightId;
     label: string;
     icon: LucideIcon;
-    tile: string;
     content: ReactNode;
 }
 
@@ -45,21 +45,18 @@ export function BudgetInsights({
             id: "surplus",
             label: "Surplus",
             icon: Sparkles,
-            tile: "bg-(--pastel-butter-light)",
             content: surplus,
         },
         {
             id: "savings",
             label: "Savings",
             icon: PiggyBank,
-            tile: "bg-(--pastel-mint-light)",
             content: savings,
         },
         {
             id: "income",
             label: "Income Flow",
             icon: ArrowDownWideNarrow,
-            tile: "bg-(--pastel-lilac-light)",
             content: incomeFlow,
         },
     ];
@@ -70,7 +67,7 @@ export function BudgetInsights({
             <h2 className="section-title">Insights</h2>
             <Card padding="none" className="px-3.5">
                 <ul className="divide-y divide-(--border-subtle)">
-                    {insights.map(({ id, label, icon: Icon, tile }) => (
+                    {insights.map(({ id, label, icon }) => (
                         <li key={id}>
                             <button
                                 type="button"
@@ -80,12 +77,9 @@ export function BudgetInsights({
                             >
                                 <span
                                     aria-hidden="true"
-                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tile}`}
+                                    className="flex w-9 shrink-0 items-center justify-center"
                                 >
-                                    <Icon
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
+                                    <StickerIcon icon={icon} />
                                 </span>
                                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                                     {label}
@@ -100,15 +94,15 @@ export function BudgetInsights({
                     ))}
                 </ul>
             </Card>
-            {insights.map(({ id, label, icon: Icon, tile, content }) => (
+            {insights.map(({ id, label, icon, content }) => (
                 <DetailSheet
                     key={id}
                     isOpen={openId === id}
                     onClose={() => setOpenId(null)}
                     title={label}
                     subtitle={monthLabel}
-                    icon={<Icon className="h-4 w-4" strokeWidth={2.5} />}
-                    iconBgColor={tile}
+                    icon={<StickerIcon icon={icon} />}
+                    iconBgColor="bg-transparent"
                     data-testid={`insight-sheet-${id}`}
                 >
                     {content}

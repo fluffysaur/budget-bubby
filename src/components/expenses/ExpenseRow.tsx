@@ -4,8 +4,7 @@
  * Tapping anywhere on the row opens the editor.
  */
 
-import React from "react";
-import { ChevronRight, Tag } from "lucide-react";
+import { ChevronRight, Target } from "lucide-react";
 import { m } from "motion/react";
 import { AvatarDot } from "../ui/AvatarDot";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -24,6 +23,7 @@ import type {
     SavingsGoal,
 } from "../../types/finance";
 import { LEDGER_COLUMNS } from "./ledgerColumns";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface ExpenseRowProps {
     expense: Expense;
@@ -86,11 +86,7 @@ export function ExpenseRow({
         expense.time ||
         (expense.created_at ? extractTimeFromISO(expense.created_at) : "");
 
-    const tint = isGoalSpend ? "var(--pastel-lilac)" : category?.color;
-    const categoryIcon = React.createElement(
-        category ? getCategoryIconComponent(category.icon) : Tag,
-        { className: "h-4 w-4 text-(--text-ink)", "aria-hidden": true },
-    );
+    const goalEmoji = isGoalSpend ? goal?.emoji : undefined;
 
     return (
         <m.div
@@ -102,11 +98,12 @@ export function ExpenseRow({
         >
             <div role="cell" className="col-start-1 row-span-2 row-start-1">
                 <span
-                    className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-(--bg-cream)"
+                    className="relative flex h-9 w-9 items-center justify-center rounded-xl"
                     style={
-                        tint
+                        goalEmoji
                             ? {
-                                  backgroundColor: `color-mix(in srgb, ${tint} 28%, var(--bg-card))`,
+                                  backgroundColor:
+                                      "color-mix(in srgb, var(--pastel-lilac) 28%, var(--bg-card))",
                               }
                             : undefined
                     }
@@ -117,10 +114,12 @@ export function ExpenseRow({
                             aria-label="Goal"
                             className="text-base"
                         >
-                            {goal?.emoji || "🎯"}
+                            {goalEmoji || <StickerIcon icon={Target} />}
                         </span>
                     ) : (
-                        categoryIcon
+                        <StickerIcon
+                            icon={getCategoryIconComponent(category?.icon)}
+                        />
                     )}
                     <AvatarDot
                         name={payerName}

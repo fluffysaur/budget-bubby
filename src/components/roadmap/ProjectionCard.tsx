@@ -48,6 +48,7 @@ import {
     TooltipPopover,
     TruncatedText,
 } from "../ui";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface ProjectionCardProps {
     roadmap: RoadmapState;
@@ -166,13 +167,7 @@ export function ProjectionCard({
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-(--pastel-lilac-light) text-(--text-ink)">
-                        <ChartLine
-                            aria-hidden="true"
-                            className="h-4 w-4"
-                            strokeWidth={2.5}
-                        />
-                    </span>
+                    <StickerIcon icon={ChartLine} />
                     <div className="min-w-0">
                         <h3 className="font-display text-base font-bold tracking-tight text-(--text-ink)">
                             Net Worth Projection

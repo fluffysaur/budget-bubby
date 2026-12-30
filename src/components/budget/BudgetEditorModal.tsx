@@ -83,6 +83,7 @@ import {
 } from "../../lib/schemas/budget";
 import { firstIssue } from "../../lib/schemas/issues";
 import { useFieldErrors } from "../../hooks/useFieldErrors";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface BudgetEditorModalProps {
     isOpen: boolean;
@@ -1150,7 +1151,6 @@ export function BudgetEditorModal({
                                         <div className="flex items-center gap-1 flex-wrap">
                                             {PRESET_ICONS.slice(0, 8).map(
                                                 (item) => {
-                                                    const IconComp = item.Icon;
                                                     const isSelected =
                                                         catIcon === item.id;
                                                     return (
@@ -1169,13 +1169,16 @@ export function BudgetEditorModal({
                                                                 isSelected
                                                             }
                                                             title={item.label}
-                                                            className={`relative p-1.5 rounded-full after:absolute after:-inset-2.5 after:content-[''] border transition-press active:scale-[0.94] cursor-pointer ${
+                                                            className={`relative p-1.5 rounded-full after:absolute after:-inset-1 after:content-[''] border transition-press active:scale-[0.94] cursor-pointer ${
                                                                 isSelected
                                                                     ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
                                                                     : "border-transparent bg-(--bg-canvas) text-(--text-muted) hover:text-(--text-ink)"
                                                             }`}
                                                         >
-                                                            <IconComp className="h-3.5 w-3.5" />
+                                                            <StickerIcon
+                                                                icon={item.Icon}
+                                                                className="h-6 w-6"
+                                                            />
                                                         </button>
                                                     );
                                                 },

@@ -15,6 +15,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { SetAsideTile } from "./SetAsideTile";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface SetAsideSectionProps {
     groups: SetAsideGroup[];
@@ -57,7 +58,9 @@ export function SetAsideSection({
             </div>
             {groups.length === 0 ? (
                 <EmptyStateCard
-                    icon={<PiggyBank className="h-6 w-6" />}
+                    illustration={
+                        <StickerIcon icon={PiggyBank} className="h-14 w-14" />
+                    }
                     title="Nothing Yet"
                     description="Add an amount to set aside each month."
                     action={

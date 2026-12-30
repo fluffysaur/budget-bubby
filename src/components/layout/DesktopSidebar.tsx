@@ -5,14 +5,10 @@
  * - Expanded (224px) or collapsed to an icon-only rail with tooltips
  */
 
-import {
-    useState,
-    useCallback,
-    type ComponentType,
-    type ReactNode,
-} from "react";
+import { useState, useCallback, type ReactNode } from "react";
 import {
     House,
+    type LucideIcon,
     Receipt,
     Landmark,
     Compass,
@@ -44,6 +40,7 @@ import {
     EASE_OUT_SOFT,
     prefersReducedMotion,
 } from "../../lib/motion";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 /** Sidebar widths (px): icon rail when collapsed, `w-56` when expanded. */
 const RAIL_WIDTH = 72;
@@ -55,7 +52,7 @@ const UTILITY_BTN =
 export interface NavItem {
     id: string;
     label: string;
-    icon: ComponentType<{ className?: string; strokeWidth?: number | string }>;
+    icon: LucideIcon;
     /** Tint behind the item while its section is open. */
     pill: string;
 }
@@ -187,7 +184,6 @@ export function DesktopSidebar({
     };
 
     const renderNavItem = (item: NavItem) => {
-        const Icon = item.icon;
         const isActive = isItemActive(item.id);
         const showBadge = item.id === "spend" && spendBadgeCount > 0;
         return (
@@ -225,13 +221,10 @@ export function DesktopSidebar({
                                 : "text-(--text-muted) hover:bg-(--bg-cream) hover:text-(--text-ink)"
                         }`}
                     >
-                        <Icon
-                            strokeWidth={2.5}
-                            className={`h-4 w-4 shrink-0 ${
-                                isActive
-                                    ? "text-(--text-ink)"
-                                    : "text-(--text-muted)"
-                            }`}
+                        <StickerIcon
+                            icon={item.icon}
+                            variant={isActive ? "sticker" : "line"}
+                            className="h-5 w-5"
                         />
                         {!collapsed && (
                             <div className="flex min-w-0 flex-1 flex-col text-left truncate">

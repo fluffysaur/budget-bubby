@@ -237,6 +237,7 @@ export function DashboardPage({
                 id: bc.category_id,
                 name: bc.category?.name || "Category",
                 color: bc.category?.color || "var(--tone-ok)",
+                icon: bc.category?.icon,
                 spent: Math.round(spent * 100) / 100,
                 allocated: Math.round(allocated * 100) / 100,
                 remaining: Math.round(remaining * 100) / 100,

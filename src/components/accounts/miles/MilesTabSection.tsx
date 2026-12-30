@@ -51,6 +51,7 @@ import { MilesHero, type MilesHeroDelta } from "./MilesHero";
 import { MilesAirlineList } from "./MilesAirlineList";
 import { MilesAirlineSheet } from "./MilesAirlineSheet";
 import { MilesPoolSheet } from "./MilesPoolSheet";
+import { StickerIcon } from "../../ui/stickers/StickerIcon";
 
 export interface MilesTabSectionProps {
     members: HouseholdMember[];
@@ -323,7 +324,9 @@ export function MilesTabSection({
 
             {poolsError && !poolsResult ? null : visiblePools.length === 0 ? (
                 <EmptyStateCard
-                    icon={<Plane className="h-6 w-6" />}
+                    illustration={
+                        <StickerIcon icon={Plane} className="h-14 w-14" />
+                    }
                     title="No Pools"
                     description="Add a bank points or airline miles pool to start tracking."
                     action={

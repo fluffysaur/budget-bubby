@@ -198,8 +198,7 @@ export function AutoCaptureSection({
 
             <SettingsGroup>
                 <SettingsRow
-                    icon={<Smartphone className="h-4 w-4" strokeWidth={2.5} />}
-                    wash="bg-(--wash-bills)"
+                    icon={Smartphone}
                     title="Phone Tokens"
                     hint="Card taps show up as auto-logged to sort"
                     control={
@@ -292,9 +291,7 @@ export function AutoCaptureSection({
                     data-testid="open-capture-setup-wizard"
                     className="flex min-h-15 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-(--bg-cream) active:bg-(--bg-cream) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--peony)"
                 >
-                    <SettingsIcon wash="bg-(--wash-transport)">
-                        <BookOpen className="h-4 w-4" strokeWidth={2.5} />
-                    </SettingsIcon>
+                    <SettingsIcon icon={BookOpen} />
                     <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold text-(--text-ink)">
                             Setup Guide

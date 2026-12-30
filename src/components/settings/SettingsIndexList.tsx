@@ -11,6 +11,7 @@ import {
     SlidersHorizontal,
     Smartphone,
     Sparkles,
+    type LucideIcon,
 } from "lucide-react";
 import {
     SETTINGS_SECTIONS,
@@ -21,18 +22,11 @@ import { isLiveStatus } from "../../lib/settingsStatus";
 import { Badge } from "../ui/Badge";
 import { SettingsGroup, SettingsIcon } from "./SettingsRow";
 
-const SECTION_ICONS: Record<SettingsSection, React.ReactNode> = {
-    general: <SlidersHorizontal className="h-4 w-4" strokeWidth={2.5} />,
-    notifications: <Bell className="h-4 w-4" strokeWidth={2.5} />,
-    ai: <Sparkles className="h-4 w-4" strokeWidth={2.5} />,
-    "auto-capture": <Smartphone className="h-4 w-4" strokeWidth={2.5} />,
-};
-
-const SECTION_WASHES: Record<SettingsSection, string> = {
-    general: "bg-(--wash-transport)",
-    notifications: "bg-(--wash-groceries)",
-    ai: "bg-(--wash-food)",
-    "auto-capture": "bg-(--wash-bills)",
+const SECTION_ICONS: Record<SettingsSection, LucideIcon> = {
+    general: SlidersHorizontal,
+    notifications: Bell,
+    ai: Sparkles,
+    "auto-capture": Smartphone,
 };
 
 function StatusLabel({ id, status }: { id: SettingsSection; status: string }) {
@@ -88,9 +82,7 @@ export function SettingsIndexList({
                                     : "hover:bg-(--bg-cream) active:bg-(--bg-cream)"
                             }`}
                         >
-                            <SettingsIcon wash={SECTION_WASHES[id]}>
-                                {SECTION_ICONS[id]}
-                            </SettingsIcon>
+                            <SettingsIcon icon={SECTION_ICONS[id]} />
                             <span className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-ink)">
                                 {title}
                             </span>

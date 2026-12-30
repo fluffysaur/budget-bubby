@@ -1,14 +1,14 @@
 /**
  * CategoryProgressList Component
  * One group of budget categories as compact rows in a single card:
- * - Spendable: icon tile, name over a slim meter, and what's left (or over);
+ * - Spendable: sticker, name over a slim meter, and what's left (or over);
  *   the cap is in the sheet a row opens
  * - Set aside: the allocated amount
  * - Categories over cap and not fully covered by Buffer listed first
  * Tapping a row opens its details and amount (AllocationSheet).
  */
 
-import { createElement, useMemo } from "react";
+import { useMemo } from "react";
 import { ChevronRight, HelpCircle } from "lucide-react";
 import {
     computeSpendableCategoryViews,
@@ -24,29 +24,13 @@ import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import type { MonthlyBudgetCategoryDetail } from "../../types/finance";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface CategoryProgressListProps {
     categories: MonthlyBudgetCategoryDetail[];
     onCategoryClick?: (categoryId: string) => void;
     className?: string;
 }
-
-/** Soft wash behind each preset icon. */
-const ICON_WASH: Record<string, string> = {
-    utensils: "bg-(--wash-food)",
-    coffee: "bg-(--wash-food)",
-    home: "bg-(--wash-groceries)",
-    shield: "bg-(--wash-groceries)",
-    "piggy-bank": "bg-(--wash-groceries)",
-    "trending-up": "bg-(--wash-groceries)",
-    car: "bg-(--wash-transport)",
-    plane: "bg-(--wash-transport)",
-    wifi: "bg-(--wash-transport)",
-    sparkles: "bg-(--wash-fun)",
-    gift: "bg-(--wash-fun)",
-    heart: "bg-(--wash-fun)",
-    "shopping-bag": "bg-(--wash-fun)",
-};
 
 const idOf = (c: MonthlyBudgetCategoryDetail) =>
     c.category_id || c.category?.id || "";
@@ -73,9 +57,7 @@ export function CategoryProgressList({
                         view?.status === "partially_covered";
                     const needsAttention =
                         isOver &&
-                        (view.isBuffer ||
-                            !absorption.hasBuffer ||
-                            isUncovered);
+                        (view.isBuffer || !absorption.hasBuffer || isUncovered);
                     return {
                         detail,
                         view,
@@ -132,13 +114,11 @@ export function CategoryProgressList({
                             <span
                                 aria-hidden="true"
                                 data-testid="category-tile"
-                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-(--text-ink) ${
-                                    ICON_WASH[icon ?? ""] ?? "bg-(--wash-bills)"
-                                }`}
+                                className="flex w-10 shrink-0 items-center justify-center"
                             >
-                                {createElement(getCategoryIconComponent(icon), {
-                                    className: "h-5 w-5",
-                                })}
+                                <StickerIcon
+                                    icon={getCategoryIconComponent(icon)}
+                                />
                             </span>
                             <div className="min-w-0 flex-1">
                                 <div className="flex min-w-0 items-center gap-1.5">

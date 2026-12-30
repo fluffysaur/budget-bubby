@@ -34,14 +34,7 @@ export function GeneralSettingsSection({ notif }: GeneralSettingsSectionProps) {
 
             <SettingsGroup>
                 <SettingsRow
-                    icon={
-                        isDark ? (
-                            <Moon className="h-4 w-4" strokeWidth={2.5} />
-                        ) : (
-                            <Sun className="h-4 w-4" strokeWidth={2.5} />
-                        )
-                    }
-                    wash="bg-(--wash-transport)"
+                    icon={isDark ? Moon : Sun}
                     title="Dark Mode"
                     hint={`${isDark ? "Dark" : "Light"} theme`}
                     control={
@@ -54,8 +47,7 @@ export function GeneralSettingsSection({ notif }: GeneralSettingsSectionProps) {
                     }
                 />
                 <SettingsRow
-                    icon={<Volume2 className="h-4 w-4" strokeWidth={2.5} />}
-                    wash="bg-(--wash-food)"
+                    icon={Volume2}
                     title="Sound Effects"
                     hint="Chime on log, alert sounds"
                     control={
@@ -82,8 +74,7 @@ export function GeneralSettingsSection({ notif }: GeneralSettingsSectionProps) {
                 />
                 {hasVibrate && (
                     <SettingsRow
-                        icon={<Vibrate className="h-4 w-4" strokeWidth={2.5} />}
-                        wash="bg-(--wash-fun)"
+                        icon={Vibrate}
                         title="Haptic Feedback"
                         hint="Vibrate on actions"
                         control={
