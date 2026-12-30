@@ -35,6 +35,7 @@ import type {
     PlanSubTab,
     SpendSubTab,
 } from "../lib/sectionPaths";
+import type { CreditCard, CreditCardStatement } from "../types/finance";
 import { useAccountsQuery } from "./finance/accounts";
 import { useBudgetDetailQuery, useRecurringItemsQuery } from "./finance/budget";
 import { useCreditCardsQuery, useCreditCardStatementsQuery } from "./finance/cards";
@@ -75,6 +76,15 @@ function pending(...queries: QueryState[]): SectionFigure | null {
 
 function sum(values: number[]): number {
     return Math.round(values.reduce((acc, v) => acc + v, 0) * 100) / 100;
+}
+
+/** Every logged unpaid bill on active cards, as on Credit Cards. */
+function unpaidOnCards(
+    cards: CreditCard[],
+    statements: CreditCardStatement[],
+    today: string,
+): number {
+    return sumUnpaidCardBills(cards, statements, today);
 }
 
 export function useSpendFigures(): Record<SpendSubTab, SectionFigure> {
@@ -180,7 +190,7 @@ export function useAccountsFigures(): Record<AccountsSubTab, SectionFigure> {
             (visibleCards.length
                 ? {
                       status: "ready",
-                      amount: sumUnpaidCardBills(
+                      amount: unpaidOnCards(
                           visibleCards,
                           statements.data ?? [],
                           getTodayDateString(),

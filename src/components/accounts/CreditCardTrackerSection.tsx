@@ -47,7 +47,7 @@ import { StatementPaidModal } from "./StatementPaidModal";
 import { isPartialPayment } from "../../lib/creditCardPayments";
 import { m, AnimatePresence } from "motion/react";
 import { feedback } from "../../lib/delight/feedback";
-import { collapse, listItem } from "../../lib/motion";
+import { listItem } from "../../lib/motion";
 import { financeService } from "../../services/financeService";
 import { formatSGD, formatSGDEstimate } from "../../lib/currency";
 import {
@@ -62,6 +62,8 @@ import {
     getDefaultStatementDueDate,
 } from "../../lib/dateUtils";
 import { useFollowCurrentMonth } from "../../hooks/useCurrentMonth";
+import { useOlderUnpaidBills } from "./useOlderUnpaidBills";
+import { OlderUnpaidStatements } from "./OlderUnpaidStatements";
 import {
     useCreditCardsQuery,
     useCreditCardStatementsQuery,
@@ -70,8 +72,8 @@ import { useInvalidateFinance } from "../../hooks/finance/shared";
 import { AddEditCreditCardModal } from "./AddEditCreditCardModal";
 import { MarkCardPaidModal } from "./MarkCardPaidModal";
 import {
-    buildActiveCardsSummary,
     getCardCycle,
+    getLatestClosedMonth,
     type CardCycle,
 } from "../../lib/creditCardCycles";
 import type {
@@ -228,50 +230,37 @@ export function CreditCardTrackerSection({
 
     const todayStr = getTodayDateString();
 
-    const activeSummary = useMemo(
-        () => buildActiveCardsSummary(filteredCards, statements, todayStr),
-        [filteredCards, statements, todayStr],
-    );
-
     const cardEntries = useMemo(() => {
-        if (viewMode === "active") {
-            return activeSummary.entries.map(
-                ({
-                    card,
-                    latestMonth,
-                    latestStatement,
-                    otherUnpaidStatements,
-                }) => ({
-                    card,
-                    cardMonth: latestMonth,
-                    stmt: latestStatement ?? undefined,
-                    otherUnpaidStatements,
-                }),
-            );
-        }
-        return filteredCards.map((card) => ({
-            card,
-            cardMonth: selectedMonth,
-            stmt: statementByKey.get(`${card.id}:${selectedMonth}`),
-            otherUnpaidStatements: [] as CreditCardStatement[],
-        }));
-    }, [viewMode, activeSummary, filteredCards, selectedMonth, statementByKey]);
+        return filteredCards.map((card) => {
+            const cardMonth =
+                viewMode === "active"
+                    ? getLatestClosedMonth(card, todayStr)
+                    : selectedMonth;
+            const stmt = statementByKey.get(`${card.id}:${cardMonth}`);
+            return { card, cardMonth, stmt };
+        });
+    }, [filteredCards, viewMode, todayStr, selectedMonth, statementByKey]);
+
+    // Unpaid bills from before the latest statement; month view has its own
+    const allOlderUnpaid = useOlderUnpaidBills(
+        filteredCards,
+        statements,
+        todayStr,
+    );
+    const isActiveView = viewMode === "active";
 
     // Financial Summaries for the active/selected view
     const { totalBillDue, totalPaid, totalUnpaid } = useMemo(() => {
-        if (viewMode === "active") {
-            return {
-                totalBillDue: activeSummary.totalDue,
-                totalPaid: activeSummary.totalPaid,
-                totalUnpaid: activeSummary.totalUnpaid,
-            };
-        }
-
         let dueSum = 0;
         let paidSum = 0;
         let unpaidSum = 0;
 
-        for (const { stmt } of cardEntries) {
+        for (const { statement } of isActiveView ? allOlderUnpaid : []) {
+            dueSum += statement.statement_amount;
+            unpaidSum += statement.statement_amount;
+        }
+        for (const { card, stmt } of cardEntries) {
+            if (isActiveView && !card.is_active) continue;
             if (stmt) {
                 dueSum += stmt.statement_amount;
                 if (stmt.is_paid) {
@@ -287,7 +276,7 @@ export function CreditCardTrackerSection({
             totalPaid: Math.round(paidSum * 100) / 100,
             totalUnpaid: Math.round(unpaidSum * 100) / 100,
         };
-    }, [viewMode, activeSummary, cardEntries]);
+    }, [cardEntries, isActiveView, allOlderUnpaid]);
 
     // Save paid state. amountPaid null = full payment (or unpaid).
     const savePaidState = async (
@@ -488,6 +477,14 @@ export function CreditCardTrackerSection({
                 />
             )}
 
+            {isActiveView && (
+                <OlderUnpaidStatements
+                    bills={allOlderUnpaid}
+                    onPay={(stmt) => void handleTogglePaid(stmt)}
+                    onEdit={handleOpenLogStatement}
+                />
+            )}
+
             {toggleError && (
                 <Alert variant="danger" onClose={() => setToggleError(null)}>
                     {toggleError}
@@ -593,12 +590,7 @@ export function CreditCardTrackerSection({
                         >
                             <AnimatePresence initial={false}>
                                 {cardEntries.map(
-                                    ({
-                                        card,
-                                        cardMonth,
-                                        stmt,
-                                        otherUnpaidStatements,
-                                    }) => {
+                                    ({ card, cardMonth, stmt }) => {
                                         const owner = members.find(
                                             (m) => m.id === card.owner_id,
                                         );
@@ -761,149 +753,7 @@ export function CreditCardTrackerSection({
                                                     </div>
 
                                                     {/* Statement Information for Selected Month */}
-                                                    <div className="mt-3 border-t border-(--border-subtle) pt-3 space-y-3">
-                                                        <AnimatePresence
-                                                            initial={false}
-                                                        >
-                                                            {otherUnpaidStatements.map(
-                                                                (extraStmt) => {
-                                                                    const extraDueStatus =
-                                                                        getRelativeDueLabel(
-                                                                            extraStmt.due_date,
-                                                                            false,
-                                                                        );
-                                                                    const extraShortMonth =
-                                                                        formatShortMonth(
-                                                                            extraStmt.month,
-                                                                        );
-                                                                    return (
-                                                                        <m.div
-                                                                            key={
-                                                                                extraStmt.id
-                                                                            }
-                                                                            {...collapse}
-                                                                        >
-                                                                            <div
-                                                                                data-testid={`credit-card-unpaid-${card.id}-${extraStmt.month}`}
-                                                                                className={`rounded-xl border border-(--border-ink) p-3 space-y-2 ${
-                                                                                    extraDueStatus.isOverdue
-                                                                                        ? "bg-(--pastel-coral-light)"
-                                                                                        : "bg-(--pastel-butter-light)"
-                                                                                }`}
-                                                                            >
-                                                                                <div className="flex items-baseline justify-between gap-2">
-                                                                                    <span className="text-xs font-bold text-(--text-muted) min-w-0 flex-1">
-                                                                                        Unpaid{" "}
-                                                                                        <span className="text-(--text-ink)">
-                                                                                            {
-                                                                                                extraShortMonth
-                                                                                            }
-                                                                                        </span>
-                                                                                    </span>
-                                                                                    <span className="text-(--text-ink) font-display font-black text-base shrink-0">
-                                                                                        <CurrencyText
-                                                                                            amount={
-                                                                                                extraStmt.statement_amount
-                                                                                            }
-                                                                                            size="sm"
-                                                                                        />
-                                                                                    </span>
-                                                                                </div>
-
-                                                                                <div className="flex items-center justify-between gap-2 text-xs">
-                                                                                    <div className="flex items-center gap-2 min-w-0">
-                                                                                        <span
-                                                                                            className="text-[11px] font-mono-num text-(--text-muted)"
-                                                                                            title={`Due ${formatDisplayDate(extraStmt.due_date)}`}
-                                                                                        >
-                                                                                            {formatDisplayDate(
-                                                                                                extraStmt.due_date,
-                                                                                            )}
-                                                                                        </span>
-                                                                                        <CalendarStrip
-                                                                                            daysRemaining={
-                                                                                                extraDueStatus.isOverdue
-                                                                                                    ? -1
-                                                                                                    : extraDueStatus.daysDiff
-                                                                                            }
-                                                                                            status={
-                                                                                                extraDueStatus.isOverdue
-                                                                                                    ? "overdue"
-                                                                                                    : undefined
-                                                                                            }
-                                                                                            totalDots={
-                                                                                                5
-                                                                                            }
-                                                                                            size="xs"
-                                                                                        />
-                                                                                    </div>
-
-                                                                                    <Badge
-                                                                                        variant={
-                                                                                            extraDueStatus.isOverdue
-                                                                                                ? "over"
-                                                                                                : "due"
-                                                                                        }
-                                                                                        size="sm"
-                                                                                        className="shrink-0"
-                                                                                        title={`Due ${formatDisplayDate(extraStmt.due_date)}`}
-                                                                                    >
-                                                                                        {
-                                                                                            extraDueStatus.label
-                                                                                        }
-                                                                                    </Badge>
-                                                                                </div>
-
-                                                                                {extraStmt.notes && (
-                                                                                    <p className="text-xs text-(--text-muted) italic line-clamp-1">
-                                                                                        &ldquo;
-                                                                                        {
-                                                                                            extraStmt.notes
-                                                                                        }
-                                                                                        &rdquo;
-                                                                                    </p>
-                                                                                )}
-
-                                                                                <div className="flex items-center justify-between gap-2 pt-0.5">
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        aria-label={`Mark ${card.name} ${extraShortMonth} statement as Paid`}
-                                                                                        onClick={() =>
-                                                                                            handleTogglePaid(
-                                                                                                extraStmt,
-                                                                                            )
-                                                                                        }
-                                                                                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold border border-(--border-ink) shadow-cute-sm transition-press cursor-pointer bg-(--bg-card) hover:bg-(--pastel-mint-light) text-(--text-ink)"
-                                                                                    >
-                                                                                        <CheckCircle2 className="h-3.5 w-3.5 text-(--text-ink)" />
-                                                                                        <span>
-                                                                                            Mark
-                                                                                            as
-                                                                                            Paid
-                                                                                        </span>
-                                                                                    </button>
-
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        aria-label={`Edit ${card.name} ${extraShortMonth} statement`}
-                                                                                        onClick={() =>
-                                                                                            handleOpenLogStatement(
-                                                                                                card,
-                                                                                                extraStmt.month,
-                                                                                            )
-                                                                                        }
-                                                                                        className="py-1.5 px-2.5 rounded-xl text-xs font-bold text-(--text-ink) bg-(--bg-canvas) hover:bg-(--pastel-butter-light) border border-(--border-ink) shadow-cute-sm transition-colors cursor-pointer shrink-0"
-                                                                                    >
-                                                                                        Edit
-                                                                                    </button>
-                                                                                </div>
-                                                                            </div>
-                                                                        </m.div>
-                                                                    );
-                                                                },
-                                                            )}
-                                                        </AnimatePresence>
-
+                                                    <div className="mt-3 border-t border-(--border-subtle) pt-3">
                                                         {stmt ? (
                                                             <div className="space-y-2.5">
                                                                 <div className="flex items-baseline justify-between">
