@@ -297,6 +297,10 @@ export function SortDeck({
             paint(x, y);
         },
         onRelease: ({ direction, x, y, vx, vy }) => {
+            // TEMP #470 diagnostics
+            (window as unknown as { __swipeLog?: unknown[] }).__swipeLog?.push(
+                `${Math.round(performance.now())} DECK release ${direction} busy=${motion.current.busy} top=${latest.current.id}`,
+            );
             if (motion.current.busy) return;
             if (direction === "right" && latest.current.blocked) {
                 spring(x, y, vx * 400, 0);
