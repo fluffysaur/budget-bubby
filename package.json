@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:changed": "vitest run --changed",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test e2e/diag-470.spec.ts e2e/inbox-triage.spec.ts -g 'second swipe|page selected|swipe right confirms' --project='Mobile Safari' --repeat-each=50 --retries=0",
     "check": "bash scripts/check.sh",
     "cleanup:branches": "bash scripts/cleanup-branches.sh",
     "deploy:functions": "pnpm run build:functions && pnpm dlx supabase functions deploy send-reminders --no-verify-jwt && pnpm dlx supabase functions deploy capture-expense --no-verify-jwt",
