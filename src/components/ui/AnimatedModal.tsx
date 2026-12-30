@@ -321,7 +321,7 @@ export function AnimatedModal({
             if (focusedInput && document.activeElement === focusedInput) {
                 focusedInput.scrollIntoView({
                     block: "center",
-                    behavior: "smooth",
+                    behavior: prefersReducedMotion() ? "auto" : "smooth",
                 });
             }
         };

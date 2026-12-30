@@ -90,7 +90,6 @@
     --color-card: var(--bg-card);
     --color-ink: var(--text-ink);
     --color-muted: var(--text-muted);
-    --color-border-ink: var(--border-ink);
     --color-border-subtle: var(--border-subtle);
     --color-lilac: var(--accent-lilac);
     --color-butter: var(--accent-butter);
@@ -107,9 +106,6 @@
     --color-tone-over-bg: var(--tone-over-bg);
     --color-tone-over-text: var(--tone-over-text);
 
-    --shadow-cute-sm: var(--shadow-cute-sm);
-    --shadow-cute: var(--shadow-cute);
-    --shadow-cute-lg: var(--shadow-cute-lg);
     --shadow-slab: var(--shadow-slab);
     --shadow-dock: var(--shadow-dock);
     --shadow-satin: var(--shadow-satin);
@@ -145,10 +141,11 @@
     /* Text on --accent-coral: white in light, ink in dark */
     --text-on-accent: #ffffff;
 
-    --border-ink: #222222;
     --border-subtle: #ece0dd;
     /* Edge of form fields: 3:1 on white, softer than ink */
     --border-field: #94818b;
+    /* Net worth projection line */
+    --chart-line: #7c3aed;
     --meter-track: #eadfde;
     --meter-track-inset: inset 0 1px 2px rgba(45, 25, 38, 0.07);
 
@@ -201,9 +198,6 @@
     --accent-coral-subtle: #fff1ee;
     --accent-coral-ink: #9a1b1b;
 
-    --shadow-cute-sm: 1.5px 2px 0px #222222;
-    --shadow-cute: 2px 3px 0px #222222;
-    --shadow-cute-lg: 3px 4px 0px #222222;
 
     /* Ambient shadows: slabs and floating chrome */
     --shadow-slab:
@@ -293,9 +287,9 @@
     --text-on-pastel-muted: #3d3633;
     --text-on-accent: #1a1a1a;
 
-    --border-ink: #4a433f;
     --border-subtle: #3d3438;
     --border-field: #857480;
+    --chart-line: #c4b5fd;
     --meter-track: #151213;
     --meter-track-inset:
         inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -348,9 +342,6 @@
     --accent-coral-subtle: #3d1c1a;
     --accent-coral-ink: #fecdd3;
 
-    --shadow-cute-sm: 1.5px 2px 0px #000000;
-    --shadow-cute: 2px 3px 0px #000000;
-    --shadow-cute-lg: 3px 4px 0px #000000;
 
     --shadow-slab: 0 2px 10px rgba(0, 0, 0, 0.25);
     --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.5);
@@ -460,32 +451,67 @@ html.theme-transition *::after {
     letter-spacing: -0.03em;
 }
 
-/* Tactile Cute Container Styles */
-.card-cute {
-    background-color: var(--bg-card);
-    border: 1.5px solid var(--border-ink);
-    box-shadow: var(--shadow-cute);
-    border-radius: 1rem;
+/* Range slider: peony up to the thumb, meter track after it. The browser's own
+   track turns dark in light mode. RangeSlider sets --range-ratio (0 to 1). */
+.range-slider {
+    --range-thumb: 1.375rem;
+    --range-fill: calc(
+        var(--range-thumb) / 2 + (100% - var(--range-thumb)) *
+            var(--range-ratio, 0)
+    );
+    --range-track: linear-gradient(
+        to right,
+        var(--peony) var(--range-fill),
+        var(--meter-track) var(--range-fill)
+    );
+    min-height: 1.75rem;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
 }
-
-.card-cute-interactive {
-    background-color: var(--bg-card);
-    border: 1.5px solid var(--border-ink);
-    box-shadow: var(--shadow-cute);
-    border-radius: 1rem;
-    transition:
-        transform var(--duration-instant) var(--ease-out-soft),
-        box-shadow var(--duration-instant) var(--ease-out-soft);
+.range-slider:focus-visible {
+    outline: none;
 }
-
-.card-cute-interactive:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: var(--shadow-cute-lg);
+.range-slider:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
-
-.card-cute-interactive:active {
-    transform: translate(1px, 1.5px);
-    box-shadow: none;
+.range-slider::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--range-track);
+}
+.range-slider::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--range-track);
+}
+.range-slider::-webkit-slider-thumb {
+    width: var(--range-thumb);
+    height: var(--range-thumb);
+    margin-top: calc((0.5rem - var(--range-thumb)) / 2);
+    appearance: none;
+    border: 2px solid var(--peony);
+    border-radius: 999px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-slab);
+}
+.range-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--range-thumb);
+    height: var(--range-thumb);
+    border: 2px solid var(--peony);
+    border-radius: 999px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-slab);
+}
+.range-slider:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--peony);
+    outline-offset: 2px;
+}
+.range-slider:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--peony);
+    outline-offset: 2px;
 }
 
 /* Scroll veil: an eased scrim behind the floating header, so content melts
@@ -1438,6 +1464,8 @@ html.theme-transition *::after {
     ::after {
         transition-duration: 1ms !important;
         animation-duration: 1ms !important;
+        /* A 1ms loop would flicker, so endless animations play once */
+        animation-iteration-count: 1 !important;
         scroll-behavior: auto !important;
     }
 

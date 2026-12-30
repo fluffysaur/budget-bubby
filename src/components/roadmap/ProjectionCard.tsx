@@ -58,7 +58,7 @@ export interface ProjectionCardProps {
 const HISTORY_MONTHS = 24;
 /** Months with a balance update needed: one more than the intervals. */
 const UNLOCK_MONTHS = REALITY_MIN_INTERVALS + 1;
-const LINE_COLOR = "#6366F1";
+const LINE_COLOR = "var(--chart-line)";
 
 interface ChartRow {
     month: string;
@@ -94,7 +94,7 @@ function ChartTooltip({
                     </span>
                 )}
             </div>
-            <div className="font-mono-num text-indigo-600 dark:text-indigo-400">
+            <div className="font-mono-num text-(--chart-line)">
                 {mask(formatSGDEstimate(value))}
             </div>
             {row.milestones.map((m) => (
@@ -215,7 +215,7 @@ export function ProjectionCard({
             {locked ? (
                 <div
                     data-testid="projection-locked"
-                    className="flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-(--border-subtle) bg-(--bg-canvas) px-4 py-6 text-center"
+                    className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-(--border-field) bg-(--bg-canvas) px-4 py-6 text-center"
                 >
                     <Lock
                         aria-hidden="true"
@@ -334,14 +334,14 @@ export function ProjectionCard({
                         <span className="inline-flex items-center gap-1.5">
                             <span
                                 aria-hidden="true"
-                                className="h-0.5 w-4 rounded-full bg-indigo-500"
+                                className="h-0.5 w-4 rounded-full bg-(--chart-line)"
                             />
                             Actual
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                             <span
                                 aria-hidden="true"
-                                className="w-4 border-t-2 border-dashed border-indigo-500"
+                                className="w-4 border-t-2 border-dashed border-(--chart-line)"
                             />
                             Projected
                         </span>

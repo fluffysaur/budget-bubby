@@ -185,14 +185,15 @@ export function AddEditPiggyModal({
                             <div className="grid grid-cols-2 gap-2.5">
                                 <button
                                     type="button"
+                                    aria-pressed={isShared}
                                     onClick={() => {
                                         setIsShared(true);
                                         clearErrors("hasOwner");
                                     }}
-                                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-(--border-ink) px-3 text-xs font-bold transition-press cursor-pointer ${
+                                    className={`flex min-h-11 items-center justify-center gap-2 rounded-full border px-3 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer ${
                                         isShared
-                                            ? "bg-(--pastel-pink-light) text-(--text-ink) shadow-cute-sm"
-                                            : "bg-(--bg-cream) text-(--text-muted)"
+                                            ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
                                     }`}
                                 >
                                     <Users className="h-4 w-4 shrink-0" />
@@ -201,14 +202,15 @@ export function AddEditPiggyModal({
                                 <button
                                     type="button"
                                     disabled={!currentMemberId}
+                                    aria-pressed={!isShared}
                                     onClick={() => {
                                         setIsShared(false);
                                         clearErrors("hasOwner");
                                     }}
-                                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-(--border-ink) px-3 text-xs font-bold transition-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                    className={`flex min-h-11 items-center justify-center gap-2 rounded-full border px-3 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                                         !isShared
-                                            ? "bg-(--pastel-pink-light) text-(--text-ink) shadow-cute-sm"
-                                            : "bg-(--bg-cream) text-(--text-muted)"
+                                            ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
                                     }`}
                                 >
                                     <User className="h-4 w-4 shrink-0" />

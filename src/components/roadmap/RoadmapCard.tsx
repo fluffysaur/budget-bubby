@@ -290,9 +290,9 @@ export function RoadmapCard({
                                 type="button"
                                 aria-pressed={roadmap.includeBonuses}
                                 onClick={roadmap.toggleIncludeBonuses}
-                                className={`inline-flex min-h-7 cursor-pointer items-center rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                                className={`inline-flex min-h-7 cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
                                     roadmap.includeBonuses
-                                        ? "border-(--border-ink) bg-(--pastel-mint-light) text-(--text-ink)"
+                                        ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
                                         : "border-(--border-subtle) bg-(--bg-canvas) text-(--text-muted) hover:text-(--text-ink)"
                                 }`}
                             >

@@ -796,7 +796,7 @@ export function ExpenseFormFields({
                                                 splitRatio: parseFloat(v),
                                             })
                                         }
-                                        className="w-full cursor-pointer accent-(--peony)"
+                                        className="w-full"
                                     />
                                     <div className="flex justify-between text-2xs text-(--text-muted)">
                                         <span>0%</span>

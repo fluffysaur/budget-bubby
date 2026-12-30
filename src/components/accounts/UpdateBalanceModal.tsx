@@ -104,7 +104,7 @@ function EditAccountHeaderAction({
             }}
             aria-label="Account settings"
             title="Edit account"
-            className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) text-(--text-ink) shadow-cute-sm after:absolute after:-inset-2 after:content-[''] hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac)"
+            className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-(--border-subtle)/60 text-(--text-ink) after:absolute after:-inset-2 after:content-[''] hover:bg-(--border-subtle) active:scale-[0.94] transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony)"
         >
             <Settings
                 className="h-4 w-4"
@@ -371,7 +371,7 @@ export function UpdateBalanceModal({
                 maxWidth="max-w-md"
             >
                 <div className="p-6 text-center space-y-4">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-(--pastel-butter-light) text-(--text-ink) border-2 border-(--border-ink) shadow-cute-sm">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-(--wash-food) text-(--text-ink)">
                         <Landmark className="h-6 w-6" strokeWidth={2.5} />
                     </div>
                     <div>
@@ -382,17 +382,19 @@ export function UpdateBalanceModal({
                             Add an account to start tracking balances.
                         </p>
                     </div>
-                    <button
-                        type="button"
+                    <Button
+                        variant="primary"
+                        size="md"
+                        leftIcon={
+                            <Plus className="h-4 w-4" strokeWidth={2.5} />
+                        }
                         onClick={() => {
                             onClose();
                             onOpenAddAccount();
                         }}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black text-(--text-on-pastel) bg-(--pastel-lilac) border-2 border-(--border-ink) shadow-cute-sm hover:bg-(--text-ink) hover:text-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
                     >
-                        <Plus className="h-4 w-4" strokeWidth={2.5} />
-                        <span>Add Account</span>
-                    </button>
+                        Add Account
+                    </Button>
                 </div>
             </AnimatedModal>
         );
@@ -601,7 +603,7 @@ export function UpdateBalanceModal({
                             max={getTodayDateString()}
                             value={date}
                             onChange={setDate}
-                            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) px-2.5 text-xs font-bold text-(--text-ink) transition-press active:translate-x-0.5 active:translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac)"
+                            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-(--border-field) bg-(--bg-card) px-2.5 text-xs font-bold text-(--text-ink) transition-press active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony)"
                         >
                             <Calendar
                                 className="h-3.5 w-3.5 shrink-0"

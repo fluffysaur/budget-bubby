@@ -15,6 +15,7 @@ import type { ExpenseAddedDetail } from "../../lib/appEvents";
 import { feedback } from "../../lib/delight/feedback";
 import { readBubbyStore } from "../../lib/bubby/storage";
 import { CurrencyText } from "../ui/CurrencyText";
+import { MetaRule } from "../ui/MetaList";
 import { Bubby } from "../bubby/Bubby";
 import type { BubbyBody } from "../../lib/bubby/body";
 import { m, AnimatePresence } from "motion/react";
@@ -139,9 +140,7 @@ export function ExpenseSuccessCelebration({
                             <span className="shrink-0">
                                 <CurrencyText amount={activeExpense.amount} />
                             </span>
-                            <span className="text-(--text-muted) shrink-0">
-                                •
-                            </span>
+                            <MetaRule />
                             <span className="truncate max-w-28 sm:max-w-48 text-(--text-ink) font-medium">
                                 {activeExpense.item}
                             </span>

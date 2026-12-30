@@ -46,7 +46,7 @@ const variantStyles: Record<BadgeVariant, string> = {
     // Backward compatibility mappings with high contrast
     emerald:
         "bg-(--pastel-mint-light) text-emerald-900 dark:text-(--pastel-mint)",
-    blue: "bg-blue-50 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200",
+    blue: "bg-(--wash-transport) text-(--text-ink)",
     rose: "bg-(--pastel-coral-light) text-rose-900 dark:text-rose-200",
     amber: "bg-(--pastel-butter-light) text-amber-900 dark:text-amber-200",
     slate: "bg-(--bg-cream) text-(--text-ink) dark:bg-(--bg-elevated) dark:text-(--text-ink)",

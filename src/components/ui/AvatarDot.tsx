@@ -42,13 +42,13 @@ const SIZE_CLASSES: Record<AvatarDotSize, string> = {
 };
 
 const TONE_CLASSES: Record<AvatarDotTone, string> = {
-    lilac: "bg-(--pastel-lilac-light) text-purple-800 dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
-    mint: "bg-(--pastel-mint-light) text-emerald-800 dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-    butter: "bg-(--pastel-butter-light) text-amber-800 dark:bg-amber-950/40 dark:text-(--pastel-butter)",
-    coral: "bg-(--pastel-coral-light) text-rose-800 dark:bg-rose-950/40 dark:text-(--pastel-coral)",
-    pink: "bg-(--pastel-pink-light) text-pink-800 dark:bg-pink-950/40 dark:text-(--pastel-pink)",
+    lilac: "bg-(--pastel-lilac-light) text-purple-800 dark:text-(--pastel-lilac)",
+    mint: "bg-(--pastel-mint-light) text-emerald-800 dark:text-(--pastel-mint)",
+    butter: "bg-(--pastel-butter-light) text-amber-800 dark:text-(--pastel-butter)",
+    coral: "bg-(--pastel-coral-light) text-rose-800 dark:text-(--pastel-coral)",
+    pink: "bg-(--pastel-pink-light) text-pink-800 dark:text-(--pastel-pink)",
     neutral:
-        "bg-(--bg-cream) text-(--text-ink) dark:bg-neutral-800 dark:text-(--text-ink)",
+        "bg-(--bg-cream) text-(--text-ink) dark:bg-(--bg-elevated)",
 };
 
 export function AvatarDot({

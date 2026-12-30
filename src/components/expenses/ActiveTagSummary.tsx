@@ -116,7 +116,7 @@ export function ActiveTagSummary({
                                 onClick={() =>
                                     setShowAmounts((shown) => !shown)
                                 }
-                                className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-(--bg-card) px-2.5 py-1 text-xs font-bold text-(--text-ink) shadow-cute-sm transition-press after:absolute after:inset-0 after:content-[''] hover:bg-(--pastel-butter-light) active:shadow-none"
+                                className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-(--bg-card) px-2.5 py-1 text-xs font-bold text-(--text-ink) border border-(--border-subtle) transition-press active:scale-[0.97] after:absolute after:inset-0 after:content-[''] hover:border-(--border-field)"
                             >
                                 Amounts
                                 <ChevronDown

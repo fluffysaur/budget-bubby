@@ -24,7 +24,7 @@ Copy `.mcp.json.example` to `.mcp.json` (Claude Code) and `.vscode/mcp.json.exam
 
 Details in [docs/agent-ui-reference.md](docs/agent-ui-reference.md). Read it before touching UI, styles or copy.
 
-- **Tailwind v4 canonical classes:** `bg-(--token)` not `bg-[var(--token)]`, `shadow-cute`, `border-2`, `z-50`, `wrap-break-word`. No hardcoded hex colours.
+- **Tailwind v4 canonical classes:** `bg-(--token)` not `bg-[var(--token)]`, `shadow-slab`, `border-2`, `z-50`, `wrap-break-word`. No hardcoded hex colours.
 - **Primitives, never ad-hoc:** `Alert`, `ConfirmModal`, `CategoryBadge`, `Card`/`StatCard`, `Button`, `AnimatedModal`, `Badge`, `Input`/`Select`, `CurrencyText`, `TooltipPopover`, `TruncatedText`, `MetaList` (all in `src/components/ui/`). Never `·` separators: use `MetaList` or label + bold value.
 - **Shared utils:** import month names from `src/lib/dateUtils`, presets from `src/lib/categoryPresets`, `autoBalanceAllocations` from `src/lib/financialFormulas`, dirty checks from `src/lib/domUtils`, and validation schemas (form messages, `localStorage` reads) from `src/lib/schemas/`.
 - **Motion:** `m.*` from `motion/react`, presets in `src/lib/motion.ts`, animate `transform`/`opacity` only, never `transition-all`, honour reduced motion.

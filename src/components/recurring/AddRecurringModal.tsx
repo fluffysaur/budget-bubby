@@ -476,7 +476,7 @@ export function AddRecurringModal({
 
                     {/* Link to goal (optional) */}
                     {linkableGoals.length > 0 && (
-                        <div className="space-y-2 rounded-xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3">
+                        <div className="space-y-2 rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-3">
                             <div
                                 className={`grid gap-3 ${
                                     goalId

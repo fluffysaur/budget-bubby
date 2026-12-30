@@ -103,7 +103,7 @@ export function SnapshotHistoryList({
     if (snapshots.length === 0) {
         return (
             <div className="space-y-2 py-8 text-center">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-(--border-ink) bg-(--bg-canvas) text-(--text-ink)">
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-(--bg-canvas) text-(--text-ink)">
                     <History className="h-5 w-5" strokeWidth={2.5} />
                 </div>
                 <p className="text-sm font-bold text-(--text-ink)">

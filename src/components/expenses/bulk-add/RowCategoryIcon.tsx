@@ -41,9 +41,9 @@ export function RowCategoryIcon({
     return (
         <span
             aria-hidden="true"
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 ${
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
                 goal || category
-                    ? "border-(--border-ink) bg-(--bg-canvas)"
+                    ? "border-transparent bg-(--bg-canvas)"
                     : "border-dashed border-(--border-subtle) text-(--text-faint)"
             }`}
         >

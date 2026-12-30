@@ -338,9 +338,9 @@ export function AddEditCreditCardModal({
                                     aria-pressed={color === c.hex}
                                     title={c.label}
                                     onClick={() => setColor(c.hex)}
-                                    className={`relative h-7 w-7 rounded-full after:absolute after:-inset-2.5 after:content-[''] border-2 border-(--border-ink) transition-transform cursor-pointer ${
+                                    className={`relative h-7 w-7 rounded-full after:absolute after:-inset-2.5 after:content-[''] transition-transform cursor-pointer ${
                                         color === c.hex
-                                            ? "ring-2 ring-purple-600 scale-110 shadow-cute-sm"
+                                            ? "ring-2 ring-(--peony) ring-offset-2 ring-offset-(--bg-card)"
                                             : "hover:scale-105 opacity-80 hover:opacity-100"
                                     }`}
                                     style={{ backgroundColor: c.hex }}

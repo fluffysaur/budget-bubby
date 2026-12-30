@@ -74,7 +74,7 @@ export const CategoryPicker = forwardRef<
     const value = row.goalId ? `${GOAL_PREFIX}${row.goalId}` : row.categoryId;
 
     const quietClass = quiet
-        ? "border-transparent! bg-transparent! hover:border-(--border-subtle)! focus:border-(--border-ink)!"
+        ? "border-transparent! bg-transparent! hover:border-(--border-subtle)! focus:border-(--peony)!"
         : "";
     const errorClass =
         hasError && !value

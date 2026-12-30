@@ -270,10 +270,10 @@ export function AddEditMilesGoalModal({
                                             setNotes(draft.notes ?? "");
                                             resetErrors();
                                         }}
-                                        className={`w-full cursor-pointer space-y-1.5 rounded-xl border-2 bg-(--bg-card) p-3 text-left shadow-cute-sm transition-colors hover:bg-(--bg-cream) ${
+                                        className={`w-full cursor-pointer space-y-1.5 rounded-2xl border bg-(--bg-card) p-3 text-left transition-press active:scale-[0.99] hover:bg-(--bg-cream) ${
                                             picked
-                                                ? "border-(--pastel-lilac-dark) ring-2 ring-(--pastel-lilac)"
-                                                : "border-(--border-ink)"
+                                                ? "border-(--peony) ring-2 ring-(--peony)/35"
+                                                : "border-(--border-subtle)"
                                         }`}
                                     >
                                         <span className="flex items-center gap-2">

@@ -15,7 +15,7 @@ import {
     ExternalLink,
 } from "lucide-react";
 import { m } from "motion/react";
-import { getFadeRise } from "../../lib/motion";
+import { getFadeRise, prefersReducedMotion } from "../../lib/motion";
 import { useHousehold } from "../../context/HouseholdContext";
 import { useSettings } from "../../hooks/useSettings";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
@@ -159,7 +159,9 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
 
     useEffect(() => {
         if (scrollEndRef.current?.scrollIntoView) {
-            scrollEndRef.current.scrollIntoView({ behavior: "smooth" });
+            scrollEndRef.current.scrollIntoView({
+                behavior: prefersReducedMotion() ? "auto" : "smooth",
+            });
         }
     }, [messages]);
 
@@ -582,7 +584,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
             maxWidth=""
             ariaLabel="Bubby AI Assistant"
             data-testid="bubby-chat-drawer"
-            className="border-l-0 sm:border-l-2 sm:max-w-xl"
+            className="border-l-0 sm:border-l sm:max-w-xl"
         >
             {/* Header */}
             <SideSheetHeader
@@ -649,7 +651,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                         className="flex flex-col items-center justify-center text-center py-12 px-4 space-y-3"
                         data-testid="bubby-no-key-state"
                     >
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-(--border-ink) bg-(--pastel-lilac-light) shadow-cute-sm">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--pastel-lilac-light)">
                             <Sparkles
                                 className="h-6 w-6 text-(--text-ink)"
                                 strokeWidth={2.5}
@@ -701,7 +703,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                     </div>
                 ) : messages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center text-center py-10 px-2 space-y-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-(--border-ink) bg-(--pastel-butter-light) shadow-cute-sm">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--wash-food)">
                             <Sparkles
                                 className="h-6 w-6 text-(--text-ink)"
                                 strokeWidth={2.5}
@@ -722,7 +724,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                     key={prompt}
                                     type="button"
                                     onClick={() => void handleSend(prompt)}
-                                    className="min-h-11 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-2 text-xs font-bold text-(--text-ink) shadow-cute-sm hover:bg-(--bg-cream) transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                                    className="min-h-11 rounded-[22px] border border-(--border-slab) bg-(--bg-card) px-4 py-2 text-xs font-bold text-(--text-ink) shadow-slab hover:bg-(--pill-home) transition-press active:scale-[0.97] cursor-pointer"
                                 >
                                     {prompt}
                                 </button>
@@ -744,10 +746,10 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                 msg.content ||
                                 msg.isStreaming) && (
                                 <div
-                                    className={`${msg.role === "user" ? "max-w-[88%]" : "max-w-full"} rounded-2xl border-2 border-(--border-ink) px-3.5 py-2.5 text-sm leading-relaxed wrap-break-word shadow-cute-sm ${
+                                    className={`${msg.role === "user" ? "max-w-[88%]" : "max-w-full"} rounded-[22px] border px-3.5 py-2.5 text-sm leading-relaxed wrap-break-word ${
                                         msg.role === "user"
-                                            ? "whitespace-pre-wrap bg-(--pastel-lilac) text-(--text-on-pastel) font-semibold"
-                                            : "bg-(--bg-card) text-(--text-ink) font-medium"
+                                            ? "whitespace-pre-wrap border-transparent bg-(--pastel-lilac) text-(--text-on-pastel) font-semibold"
+                                            : "border-(--border-slab) bg-(--bg-card) text-(--text-ink) font-medium shadow-slab"
                                     }`}
                                 >
                                     {msg.role === "user" ? (
@@ -819,7 +821,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
             {/* Composer */}
             <form
                 onSubmit={handleFormSubmit}
-                className="border-t-2 border-(--border-ink) bg-(--bg-card) px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                className="border-t border-(--border-subtle) bg-(--bg-card) px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             >
                 <div className="flex items-center gap-2">
                     <Input

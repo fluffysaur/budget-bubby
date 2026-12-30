@@ -130,7 +130,7 @@ export function EmojiPicker({
                                             onChange(cell.emoji);
                                             close(true);
                                         }}
-                                        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 text-2xl transition-press focus-visible:outline-2 focus-visible:outline-(--peony) ${
+                                        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-2xl transition-press focus-visible:outline-2 focus-visible:outline-(--peony) ${
                                             selected
                                                 ? "border-(--peony) bg-(--accent-lilac-subtle)"
                                                 : "border-transparent hover:bg-(--bg-cream)"

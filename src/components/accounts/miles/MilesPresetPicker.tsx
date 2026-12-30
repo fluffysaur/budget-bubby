@@ -30,7 +30,7 @@ function presetMeta(preset: MilesPoolPreset): string {
 }
 
 const TILE_CLASS =
-    "flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 border-(--border-subtle) bg-(--bg-card) p-2.5 text-left transition-colors hover:border-(--border-ink) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--border-ink)";
+    "flex min-h-11 w-full items-center gap-2.5 rounded-2xl border border-(--border-subtle) bg-(--bg-card) p-2.5 text-left transition-press active:scale-[0.99] hover:border-(--border-field) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--peony)";
 
 function PresetGroup({
     title,
@@ -122,7 +122,7 @@ export function MilesPresetPicker({
             >
                 <span
                     aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-(--border-ink) bg-(--bg-cream) text-(--text-ink)"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-dashed border-(--border-field) bg-(--bg-cream) text-(--text-ink)"
                 >
                     <Plus className="h-4 w-4" />
                 </span>

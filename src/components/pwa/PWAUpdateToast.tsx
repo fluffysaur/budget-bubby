@@ -3,6 +3,7 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { RefreshCw, CheckCircle2, X } from "lucide-react";
 import { m, AnimatePresence } from "motion/react";
 import { pop } from "../../lib/motion";
+import { Button } from "../ui/Button";
 
 export const PWAUpdateToast: React.FC = () => {
     const {
@@ -32,16 +33,16 @@ export const PWAUpdateToast: React.FC = () => {
                     key="pwa-update-toast"
                     aria-label="Application update notification"
                     {...pop}
-                    className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-50 max-w-sm rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 shadow-cute-lg"
+                    className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-50 max-w-sm rounded-[22px] border border-(--border-slab) bg-(--bg-card) p-4 shadow-dock"
                 >
                     <div className="flex items-start gap-3">
                         <div className="shrink-0 mt-0.5">
                             {needRefresh ? (
-                                <div className="p-1.5 rounded-lg border border-(--border-ink) bg-(--pastel-mint-light) text-(--accent-mint-ink)">
+                                <div className="p-1.5 rounded-full bg-(--tone-ok-bg) text-(--tone-ok-text)">
                                     <RefreshCw className="w-4 h-4 animate-spin" />
                                 </div>
                             ) : (
-                                <div className="p-1.5 rounded-lg border border-(--border-ink) bg-(--pastel-mint-light) text-(--accent-mint-ink)">
+                                <div className="p-1.5 rounded-full bg-(--tone-ok-bg) text-(--tone-ok-text)">
                                     <CheckCircle2 className="w-4 h-4" />
                                 </div>
                             )}
@@ -54,22 +55,22 @@ export const PWAUpdateToast: React.FC = () => {
 
                             {needRefresh && (
                                 <div className="mt-3 flex items-center gap-2">
-                                    <button
-                                        type="button"
+                                    <Button
+                                        variant="primary"
+                                        size="sm"
                                         onClick={() =>
                                             updateServiceWorker(true)
                                         }
-                                        className="px-3 py-1.5 text-xs font-bold text-(--text-on-pastel) bg-(--pastel-mint) hover:bg-(--pastel-mint-dark) border-2 border-(--border-ink) rounded-xl shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
                                     >
                                         Update
-                                    </button>
-                                    <button
-                                        type="button"
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
                                         onClick={close}
-                                        className="px-3 py-1.5 text-xs font-bold text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-cream) rounded-xl transition-colors cursor-pointer"
                                     >
                                         Later
-                                    </button>
+                                    </Button>
                                 </div>
                             )}
                         </div>

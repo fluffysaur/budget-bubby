@@ -15,11 +15,11 @@ export interface ConfettiBurstProps {
 }
 
 const COLORS = [
-    "var(--pastel-lilac, #dfc2ff)",
-    "var(--pastel-butter, #ffe999)",
-    "var(--pastel-mint, #bbf7d0)",
-    "var(--pastel-coral, #fecdd3)",
-    "var(--pastel-pink, #f7a8c9)",
+    "var(--pastel-lilac)",
+    "var(--pastel-butter)",
+    "var(--pastel-mint)",
+    "var(--pastel-coral)",
+    "var(--pastel-pink)",
 ];
 
 const MAX_PIECES = 24;
