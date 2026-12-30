@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { Input } from "../../ui/Input";
 import { useSwipe, type SwipeRelease } from "../useSwipe";
 
 // jsdom's own drops the pointer details
@@ -25,7 +26,7 @@ function Swipeable({
     const swipe = useSwipe({ enabled: true, axis: "x", onDrag, onRelease });
     return (
         <div data-testid="target" {...swipe}>
-            <input aria-label="Name" />
+            <Input aria-label="Name" />
         </div>
     );
 }
