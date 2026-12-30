@@ -86,7 +86,10 @@ async function openAddExpense(page: Page, isMobile: boolean) {
             .getByRole("button", { name: "Add" })
             .click();
     } else {
-        await page.getByRole("button", { name: "Add Spend" }).click();
+        await page
+            .getByRole("banner")
+            .getByRole("button", { name: "Add Expense" })
+            .click();
     }
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();

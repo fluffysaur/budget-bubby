@@ -3,10 +3,12 @@ import { test, expect, type Page } from "@playwright/test";
 // Demo mode seeds three pending items: Grab Food, Ntuc Fairprice, Starbucks.
 
 async function freshInbox(page: Page) {
-    await page.goto("/");
-    await page.evaluate(() =>
-        localStorage.removeItem("budget_bubby_mock_inbox_v1"),
-    );
+    await page.addInitScript(() => {
+        if (!sessionStorage.getItem("inbox-cleared")) {
+            localStorage.removeItem("budget_bubby_mock_inbox_v1");
+            sessionStorage.setItem("inbox-cleared", "1");
+        }
+    });
     await page.goto("/inbox");
     const card = page.getByTestId("inbox-card");
     await expect(card).toBeVisible();
@@ -37,26 +39,34 @@ function capture(
 }
 
 async function openWith(page: Page, items: unknown[]) {
-    await page.goto("/");
-    await page.evaluate(
-        (state) =>
-            localStorage.setItem(
-                "budget_bubby_mock_inbox_v1",
-                JSON.stringify(state),
-            ),
+    await page.addInitScript(
+        (state) => {
+            if (!sessionStorage.getItem("inbox-seeded")) {
+                localStorage.setItem(
+                    "budget_bubby_mock_inbox_v1",
+                    JSON.stringify(state),
+                );
+                sessionStorage.setItem("inbox-seeded", "1");
+            }
+        },
         { items, rules: [], tokens: [] },
     );
     await page.goto("/inbox");
     await expect(page.getByTestId("inbox-card")).toBeVisible();
 }
 
-async function drag(page: Page, dx: number) {
+async function drag(
+    page: Page,
+    dx: number,
+    whilePressed?: () => Promise<void>,
+) {
     const box = await page.getByTestId("inbox-card").boundingBox();
     if (!box) throw new Error("No inbox card");
     const y = box.y + box.height * 0.2;
     const x = box.x + box.width / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
+    await whilePressed?.();
     for (let i = 1; i <= 10; i++) {
         await page.mouse.move(x + (dx * i) / 10, y);
     }
@@ -97,6 +107,21 @@ test.describe("Inbox triage", () => {
         await expect(page.getByText("1 to sort")).toBeVisible();
     });
 
+    test("a swipe works with the page selected", async ({ page }) => {
+        await freshInbox(page);
+        await drag(page, 300);
+        await expect(page.getByText("2 to sort")).toBeVisible();
+        await drag(page, -300, async () => {
+            // Selected after the press, which can clear a selection
+            await page.evaluate(() =>
+                getSelection()?.selectAllChildren(document.body),
+            );
+            // WebKit on macOS drags selected text only after 150ms
+            await page.waitForTimeout(250);
+        });
+        await expect(page.getByText("1 to sort")).toBeVisible();
+    });
+
     test("a swipe that can't save asks for the category, then saves", async ({
         page,
     }) => {
@@ -111,7 +136,9 @@ test.describe("Inbox triage", () => {
         ).toBeVisible();
     });
 
-    test("Enter finishes a rename without saving the card", async ({ page }) => {
+    test("Enter finishes a rename without saving the card", async ({
+        page,
+    }) => {
         await openWith(page, [capture("z", "Zenith Trading", 12.6, 40)]);
         await page
             .getByRole("button", { name: "Edit name: Zenith Trading" })
@@ -139,15 +166,15 @@ test.describe("Inbox triage", () => {
         ).toBeVisible();
     });
 
-    test("Home card and Spend badge follow the count", async ({ page }) => {
+    test("Home bar and Spend badge follow the count", async ({ page }) => {
         await freshInbox(page);
         await page.goto("/");
-        const homeCard = page.getByTestId("home-alert-inbox");
-        await expect(homeCard).toContainText("3");
-        await expect(homeCard).toContainText("to sort");
+        const homeBar = page.getByTestId("sort-alert");
+        await expect(homeBar).toContainText("3");
+        await expect(homeBar).toContainText("To sort");
         await expect(page.getByTestId("spend-inbox-badge")).toHaveText("3");
 
-        await homeCard.getByRole("button", { name: "Sort Now" }).click();
+        await homeBar.getByRole("button", { name: "Sort" }).click();
         await page.getByRole("button", { name: "Confirm" }).click();
         await expect(page.getByText("2 to sort")).toBeVisible();
 
@@ -155,16 +182,18 @@ test.describe("Inbox triage", () => {
         await expect(page.getByTestId("spend-inbox-badge")).toHaveText("2");
     });
 
-    test("Spend shows the Sort alert on both tabs until everything is sorted", async ({
+    test("Expenses shows the Sort alert until everything is sorted", async ({
         page,
     }) => {
         await freshInbox(page);
-        for (const tab of ["expenses", "budget"]) {
-            await page.goto(`/spend/${tab}`);
-            await expect(
-                page.getByRole("group", { name: "3 to sort" }),
-            ).toBeInViewport();
-        }
+        const bar = page.getByRole("group", { name: "3 to sort" });
+        await page.goto("/spend/budget");
+        await expect(
+            page.getByRole("heading", { name: "Set aside" }),
+        ).toBeVisible();
+        await expect(page.getByTestId("sort-alert")).toHaveCount(0);
+        await page.goto("/spend/expenses");
+        await expect(bar).toBeInViewport();
 
         await page
             .getByTestId("sort-alert")

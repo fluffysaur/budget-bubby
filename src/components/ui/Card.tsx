@@ -23,12 +23,12 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 const variantBgMap: Record<CardVariant, string> = {
     white: "bg-(--bg-card)",
     cream: "bg-(--bg-cream)",
-    lilac: "bg-(--pastel-lilac-light) dark:bg-purple-950/40",
-    butter: "bg-(--pastel-butter-light) dark:bg-amber-950/40",
+    lilac: "bg-(--pastel-lilac-light)",
+    butter: "bg-(--pastel-butter-light)",
     "butter-bold": "bg-(--pastel-butter) text-(--text-on-pastel)",
-    blush: "bg-(--pastel-pink-light) dark:bg-pink-950/40",
-    mint: "bg-(--pastel-mint-light) dark:bg-emerald-950/40",
-    coral: "bg-(--pastel-coral-light) dark:bg-rose-950/40",
+    blush: "bg-(--pastel-pink-light)",
+    mint: "bg-(--pastel-mint-light)",
+    coral: "bg-(--pastel-coral-light)",
 };
 
 const paddingMap: Record<CardPadding, string> = {
@@ -51,24 +51,20 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
         },
         ref,
     ) => {
-        let borderAndShadow = "border-2 border-(--border-ink) shadow-cute";
-
-        if (elevation === "sm") {
-            borderAndShadow = "border-2 border-(--border-ink) shadow-cute-sm";
-        } else if (elevation === "flat") {
-            borderAndShadow = "border-2 border-(--border-ink)";
-        } else if (elevation === "subtle") {
-            borderAndShadow = "border-2 border-(--border-subtle)";
-        }
+        // Raised slabs have no edge in light mode and a hairline in dark
+        const isRaised = elevation === "tactile" || elevation === "sm";
+        const borderAndShadow = isRaised
+            ? "border border-(--border-slab) shadow-slab"
+            : "border border-(--border-subtle)";
 
         const interactiveStyles = interactive
-            ? "cursor-pointer transition-press hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-cute-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+            ? "cursor-pointer transition-press hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
             : "";
 
         return (
             <div
                 ref={ref}
-                className={`rounded-2xl ${variantBgMap[variant]} ${borderAndShadow} ${paddingMap[padding]} ${interactiveStyles} ${className}`}
+                className={`rounded-[22px] ${variantBgMap[variant]} ${borderAndShadow} ${paddingMap[padding]} ${interactiveStyles} ${className}`}
                 {...props}
             >
                 {children}

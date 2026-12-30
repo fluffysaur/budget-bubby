@@ -172,7 +172,8 @@ export function AllocationSheet({
             const text = texts[id] ?? amountText(person.initial);
             const amount =
                 Math.round(Math.max(0, parseFloat(text) || 0) * 100) / 100;
-            const isChanged = texts[id] !== undefined && amount !== person.initial;
+            const isChanged =
+                texts[id] !== undefined && amount !== person.initial;
             const change = changeAllocation(person.plan, categoryId, amount);
             return {
                 ...person,
@@ -260,7 +261,8 @@ export function AllocationSheet({
             isOpen={isOpen}
             onClose={onClose}
             isDirty={isDirty}
-            maxWidth="max-w-sm"
+            variant="side-sheet"
+            isDrawerOnMobile
             ariaLabelledBy={titleId}
             data-testid="allocation-sheet"
         >
@@ -310,7 +312,7 @@ export function AllocationSheet({
                                     className="space-y-2"
                                 >
                                     {editors.length > 1 && (
-                                        <div className="flex items-center gap-2 text-sm font-bold text-(--text-ink)">
+                                        <div className="flex items-center gap-2 text-sm font-semibold text-(--text-ink)">
                                             <AvatarDot
                                                 member={p.member}
                                                 members={members}
@@ -341,7 +343,7 @@ export function AllocationSheet({
                                     >
                                         <span>Buffer</span>
                                         <span
-                                            className={`font-bold ${p.isTooHigh ? "text-rose-600 dark:text-rose-400" : "text-(--text-ink)"}`}
+                                            className={`font-semibold ${p.isTooHigh ? "text-(--tone-over-text)" : "text-(--text-ink)"}`}
                                         >
                                             {p.isTooHigh ? (
                                                 <>
@@ -399,7 +401,7 @@ export function AllocationSheet({
                     <dl
                         className={`space-y-1.5 text-sm text-(--text-muted) empty:hidden ${
                             canEdit
-                                ? "border-t-2 border-(--border-subtle) pt-3"
+                                ? "border-t border-(--border-subtle) pt-3"
                                 : ""
                         }`}
                     >
@@ -442,7 +444,7 @@ export function AllocationSheet({
                             <DetailRow
                                 label="Covered by Buffer"
                                 amount={view.absorbed}
-                                tone="text-emerald-700 dark:text-emerald-300"
+                                tone="text-(--tone-ok-text)"
                             />
                         )}
                         {!isBuffer &&
@@ -452,7 +454,7 @@ export function AllocationSheet({
                                 <DetailRow
                                     label="Not covered"
                                     amount={view.uncovered}
-                                    tone="text-rose-600 dark:text-rose-400"
+                                    tone="text-(--tone-over-text)"
                                 />
                             )}
                         {isSpendable && (
@@ -461,7 +463,7 @@ export function AllocationSheet({
                                 amount={Math.abs(remaining)}
                                 tone={
                                     remaining < 0
-                                        ? "text-rose-600 dark:text-rose-400"
+                                        ? "text-(--tone-over-text)"
                                         : "text-(--text-ink)"
                                 }
                             />

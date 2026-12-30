@@ -1,10 +1,9 @@
 /**
  * SetAsideTile Component
- * One set-aside item as a single button. Open: raised, amount so far and the
- * target. Done: flat and mint, target only.
+ * One set-aside item as a single button on a white slab. Open: amount so far
+ * and the target. Done: green ticked jar, target only.
  */
 
-import { createElement } from "react";
 import { usePrivacy } from "../../context/PrivacyContext";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatSGDTarget, maskSGDText } from "../../lib/currency";
@@ -12,6 +11,7 @@ import type { SetAsideItem } from "../../lib/setAside";
 import { CurrencyText } from "../ui/CurrencyText";
 import { TruncatedText } from "../ui/TruncatedText";
 import { SetAsideJar } from "./SetAsideJar";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface SetAsideTileProps {
     item: SetAsideItem;
@@ -22,7 +22,7 @@ export interface SetAsideTileProps {
 
 export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
     const { isPrivacyMode } = usePrivacy();
-    const { name, icon, target, saved, isDone } = item;
+    const { name, icon, color, target, saved, isDone } = item;
     const progress = isDone
         ? `done, ${formatSGDTarget(target)} set aside`
         : `${formatSGDTarget(saved)} of ${formatSGDTarget(target)} set aside`;
@@ -35,23 +35,19 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
             data-done={isDone}
             aria-label={isPrivacyMode ? maskSGDText(label) : label}
             onClick={onClick}
-            className={`flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border-2 p-3 text-left transition-press active:translate-x-0.5 active:translate-y-0.5 ${
-                isDone
-                    ? "border-(--border-subtle) bg-(--pastel-mint-light)"
-                    : "border-(--border-ink) bg-(--bg-card) shadow-cute-sm hover:bg-(--bg-cream)"
-            }`}
+            className="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border border-(--border-slab) bg-(--bg-card) p-3 text-left shadow-slab transition-press hover:bg-(--bg-cream) active:scale-[0.97]"
         >
             <span className="flex w-full min-w-0 items-center gap-1.5 text-(--text-ink)">
-                {createElement(getCategoryIconComponent(icon), {
-                    "aria-hidden": true,
-                    className: "h-4 w-4 shrink-0",
-                    strokeWidth: 2.5,
-                })}
+                <StickerIcon
+                    icon={getCategoryIconComponent(icon)}
+                    tint={color}
+                    className="h-5.5 w-5.5"
+                />
                 <span className="flex min-w-0 flex-1">
                     <TruncatedText
                         text={name}
                         clickThrough
-                        className="font-display text-sm font-black"
+                        className="text-sm font-semibold"
                     />
                 </span>
             </span>
@@ -59,16 +55,15 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
                 <span className="min-w-0 flex-1">
                     <CurrencyText
                         formatted={formatSGDTarget(isDone ? target : saved)}
-                        className={`block text-base font-black ${
-                            isDone || saved === 0
-                                ? "text-(--text-muted)"
-                                : "text-(--text-ink)"
-                        }`}
+                        className="block text-base font-bold text-(--text-ink)"
                     />
                     {!isDone && (
-                        <span className="block text-xs font-semibold text-(--text-muted)">
+                        <span className="block text-xs font-medium text-(--text-muted)">
                             of{" "}
-                            <CurrencyText formatted={formatSGDTarget(target)} />
+                            <CurrencyText
+                                className="font-semibold"
+                                formatted={formatSGDTarget(target)}
+                            />
                         </span>
                     )}
                 </span>

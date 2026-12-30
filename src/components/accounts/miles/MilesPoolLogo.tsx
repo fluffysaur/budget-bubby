@@ -13,9 +13,9 @@ export interface MilesPoolLogoProps {
 
 const TONE: Record<MilesPoolKind, string> = {
     airline:
-        "bg-(--pastel-lilac-light) text-purple-900 dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
+        "bg-(--pastel-lilac-light) text-purple-900 dark:text-(--pastel-lilac)",
     bank_points:
-        "bg-(--pastel-butter-light) text-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
+        "bg-(--pastel-butter-light) text-amber-900 dark:text-amber-200",
 };
 
 /** Bank or airline logo in a rounded tile, or coloured initials. */
@@ -43,14 +43,14 @@ export function MilesPoolLogo({
                 width={36}
                 height={36}
                 onError={() => setFailed(true)}
-                className="h-9 w-9 shrink-0 rounded-xl border-2 border-(--border-ink) bg-white object-cover"
+                className="h-9 w-9 shrink-0 rounded-xl border border-(--border-subtle) bg-white object-cover"
             />
         );
     }
     return (
         <span
             aria-hidden="true"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-[11px] font-black ${TONE[kind]}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--border-subtle) text-[11px] font-bold ${TONE[kind]}`}
         >
             {initials}
         </span>

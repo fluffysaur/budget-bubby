@@ -15,6 +15,7 @@ import {
 import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Alert } from "../ui/Alert";
+import { MetaList } from "../ui/MetaList";
 import { financeService } from "../../services/financeService";
 import { feedback } from "../../lib/delight/feedback";
 import { formatDisplayDate } from "../../lib/dateUtils";
@@ -131,7 +132,14 @@ function MarkCardPaidForm({
         >
             <ModalHeader
                 title="Mark Paid"
-                subtitle={`${cycle.card.name} • Due ${formatDisplayDate(cycle.dueDate)}`}
+                subtitle={
+                    <MetaList
+                        items={[
+                            cycle.card.name,
+                            `Due ${formatDisplayDate(cycle.dueDate)}`,
+                        ]}
+                    />
+                }
                 icon={<CheckCircle2 className="h-5 w-5" strokeWidth={2.5} />}
                 iconBgColor="bg-(--pastel-mint)"
                 onClose={onClose}
@@ -148,10 +156,10 @@ function MarkCardPaidForm({
                         type="button"
                         onClick={() => openBankApp(cycle.card.bank)}
                         aria-label={`Open ${bankConfig.bankName} app`}
-                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) p-3 text-left shadow-cute-sm transition-press cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-3 text-left transition-press cursor-pointer active:scale-[0.99]"
                     >
                         <span className="min-w-0 flex-1">
-                            <span className="block text-xs font-bold text-(--text-ink)">
+                            <span className="block text-xs font-semibold text-(--text-ink)">
                                 Check statement in {bankConfig.bankName}
                             </span>
                             <span className="block truncate text-[11px] font-medium text-(--text-muted)">
@@ -180,16 +188,16 @@ function MarkCardPaidForm({
                         autoFocus
                     />
                     <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs font-bold text-(--text-muted)">
+                        <span className="text-xs font-medium text-(--text-muted)">
                             Card had no activity?
                         </span>
-                        <button
-                            type="button"
+                        <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={handleQuickZero}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black rounded-lg border-2 border-(--border-ink) bg-(--pastel-lilac) hover:bg-(--bg-card) active:translate-x-0.5 active:translate-y-0.5 text-(--text-on-pastel) shadow-cute-sm transition-press cursor-pointer"
                         >
                             $0 (No Spend)
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </ModalBody>

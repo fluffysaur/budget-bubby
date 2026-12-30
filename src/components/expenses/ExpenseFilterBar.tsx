@@ -1,12 +1,9 @@
 /**
  * Expense Filter Bar
- * Allows filtering and sorting expense ledger by:
- * - Search keyword (merchant / item description / remarks) with instant dismiss button
- * - Mobile-friendly compact sub-bar with Filter drawer toggle & Sort selector
- * - Inline collapsible drawer for Category, Payer, Type/Split, and Month selectors
- * - Dismissible active filter chips strip
- * - Responsive desktop layout with inline Search, Sort, and filter grid
- * - "Clear all" text button (in the chips row) when search, filters or sort are active
+ * The toolbar above the expense list: a Filter button showing how many
+ * filters are on, any extra buttons the page passes in, and a removable chip
+ * for each filter in use. Search, sort and the filters themselves open in a
+ * sheet and apply straight away.
  */
 
 import {
@@ -16,15 +13,9 @@ import {
     useEffect,
     useCallback,
     type ChangeEvent,
+    type ReactNode,
 } from "react";
-import {
-    Search,
-    Filter,
-    ArrowUpDown,
-    ChevronDown,
-    ChevronUp,
-    X,
-} from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import type {
     Category,
     HouseholdMember,
@@ -41,14 +32,12 @@ import {
     memberToSelectOption,
     type SelectOption,
 } from "../ui/dropdown";
-import {
-    getFilterCategoryIds,
-    getFilterTags,
-} from "../../lib/expenseFilter";
+import { getFilterCategoryIds, getFilterTags } from "../../lib/expenseFilter";
 import type { TagAggregate } from "../../lib/spendTags";
 import { CurrencyText } from "../ui/CurrencyText";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
+import { DetailSheet } from "../ui/DetailSheet";
 
 export const EXPENSE_SEARCH_DEBOUNCE_MS = 250;
 
@@ -79,7 +68,10 @@ export interface ExpenseFilterBarProps {
     sortBy?: ExpenseSortField | null;
     sortOrder?: SortDirection;
     onSortChange?: (field: ExpenseSortField, order: SortDirection) => void;
-    embeddedInCard?: boolean;
+    /** Buttons to show beside Filter. */
+    actions?: ReactNode;
+    /** How many expenses match, shown in the sheet. */
+    resultCount?: number;
     /** Hides the payer filter & sort option (used in individual view where payer is fixed). */
     hidePayerFilter?: boolean;
     /** Aggregated tag totals for the Tags MultiSelect. */
@@ -97,7 +89,8 @@ export function ExpenseFilterBar({
     sortBy,
     sortOrder = "desc",
     onSortChange,
-    embeddedInCard = false,
+    actions,
+    resultCount,
     hidePayerFilter = false,
     tagAggregates = [],
 }: ExpenseFilterBarProps) {
@@ -140,6 +133,7 @@ export function ExpenseFilterBar({
                 label: `#${item.tag}`,
                 badge: (
                     <CurrencyText
+                        className="font-semibold"
                         amount={item.totalAmount}
                         size="sm"
                         tone="muted"
@@ -149,7 +143,7 @@ export function ExpenseFilterBar({
             })),
         [tagAggregates],
     );
-    const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
 
     const [searchText, setSearchText] = useState<string>(filter.search || "");
     const [prevPropSearch, setPrevPropSearch] = useState<string>(
@@ -385,220 +379,169 @@ export function ExpenseFilterBar({
         hidePayerFilter,
     ]);
 
-    const containerStyle = embeddedInCard
-        ? `w-full min-w-0 transition-colors ${className}`
-        : `w-full min-w-0 overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 shadow-cute-sm transition-colors ${className}`;
-
     return (
-        <div className={containerStyle}>
-            <div className="space-y-2.5">
-                {/* Row 1: Search Input (full width on mobile, flex-1 beside Sort on desktop) */}
-                <div className="flex items-center gap-2">
-                    {/* Search Input */}
-                    <div className="min-w-0 flex-1">
-                        <Input
-                            id="filter-search"
-                            type="text"
-                            sizeVariant="sm"
-                            className="min-h-11"
-                            leftIcon={<Search className="h-4 w-4" />}
-                            placeholder="Search merchant, item, note..."
-                            value={searchText}
-                            onChange={handleSearchChange}
-                            rightElement={
-                                searchText || filter.search ? (
-                                    <button
-                                        type="button"
-                                        aria-label="Dismiss search"
-                                        onClick={handleClearSearch}
-                                        className="relative flex h-5 w-5 items-center justify-center rounded-full after:absolute after:-inset-3 after:content-[''] bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-(--text-muted) hover:text-(--text-ink) text-xs font-bold cursor-pointer transition-colors"
-                                    >
-                                        <X className="h-3 w-3 stroke-3" />
-                                    </button>
-                                ) : undefined
-                            }
+        <div className={`min-w-0 space-y-2.5 ${className}`.trim()}>
+            {/* Phones: one row that scrolls sideways, padded so shadows show */}
+            <div className="flex flex-wrap items-center gap-2 max-md:-mx-4 max-md:-my-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:no-scrollbar max-md:*:shrink-0">
+                <Button
+                    variant="secondary"
+                    aria-haspopup="dialog"
+                    aria-label={
+                        activeFilterCount > 0
+                            ? `Filter, ${activeFilterCount} on`
+                            : "Filter"
+                    }
+                    className="min-h-11 px-3 sm:px-4"
+                    leftIcon={
+                        <SlidersHorizontal
+                            className="h-4 w-4"
+                            strokeWidth={2.5}
                         />
-                    </div>
-
-                    {/* Desktop Sort Dropdown */}
-                    <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-                        <ArrowUpDown className="h-3.5 w-3.5 text-(--text-muted) shrink-0" />
-                        <Select
-                            aria-label="Sort ledger"
-                            value={
-                                sortBy ? `${sortBy}-${sortOrder || "desc"}` : ""
-                            }
-                            onValueChange={handleSortValueChange}
-                            placeholder="Default order"
-                            clearable
-                            sizeVariant="sm"
-                            className="min-h-11"
-                            containerClassName="w-48"
-                            options={sortOptions}
-                        />
-                    </div>
-                </div>
-
-                {/* Mobile Row 2: Filter Drawer Toggle Button & Quick Sort Selector */}
-                <div className="sm:hidden flex items-center gap-2">
-                    <button
-                        type="button"
-                        aria-expanded={isMobileFilterOpen}
-                        aria-label="Toggle filters"
-                        onClick={() => setIsMobileFilterOpen((prev) => !prev)}
-                        className={`flex-1 inline-flex items-center justify-between gap-1.5 min-h-11 rounded-xl border-2 border-(--border-ink) px-3 text-base sm:text-xs font-bold transition-press cursor-pointer active:translate-x-0.5 active:translate-y-0.5 ${
-                            activeFilterCount > 0
-                                ? "bg-(--pastel-lilac-light) text-(--text-ink) shadow-cute-sm"
-                                : "bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light)"
-                        }`}
-                    >
-                        <div className="flex items-center gap-1.5">
-                            <Filter
-                                className="h-3.5 w-3.5 text-purple-700 dark:text-purple-300"
-                                strokeWidth={2.5}
-                            />
-                            <span>Filters</span>
-                            {activeFilterCount > 0 && (
-                                <span className="flex h-4.5 min-w-4.5 px-1 items-center justify-center rounded-full bg-(--pastel-lilac) border border-(--border-ink) text-2xs font-black text-(--text-on-pastel)">
-                                    {activeFilterCount}
-                                </span>
-                            )}
-                        </div>
-                        {isMobileFilterOpen ? (
-                            <ChevronUp
-                                className="h-4 w-4 text-(--text-muted)"
-                                strokeWidth={2.5}
-                            />
-                        ) : (
-                            <ChevronDown
-                                className="h-4 w-4 text-(--text-muted)"
-                                strokeWidth={2.5}
-                            />
-                        )}
-                    </button>
-
-                    <div className="min-w-0 flex-1">
-                        <Select
-                            aria-label="Sort ledger"
-                            value={
-                                sortBy ? `${sortBy}-${sortOrder || "desc"}` : ""
-                            }
-                            onValueChange={handleSortValueChange}
-                            placeholder="Sort"
-                            clearable
-                            sizeVariant="sm"
-                            className="min-h-11"
-                            containerClassName="w-full"
-                            options={sortOptions}
-                        />
-                    </div>
-                </div>
-
-                {/* Filter Controls (Collapsible drawer on mobile, always visible grid on desktop) */}
-                <div
-                    className={`${isMobileFilterOpen ? "block" : "hidden sm:block"} pt-2.5 border-t border-(--border-subtle)`}
+                    }
+                    rightIcon={
+                        activeFilterCount > 0 ? (
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-(--pastel-lilac) px-1 text-xs font-semibold tabular-nums text-(--text-on-pastel)">
+                                {activeFilterCount}
+                            </span>
+                        ) : undefined
+                    }
+                    onClick={() => setIsSheetOpen(true)}
                 >
-                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-                        {/* Category Select */}
-                        <div className="min-w-0">
-                            <MultiSelect
-                                id="filter-category"
-                                label="Category"
-                                value={selectedCategoryIds}
-                                onValueChange={handleCategoryChange}
-                                options={categoryOptions}
-                                placeholder="All Categories"
-                                sizeVariant="sm"
-                            />
-                        </div>
-
-                        {/* Tags MultiSelect */}
-                        {tagOptions.length > 0 && (
-                            <div className="min-w-0">
-                                <MultiSelect
-                                    id="filter-tags"
-                                    label="Tags"
-                                    value={selectedTags}
-                                    onValueChange={handleTagsChange}
-                                    options={tagOptions}
-                                    placeholder="All Tags"
-                                    sizeVariant="sm"
-                                />
-                            </div>
-                        )}
-
-                        {/* Payer Select */}
-                        {showPayerFilter && (
-                            <div className="min-w-0">
-                                <Select
-                                    id="filter-payer"
-                                    label="Payer"
-                                    value={filter.payerId || ""}
-                                    onValueChange={handlePayerChange}
-                                    options={payerOptions}
-                                    placeholder="All Payers"
-                                    clearable
-                                    sizeVariant="sm"
-                                />
-                            </div>
-                        )}
-
-                        {/* Shared Split Select */}
-                        <div className="min-w-0">
-                            <Select
-                                id="filter-shared"
-                                label="Type / Split"
-                                value={
-                                    filter.isShared === undefined
-                                        ? "all"
-                                        : filter.isShared
-                                          ? "shared"
-                                          : "personal"
-                                }
-                                onValueChange={handleSharedChange}
-                                options={SHARED_OPTIONS}
-                                sizeVariant="sm"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Active Filter Chips Strip */}
-                {showClearAll && (
-                    <div className="pt-2 border-t border-(--border-subtle) flex flex-wrap items-center gap-1.5">
-                        {activeChips.length > 0 && (
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-(--text-muted) mr-0.5">
-                                Active:
-                            </span>
-                        )}
-                        {activeChips.map((chip) => (
-                            <span
-                                key={chip.id}
-                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-(--pastel-lilac-light) text-(--text-ink) border border-(--border-ink) shadow-cute-sm"
-                            >
-                                <span>{chip.label}</span>
-                                <button
-                                    type="button"
-                                    aria-label={`Remove filter ${chip.label}`}
-                                    onClick={chip.onRemove}
-                                    className="text-(--text-ink) hover:text-rose-600 text-sm font-black cursor-pointer leading-none ml-0.5"
-                                >
-                                    ×
-                                </button>
-                            </span>
-                        ))}
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={handleResetClick}
-                            aria-label="Clear all filters and sort"
-                            className="ml-auto min-h-11"
-                        >
-                            Clear all
-                        </Button>
-                    </div>
-                )}
+                    Filter
+                </Button>
+                {actions}
             </div>
+
+            {showClearAll && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {activeChips.map((chip) => (
+                        <span
+                            key={chip.id}
+                            className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--pastel-lilac-light) py-1 pr-1.5 pl-3 text-xs font-semibold text-(--text-ink)"
+                        >
+                            <span className="min-w-0 truncate">
+                                {chip.label}
+                            </span>
+                            <button
+                                type="button"
+                                aria-label={`Remove filter ${chip.label}`}
+                                onClick={chip.onRemove}
+                                className="relative flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-muted) transition-colors after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] hover:text-(--text-ink)"
+                            >
+                                <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            </button>
+                        </span>
+                    ))}
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleResetClick}
+                        aria-label="Clear all filters and sort"
+                        className="ml-auto min-h-11"
+                    >
+                        Clear all
+                    </Button>
+                </div>
+            )}
+
+            <DetailSheet
+                isOpen={isSheetOpen}
+                onClose={() => setIsSheetOpen(false)}
+                title="Filter"
+                subtitle={
+                    resultCount === undefined
+                        ? undefined
+                        : `${resultCount} ${resultCount === 1 ? "expense" : "expenses"}`
+                }
+                icon={
+                    <SlidersHorizontal className="h-4 w-4" strokeWidth={2.5} />
+                }
+                data-testid="expense-filter-sheet"
+                footer={
+                    <Button
+                        variant="primary"
+                        size="lg"
+                        className="min-h-11 w-full"
+                        onClick={() => setIsSheetOpen(false)}
+                    >
+                        Done
+                    </Button>
+                }
+            >
+                <Input
+                    id="filter-search"
+                    type="text"
+                    label="Search"
+                    className="min-h-11"
+                    leftIcon={<Search className="h-4 w-4" />}
+                    placeholder="Search merchant, item, note..."
+                    value={searchText}
+                    onChange={handleSearchChange}
+                    rightElement={
+                        searchText || filter.search ? (
+                            <button
+                                type="button"
+                                aria-label="Dismiss search"
+                                onClick={handleClearSearch}
+                                className="relative flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-(--border-subtle) text-(--text-muted) transition-colors after:absolute after:-inset-3 after:content-[''] hover:text-(--text-ink)"
+                            >
+                                <X className="h-3 w-3 stroke-3" />
+                            </button>
+                        ) : undefined
+                    }
+                />
+                <Select
+                    id="filter-sort"
+                    label="Sort"
+                    value={sortBy ? `${sortBy}-${sortOrder || "desc"}` : ""}
+                    onValueChange={handleSortValueChange}
+                    placeholder="Newest"
+                    clearable
+                    options={sortOptions}
+                />
+                <MultiSelect
+                    id="filter-category"
+                    label="Category"
+                    value={selectedCategoryIds}
+                    onValueChange={handleCategoryChange}
+                    options={categoryOptions}
+                    placeholder="All Categories"
+                />
+                {tagOptions.length > 0 && (
+                    <MultiSelect
+                        id="filter-tags"
+                        label="Tags"
+                        value={selectedTags}
+                        onValueChange={handleTagsChange}
+                        options={tagOptions}
+                        placeholder="All Tags"
+                    />
+                )}
+                {showPayerFilter && (
+                    <Select
+                        id="filter-payer"
+                        label="Payer"
+                        value={filter.payerId || ""}
+                        onValueChange={handlePayerChange}
+                        options={payerOptions}
+                        placeholder="All Payers"
+                        clearable
+                    />
+                )}
+                <Select
+                    id="filter-shared"
+                    label="Type / Split"
+                    value={
+                        filter.isShared === undefined
+                            ? "all"
+                            : filter.isShared
+                              ? "shared"
+                              : "personal"
+                    }
+                    onValueChange={handleSharedChange}
+                    options={SHARED_OPTIONS}
+                />
+            </DetailSheet>
         </div>
     );
 }

@@ -30,7 +30,7 @@ function presetMeta(preset: MilesPoolPreset): string {
 }
 
 const TILE_CLASS =
-    "flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 border-(--border-subtle) bg-(--bg-card) p-2.5 text-left transition-colors hover:border-(--border-ink) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--border-ink)";
+    "flex min-h-11 w-full items-center gap-2.5 rounded-2xl border border-(--border-subtle) bg-(--bg-card) p-2.5 text-left transition-press active:scale-[0.99] hover:border-(--border-field) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--peony)";
 
 function PresetGroup({
     title,
@@ -44,7 +44,7 @@ function PresetGroup({
     if (presets.length === 0) return null;
     return (
         <section aria-label={title} className="space-y-2">
-            <h3 className="text-xs font-black uppercase tracking-wide text-(--text-muted)">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-(--text-muted)">
                 {title}
             </h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -64,7 +64,7 @@ function PresetGroup({
                         />
                         <span className="min-w-0 flex-1">
                             {/* Wraps: tier variants differ only at the end. */}
-                            <span className="block text-sm font-bold wrap-break-word text-(--text-ink)">
+                            <span className="block text-sm font-semibold wrap-break-word text-(--text-ink)">
                                 {preset.name}
                             </span>
                             <TruncatedText
@@ -122,12 +122,12 @@ export function MilesPresetPicker({
             >
                 <span
                     aria-hidden="true"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-(--border-ink) bg-(--bg-cream) text-(--text-ink)"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-dashed border-(--border-field) bg-(--bg-cream) text-(--text-ink)"
                 >
                     <Plus className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-(--text-ink)">
+                    <span className="block text-sm font-semibold text-(--text-ink)">
                         Custom
                     </span>
                     <span className="block text-xs text-(--text-muted)">

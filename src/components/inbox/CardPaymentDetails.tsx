@@ -97,7 +97,7 @@ function CardPicker({
                                     className="min-w-0 flex-1"
                                 />
                                 {option.last4 && (
-                                    <span className="shrink-0 font-mono-num text-xs">
+                                    <span className="shrink-0 font-mono text-xs">
                                         ••{option.last4}
                                     </span>
                                 )}
@@ -139,11 +139,11 @@ export function CardPaymentDetails({
                     <div className="flex items-center gap-2">
                         <span className="min-w-0 flex-1 text-sm text-(--text-muted)">
                             Statement{" "}
-                            <span className="font-bold text-(--text-ink)">
+                            <span className="font-semibold text-(--text-ink)">
                                 {monthLabel(plan.statement.month)}
                             </span>
                             , due{" "}
-                            <span className="font-bold text-(--text-ink)">
+                            <span className="font-semibold text-(--text-ink)">
                                 {dayMonthLabel(plan.statement.due_date)}
                             </span>
                         </span>
@@ -179,7 +179,11 @@ export function CardPaymentDetails({
                                 tone="default"
                             />
                             . Extra{" "}
-                            <CurrencyText amount={plan.extra} size="inline" />{" "}
+                            <CurrencyText
+                                className="font-semibold"
+                                amount={plan.extra}
+                                size="inline"
+                            />{" "}
                             is not carried over.
                         </p>
                     ) : (

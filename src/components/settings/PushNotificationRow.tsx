@@ -17,7 +17,8 @@ import { dispatchPWANotification } from "../../lib/notificationScheduler";
 import { Alert } from "../ui/Alert";
 import { Badge, type BadgeVariant } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { SettingsSwitch } from "./SettingsSwitch";
+import { SwitchButton } from "../ui/Switch";
+import { SettingsGroup, SettingsRow } from "./SettingsRow";
 
 const DEVICE_PUSH_LABELS: Record<DevicePushStatus, string> = {
     subscribed: "Subscribed",
@@ -92,92 +93,96 @@ export function PushNotificationRow({
 
     return (
         <div>
-            <div className="space-y-2 rounded-2xl border-2 border-(--border-ink) bg-(--bg-cream) p-3.5 shadow-cute-sm">
-                <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-mint) text-(--text-on-pastel) shadow-cute-sm">
-                        <Bell className="h-4 w-4" strokeWidth={2.5} />
-                    </div>
-                    <span className="min-w-0 flex-1 text-xs font-bold text-(--text-ink)">
-                        Push Notifications
-                    </span>
-                    <SettingsSwitch
-                        checked={pushEnabled}
-                        onChange={(next) => {
-                            if (next && permission === "default") {
-                                void requestPermission();
-                            }
-                            onToggle(next);
-                        }}
-                        label="Toggle push notifications"
-                        testId="toggle-push-enabled"
-                        onClassName="bg-(--pastel-mint)"
-                    />
-                </div>
+            <SettingsGroup>
+                <SettingsRow
+                    icon={Bell}
+                    title="Push Notifications"
+                    control={
+                        <SwitchButton
+                            checked={pushEnabled}
+                            onChange={(next) => {
+                                if (next && permission === "default") {
+                                    void requestPermission();
+                                }
+                                onToggle(next);
+                            }}
+                            label="Toggle push notifications"
+                            testId="toggle-push-enabled"
+                        />
+                    }
+                >
+                    <div className="space-y-3 pb-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                                variant={
+                                    PERMISSION_VARIANTS[permission] ?? "butter"
+                                }
+                                size="sm"
+                                className="shrink-0 capitalize"
+                            >
+                                {permission}
+                            </Badge>
+                            <p
+                                data-testid="device-push-status"
+                                className="min-w-0 text-xs font-medium text-(--text-muted)"
+                            >
+                                {devicePushStatus
+                                    ? `This device: ${DEVICE_PUSH_LABELS[devicePushStatus]}`
+                                    : "System alerts on this device"}
+                            </p>
+                        </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                        variant={PERMISSION_VARIANTS[permission] ?? "butter"}
-                        size="sm"
-                        className="shrink-0 uppercase"
-                    >
-                        {permission}
-                    </Badge>
-                    <p
-                        data-testid="device-push-status"
-                        className="min-w-0 text-[11px] font-medium text-(--text-muted)"
-                    >
-                        {devicePushStatus
-                            ? `This device: ${DEVICE_PUSH_LABELS[devicePushStatus]}`
-                            : "System alerts on this device"}
-                    </p>
-                </div>
-
-                {showEnable && (
-                    <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        data-testid="settings-enable-push-btn"
-                        disabled={isRequesting}
-                        onClick={() => {
-                            void requestPermission();
-                        }}
-                    >
-                        {isRequesting ? "Enabling..." : "Enable"}
-                    </Button>
-                )}
-
-                {showTest && (
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        data-testid="settings-test-push-btn"
-                        onClick={handleTestPush}
-                        title="Send test push notification"
-                        leftIcon={
-                            <Send className="h-3 w-3" strokeWidth={2.5} />
-                        }
-                    >
-                        {testPushSent ? "Sent!" : "Test"}
-                    </Button>
-                )}
-
-                {settings && (
-                    <AnimatePresence initial={false}>
-                        {pushEnabled && (
-                            <m.div key="push-settings" {...collapse}>
-                                <div
-                                    className="mt-1 border-t-2 border-(--border-subtle) pt-3"
-                                    data-testid="push-settings"
-                                >
-                                    {settings}
-                                </div>
-                            </m.div>
+                        {showEnable && (
+                            <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                data-testid="settings-enable-push-btn"
+                                disabled={isRequesting}
+                                onClick={() => {
+                                    void requestPermission();
+                                }}
+                            >
+                                {isRequesting ? "Enabling..." : "Enable"}
+                            </Button>
                         )}
-                    </AnimatePresence>
-                )}
-            </div>
+
+                        {showTest && (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                data-testid="settings-test-push-btn"
+                                onClick={handleTestPush}
+                                title="Send test push notification"
+                                leftIcon={
+                                    <Send
+                                        className="h-3 w-3"
+                                        strokeWidth={2.5}
+                                    />
+                                }
+                            >
+                                {testPushSent ? "Sent!" : "Test"}
+                            </Button>
+                        )}
+
+                        {settings && (
+                            <AnimatePresence initial={false}>
+                                {pushEnabled && (
+                                    <m.div key="push-settings" {...collapse}>
+                                        <div
+                                            className="border-t border-(--border-subtle) pt-3"
+                                            data-testid="push-settings"
+                                        >
+                                            {settings}
+                                        </div>
+                                    </m.div>
+                                )}
+                            </AnimatePresence>
+                        )}
+                    </div>
+                </SettingsRow>
+            </SettingsGroup>
 
             {(needsSystemSettings || permission === "denied") && (
                 <div

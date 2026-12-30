@@ -91,7 +91,7 @@ export function StackedBar({
             <div
                 role="img"
                 aria-label={defaultAriaLabel}
-                className={`flex w-full overflow-hidden rounded-full border border-(--border-ink) bg-(--meter-track) select-none ${heightCls}`}
+                className={`flex w-full overflow-hidden rounded-full bg-(--meter-track) shadow-(--meter-track-inset) select-none ${heightCls}`}
             >
                 {positiveSegments.map((seg, idx) => {
                     const pct =
@@ -118,7 +118,7 @@ export function StackedBar({
                                 backgroundColor: seg.fill,
                             }}
                             title={tooltipText}
-                            className={`h-full border-r border-(--border-ink)/30 last:border-r-0 ${bgClass}`}
+                            className={`h-full border-r-2 border-(--bg-card) last:border-r-0 ${bgClass}`}
                         />
                     );
                 })}

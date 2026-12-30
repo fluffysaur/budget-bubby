@@ -12,7 +12,7 @@
 
 import type { CardCycle } from "./creditCardCycles";
 import { computeCategoryLimitAlerts } from "./categoryLimitAlerts";
-import { formatDisplayDate } from "./dateUtils";
+import { formatDisplayDate, formatDisplayMonth } from "./dateUtils";
 import type { RecapWeek } from "./bubby/recap";
 import { findFullCrossingCoin, piggyTotal } from "./piggyBank";
 import { readJson } from "./schemas/storage";
@@ -27,13 +27,16 @@ export type HomeAlertKind =
     | "cap-over"
     | "bill"
     | "cap-near"
-    | "inbox"
     | "piggy-full"
     | "piggy-smashed"
+    | "surplus"
     | "recap";
 
-export type HomeAlertFigure =
-    { kind: "money"; amount: number | null } | { kind: "count"; value: number };
+export interface HomeAlertFigure {
+    kind: "money";
+    /** Null while a card bill's amount is still unknown. */
+    amount: number | null;
+}
 
 export interface HomeAlert {
     /** Stable across renders and sessions. */
@@ -53,17 +56,19 @@ export interface HomeAlert {
     cycle?: CardCycle;
     week?: RecapWeek;
     piggyId?: string;
+    /** Month the surplus was left in, 'YYYY-MM'. */
+    month?: string;
 }
 
-/** Urgency: inbox, over-cap, card bills, near-cap, piggy updates, recap. */
+/** Urgency: over-cap, card bills, near-cap, piggy updates, surplus, recap. */
 export const KIND_RANK: Record<HomeAlertKind, number> = {
-    inbox: 0,
     "cap-over": 1,
     bill: 2,
     "cap-near": 3,
     "piggy-full": 4,
     "piggy-smashed": 5,
-    recap: 6,
+    surplus: 6,
+    recap: 7,
 };
 
 export const MAX_CATEGORY_ALERTS = 5;
@@ -80,7 +85,6 @@ export interface HomeAlertsInput {
     scope: string;
     /** Unpaid card cycles, already filtered for the perspective. */
     cycles: CardCycle[];
-    inboxPending: number;
     /** Weekly recap, when one is due (Mon-Wed). */
     recap: {
         week: RecapWeek;
@@ -92,6 +96,8 @@ export interface HomeAlertsInput {
     currentMemberId?: string | null;
     /** SGT date 'YYYY-MM-DD' for recency window on smashed piggy alerts. */
     today?: string;
+    /** Last month's unbanked surplus, when there is one. */
+    surplus?: { month: string; amount: number } | null;
 }
 
 export function buildCategoryAlerts(
@@ -165,22 +171,6 @@ export function buildBillAlerts(
     }));
 }
 
-export function buildInboxAlert(pending: number): HomeAlert[] {
-    if (pending <= 0) return [];
-    return [
-        {
-            id: "inbox",
-            kind: "inbox",
-            signature: String(pending),
-            title: "Auto-logged",
-            meta: "Captures waiting in Inbox",
-            figure: { kind: "count", value: pending },
-            caption: "to sort",
-            cta: "Sort Now",
-        },
-    ];
-}
-
 export function buildRecapAlert(recap: HomeAlertsInput["recap"]): HomeAlert[] {
     if (!recap) return [];
     const { week, spent, weeklyBudget } = recap;
@@ -199,6 +189,26 @@ export function buildRecapAlert(recap: HomeAlertsInput["recap"]): HomeAlert[] {
             caption: "spent",
             cta: "See Recap",
             week,
+        },
+    ];
+}
+
+export function buildSurplusAlert(
+    surplus: HomeAlertsInput["surplus"],
+    scope: string,
+): HomeAlert[] {
+    if (!surplus || surplus.amount <= 0) return [];
+    return [
+        {
+            id: `surplus:${scope}`,
+            kind: "surplus",
+            signature: `${surplus.month}|${surplus.amount}`,
+            title: "Month-End Surplus",
+            meta: `From ${formatDisplayMonth(surplus.month)}`,
+            figure: { kind: "money", amount: surplus.amount },
+            caption: "unspent",
+            cta: "Bank Surplus",
+            month: surplus.month,
         },
     ];
 }
@@ -294,13 +304,13 @@ export function buildHomeAlerts(input: HomeAlertsInput): HomeAlert[] {
             input.scope,
         ),
         ...buildBillAlerts(input.cycles, input.scope),
-        ...buildInboxAlert(input.inboxPending),
         ...buildPiggyAlerts(
             input.piggies,
             input.piggyCoins,
             input.currentMemberId,
             input.today,
         ),
+        ...buildSurplusAlert(input.surplus, input.scope),
         ...buildRecapAlert(input.recap),
     ]);
 }
@@ -308,44 +318,28 @@ export function buildHomeAlerts(input: HomeAlertsInput): HomeAlert[] {
 export type DismissedAlerts = Record<string, string>;
 
 /**
- * Hides alerts dismissed at their current signature. The inbox alert is
- * hidden while its pending count is at or below the dismissed count, so it
- * only returns when more captures arrive.
+ * Hides alerts dismissed at their current signature, so an alert returns
+ * once its content changes.
  */
 export function filterDismissed(
     alerts: HomeAlert[],
     dismissed: DismissedAlerts,
 ): HomeAlert[] {
-    return alerts.filter((a) => {
-        const stored = dismissed[a.id];
-        if (stored === undefined) return true;
-        if (a.kind === "inbox" && a.figure.kind === "count") {
-            const dismissedCount = Number(stored);
-            return !(
-                Number.isFinite(dismissedCount) &&
-                a.figure.value <= dismissedCount
-            );
-        }
-        return stored !== a.signature;
-    });
+    return alerts.filter((a) => dismissed[a.id] !== a.signature);
 }
 
 /**
  * Whether `next` holds something worth going back to the first slide for: a
- * new alert, one whose content changed, or more captures to sort. Alerts that
- * leave and captures that get sorted don't count, and neither does the first
- * load (`prev` empty), which already starts at the first slide.
+ * new alert or one whose content changed. Alerts that leave don't count, and
+ * neither does the first load (`prev` empty), which already starts at the
+ * first slide.
  */
 export function hasNewAlert(prev: HomeAlert[], next: HomeAlert[]): boolean {
     if (prev.length === 0) return false;
     const before = new Map(prev.map((a) => [a.id, a]));
     return next.some((a) => {
         const old = before.get(a.id);
-        if (!old) return true;
-        if (a.figure.kind === "count" && old.figure.kind === "count") {
-            return a.figure.value > old.figure.value;
-        }
-        return a.signature !== old.signature;
+        return !old || a.signature !== old.signature;
     });
 }
 
@@ -372,22 +366,6 @@ export function pruneDismissed(dismissed: DismissedAlerts): DismissedAlerts {
     const entries = Object.entries(dismissed);
     if (entries.length <= MAX_DISMISSED_ENTRIES) return dismissed;
     return Object.fromEntries(entries.slice(-MAX_DISMISSED_ENTRIES));
-}
-
-/**
- * Lowers the dismissed inbox count to the current pending count, so captures
- * that arrive after the inbox was cleared bring the slide back. Returns the
- * same object when nothing changes.
- */
-export function ratchetInboxDismissal(
-    dismissed: DismissedAlerts,
-    pending: number,
-): DismissedAlerts {
-    const stored = dismissed.inbox;
-    if (stored === undefined) return dismissed;
-    const count = Number(stored);
-    if (!Number.isFinite(count) || pending >= count) return dismissed;
-    return { ...dismissed, inbox: String(pending) };
 }
 
 export function readDismissedAlerts(): DismissedAlerts {

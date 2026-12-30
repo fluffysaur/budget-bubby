@@ -4,6 +4,21 @@ import { pickOption } from "./helpers/select";
 // Mock data mode (see playwright.config.ts).
 // A S$10,000.00 bonus at 20% CPF leaves S$8,000.00 net; Goals 40% = S$3,200.00.
 
+/** Opens the current year's sheet of bonus rows. */
+async function openYear(page: Page) {
+    const year = String(new Date().getFullYear());
+    await page.getByRole("button", { name: new RegExp(`^${year}`) }).click();
+    const sheet = page.getByRole("dialog", { name: year });
+    await expect(sheet).toBeVisible();
+    return sheet;
+}
+
+/** The bonus form dialog, which is named only by its heading. */
+const formDialog = (page: Page, name: string) =>
+    page
+        .getByRole("dialog")
+        .filter({ has: page.getByRole("heading", { level: 2, name }) });
+
 async function logSamBonus(page: Page) {
     await page.goto("/plan/bonus");
     await expect(page.getByText("No Bonuses")).toBeVisible();
@@ -37,12 +52,13 @@ test.describe("Bonus Log", () => {
     test("logs, shows outside caps, edits and deletes", async ({ page }) => {
         await logSamBonus(page);
 
-        // Row under the current year, YTD net includes the bonus
-        await expect(page.getByTestId("bonus-row")).toHaveCount(1);
-        await expect(page.getByTestId("bonus-row")).toContainText("Sam");
-        await expect(page.getByTestId("bonus-ytd-table")).toContainText(
+        // Year-to-date net includes the bonus; its row is in the year sheet
+        await expect(page.getByTestId("bonus-hero")).toContainText(
             "S$8,000.00",
         );
+        const sheet = await openYear(page);
+        await expect(sheet.getByTestId("bonus-row")).toHaveCount(1);
+        await expect(sheet.getByTestId("bonus-row")).toContainText("Sam");
 
         // Budget: Income Flow shows the bonus outside caps
         await page.goto("/spend/budget");
@@ -54,8 +70,9 @@ test.describe("Bonus Log", () => {
 
         // Edit: change gross, save
         await page.goto("/plan/bonus");
-        await page.getByRole("button", { name: "Edit bonus" }).click();
-        const modal = page.getByRole("dialog");
+        const year = await openYear(page);
+        await year.getByRole("button", { name: "Edit bonus" }).click();
+        const modal = formDialog(page, "Edit Bonus");
         await expect(
             modal.getByRole("heading", { level: 2, name: "Edit Bonus" }),
         ).toBeVisible();
@@ -64,9 +81,12 @@ test.describe("Bonus Log", () => {
         await modal.getByRole("button", { name: "Save" }).click();
         await expect(modal).not.toBeVisible();
 
+        // The year sheet stays open and follows the save
+        await expect(year.getByTestId("bonus-row")).toContainText("5,000.00");
+
         // Delete: confirm,
-        await page.getByRole("button", { name: "Delete bonus" }).click();
-        const confirm = page.getByRole("dialog");
+        await year.getByRole("button", { name: "Delete bonus" }).click();
+        const confirm = page.getByRole("dialog", { name: "Delete Bonus?" });
         await expect(confirm).toContainText("Delete Bonus?");
         await expect(confirm).not.toContainText("from goals.");
         await confirm.getByRole("button", { name: "Delete" }).click();
@@ -87,8 +107,9 @@ test.describe("Bonus Log", () => {
         );
         expect(overflow).toBeLessThanOrEqual(1);
 
-        await page.getByRole("button", { name: "Edit bonus" }).click();
-        const modal = page.getByRole("dialog");
+        const year = await openYear(page);
+        await year.getByRole("button", { name: "Edit bonus" }).click();
+        const modal = formDialog(page, "Edit Bonus");
         await modal.getByRole("button", { name: "Next" }).click();
         const save = modal.getByRole("button", { name: "Save" });
         await save.scrollIntoViewIfNeeded();

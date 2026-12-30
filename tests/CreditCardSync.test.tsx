@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { fullText } from "./helpers/fullText";
+import { closeSheet, openSheet } from "./helpers/sheet";
 import {
     render,
     screen,
@@ -41,7 +42,6 @@ function HomePaymentsHarness({ today }: { today: string }) {
             month="2026-11"
             perspectiveKey="household"
             ready
-            inboxPending={0}
             recapWeek={null}
             today={today}
             onPaid={invalidateCreditCards}
@@ -80,37 +80,42 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
         });
 
         // On 2026-10-15: DBS (billing_day 15) closed 2026-10; UOB (20) & OCBC (28) are on 2026-09
+        const expectCycles = async (expected: Record<string, RegExp>) => {
+            for (const [name, label] of Object.entries(expected)) {
+                const sheet = await openSheet(new RegExp(`^${name}`), name);
+                expect(
+                    within(sheet).getByText(fullText(label)),
+                ).toBeInTheDocument();
+                await closeSheet(name);
+            }
+        };
+        const current = {
+            "DBS Altitude Visa": /^Statement Oct 2026$/,
+            "UOB One Card": /^Pending Sept? 2026$/,
+            "OCBC 365 Dining & Groceries": /^Pending Sept? 2026$/,
+        };
         expect(
             screen.getByTestId("credit-card-period-label"),
         ).toHaveTextContent("Current");
-        expect(
-            screen.getByText(fullText(/^Statement Oct 2026$/)),
-        ).toBeInTheDocument();
-        expect(
-            screen.getAllByText(fullText(/^Pending Sept? 2026$/)),
-        ).toHaveLength(2);
+        await expectCycles(current);
 
         // Step < into October 2026 month history -> all 3 show October statements
         fireEvent.click(screen.getByRole("button", { name: "Previous Month" }));
         expect(
             screen.getByTestId("credit-card-period-label"),
         ).toHaveTextContent("October 2026");
-        expect(
-            screen.queryByText(fullText(/^Pending Sept? 2026$/)),
-        ).not.toBeInTheDocument();
-        expect(screen.getAllByText("Statement")).toHaveLength(3);
+        await expectCycles({
+            "DBS Altitude Visa": /^Statement Oct 2026$/,
+            "UOB One Card": /^Statement Oct 2026$/,
+            "OCBC 365 Dining & Groceries": /^Statement Oct 2026$/,
+        });
 
         // Step > back to Current
         fireEvent.click(screen.getByRole("button", { name: "Next Month" }));
         expect(
             screen.getByTestId("credit-card-period-label"),
         ).toHaveTextContent("Current");
-        expect(
-            screen.getByText(fullText(/^Statement Oct 2026$/)),
-        ).toBeInTheDocument();
-        expect(
-            screen.getAllByText(fullText(/^Pending Sept? 2026$/)),
-        ).toHaveLength(2);
+        await expectCycles(current);
     });
 
     it("syncs paid and unpaid status bidirectionally between Credit Cards tab and Home alerts across different billing days", async () => {
@@ -181,12 +186,16 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
                 ),
             ).toBeInTheDocument();
         });
-        expect(
-            screen.getByText(fullText(/^Statement Nov 2026$/)),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText(fullText(/^Statement Oct 2026$/)),
-        ).toBeInTheDocument();
+        for (const [name, label] of [
+            ["Early Cycle Card", /^Statement Nov 2026$/],
+            ["Late Cycle Card", /^Statement Oct 2026$/],
+        ] as const) {
+            const sheet = await openSheet(new RegExp(`^${name}`), name);
+            expect(
+                within(sheet).getByText(fullText(label)),
+            ).toBeInTheDocument();
+            await closeSheet(name);
+        }
 
         // 1. Mark Late Cycle Card paid in Credit Cards tab -> disappears from Home alerts
         fireEvent.click(

@@ -67,7 +67,7 @@ function Meter({
             <span aria-hidden="true" className="w-5 text-center text-sm">
                 {icon}
             </span>
-            <div className="h-2.5 flex-1 overflow-hidden rounded-full border border-(--border-ink)/30 bg-(--bg-cream)">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-(--meter-track)">
                 <div
                     className="h-full rounded-full bg-(--pastel-lilac) progress-fill"
                     style={{
@@ -90,7 +90,7 @@ function GrowTips() {
                     type="button"
                     aria-expanded={isOpen}
                     {...props}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border-ink) px-2.5 text-xs font-bold text-(--text-ink) hover:bg-(--pastel-lilac-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer ${
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border-subtle) px-2.5 text-xs font-bold text-(--text-ink) hover:bg-(--pastel-lilac-light) active:scale-[0.97] transition-press cursor-pointer ${
                         isOpen ? "bg-(--pastel-lilac-light)" : "bg-(--bg-cream)"
                     }`}
                 >
@@ -114,8 +114,8 @@ function GrowTips() {
                         💪
                     </span>
                     <span>
-                        Sort auto-logged, update balances, add to goals, sweep, pay
-                        card bills, read recap
+                        Sort auto-logged, update balances, add to goals, sweep,
+                        pay card bills, read recap
                     </span>
                 </div>
                 <div className="flex items-start gap-2.5">
@@ -155,7 +155,7 @@ function PenguinCard({
                 aria-label={`Pet ${whose} Bubby`}
                 onClick={onPet}
                 data-snack-target={isMe ? "" : undefined}
-                className="min-h-11 rounded-3xl cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+                className="min-h-11 rounded-3xl cursor-pointer transition-press active:scale-[0.97]"
             >
                 <Bubby
                     body={penguin.body}
@@ -172,17 +172,17 @@ function PenguinCard({
                 <span
                     aria-hidden="true"
                     data-fed={fed ? "true" : "false"}
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-(--border-ink) text-2xs font-black leading-none ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-bold leading-none ${
                         fed
-                            ? "bg-(--pastel-mint) text-(--text-on-pastel)"
-                            : "bg-(--bg-cream) text-(--text-faint) opacity-60"
+                            ? "bg-(--tone-ok) text-(--text-on-pastel)"
+                            : "bg-(--border-subtle) text-(--text-muted)"
                     }`}
                 >
                     {name.charAt(0).toUpperCase()}
                 </span>
                 <TruncatedText
                     text={name}
-                    className="min-w-0 text-xs font-black text-(--text-ink)"
+                    className="min-w-0 text-xs font-semibold text-(--text-ink)"
                     aria-label={`${name}${fed ? ", fed Bubby today" : ""}`}
                 />
             </div>
@@ -229,7 +229,7 @@ function EggCard({
                 type="button"
                 aria-label={`Tap ${whose} Bubby egg`}
                 onClick={onTap}
-                className="min-h-11 rounded-3xl cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+                className="min-h-11 rounded-3xl cursor-pointer transition-press active:scale-[0.97]"
             >
                 <BubbyEgg
                     cracks={cracks}
@@ -241,7 +241,7 @@ function EggCard({
             </button>
             <TruncatedText
                 text={name}
-                className="min-w-0 text-xs font-black text-(--text-ink)"
+                className="min-w-0 text-xs font-semibold text-(--text-ink)"
             />
         </li>
     );
@@ -336,348 +336,372 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
 
     return (
         <>
-            <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
-            <ModalHeader
-                title="Bubby"
+            <AnimatedModal
+                isOpen={isOpen}
                 onClose={onClose}
-                actions={
-                    <div className="flex items-center gap-1.5">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                onClose();
-                                emitAppEvent("onboarding:open", {});
-                            }}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border-ink) bg-(--bg-cream) px-2.5 text-xs font-bold text-(--text-ink) hover:bg-(--pastel-lilac-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
-                        >
-                            <BookOpen
-                                className="h-3.5 w-3.5 shrink-0"
-                                aria-hidden="true"
-                            />
-                            <span>Guide</span>
-                        </button>
-                        <GrowTips />
-                    </div>
-                }
-            />
-            <ModalBody className="space-y-5">
-                {!hatched ? (
-                    <>
-                        <div className="flex flex-col items-center gap-3">
-                            {paired ? (
-                                <ul
-                                    aria-label="Bubby eggs"
-                                    className="grid w-full grid-cols-2 gap-3"
-                                >
-                                    {penguins.map((p) =>
-                                        p.hatched === false || p.isMe ? (
-                                            <EggCard
-                                                key={p.member.id}
-                                                penguin={p}
-                                                cracks={
-                                                    p.isMe
-                                                        ? onboardingDoneCount
-                                                        : 0
-                                                }
-                                                wobbling={eggWobbling}
-                                                onTap={handleTapEgg}
-                                            />
-                                        ) : (
-                                            <PenguinCard
-                                                key={p.member.id}
-                                                penguin={p}
-                                                fed={fedToday.has(p.member.id)}
-                                                onPet={() => pet([p.member.id])}
-                                            />
-                                        ),
-                                    )}
-                                </ul>
-                            ) : (
-                                <button
-                                    type="button"
-                                    aria-label="Tap Bubby egg"
-                                    onClick={handleTapEgg}
-                                    className="rounded-3xl cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
-                                >
-                                    <BubbyEgg
-                                        cracks={onboardingDoneCount}
-                                        size="lg"
-                                        wobbling={eggWobbling}
-                                        decorative
-                                    />
-                                </button>
-                            )}
-
-                            <div className="w-full space-y-2">
-                                <div className="flex items-center justify-between gap-2">
-                                    <p className="text-xs font-bold text-(--text-muted)">
-                                        {readyToHatch
-                                            ? "All starter quests done! Tap to hatch."
-                                            : "Complete starter quests to hatch Bubby."}
-                                    </p>
-                                    <Badge
-                                        variant={
-                                            readyToHatch ? "mint" : "butter"
-                                        }
-                                        size="sm"
-                                        className="shrink-0"
-                                    >
-                                        {onboardingDoneCount}/
-                                        {onboardingQuests.length}
-                                    </Badge>
-                                </div>
-                                <MeterBar
-                                    value={onboardingDoneCount}
-                                    max={Math.max(1, onboardingQuests.length)}
-                                    tone={readyToHatch ? "ok" : "near"}
-                                    aria-label="Hatch progress"
+                maxWidth="max-w-md"
+            >
+                <ModalHeader
+                    title="Bubby"
+                    onClose={onClose}
+                    actions={
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onClose();
+                                    emitAppEvent("onboarding:open", {});
+                                }}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border-subtle) bg-(--bg-cream) px-2.5 text-xs font-bold text-(--text-ink) hover:bg-(--pastel-lilac-light) active:scale-[0.97] transition-press cursor-pointer"
+                            >
+                                <BookOpen
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    aria-hidden="true"
                                 />
+                                <span>Guide</span>
+                            </button>
+                            <GrowTips />
+                        </div>
+                    }
+                />
+                <ModalBody className="space-y-5">
+                    {!hatched ? (
+                        <>
+                            <div className="flex flex-col items-center gap-3">
+                                {paired ? (
+                                    <ul
+                                        aria-label="Bubby eggs"
+                                        className="grid w-full grid-cols-2 gap-3"
+                                    >
+                                        {penguins.map((p) =>
+                                            p.hatched === false || p.isMe ? (
+                                                <EggCard
+                                                    key={p.member.id}
+                                                    penguin={p}
+                                                    cracks={
+                                                        p.isMe
+                                                            ? onboardingDoneCount
+                                                            : 0
+                                                    }
+                                                    wobbling={eggWobbling}
+                                                    onTap={handleTapEgg}
+                                                />
+                                            ) : (
+                                                <PenguinCard
+                                                    key={p.member.id}
+                                                    penguin={p}
+                                                    fed={fedToday.has(
+                                                        p.member.id,
+                                                    )}
+                                                    onPet={() =>
+                                                        pet([p.member.id])
+                                                    }
+                                                />
+                                            ),
+                                        )}
+                                    </ul>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        aria-label="Tap Bubby egg"
+                                        onClick={handleTapEgg}
+                                        className="rounded-3xl cursor-pointer transition-press active:scale-[0.97]"
+                                    >
+                                        <BubbyEgg
+                                            cracks={onboardingDoneCount}
+                                            size="lg"
+                                            wobbling={eggWobbling}
+                                            decorative
+                                        />
+                                    </button>
+                                )}
+
+                                <div className="w-full space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className="text-xs font-medium text-(--text-muted)">
+                                            {readyToHatch
+                                                ? "All starter quests done! Tap to hatch."
+                                                : "Complete starter quests to hatch Bubby."}
+                                        </p>
+                                        <Badge
+                                            variant={
+                                                readyToHatch ? "mint" : "butter"
+                                            }
+                                            size="sm"
+                                            className="shrink-0"
+                                        >
+                                            {onboardingDoneCount}/
+                                            {onboardingQuests.length}
+                                        </Badge>
+                                    </div>
+                                    <MeterBar
+                                        value={onboardingDoneCount}
+                                        max={Math.max(
+                                            1,
+                                            onboardingQuests.length,
+                                        )}
+                                        tone={readyToHatch ? "ok" : "near"}
+                                        aria-label="Hatch progress"
+                                    />
+                                </div>
+
+                                {readyToHatch && (
+                                    <Button
+                                        variant="primary"
+                                        size="md"
+                                        leftIcon={
+                                            <Sparkles
+                                                className="h-4 w-4"
+                                                strokeWidth={2.5}
+                                            />
+                                        }
+                                        onClick={() => setIsHatching(true)}
+                                        data-testid="hatch-bubby-btn"
+                                        className="w-full"
+                                    >
+                                        Hatch Bubby
+                                    </Button>
+                                )}
                             </div>
 
-                            {readyToHatch && (
-                                <Button
-                                    variant="primary"
-                                    size="md"
-                                    leftIcon={
-                                        <Sparkles
-                                            className="h-4 w-4"
-                                            strokeWidth={2.5}
-                                        />
-                                    }
-                                    onClick={() => setIsHatching(true)}
-                                    data-testid="hatch-bubby-btn"
-                                    className="w-full"
-                                >
-                                    Hatch Bubby
-                                </Button>
-                            )}
-                        </div>
-
-                        <section
-                            aria-label="Starter Quests"
-                            className="space-y-2"
-                        >
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                Starter Quests
-                            </h3>
-                            <ul
-                                aria-label="Starter quests"
-                                className="flex flex-col gap-2"
+                            <section
+                                aria-label="Starter Quests"
+                                className="space-y-2"
                             >
-                                {onboardingQuests.map((task) => (
-                                    <li
-                                        key={task.id}
-                                        data-done={task.done ? "true" : "false"}
-                                        className={`rounded-2xl border-2 transition-colors ${
-                                            task.done
-                                                ? "border-(--border-subtle) bg-(--bg-cream) opacity-75"
-                                                : "border-(--border-ink) bg-(--bg-card) shadow-cute-sm"
-                                        }`}
-                                    >
-                                        <button
-                                            type="button"
-                                            disabled={task.done}
-                                            onClick={() =>
-                                                handleSelectOnboardingQuest(
-                                                    task.id,
-                                                )
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                    Starter Quests
+                                </h3>
+                                <ul
+                                    aria-label="Starter quests"
+                                    className="flex flex-col gap-2"
+                                >
+                                    {onboardingQuests.map((task) => (
+                                        <li
+                                            key={task.id}
+                                            data-done={
+                                                task.done ? "true" : "false"
                                             }
-                                            className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-bold ${
+                                            className={`rounded-2xl border transition-colors ${
                                                 task.done
-                                                    ? "text-(--text-muted)"
-                                                    : "cursor-pointer text-(--text-ink) active:translate-x-0.5 active:translate-y-0.5"
+                                                    ? "border-transparent bg-(--bg-cream) opacity-75"
+                                                    : "border-(--border-subtle) bg-(--bg-card) shadow-slab"
                                             }`}
                                         >
-                                            <span
-                                                aria-hidden="true"
-                                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 ${
+                                            <button
+                                                type="button"
+                                                disabled={task.done}
+                                                onClick={() =>
+                                                    handleSelectOnboardingQuest(
+                                                        task.id,
+                                                    )
+                                                }
+                                                className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-semibold ${
                                                     task.done
-                                                        ? "border-(--border-ink) bg-(--pastel-mint-light)"
-                                                        : "border-(--border-subtle) bg-(--bg-cream)"
+                                                        ? "text-(--text-muted)"
+                                                        : "cursor-pointer text-(--text-ink) transition-press active:scale-[0.99]"
                                                 }`}
                                             >
-                                                {task.done && (
-                                                    <Check
-                                                        className="h-3.5 w-3.5 text-(--text-ink)"
-                                                        strokeWidth={3}
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                                        task.done
+                                                            ? "border-transparent bg-(--tone-ok) text-(--text-on-pastel)"
+                                                            : "border-(--border-field) bg-(--bg-card)"
+                                                    }`}
+                                                >
+                                                    {task.done && (
+                                                        <Check
+                                                            className="h-3.5 w-3.5"
+                                                            strokeWidth={3}
+                                                        />
+                                                    )}
+                                                </span>
+                                                <span className="flex min-w-0 flex-1 flex-col">
+                                                    <span
+                                                        className={`truncate ${task.done ? "line-through" : ""}`}
+                                                    >
+                                                        {task.label}
+                                                    </span>
+                                                    <span className="truncate text-xs font-medium text-(--text-muted)">
+                                                        {task.description}
+                                                    </span>
+                                                </span>
+                                                {!task.done && (
+                                                    <ChevronRight
+                                                        className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                                        strokeWidth={2.5}
+                                                        aria-hidden="true"
                                                     />
                                                 )}
-                                            </span>
-                                            <span className="flex min-w-0 flex-1 flex-col">
-                                                <span
-                                                    className={`truncate ${task.done ? "line-through" : ""}`}
-                                                >
-                                                    {task.label}
-                                                </span>
-                                                <span className="truncate text-xs font-medium text-(--text-muted)">
-                                                    {task.description}
-                                                </span>
-                                            </span>
-                                            {!task.done && (
-                                                <ChevronRight
-                                                    className="h-4 w-4 shrink-0 text-(--text-muted)"
-                                                    strokeWidth={2.5}
-                                                    aria-hidden="true"
-                                                />
-                                            )}
-                                            {task.done && (
-                                                <span className="sr-only">
-                                                    Done
-                                                </span>
-                                            )}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
+                                                {task.done && (
+                                                    <span className="sr-only">
+                                                        Done
+                                                    </span>
+                                                )}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
 
-                        <div className="flex items-center gap-2 rounded-2xl border-2 border-dashed border-(--border-subtle) bg-(--bg-cream) px-3 py-2.5 text-xs font-medium text-(--text-muted)">
-                            <Lock
-                                className="h-3.5 w-3.5 shrink-0"
-                                aria-hidden="true"
-                            />
-                            <span>
-                                Daily, weekly &amp; monthly quests unlock after
-                                Bubby hatches.
-                            </span>
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        {paired ? (
-                    <div className="flex flex-col items-center gap-3">
-                        <ul
-                            aria-label="Penguins"
-                            className="grid w-full grid-cols-2 gap-3"
-                        >
-                            {penguins.map((p) =>
-                                p.hatched === false ? (
-                                    <EggCard
-                                        key={p.member.id}
-                                        penguin={p}
-                                        cracks={0}
-                                        wobbling={eggWobbling}
-                                        onTap={handleTapEgg}
-                                    />
-                                ) : (
-                                    <PenguinCard
-                                        key={p.member.id}
-                                        penguin={p}
-                                        fed={fedToday.has(p.member.id)}
-                                        onPet={() => pet([p.member.id])}
-                                    />
-                                ),
-                            )}
-                        </ul>
-                    </div>
-                ) : (
-                    <div className="flex flex-col items-center gap-3">
-                        <button
-                            type="button"
-                            aria-label="Pet Bubby"
-                            onClick={() => pet()}
-                            data-snack-target=""
-                            className="rounded-3xl cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
-                        >
-                            <Bubby
-                                body={body}
-                                mood={mood}
-                                reaction={reaction}
-                                size="lg"
-                                idle
-                                sleepy={sleepy}
-                                decorative
-                            />
-                        </button>
-                        <div className="w-full max-w-xs space-y-1.5">
-                            <Meter
-                                value={condition.nourishment}
-                                icon="🍤"
-                                label="Nourishment"
-                            />
-                            <Meter
-                                value={condition.fitness}
-                                icon="💪"
-                                label="Fitness"
-                            />
-                        </div>
-                        <FedTodayDots members={members} fedToday={fedToday} />
-                    </div>
-                )}
-
-                <section aria-label="Quests" className="space-y-3">
-                    <div>
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                            Today
-                        </h3>
-                        <QuestList
-                            quests={dailyQuests}
-                            label="Today's quests"
-                            onSelect={onSelectQuest}
-                            isSelectable={isQuestSelectable}
-                            renderExtra={(q) =>
-                                q.id === "log" && !q.done ? (
-                                    <div className="px-3 pb-2.5 pl-10">
-                                        <NoSpendButton />
-                                    </div>
-                                ) : null
-                            }
-                            className="mt-1.5"
-                        />
-                    </div>
-                    <div>
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                            This Week
-                        </h3>
-                        <QuestList
-                            quests={weeklyQuests}
-                            label="This week's quests"
-                            onSelect={onSelectQuest}
-                            isSelectable={isQuestSelectable}
-                            className="mt-1.5"
-                        />
-                    </div>
-                    {monthlyQuests.length > 0 && (
-                        <div>
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                This Month
-                            </h3>
-                            <QuestList
-                                quests={monthlyQuests}
-                                label="This month's quests"
-                                onSelect={onSelectQuest}
-                                isSelectable={isQuestSelectable}
-                                className="mt-1.5"
-                            />
-                        </div>
-                    )}
-                </section>
-
-                <section aria-label="Snacks">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                        Snacks
-                    </h3>
-                    {snacks.length === 0 ? (
-                        <div className="mt-1.5 space-y-0.5">
-                            <p className="text-xs font-bold text-(--text-ink)">
-                                No Snacks
-                            </p>
-                            <p className="text-xs font-medium text-(--text-muted)">
-                                Finish a week's quests to earn a treat.
-                            </p>
-                        </div>
+                            <div className="flex items-center gap-2 rounded-2xl border-2 border-dashed border-(--border-subtle) bg-(--bg-cream) px-3 py-2.5 text-xs font-medium text-(--text-muted)">
+                                <Lock
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span>
+                                    Daily, weekly &amp; monthly quests unlock
+                                    after Bubby hatches.
+                                </span>
+                            </div>
+                        </>
                     ) : (
-                        <SnackShelf
-                            snacks={snacks}
-                            meId={myPenguin?.member.id}
-                            canFeed={hatched && myPenguin?.hatched !== false}
-                        />
+                        <>
+                            {paired ? (
+                                <div className="flex flex-col items-center gap-3">
+                                    <ul
+                                        aria-label="Penguins"
+                                        className="grid w-full grid-cols-2 gap-3"
+                                    >
+                                        {penguins.map((p) =>
+                                            p.hatched === false ? (
+                                                <EggCard
+                                                    key={p.member.id}
+                                                    penguin={p}
+                                                    cracks={0}
+                                                    wobbling={eggWobbling}
+                                                    onTap={handleTapEgg}
+                                                />
+                                            ) : (
+                                                <PenguinCard
+                                                    key={p.member.id}
+                                                    penguin={p}
+                                                    fed={fedToday.has(
+                                                        p.member.id,
+                                                    )}
+                                                    onPet={() =>
+                                                        pet([p.member.id])
+                                                    }
+                                                />
+                                            ),
+                                        )}
+                                    </ul>
+                                </div>
+                            ) : (
+                                <div className="flex flex-col items-center gap-3">
+                                    <button
+                                        type="button"
+                                        aria-label="Pet Bubby"
+                                        onClick={() => pet()}
+                                        data-snack-target=""
+                                        className="rounded-3xl cursor-pointer transition-press active:scale-[0.97]"
+                                    >
+                                        <Bubby
+                                            body={body}
+                                            mood={mood}
+                                            reaction={reaction}
+                                            size="lg"
+                                            idle
+                                            sleepy={sleepy}
+                                            decorative
+                                        />
+                                    </button>
+                                    <div className="w-full max-w-xs space-y-1.5">
+                                        <Meter
+                                            value={condition.nourishment}
+                                            icon="🍤"
+                                            label="Nourishment"
+                                        />
+                                        <Meter
+                                            value={condition.fitness}
+                                            icon="💪"
+                                            label="Fitness"
+                                        />
+                                    </div>
+                                    <FedTodayDots
+                                        members={members}
+                                        fedToday={fedToday}
+                                    />
+                                </div>
+                            )}
+
+                            <section aria-label="Quests" className="space-y-3">
+                                <div>
+                                    <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                        Today
+                                    </h3>
+                                    <QuestList
+                                        quests={dailyQuests}
+                                        label="Today's quests"
+                                        onSelect={onSelectQuest}
+                                        isSelectable={isQuestSelectable}
+                                        renderExtra={(q) =>
+                                            q.id === "log" && !q.done ? (
+                                                <div className="px-3 pb-2.5 pl-10">
+                                                    <NoSpendButton />
+                                                </div>
+                                            ) : null
+                                        }
+                                        className="mt-1.5"
+                                    />
+                                </div>
+                                <div>
+                                    <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                        This Week
+                                    </h3>
+                                    <QuestList
+                                        quests={weeklyQuests}
+                                        label="This week's quests"
+                                        onSelect={onSelectQuest}
+                                        isSelectable={isQuestSelectable}
+                                        className="mt-1.5"
+                                    />
+                                </div>
+                                {monthlyQuests.length > 0 && (
+                                    <div>
+                                        <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                            This Month
+                                        </h3>
+                                        <QuestList
+                                            quests={monthlyQuests}
+                                            label="This month's quests"
+                                            onSelect={onSelectQuest}
+                                            isSelectable={isQuestSelectable}
+                                            className="mt-1.5"
+                                        />
+                                    </div>
+                                )}
+                            </section>
+
+                            <section aria-label="Snacks">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                    Snacks
+                                </h3>
+                                {snacks.length === 0 ? (
+                                    <div className="mt-1.5 space-y-0.5">
+                                        <p className="text-xs font-semibold text-(--text-ink)">
+                                            No Snacks
+                                        </p>
+                                        <p className="text-xs font-medium text-(--text-muted)">
+                                            Finish a week's quests to earn a
+                                            treat.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <SnackShelf
+                                        snacks={snacks}
+                                        meId={myPenguin?.member.id}
+                                        canFeed={
+                                            hatched &&
+                                            myPenguin?.hatched !== false
+                                        }
+                                    />
+                                )}
+                            </section>
+                        </>
                     )}
-                </section>
-                    </>
-                )}
-            </ModalBody>
-        </AnimatedModal>
+                </ModalBody>
+            </AnimatedModal>
             {isOpen && isHatching && (
                 <HatchStage
                     body={myPenguin?.body ?? body}

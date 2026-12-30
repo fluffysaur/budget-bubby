@@ -124,6 +124,11 @@ describe("Partial payment flow", () => {
                 expect.objectContaining({ is_paid: true, amount_paid: 1.25 }),
             );
         });
+        // The card says it was part paid; the amount is in its sheet
+        const open = await screen.findByRole("button", {
+            name: /^DBS Altitude Visa.*Part paid/,
+        });
+        fireEvent.click(open);
         expect(
             await screen.findAllByTestId(/^credit-card-partial-/),
         ).not.toHaveLength(0);

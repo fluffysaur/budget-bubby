@@ -48,7 +48,7 @@ export function BonusRow({
                     <Badge variant="lilac" size="sm" className="shrink-0">
                         {typeLabel}
                     </Badge>
-                    <span className="shrink-0 text-sm font-bold text-(--text-ink)">
+                    <span className="min-w-0 truncate text-sm font-semibold text-(--text-ink)">
                         {recipientName}
                     </span>
                 </div>
@@ -63,11 +63,15 @@ export function BonusRow({
             </div>
 
             <div className="shrink-0 text-right">
-                <div className="font-mono-num text-sm font-black text-(--text-ink)">
+                <div className="font-num text-sm font-bold text-(--text-ink)">
                     <CurrencyText amount={event.net} />
                 </div>
-                <div className="font-mono-num text-xs text-(--text-muted)">
-                    <CurrencyText amount={event.gross} /> gross
+                <div className="font-num text-xs text-(--text-muted)">
+                    <CurrencyText
+                        className="font-semibold"
+                        amount={event.gross}
+                    />{" "}
+                    gross
                 </div>
             </div>
 

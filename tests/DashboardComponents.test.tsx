@@ -18,9 +18,11 @@ import {
     UpcomingBillsWidget,
     UpcomingBillRow,
 } from "../src/components/dashboard/UpcomingBillsWidget";
-import { LeftToSpendHero } from "../src/components/dashboard/LeftToSpendHero";
+import {
+    LeftToSpendFigure,
+    LeftToSpendPulse,
+} from "../src/components/dashboard/LeftToSpendHero";
 import { CategoryMeterCard } from "../src/components/dashboard/CategoryMeterCard";
-import { DashboardSkeleton } from "../src/components/ui/PageSkeletons";
 import { DashboardPage } from "../src/pages/DashboardPage";
 import { financeService } from "../src/services/financeService";
 import type {
@@ -509,7 +511,7 @@ describe("DashboardPage", () => {
         });
     });
 
-    describe("LeftToSpendHero & CategoryMeterCard", () => {
+    describe("Left to Spend & CategoryMeterCard", () => {
         const mockSummary = {
             totalAllocated: 1000,
             totalSpent: 400,
@@ -564,13 +566,16 @@ describe("DashboardPage", () => {
             ],
         };
 
-        it("renders summary amounts and expands categories when +N More is clicked", () => {
+        it("renders summary amounts and every category, with no +N More", () => {
             const onBudget = vi.fn();
             render(
-                <LeftToSpendHero
-                    summary={mockSummary}
-                    onNavigateBudget={onBudget}
-                />,
+                <>
+                    <LeftToSpendFigure summary={mockSummary} />
+                    <LeftToSpendPulse
+                        summary={mockSummary}
+                        onNavigateBudget={onBudget}
+                    />
+                </>,
             );
 
             expect(screen.getByText("Left to Spend")).toBeInTheDocument();
@@ -578,19 +583,11 @@ describe("DashboardPage", () => {
                 screen.getByTestId("left-to-spend-amount"),
             ).toHaveTextContent("S$600.00");
             expect(screen.getByText("Groceries")).toBeInTheDocument();
-            expect(screen.getByText("Entertainment")).toBeInTheDocument();
-            expect(screen.queryByText("Shopping")).not.toBeInTheDocument();
-
-            const expandBtn = screen.getByRole("button", { name: "+1 More" });
-            fireEvent.click(expandBtn);
-
+            expect(screen.getByText("Transport")).toBeInTheDocument();
             expect(screen.getByText("Shopping")).toBeInTheDocument();
             expect(
-                screen.getByRole("button", { name: "Show Less" }),
-            ).toBeInTheDocument();
-
-            fireEvent.click(screen.getByRole("button", { name: "Show Less" }));
-            expect(screen.queryByText("Shopping")).not.toBeInTheDocument();
+                screen.queryByRole("button", { name: /more|show less/i }),
+            ).not.toBeInTheDocument();
 
             fireEvent.click(
                 screen.getByRole("button", { name: "View Budget" }),
@@ -603,7 +600,7 @@ describe("DashboardPage", () => {
                 ...mockSummary,
                 totalRemaining: -50,
             };
-            render(<LeftToSpendHero summary={overspentSummary} />);
+            render(<LeftToSpendFigure summary={overspentSummary} />);
             expect(screen.getByText("Over by")).toBeInTheDocument();
             expect(screen.getByTestId("left-to-spend-amount")).toHaveClass(
                 "text-(--text-ink)",
@@ -613,25 +610,19 @@ describe("DashboardPage", () => {
             ).toHaveTextContent("S$50.00");
         });
 
-        it("keeps two meter columns on tablet and goes four-up only at lg", () => {
-            render(<LeftToSpendHero summary={mockSummary} />);
-            const grid = screen.getByText("Groceries").closest(".grid");
-            expect(grid).toHaveClass("grid-cols-2", "lg:grid-cols-4");
-            expect(grid).not.toHaveClass("sm:grid-cols-4");
+        it("keeps the category cards in one swipeable row", () => {
+            render(<LeftToSpendPulse summary={mockSummary} />);
+            const row = screen.getByTestId("category-row");
+            expect(row).toHaveClass("overflow-x-auto", "snap-x");
+            expect(row.children).toHaveLength(5);
         });
 
-        it("matches the hero breakpoint in the dashboard skeleton", () => {
-            render(<DashboardSkeleton />);
-            const grid = screen
-                .getByTestId("dashboard-skeleton")
-                .querySelector(".grid-cols-2");
-            expect(grid).toHaveClass("lg:grid-cols-4");
-            expect(grid).not.toHaveClass("sm:grid-cols-4");
-        });
+        const amountRow = () => screen.getByTestId("category-meter-amount");
 
         it("renders CategoryMeterCard with correct tone and content", () => {
             render(
                 <CategoryMeterCard
+                    id="cat-1"
                     name="Coffee"
                     color="#f59e0b"
                     remaining={-15}
@@ -645,6 +636,7 @@ describe("DashboardPage", () => {
         it("shows a covered overspend in neutral ink with a Buffer shield", () => {
             render(
                 <CategoryMeterCard
+                    id="cat-1"
                     name="Lifestyle"
                     color="#f59e0b"
                     remaining={-50}
@@ -652,16 +644,17 @@ describe("DashboardPage", () => {
                     status="covered"
                 />,
             );
-            const amount = screen.getByText("-S$50.00");
-            expect(amount.closest(".mt-1")).toHaveClass("text-(--text-ink)");
+            expect(amountRow()).toHaveTextContent("-S$50.00");
+            expect(amountRow()).toHaveClass("text-(--text-ink)");
             expect(
                 screen.getByLabelText("Covered by Buffer"),
             ).toBeInTheDocument();
         });
 
-        it("keeps partly covered and depleted Buffer cards in coral", () => {
+        it("keeps partly covered and depleted Buffer cards in the over tone", () => {
             const { rerender } = render(
                 <CategoryMeterCard
+                    id="cat-1"
                     name="Lifestyle"
                     color="#f59e0b"
                     remaining={-60}
@@ -669,15 +662,14 @@ describe("DashboardPage", () => {
                     status="partially_covered"
                 />,
             );
-            expect(screen.getByText("-S$60.00").closest(".mt-1")).toHaveClass(
-                "text-(--accent-coral-ink)",
-            );
+            expect(amountRow()).toHaveClass("text-(--tone-over-text)");
             expect(
                 screen.getByLabelText("Partly covered by Buffer"),
             ).toBeInTheDocument();
 
             rerender(
                 <CategoryMeterCard
+                    id="cat-1"
                     name="Buffer"
                     color="#10b981"
                     remaining={0}
@@ -685,9 +677,7 @@ describe("DashboardPage", () => {
                     status="buffer_depleted"
                 />,
             );
-            expect(screen.getByText("S$0.00").closest(".mt-1")).toHaveClass(
-                "text-(--accent-coral-ink)",
-            );
+            expect(amountRow()).toHaveClass("text-(--tone-over-text)");
             expect(screen.queryByTestId("covered-by-buffer")).toBeNull();
         });
     });

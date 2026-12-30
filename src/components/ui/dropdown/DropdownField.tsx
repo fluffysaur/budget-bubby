@@ -64,7 +64,7 @@ export const DropdownField = forwardRef<HTMLButtonElement, DropdownFieldProps>(
         const errorId = error ? fieldErrorId(ids.triggerId) : undefined;
 
         const triggerClass = isPill
-            ? `relative inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full border border-(--border-subtle) bg-(--bg-canvas) py-1 pl-3 pr-8 text-left text-base font-bold text-(--text-ink) transition-colors hover:border-(--border-ink) focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) disabled:cursor-not-allowed disabled:opacity-50 sm:text-xs`
+            ? `relative inline-flex w-fit max-w-full min-w-0 items-center gap-1.5 rounded-full border border-(--border-subtle) bg-(--bg-canvas) py-1 pl-3 pr-8 text-left text-base font-semibold text-(--text-ink) transition-colors hover:border-(--border-field) focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) disabled:cursor-not-allowed disabled:opacity-50 sm:text-xs`
             : `relative flex items-center gap-2 text-left ${fieldClass(
                   sizeVariant,
                   Boolean(error),

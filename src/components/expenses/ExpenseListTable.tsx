@@ -41,6 +41,8 @@ import { emitAppEvent } from "../../lib/appEvents";
 import { useGoalsQuery } from "../../hooks/finance/goals";
 import { Button } from "../ui/Button";
 import { ExpenseFilterBar } from "./ExpenseFilterBar";
+import { Card } from "../ui/Card";
+import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { ActiveTagSummary } from "./ActiveTagSummary";
 import { getFilterTags } from "../../lib/expenseFilter";
 import type { TagAggregate } from "../../lib/spendTags";
@@ -59,6 +61,7 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { MetaList } from "../ui/MetaList";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { getExpenseCategoryForMember } from "../../lib/financialFormulas";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 const EMPTY_GOALS: SavingsGoal[] = [];
 
@@ -126,6 +129,8 @@ export interface ExpenseListTableProps {
     tagAggregates?: TagAggregate[];
     /** Date range the tag summary covers, e.g. "All time". */
     tagScopeLabel?: string;
+    /** Buttons to show beside Filter. */
+    toolbarActions?: React.ReactNode;
 }
 
 export function ExpenseListTable({
@@ -151,6 +156,7 @@ export function ExpenseListTable({
     onResetFilters,
     tagAggregates,
     tagScopeLabel,
+    toolbarActions,
 }: ExpenseListTableProps) {
     const isMock = isMockModeActive();
     const household = useOptionalHousehold();
@@ -255,7 +261,9 @@ export function ExpenseListTable({
         if (!el) return;
         const scroller = el.closest("main");
         const header = document.querySelector("header");
-        const headerBottom = header ? header.getBoundingClientRect().bottom : 64;
+        const headerBottom = header
+            ? header.getBoundingClientRect().bottom
+            : 64;
         const rect = el.getBoundingClientRect();
         if (rect.top < headerBottom) {
             if (scroller) {
@@ -266,9 +274,7 @@ export function ExpenseListTable({
                 if (typeof scroller.scrollTo === "function") {
                     scroller.scrollTo({
                         top: targetTop,
-                        behavior: prefersReducedMotion()
-                            ? "instant"
-                            : "smooth",
+                        behavior: prefersReducedMotion() ? "instant" : "smooth",
                     });
                 } else {
                     scroller.scrollTop = targetTop;
@@ -504,79 +510,77 @@ export function ExpenseListTable({
 
     return (
         <div ref={tableTopRef} className="space-y-4">
-            {/* Main Ledger Container */}
-            <div className="overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute transition-colors">
-                {/* Unified Card Header: Filter, Search & Sort Toolbar */}
-                {filter && onFilterChange ? (
-                    <div className="border-b-2 border-(--border-ink) bg-(--bg-canvas)/40 p-3 sm:p-4">
-                        <ExpenseFilterBar
-                            filter={filter}
-                            onFilterChange={onFilterChange}
-                            onReset={onResetFilters}
-                            onSortReset={() => {
-                                if (onSortChange) {
-                                    onSortChange("date", "desc");
-                                } else {
-                                    setInternalSortBy(null);
-                                    setInternalSortOrder("desc");
-                                }
-                            }}
-                            categories={categories}
-                            members={members}
-                            sortBy={activeSortBy}
-                            sortOrder={activeSortOrder}
-                            onSortChange={(field, order) => {
-                                if (onSortChange) {
-                                    onSortChange(field, order);
-                                } else {
-                                    setInternalSortBy(field);
-                                    setInternalSortOrder(order);
-                                }
-                            }}
-                            embeddedInCard
-                            hidePayerFilter={isPersonalView}
-                            tagAggregates={tagAggregates}
-                        />
+            {filter && onFilterChange ? (
+                <ExpenseFilterBar
+                    filter={filter}
+                    onFilterChange={onFilterChange}
+                    onReset={onResetFilters}
+                    onSortReset={() => {
+                        if (onSortChange) {
+                            onSortChange("date", "desc");
+                        } else {
+                            setInternalSortBy(null);
+                            setInternalSortOrder("desc");
+                        }
+                    }}
+                    categories={categories}
+                    members={members}
+                    sortBy={activeSortBy}
+                    sortOrder={activeSortOrder}
+                    onSortChange={(field, order) => {
+                        if (onSortChange) {
+                            onSortChange(field, order);
+                        } else {
+                            setInternalSortBy(field);
+                            setInternalSortOrder(order);
+                        }
+                    }}
+                    hidePayerFilter={isPersonalView}
+                    tagAggregates={tagAggregates}
+                    actions={toolbarActions}
+                    resultCount={isLoading ? undefined : expenses.length}
+                />
+            ) : (
+                /* Fallback Mobile Sort Bar when standalone without filter toolbar */
+                <div className="sm:hidden flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-1.5 text-(--text-muted)">
+                        <ArrowUpDown className="h-3.5 w-3.5" />
+                        <span className="font-semibold">Sort by:</span>
                     </div>
-                ) : (
-                    /* Fallback Mobile Sort Bar when standalone without filter toolbar */
-                    <div className="sm:hidden border-b-2 border-(--border-ink) bg-(--bg-canvas)/40 p-3 flex items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-1.5 text-(--text-muted)">
-                            <ArrowUpDown className="h-3.5 w-3.5" />
-                            <span className="font-bold">Sort by:</span>
-                        </div>
-                        <Select
-                            aria-label="Sort ledger"
-                            value={
-                                activeSortBy
-                                    ? `${activeSortBy}-${activeSortOrder}`
-                                    : ""
+                    <Select
+                        aria-label="Sort ledger"
+                        value={
+                            activeSortBy
+                                ? `${activeSortBy}-${activeSortOrder}`
+                                : ""
+                        }
+                        onValueChange={(value) => {
+                            if (!value) {
+                                if (!onSortChange) setInternalSortBy(null);
+                                return;
                             }
-                            onValueChange={(value) => {
-                                if (!value) {
-                                    if (!onSortChange) setInternalSortBy(null);
-                                    return;
-                                }
-                                const [field, order] = value.split("-") as [
-                                    ExpenseSortField,
-                                    SortDirection,
-                                ];
-                                if (onSortChange) {
-                                    onSortChange(field, order);
-                                } else {
-                                    setInternalSortBy(field);
-                                    setInternalSortOrder(order);
-                                }
-                            }}
-                            options={SORT_OPTIONS}
-                            placeholder="Default order"
-                            clearable
-                            sizeVariant="sm"
-                            containerClassName="w-auto"
-                        />
-                    </div>
-                )}
+                            const [field, order] = value.split("-") as [
+                                ExpenseSortField,
+                                SortDirection,
+                            ];
+                            if (onSortChange) {
+                                onSortChange(field, order);
+                            } else {
+                                setInternalSortBy(field);
+                                setInternalSortOrder(order);
+                            }
+                        }}
+                        options={SORT_OPTIONS}
+                        placeholder="Default order"
+                        clearable
+                        sizeVariant="sm"
+                        containerClassName="w-auto"
+                    />
+                </div>
+            )}
 
+            {/* Main Ledger Container */}
+            <Card padding="none" className="overflow-hidden">
                 {selectedTags.length > 0 && !isLoading && (
                     <ActiveTagSummary
                         expenses={expenses}
@@ -592,27 +596,30 @@ export function ExpenseListTable({
                 {isLoading ? (
                     <ExpenseRowsSkeleton />
                 ) : expenses.length === 0 ? (
-                    <div className="p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--bg-canvas) border-2 border-(--border-ink) text-(--text-muted) shadow-cute-sm mb-3">
-                            <Receipt className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-base font-extrabold text-(--text-ink) mb-1">
-                            No Expenses
-                        </h3>
-                        <p className="text-xs text-(--text-muted) max-w-sm mb-4">
-                            Clear filters or add an expense.
-                        </p>
-                        {onResetFilters && (
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={onResetFilters}
-                                leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                            >
-                                Reset Filters
-                            </Button>
-                        )}
-                    </div>
+                    <EmptyStateCard
+                        compact
+                        variant="white"
+                        className="border-0 py-10"
+                        illustration={
+                            <StickerIcon icon={Receipt} className="h-14 w-14" />
+                        }
+                        title="No Expenses"
+                        description="Clear filters or add an expense."
+                        action={
+                            onResetFilters && (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={onResetFilters}
+                                    leftIcon={
+                                        <RotateCcw className="h-3.5 w-3.5" />
+                                    }
+                                >
+                                    Reset Filters
+                                </Button>
+                            )
+                        }
+                    />
                 ) : (
                     <>
                         <div className="@container">
@@ -624,7 +631,7 @@ export function ExpenseListTable({
                                 <div role="rowgroup">
                                     <div
                                         role="row"
-                                        className={`hidden items-center border-b-2 border-(--border-ink) bg-(--bg-canvas) px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-(--text-muted) select-none @min-[45rem]:grid ${LEDGER_COLUMNS}`}
+                                        className={`hidden items-center px-4 pt-4 pb-3 text-[11px] font-bold uppercase tracking-wider text-(--text-muted) select-none @min-[45rem]:grid ${LEDGER_COLUMNS}`}
                                     >
                                         <span role="columnheader">
                                             <span className="sr-only">
@@ -641,7 +648,7 @@ export function ExpenseListTable({
                                                 onClick={() =>
                                                     handleSort("category")
                                                 }
-                                                className="inline-flex cursor-pointer items-center font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                                className="inline-flex cursor-pointer items-center font-bold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
                                             >
                                                 Category{" "}
                                                 {renderSortIcon("category")}
@@ -657,7 +664,7 @@ export function ExpenseListTable({
                                                 onClick={() =>
                                                     handleSort("payer")
                                                 }
-                                                className="inline-flex cursor-pointer items-center font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                                className="inline-flex cursor-pointer items-center font-bold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
                                             >
                                                 Payer {renderSortIcon("payer")}
                                             </button>
@@ -672,7 +679,7 @@ export function ExpenseListTable({
                                                 onClick={() =>
                                                     handleSort("amount")
                                                 }
-                                                className="inline-flex cursor-pointer items-center justify-end font-extrabold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
+                                                className="inline-flex cursor-pointer items-center justify-end font-bold uppercase tracking-wider transition-colors hover:text-(--text-ink)"
                                             >
                                                 Amount{" "}
                                                 {renderSortIcon("amount")}
@@ -727,7 +734,7 @@ export function ExpenseListTable({
                                                             <div
                                                                 role="row"
                                                                 data-testid="expense-day"
-                                                                className="flex items-center justify-between gap-3 border-t border-(--border-subtle) bg-(--bg-cream) px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-(--text-muted) sm:px-4"
+                                                                className="flex items-center justify-between gap-3 px-3 pt-4 pb-1 text-xs font-medium [&+*]:border-t-0 text-(--text-muted) sm:px-4"
                                                             >
                                                                 <span
                                                                     role="rowheader"
@@ -742,7 +749,7 @@ export function ExpenseListTable({
                                                                                 ),
                                                                                 <span
                                                                                     key="slice"
-                                                                                    className="font-mono-num font-bold normal-case tracking-normal text-(--text-faint)"
+                                                                                    className="font-num font-semibold normal-case tracking-normal text-(--text-faint)"
                                                                                 >
                                                                                     {
                                                                                         sliceLabel
@@ -761,11 +768,12 @@ export function ExpenseListTable({
                                                                     className="shrink-0"
                                                                 >
                                                                     {dayHeader.isContinued ? (
-                                                                        <span className="font-bold text-(--text-faint)">
+                                                                        <span className="font-medium text-(--text-faint)">
                                                                             Continued
                                                                         </span>
                                                                     ) : (
                                                                         <CurrencyText
+                                                                            className="font-semibold"
                                                                             amount={
                                                                                 dayTotals.get(
                                                                                     expense.date,
@@ -806,16 +814,16 @@ export function ExpenseListTable({
                         </div>
 
                         {/* Pagination & Counter Footer */}
-                        <div className="flex flex-col gap-3 border-t-2 border-(--border-ink) bg-(--bg-canvas) px-4 sm:px-6 py-3.5 text-xs sm:flex-row sm:items-center">
+                        <div className="flex flex-col gap-3 border-t border-(--border-subtle) px-4 py-3 text-xs sm:flex-row sm:items-center">
                             {/* Counter + page size (own row below sm) */}
                             <div className="flex min-w-0 items-center justify-between gap-3 sm:contents">
                                 <div className="min-w-0 text-(--text-muted) font-medium sm:mr-auto">
                                     Showing{" "}
-                                    <span className="font-mono-num font-black text-(--text-ink)">
+                                    <span className="font-num font-bold text-(--text-ink)">
                                         {startIndex}–{endIndex}
                                     </span>{" "}
                                     of{" "}
-                                    <span className="font-mono-num font-black text-(--text-ink)">
+                                    <span className="font-num font-bold text-(--text-ink)">
                                         {totalItems}
                                     </span>
                                 </div>
@@ -835,7 +843,7 @@ export function ExpenseListTable({
                                         options={PAGE_SIZE_OPTIONS}
                                         sizeVariant="sm"
                                         containerClassName="w-auto"
-                                        className="bg-(--bg-card) font-bold text-xs py-1 shadow-cute-sm"
+                                        className="py-1 text-xs font-semibold"
                                     />
                                 </div>
                             </div>
@@ -849,7 +857,7 @@ export function ExpenseListTable({
                                     }
                                     disabled={validCurrentPage <= 1}
                                     aria-label="Previous page"
-                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) hover:bg-(--pastel-butter-light) disabled:opacity-40 disabled:cursor-not-allowed shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 cursor-pointer sm:relative sm:h-8 sm:w-8 sm:after:absolute sm:after:-inset-2 sm:after:content-['']"
+                                    className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-ink) transition-press hover:bg-(--bg-cream) active:scale-[0.94] disabled:pointer-events-none disabled:opacity-40"
                                 >
                                     <ChevronLeft className="h-4 w-4" />
                                 </button>
@@ -858,7 +866,7 @@ export function ExpenseListTable({
                                     aria-label={`Page ${validCurrentPage} of ${totalPages}`}
                                     aria-live="polite"
                                     role="status"
-                                    className="font-mono-num text-sm font-black text-(--text-ink) sm:hidden"
+                                    className="font-num text-sm font-bold text-(--text-ink) sm:hidden"
                                 >
                                     {validCurrentPage} / {totalPages}
                                 </span>
@@ -901,11 +909,11 @@ export function ExpenseListTable({
                                                                 ? "page"
                                                                 : undefined
                                                         }
-                                                        className={`relative h-8 w-8 rounded-lg after:absolute after:-inset-2 after:content-[''] text-xs font-mono-num font-bold transition-press cursor-pointer ${
+                                                        className={`relative h-8 w-8 cursor-pointer rounded-full font-num text-xs font-semibold transition-press after:absolute after:-inset-2 after:content-[''] active:scale-[0.94] ${
                                                             p ===
                                                             validCurrentPage
-                                                                ? "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm font-black"
-                                                                : "border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) hover:bg-(--pastel-butter-light) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5"
+                                                                ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                                                : "text-(--text-ink) hover:bg-(--bg-cream)"
                                                         }`}
                                                     >
                                                         {p}
@@ -922,7 +930,7 @@ export function ExpenseListTable({
                                     }
                                     disabled={validCurrentPage >= totalPages}
                                     aria-label="Next page"
-                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) hover:bg-(--pastel-butter-light) disabled:opacity-40 disabled:cursor-not-allowed shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 cursor-pointer sm:relative sm:h-8 sm:w-8 sm:after:absolute sm:after:-inset-2 sm:after:content-['']"
+                                    className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-ink) transition-press hover:bg-(--bg-cream) active:scale-[0.94] disabled:pointer-events-none disabled:opacity-40"
                                 >
                                     <ChevronRight className="h-4 w-4" />
                                 </button>
@@ -930,7 +938,7 @@ export function ExpenseListTable({
                         </div>
                     </>
                 )}
-            </div>
+            </Card>
 
             {/* Edit Expense Modal */}
             {editingExpense && (

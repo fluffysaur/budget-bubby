@@ -3,8 +3,10 @@
 # Exit 0 = skip build, Exit 1 = proceed with build.
 #
 # - Preview deployments only build for the Release Please PR branch
-#   (release-please--branches--main); all other branches are skipped to
-#   stay within Vercel's deployment rate limit.
+#   (release-please--branches--main) and the UI refresh branch
+#   (feat/ui-refresh-alpha), so the redesign can be tried on real phones;
+#   all other branches are skipped to stay within Vercel's deployment rate
+#   limit.
 # - Production deployments only build when a Release Please PR is merged
 #   (detected via changes to .release-please-manifest.json, with a commit
 #   message fallback for shallow depth-1 clones).
@@ -15,7 +17,11 @@ if [ "${VERCEL_ENV:-}" != "production" ]; then
         echo "Release PR preview: proceeding with build."
         exit 1
     fi
-    echo "Preview for branch '${VERCEL_GIT_COMMIT_REF:-unknown}': skipping build (only the release PR gets previews)."
+    if [ "${VERCEL_GIT_COMMIT_REF:-}" = "feat/ui-refresh-alpha" ]; then
+        echo "UI refresh preview: proceeding with build."
+        exit 1
+    fi
+    echo "Preview for branch '${VERCEL_GIT_COMMIT_REF:-unknown}': skipping build (only the release PR and UI refresh branches get previews)."
     exit 0
 fi
 

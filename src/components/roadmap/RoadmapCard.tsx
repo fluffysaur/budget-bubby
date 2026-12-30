@@ -1,5 +1,5 @@
 /**
- * RoadmapCard: "Are we on track?" at the top of Plan -> Goals.
+ * RoadmapCard: "Are we on track?", in the Roadmap sheet of Plan -> Goals.
  * Verdict, pool bar, a date-ordered timeline (also the bar's legend) and
  * trade-offs. Always the household plan.
  */
@@ -39,6 +39,7 @@ import {
     DEFAULT_HAIRCUT_MONTHS,
     DEFAULT_HAIRCUT_PCT,
 } from "../../lib/roadmap/project";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface RoadmapCardProps {
     roadmap: RoadmapState;
@@ -104,11 +105,11 @@ function RealityLine({ reality }: { reality: RealityCheck }) {
     return (
         <span
             data-testid="roadmap-reality"
-            className={`inline-flex basis-full items-center gap-1 font-mono-num ${
+            className={`inline-flex basis-full items-center gap-1 font-num ${
                 isBelow
-                    ? "font-bold text-amber-700 dark:text-amber-400"
+                    ? "font-semibold text-amber-700 dark:text-amber-400"
                     : isAbove
-                      ? "font-bold text-emerald-700 dark:text-emerald-400"
+                      ? "font-semibold text-emerald-700 dark:text-emerald-400"
                       : ""
             }`}
         >
@@ -162,7 +163,9 @@ export function RoadmapCard({
         return (
             <EmptyStateCard
                 className={className}
-                icon={<Route className="h-5 w-5" />}
+                illustration={
+                    <StickerIcon icon={Route} className="h-14 w-14" />
+                }
                 title="No Goals"
                 description="Add a goal to see if your plan fits."
                 action={
@@ -233,24 +236,17 @@ export function RoadmapCard({
         <section
             aria-label="Roadmap"
             data-testid="roadmap-card"
-            className={`rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 sm:p-5 shadow-cute space-y-4 ${className}`}
+            className={`space-y-4 ${className}`}
         >
             {/* Header and verdict */}
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                            Roadmap
-                        </span>
-                        <Badge variant="lilac" size="sm">
-                            {isMemberView
-                                ? "Your money only"
-                                : "Household plan"}
-                        </Badge>
-                    </div>
+                    <Badge variant="lilac" size="sm">
+                        {isMemberView ? "Your money only" : "Household plan"}
+                    </Badge>
                     <p
                         data-testid="roadmap-verdict"
-                        className={`mt-1 font-display text-2xl font-black tracking-tight ${
+                        className={`mt-1 font-display text-2xl font-extrabold tracking-tight ${
                             isShort
                                 ? "text-rose-600 dark:text-rose-400"
                                 : "text-(--text-ink)"
@@ -271,11 +267,12 @@ export function RoadmapCard({
                         )}
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-(--text-muted)">
-                        <span className="font-mono-num">
+                        <span className="font-num">
                             {baseline.source === "actual"
                                 ? "Saving"
                                 : "Estimated saving"}{" "}
                             <CurrencyText
+                                className="font-semibold"
                                 formatted={formatSGDEstimate(
                                     result.monthlySavings,
                                 )}
@@ -283,9 +280,10 @@ export function RoadmapCard({
                             /mo
                         </span>
                         {result.cpfOa && result.cpfOa.used > 0 && (
-                            <span className="font-mono-num">
+                            <span className="font-num">
                                 CPF OA{" "}
                                 <CurrencyText
+                                    className="font-semibold"
                                     formatted={formatSGDEstimate(
                                         result.cpfOa.used,
                                     )}
@@ -297,9 +295,9 @@ export function RoadmapCard({
                                 type="button"
                                 aria-pressed={roadmap.includeBonuses}
                                 onClick={roadmap.toggleIncludeBonuses}
-                                className={`inline-flex min-h-7 cursor-pointer items-center rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                                className={`inline-flex min-h-7 cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
                                     roadmap.includeBonuses
-                                        ? "border-(--border-ink) bg-(--pastel-mint-light) text-(--text-ink)"
+                                        ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
                                         : "border-(--border-subtle) bg-(--bg-canvas) text-(--text-muted) hover:text-(--text-ink)"
                                 }`}
                             >
@@ -323,7 +321,7 @@ export function RoadmapCard({
                     {(close) => (
                         <dl className="space-y-1.5 text-xs">
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Pool
                                 </dt>
                                 <dd>
@@ -339,13 +337,13 @@ export function RoadmapCard({
                                         close();
                                         setHaircutOpen(true);
                                     }}
-                                    className="flex min-h-11 items-center font-bold text-(--text-ink) underline"
+                                    className="flex min-h-11 items-center font-semibold text-(--text-ink) underline"
                                 >
                                     Edit haircut
                                 </button>
                             </div>
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Saving
                                 </dt>
                                 <dd>
@@ -355,7 +353,7 @@ export function RoadmapCard({
                                 </dd>
                             </div>
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Order
                                 </dt>
                                 <dd>
@@ -366,7 +364,7 @@ export function RoadmapCard({
                             </div>
                             {result.cpfOa && result.cpfOa.used > 0 && (
                                 <div>
-                                    <dt className="font-bold text-(--text-ink)">
+                                    <dt className="font-semibold text-(--text-ink)">
                                         CPF OA
                                     </dt>
                                     <dd>
@@ -380,7 +378,7 @@ export function RoadmapCard({
                                 </div>
                             )}
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Life events
                                 </dt>
                                 <dd>
@@ -390,7 +388,7 @@ export function RoadmapCard({
                             </div>
                             {reality.status === "ok" && (
                                 <div>
-                                    <dt className="font-bold text-(--text-ink)">
+                                    <dt className="font-semibold text-(--text-ink)">
                                         Balances grew
                                     </dt>
                                     <dd>
@@ -419,7 +417,7 @@ export function RoadmapCard({
                     />
                     <p
                         aria-live="polite"
-                        className="min-h-5 text-xs font-bold text-(--text-ink)"
+                        className="min-h-5 text-xs font-semibold text-(--text-ink)"
                     >
                         {selectedId === SPARE_ID ? (
                             mask(`${formatSGDEstimate(spareToday)} spare today`)
@@ -436,7 +434,10 @@ export function RoadmapCard({
                     </p>
                 </div>
 
-                <ol aria-label="Goals by date" className="space-y-1.5">
+                <ol
+                    aria-label="Goals by date"
+                    className="divide-y divide-(--border-subtle)"
+                >
                     {result.goals.map((g) => {
                         const badge = STATUS_BADGE[g.status];
                         const isSelected = g.goal.id === selectedId;
@@ -450,13 +451,13 @@ export function RoadmapCard({
                                             isSelected ? null : g.goal.id,
                                         )
                                     }
-                                    className={`flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left transition-colors ${
+                                    className={`flex min-h-14 w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-2 text-left transition-press active:scale-[0.99] ${
                                         isSelected
-                                            ? "border-(--border-ink) bg-(--pastel-butter-light)"
-                                            : "border-(--border-subtle) bg-(--bg-canvas) hover:border-(--border-ink)"
+                                            ? "bg-(--pastel-butter-light)"
+                                            : ""
                                     }`}
                                 >
-                                    <span className="w-16 shrink-0 font-mono-num text-[11px] font-bold text-(--text-muted)">
+                                    <span className="w-16 shrink-0 font-num text-[11px] font-semibold text-(--text-muted)">
                                         {formatShortMonth(g.goal.targetDate)}
                                     </span>
                                     <span
@@ -468,10 +469,11 @@ export function RoadmapCard({
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <TruncatedText
                                             text={g.goal.title}
-                                            className="text-xs font-bold text-(--text-ink)"
+                                            className="text-xs font-semibold text-(--text-ink)"
                                         />
-                                        <span className="font-mono-num text-[11px] text-(--text-muted)">
+                                        <span className="font-num text-[11px] text-(--text-muted)">
                                             <CurrencyText
+                                                className="font-semibold"
                                                 formatted={formatSGDTarget(
                                                     g.goal.targetAmount,
                                                 )}
@@ -495,7 +497,7 @@ export function RoadmapCard({
 
             {/* Trade-offs */}
             {isShort && tradeOffs.length > 0 && (
-                <div className="space-y-2 border-t-2 border-(--border-subtle) pt-3">
+                <div className="space-y-2 border-t border-(--border-subtle) pt-3">
                     <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                         Trade-offs
                     </span>
@@ -508,7 +510,7 @@ export function RoadmapCard({
                                     key={key}
                                     className="flex min-h-11 items-center gap-2 rounded-xl bg-(--bg-cream) px-3 py-1.5"
                                 >
-                                    <span className="min-w-0 flex-1 wrap-break-word text-xs font-bold text-(--text-ink)">
+                                    <span className="min-w-0 flex-1 wrap-break-word text-xs font-semibold text-(--text-ink)">
                                         {tradeOffLabel(t)}
                                     </span>
                                     <Badge

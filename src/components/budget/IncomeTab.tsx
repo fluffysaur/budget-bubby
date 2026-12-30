@@ -48,25 +48,25 @@ function WaterfallRow({
         >
             <span
                 aria-hidden="true"
-                className="w-3 shrink-0 text-center text-xs font-bold text-(--text-muted)"
+                className="w-3 shrink-0 text-center text-xs font-medium text-(--text-muted)"
             >
                 {sign === "minus" ? "−" : sign === "equals" ? "=" : ""}
             </span>
             <span
                 className={`min-w-0 flex-1 text-xs text-(--text-ink) ${
-                    emphasis ? "font-black" : "font-bold"
+                    emphasis ? "font-bold" : "font-medium"
                 }`}
             >
                 {label}
                 {note && (
-                    <span className="ml-1.5 font-semibold text-(--text-muted)">
+                    <span className="ml-1.5 font-medium text-(--text-muted)">
                         {note}
                     </span>
                 )}
             </span>
             <span
                 className={`shrink-0 text-(--text-ink) ${
-                    emphasis ? "font-black" : ""
+                    emphasis ? "font-bold" : ""
                 }`}
             >
                 <CurrencyText amount={amount} size="md" />
@@ -124,14 +124,14 @@ export function IncomeTab({
                         type="button"
                         data-testid="manage-recurring-link"
                         onClick={onManageRecurring}
-                        className="relative after:absolute after:-inset-2 after:content-[''] inline-flex items-center gap-1 text-[11px] font-bold text-(--text-muted) hover:text-(--text-ink) hover:underline transition-colors cursor-pointer"
+                        className="relative after:absolute after:-inset-2 after:content-[''] inline-flex items-center gap-1 text-[11px] font-semibold text-(--text-muted) hover:text-(--text-ink) hover:underline transition-colors cursor-pointer"
                     >
                         <span>Manage in Recurring</span>
                         <ArrowUpRight className="h-3 w-3" />
                     </button>
                 </div>
 
-                <div className="divide-y divide-(--border-subtle) overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card)">
+                <div className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-subtle) bg-(--bg-card)">
                     <WaterfallRow label="Gross" amount={gross} />
                     <WaterfallRow
                         label="CPF"

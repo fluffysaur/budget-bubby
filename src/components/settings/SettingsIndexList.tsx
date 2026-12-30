@@ -11,26 +11,47 @@ import {
     SlidersHorizontal,
     Smartphone,
     Sparkles,
+    type LucideIcon,
 } from "lucide-react";
 import {
     SETTINGS_SECTIONS,
     settingsPath,
     type SettingsSection,
 } from "../../lib/settingsRoutes";
+import { isLiveStatus } from "../../lib/settingsStatus";
+import { Badge } from "../ui/Badge";
+import { SettingsGroup, SettingsIcon } from "./SettingsRow";
 
-const SECTION_ICONS: Record<SettingsSection, React.ReactNode> = {
-    general: <SlidersHorizontal className="h-4 w-4" strokeWidth={2.5} />,
-    notifications: <Bell className="h-4 w-4" strokeWidth={2.5} />,
-    ai: <Sparkles className="h-4 w-4" strokeWidth={2.5} />,
-    "auto-capture": <Smartphone className="h-4 w-4" strokeWidth={2.5} />,
+const SECTION_ICONS: Record<SettingsSection, LucideIcon> = {
+    general: SlidersHorizontal,
+    notifications: Bell,
+    ai: Sparkles,
+    "auto-capture": Smartphone,
 };
 
-const SECTION_COLORS: Record<SettingsSection, string> = {
-    general: "bg-(--pastel-lilac)",
-    notifications: "bg-(--pastel-mint)",
-    ai: "bg-(--pastel-butter)",
-    "auto-capture": "bg-(--pastel-pink)",
-};
+function StatusLabel({ id, status }: { id: SettingsSection; status: string }) {
+    const testId = `settings-status-${id}`;
+    if (isLiveStatus(status) || status === "Blocked") {
+        return (
+            <Badge
+                data-testid={testId}
+                variant={status === "Blocked" ? "near" : "ok"}
+                size="sm"
+                className="shrink-0"
+            >
+                {status}
+            </Badge>
+        );
+    }
+    return (
+        <span
+            data-testid={testId}
+            className="shrink-0 text-xs font-medium text-(--text-muted)"
+        >
+            {status}
+        </span>
+    );
+}
 
 export interface SettingsIndexListProps {
     statuses: Record<SettingsSection, string>;
@@ -43,45 +64,38 @@ export function SettingsIndexList({
     activeSection = null,
 }: SettingsIndexListProps) {
     return (
-        <nav aria-label="Settings groups" className="space-y-2.5">
-            {SETTINGS_SECTIONS.map(({ id, title }) => {
-                const isActive = activeSection === id;
-                return (
-                    <Link
-                        key={id}
-                        to={settingsPath(id)}
-                        state={{ fromIndex: true }}
-                        replace={activeSection !== null}
-                        data-testid={`settings-row-${id}`}
-                        aria-current={isActive ? "page" : undefined}
-                        className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 border-(--border-ink) p-3 shadow-cute-sm transition-press active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ${
-                            isActive
-                                ? "bg-(--pastel-lilac-light)"
-                                : "bg-(--bg-card) hover:bg-(--bg-cream)"
-                        }`}
-                    >
-                        <div
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-(--text-on-pastel) shadow-cute-sm ${SECTION_COLORS[id]}`}
+        <nav aria-label="Settings groups">
+            <SettingsGroup>
+                {SETTINGS_SECTIONS.map(({ id, title }) => {
+                    const isActive = activeSection === id;
+                    return (
+                        <Link
+                            key={id}
+                            to={settingsPath(id)}
+                            state={{ fromIndex: true }}
+                            replace={activeSection !== null}
+                            data-testid={`settings-row-${id}`}
+                            aria-current={isActive ? "page" : undefined}
+                            className={`flex min-h-15 items-center gap-3 px-4 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--peony) ${
+                                isActive
+                                    ? "bg-(--pastel-lilac-light)"
+                                    : "hover:bg-(--bg-cream) active:bg-(--bg-cream)"
+                            }`}
                         >
-                            {SECTION_ICONS[id]}
-                        </div>
-                        <span className="min-w-0 flex-1 truncate text-sm font-bold text-(--text-ink)">
-                            {title}
-                        </span>
-                        <span
-                            data-testid={`settings-status-${id}`}
-                            className="shrink-0 text-xs font-bold text-(--text-muted)"
-                        >
-                            {statuses[id]}
-                        </span>
-                        <ChevronRight
-                            className="h-4 w-4 shrink-0 text-(--text-muted)"
-                            strokeWidth={2.5}
-                            aria-hidden="true"
-                        />
-                    </Link>
-                );
-            })}
+                            <SettingsIcon icon={SECTION_ICONS[id]} />
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-ink)">
+                                {title}
+                            </span>
+                            <StatusLabel id={id} status={statuses[id]} />
+                            <ChevronRight
+                                className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                strokeWidth={2.5}
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    );
+                })}
+            </SettingsGroup>
         </nav>
     );
 }

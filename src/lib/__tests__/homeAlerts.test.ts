@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     KIND_RANK,
+    buildHomeAlerts,
     buildPiggyAlerts,
     sortHomeAlerts,
     type HomeAlert,
@@ -14,30 +15,27 @@ function makeAlert(kind: HomeAlert["kind"], id: string): HomeAlert {
         signature: id,
         title: id,
         meta: "",
-        figure: { kind: "count", value: 1 },
+        figure: { kind: "money", amount: 1 },
         caption: "",
         cta: "Go",
     };
 }
 
 describe("homeAlerts priority", () => {
-    it("ranks inbox first before over-cap, due bills, near-cap, and recap", () => {
-        expect(KIND_RANK.inbox).toBeLessThan(KIND_RANK["cap-over"]);
+    it("ranks over-cap before due bills, near-cap, and recap", () => {
         expect(KIND_RANK["cap-over"]).toBeLessThan(KIND_RANK.bill);
         expect(KIND_RANK.bill).toBeLessThan(KIND_RANK["cap-near"]);
         expect(KIND_RANK["cap-near"]).toBeLessThan(KIND_RANK.recap);
     });
 
-    it("sorts inbox alert ahead of due card bill alerts", () => {
+    it("sorts over-cap ahead of due card bill alerts", () => {
         const sorted = sortHomeAlerts([
             makeAlert("recap", "r1"),
             makeAlert("bill", "b1"),
             makeAlert("cap-over", "c1"),
             makeAlert("cap-near", "c2"),
-            makeAlert("inbox", "inbox"),
         ]);
         expect(sorted.map((a) => a.kind)).toEqual([
-            "inbox",
             "cap-over",
             "bill",
             "cap-near",
@@ -135,5 +133,36 @@ describe("buildPiggyAlerts", () => {
             "2026-12-20",
         );
         expect(staleAlerts).toEqual([]);
+    });
+});
+
+describe("surplus alert", () => {
+    const input = {
+        categories: [],
+        month: "2026-12",
+        scope: "household",
+        cycles: [],
+        recap: { week: { start: "2026-11-02", end: "2026-11-08" }, spent: 5 },
+    };
+
+    it("ranks below piggy news and above the recap", () => {
+        const alerts = buildHomeAlerts({
+            ...input,
+            surplus: { month: "2026-11", amount: 120.5 },
+        });
+        expect(alerts.map((a) => a.kind)).toEqual(["surplus", "recap"]);
+        expect(alerts[0]).toMatchObject({
+            id: "surplus:household",
+            signature: "2026-11|120.5",
+            meta: "From November 2026",
+            caption: "unspent",
+            cta: "Bank Surplus",
+        });
+        expect(KIND_RANK.bill).toBeLessThan(KIND_RANK.surplus);
+        expect(KIND_RANK["cap-over"]).toBeLessThan(KIND_RANK.surplus);
+    });
+
+    it("is absent without a surplus", () => {
+        expect(buildHomeAlerts(input).map((a) => a.kind)).toEqual(["recap"]);
     });
 });

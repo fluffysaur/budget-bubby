@@ -110,7 +110,7 @@ export function DeleteExpenseModal({
                     )}
 
                     {/* Expense Summary Card */}
-                    <Card elevation="sm" className="p-4 space-y-3 mb-3">
+                    <Card elevation="flat" className="p-4 space-y-3 mb-3">
                         <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                                 <h3 className="font-bold text-(--text-ink) text-base truncate">
@@ -130,7 +130,7 @@ export function DeleteExpenseModal({
                                     />
                                 </div>
                                 {hasForeignCurrency && (
-                                    <div className="text-[11px] font-mono-num font-semibold text-(--text-muted)">
+                                    <div className="text-[11px] font-num font-semibold text-(--text-muted)">
                                         {formatForeignAmount(
                                             expense.original_amount!,
                                             expense.original_currency!,
@@ -152,7 +152,7 @@ export function DeleteExpenseModal({
                             )}
 
                             {/* Payer */}
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-(--border-ink) bg-(--bg-canvas) px-2.5 py-0.5 font-semibold text-(--text-ink)">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-(--bg-canvas) px-2.5 py-0.5 font-semibold text-(--text-ink)">
                                 <MemberBubby
                                     member={payer}
                                     members={members}
@@ -163,7 +163,7 @@ export function DeleteExpenseModal({
                             </span>
 
                             {/* Date */}
-                            <span className="text-(--text-muted) font-mono-num font-semibold text-xs ml-auto">
+                            <span className="text-(--text-muted) font-num font-semibold text-xs ml-auto">
                                 {formatDisplayDate(expense.date)}
                             </span>
                         </div>

@@ -9,20 +9,18 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
 - **CSS Variables**: Always use the canonical shorthand `(--variable)` instead of `[var(--variable)]`:
     - `hover:text-(--text-ink)` (NOT `hover:text-[var(--text-ink)]`)
     - `bg-(--bg-card)` (NOT `bg-[var(--bg-card)]`)
-    - `border-(--border-ink)` (NOT `border-[var(--border-ink)]`)
+    - `border-(--border-subtle)` (NOT `border-[var(--border-subtle)]`)
     - Use theme pastel tokens: `bg-(--pastel-lilac-light)`, `bg-(--pastel-butter-light)`, `bg-(--pastel-mint-light)`, `bg-(--pastel-coral-light)`, `bg-(--pastel-pink-light)`.
     - Never use hardcoded arbitrary hex color values (e.g. `bg-[#dfc2ff]` or `bg-[#ffe999]`) when theme CSS variables exist.
 - **Theme Shadow Utilities**: Theme shadows defined in `@theme` must be written directly as utility classes rather than wrapped in variable parens:
-    - `shadow-cute` (NOT `shadow-(--shadow-cute)` or `shadow-[var(--shadow-cute)]`)
-    - `shadow-cute-sm` (NOT `shadow-(--shadow-cute-sm)`)
-    - `shadow-cute-lg` (NOT `shadow-(--shadow-cute-lg)`)
+    - `shadow-slab`, `shadow-dock`, `shadow-satin` (NOT `shadow-(--shadow-slab)`)
 - **Borders**: Use standard border width tokens:
-    - `border-2` (NOT `border-[2px]` or `border-[1.5px]`)
+    - `border` for soft hairlines; `border-2` (NOT `border-[2px]` or `border-[1.5px]`)
     - `border-t-2` (NOT `border-t-[2px]`)
 - **Z-Index & Integer Values**:
     - Use unbracketed integers directly: `z-9999` (NOT `z-[9999]`), `z-50` (NOT `z-[50]`).
-- **Transforms & Tactile Press**:
-    - `active:translate-x-0.5 active:translate-y-0.5` (NOT `active:translate-x-[1px] active:translate-y-[1px]`)
+- **Transforms & Press**:
+    - `transition-press active:scale-[0.97]` on pills and buttons, `active:scale-[0.94]` on round icon buttons, `active:scale-[0.99]` on rows and cards.
 - **Grid Spacing & Dimensions**:
     - `min-w-40` (160px), `min-w-24` (96px), `max-w-25` (100px), `max-w-65` (260px) instead of arbitrary pixel brackets (`max-w-[260px]`).
 - **Text Wrapping**:
@@ -48,9 +46,19 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
 
 ### A. Design System & Token Discipline
 
-Budget Bubby uses a tactile, friendly "Warm Oat" aesthetic with neo-brutalist / cute design touches:
+Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Espresso" (dark), with sorbet accents and Peony satin for primary actions:
 
-- **Borders & Shadows**: Standard `border-2 border-(--border-ink)` and `shadow-cute` or `shadow-cute-sm`.
+- **Slabs**: `rounded-[22px] border border-(--border-slab) bg-(--bg-card) shadow-slab`, which is what `<Card>` renders. `--border-slab` is transparent in light and a hairline in dark. Rows inside a slab are split by `divide-(--border-subtle)` hairlines. No box inside a box.
+- **Floating chrome**: `shadow-dock` for the bottom dock, dropdowns, sheets and drawers.
+- **Satin**: `bg-(image:--satin-peony) shadow-satin` with `text-(--text-on-pastel)`, for primary buttons and the Add button only. White on Peony is below 4.5:1.
+- **Form fields**: `border-(--border-field)` (3:1 against the page and cards) via `fieldClass()`.
+- **Tones**: `--tone-ok` / `near` / `over` fills, each with `-bg`, `-text` and `-rim`. Tone and wash tokens carry their own dark values: never add `dark:bg-emerald-950/40`-style overrides on top.
+- **Washes and pills**: `--wash-food|groceries|transport|fun|bills` for soft callout backgrounds (never behind a category icon, which is a sticker), `--pill-home|spend|accounts|plan` for the active section. Both take `text-(--text-ink)`.
+- **Open hero**: on Home the one-line greeting, Left to Spend and the swipeable category row sit straight on the band, with no slab around them. By day the band carries a few `animate-hero-sparkle` sparkles. Other pages lead with their main figure, label and meter straight on the page too, with no slab (Piggy keeps its centred slab).
+- **Home band**: `--band-*` are gradients, so use `bg-(image:--band-bg)`. `--band-tint` is the matching solid colour (status bar, veil).
+- **White on white**: `--border-slab` is transparent in light, so a card inside a white sheet or modal uses `border-(--border-subtle)` and no shadow.
+- **Selected chips**: `rounded-full border border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)`; idle ones `border-(--border-subtle) bg-(--bg-card)`. Prefer `<FilterChip />`.
+- **Guard**: `tests/StyleGuard.test.ts` fails on the pre-0.15 look (ink outlines, hard offset shadows, press shifts), hex colours outside artwork and presets, grey dark overrides and `·`.
 - **Theme Tokens**: Always prefer project tokens:
     - Backgrounds: `bg-(--bg-canvas)`, `bg-(--bg-cream)`, `bg-(--bg-card)`.
     - Text: `text-(--text-ink)`, `text-(--text-muted)`, `text-(--text-faint)`.
@@ -63,13 +71,18 @@ Never roll custom raw containers, ad-hoc dialogs, or handwritten alert boxes whe
 - **Alert Banners**: Always use `<Alert variant="danger" | "warning" | "info" | "success" title={...}>{children}</Alert>` for form error messages, validation warnings, and feedback banners. Never write inline ad-hoc alert containers (e.g. `p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700`).
 - **Confirmation Dialogs**: Always use `<ConfirmModal isOpen={...} onClose={...} onConfirm={...} title="..." variant="danger" | "warning" | "primary" />` for deletion confirmations and destructive state transitions. Handlers passed to `onConfirm` must be `async`, must `await` the operation (or mutation), and must only invoke `onClose()` upon successful completion. This ensures `<ConfirmModal />` displays its internal loading state during the operation and catches rejections into an in-modal alert without closing prematurely.
 - **Category Badges**: Always use `<CategoryBadge name={...} color={...} icon={...} size="sm" | "md" />` for displaying category dots, icons, and labels.
-- **Cards & Stats**: Use `<Card variant="..." elevation="tactile" | "sm" | "flat" | "subtle" />` and `<StatCard />`. Use `elevation="sm"` for clean bordered cards with `shadow-cute-sm`. Use the `footer`, `subtitle`, and `badge` props of `StatCard` for pacing/limits rather than building custom cards from scratch.
+- **Cards & Stats**: Use `<Card variant="..." elevation="tactile" | "sm" | "flat" | "subtle" />` and `<StatCard />`. `tactile` and `sm` are raised slabs; use `flat` for a hairline card inside a sheet or modal. Use the `footer`, `subtitle`, and `badge` props of `StatCard` for pacing/limits rather than building custom cards from scratch.
 - **Buttons**: Always `<Button variant="primary" | "secondary" | "danger" | "butter" | "ghost" | "outline" size="sm" | "md" | "lg" | "icon-sm" | "icon-md" />` with `leftIcon` or `rightIcon`.
-- **Dialogs & Modals**: Always `<AnimatedModal />` with `<ModalHeader />`, `<ModalBody />`, and `<ModalFooter />`.
+- **Dialogs & Modals**: Always `<AnimatedModal />` with `<ModalHeader />`, `<ModalBody />`, and `<ModalFooter />`. For on-demand detail use `variant="side-sheet" isDrawerOnMobile`: a bottom sheet on phones, a 390px right-hand drawer on `md+`.
+- **Detail sheets**: Keep pages to the figures people check daily and put the rest behind a tap in `<DetailSheet title subtitle icon footer>` (it wraps the drawer above, and mounts its content only when open). Use `<DetailRows rows={[{ label, value }]} />` inside for label and value pairs. Examples: the category detail on Home, Filter, Trends and Settle on Expenses, and the `<BudgetInsights />` rows on Budget. Don't use it for forms: it never asks to discard changes.
+- **Meters**: `<MeterBar />` for progress against a limit. For a budget in the current month pass `marker` from `getMonthPace()` (`src/lib/spendPace.ts`), a tick showing how far into the month it is; leave it out for other months. `<StackedBar size="md" />` shows how a total is split.
+- **Captures to sort**: `<SortAlertCard />` is the one bar for waiting captures, on Home and Expenses only. Don't add a second alert for them.
 - **Badges & Indicators**: Always `<Badge variant="..." />`. Static badges/chips are not live regions; never use `role="status"`. Use `<span aria-label={...}>` or `<Badge />`. Short labels must remain clear (e.g. `Insur.`, not cryptic `Ins`).
 - **Inputs & Selects**: Always `<Input />` and `<Select />`.
+- **Sliders**: Always `<RangeSlider />`. It draws its own peony track and doesn't hijack scrolling; never set `accent-*` on it.
 - **Number fields**: Always `<CurrencyInput />` for money and `<NumberField />` for percentages, miles, days and counts; never `<Input type="number">`. `entry="cents"` (1250 becomes 12.50) for money that has moved: payments, statements, balances, bonuses. Leave it out for planned amounts: goals, budgets, salary, limits. `allowNegative` is for balances only. `onValueChange` gives a plain number string, so never store or parse the grouped text on screen (`parseFloat("1,250")` is 1). Use `sizeVariant="sm"` in dense rows. Add Expense keeps its own `<CentsFirstAmountInput />`.
-- **Currency & Numbers**: Use `<CurrencyText amount={...} />` or `formatSGD(...)`.
+- **Currency & Numbers**: Use `<CurrencyText amount={...} />` or `formatSGD(...)`. Amounts use the heading font with tabular figures (`font-num`); plain `font-mono` is only for card digits, the version string, tokens and code.
+- **Main figure**: one per page, `<CurrencyText size="page" />` (`home` on Home), inside an `@container` so long values shrink to one line. `hero` is the smaller headline inside sheets.
 - **Cents vs whole dollars**: actual amounts use `formatSGD` (cents). Plans, estimates, averages, limits and shortfalls use `formatSGDEstimate` (whole dollars; shortfalls via `ceilToDollar`). Goal targets use `formatSGDTarget`. `formatSGDCompact` only on chart axes.
 - **Tooltips & Popovers**: Always `<TooltipPopover />` for definitions or contextual calculations.
 - **Overflow Protection**: Always wrap dynamic labels with `<TruncatedText text={...} />`.
@@ -81,15 +94,30 @@ Never re-declare shared constants or calculations locally across feature modules
 
 - **Month Names**: Always import `MONTH_NAMES_SHORT` or `MONTH_NAMES_FULL` (or the canonical `MONTH_NAMES` alias) from `src/lib/dateUtils`. Never re-declare `const MONTH_NAMES = ['Jan', 'Feb', ...]`.
 - **Category Presets & Icons**: Always import `PRESET_COLORS`, `PRESET_ICONS`, and `getCategoryIconComponent` from `src/lib/categoryPresets`. Never recreate color lists or icon mapping tables in modals.
+- **Stickers**: An icon that names something (a category, menu page, alert, setting or empty state) is `<StickerIcon icon={LucideIcon} />` from `src/components/ui/stickers/StickerIcon`, with no tinted tile behind it. Sizes: `h-8 w-8` in rows (default), `h-5.5 w-5.5` beside a name, `h-6 w-6` in pickers, `h-14 w-14` as an empty state's `illustration`. A category's sticker also takes `tint={category.color}`, which softens that colour onto its main part (`STICKER_TINT_PART`, required for every `PRESET_ICONS` entry); goals, menus, alerts and settings pass no tint. Navigation uses the sticker on the active page and `variant="line"` elsewhere. Actions (arrows, plus, close, search, help), the top bar and icons inside buttons or pills stay plain lucide icons. Drawings live in `stickerArt.ts`, keyed by lucide icon; an icon without one falls back to the plain icon, and every `PRESET_ICONS` entry must have one.
 - **Allocation Auto-Balancing**: Always use `autoBalanceAllocations` from `src/lib/financialFormulas` to adjust unlocked category percentages proportionally to sum to 100%.
 - **DOM & Dirty Checking**: Always use `checkContainerDirty` and `findScrollableAncestor` from `src/lib/domUtils`.
 - **Validation**: Validate form input with a Zod schema in `src/lib/schemas/<domain>.ts`, with each message written in the schema. Show errors inline with `useFieldErrors(INLINE_FIELDS)` from `src/hooks/useFieldErrors`. On submit, call `schema.safeParse(form)`, then `report(result.error, form)`. Pass `errors.<key>` to each field's `error` prop and call `clear("<key>")` in its `onChange`. The `Alert` shows only mutation failures and `formError`, which holds errors for keys with no inline field. Put `noValidate` on the `<form>` so native bubbles don't pre-empt the schema. Form state holds strings, so parse numbers with the helpers in `src/lib/schemas/shared.ts`, never `z.coerce.number()` (it turns `""` into 0). Read `localStorage` JSON through `readJson`/`parseJson` from `src/lib/schemas/storage`. Each schema gets a test in `src/lib/schemas/__tests__/`.
 
 ### D. Usability & User Experience Defaults
 
-- **Touch & Accessibility**: Minimum touch target height `min-h-11` (or `h-10` compact) with tactile press transforms (`active:translate-x-0.5 active:translate-y-0.5`).
+- **Touch & Accessibility**: Minimum touch target height `min-h-11` (or `h-10` compact) with press feedback (`transition-press` and `active:scale-*`).
 - **Row & Card Action Icons**: Use a `›` chevron (`ChevronRight`) vertically centred on the right when tapping the whole row or card opens something; reserve the `✎` pencil (`Pencil`) for a separate edit button only.
-- **Clear Information Hierarchy**: Bold, primary figures in `text-2xl font-black font-display tracking-tight text-(--text-ink)` paired with uppercase tracked secondary labels in `text-xs font-bold uppercase tracking-wider text-(--text-muted)`.
+- **Text hierarchy (amounts lead)**: Only the main amount of a row or tile is bold and dark, so it is what people see first. Body text is medium (500) by default, so small text needs no weight class.
+
+    | Text | Classes |
+    |---|---|
+    | Page figure | `<CurrencyText size="page" />` (extra bold) |
+    | Main amount of a row or tile, even at S$0 | `font-bold text-(--text-ink)` |
+    | Supporting amount ("of S$X", section totals) | `font-semibold text-(--text-muted)` |
+    | Name of a row or tile | `font-semibold text-(--text-ink)` |
+    | Small text: dates, categories, helper text | `text-(--text-muted)` |
+    | Section title | `section-title` (small grey capitals) |
+    | Field label | `text-xs font-bold uppercase tracking-wider text-(--text-muted)` |
+    | Button, selected tab or chip | `font-bold`; idle ones `font-semibold` |
+    | Pill, status text, text link | `font-semibold` |
+
+    Colour marks only what needs action. Never use `font-black`: the fonts stop at 800, so use `font-extrabold`, and only for figures and titles of `text-xl` or larger. Amounts can't go lighter than `font-semibold`, because the heading font starts at 600.
 - **Sensory & Visual Feedback**: For positive financial milestones (e.g., month-end surplus sweep, reaching a savings goal), trigger celebratory feedback (confetti and soft chime sound effects via `playSuccessSound()`).
 - **Actionable Notification & Banner UX**:
     - **Scannable Copy**: Keep banner headlines short and metric-focused (e.g., `S$X,XXX unspent from [Month] budget`) paired with a single actionable subtitle.
@@ -113,13 +141,14 @@ Never re-declare shared constants or calculations locally across feature modules
     - Never use `transition-all`. List the properties instead (`transition-colors`, `.transition-press`).
 - **Reduced motion:**
     - Every animation must respect `prefers-reduced-motion`.
-    - `MotionConfig reducedMotion="user"` covers `motion`. The global CSS rule covers CSS.
+    - `MotionConfig reducedMotion="user"` covers `motion`. The global CSS rule covers CSS, and plays endless animations once.
     - Any JS-driven motion (smooth scroll, drag, pull-to-refresh) must check `matchMedia("(prefers-reduced-motion: reduce)")`.
 - **No layout shift:**
     - Conditional banners and cards animate their height in and out through `collapse`. They never pop into the page flow.
     - Async content keeps its previous data visible (`placeholderData: keepPreviousData`) instead of falling back to a skeleton.
     - Numbers use `tabular-nums`.
 - **Viewport:** The document never scrolls. A full screen is `h-full` and scrolls its own container; a taller page leaves the header under the iOS status bar. Fixed overlays use `dvh`; never use `h-screen` or `min-h-screen`. Fixed elements near the screen edges add `env(safe-area-inset-*)`.
+- **App chrome:** The header floats over `main`, which pads itself by `--main-inset` (the header height, 0 on phone Settings). `HeaderVeil` (plain gradients, no decoration) fades in on scroll. Sticky elements inside `main` already sit below the header. On phones a section's inner page has one header row (back link with the page name as the only `h1`, docked month pill, perspective avatar), so it renders no `PageHeader`; the bell stays mounted but hidden there. The phone dock floats too: `main` keeps `7rem` plus the safe area clear below, and toasts sit at `bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))]`.
 - **Never slower:** Navigation never waits for an exit animation to finish. Keep enter animations at 220ms or less.
 
 ## 6. Microcopy, UX Writing & Brevity Guidelines (`conciseCopyRule`)
@@ -139,7 +168,7 @@ Always maintain a direct, functional, and concise editorial style across all UI 
     - **Title**: Exactly 2 words (e.g. `No Accounts`, `No Goals`, `No Loans`).
     - **Prompt**: Exactly 1 concise action prompt sentence (e.g. `Add an account to start tracking balances.`).
     - **Action**: 1 primary direct CTA button.
-    - **Placeholder exception**: "Under Construction" placeholders for unbuilt features (e.g. Plan > Loans) have no button, since there is nothing to act on yet.
+    - **Unbuilt features**: leave them out of menus and tabs rather than showing a placeholder.
 - **Progressive Disclosure**: Keep high-level views uncluttered. Do not place multi-sentence explanatory paragraphs on primary page dashboards; offload deep background rules or calculation logic into `<TooltipPopover>` or collapsible sections.
 - **Notification & Alert Copy**:
     - **Notification Settings**: Keep toggle descriptions under 8 words (e.g. `Remind before credit card statement due date`, `Daily 6 PM reminder to log spending`).

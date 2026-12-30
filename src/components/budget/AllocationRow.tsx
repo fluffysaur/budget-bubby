@@ -76,7 +76,11 @@ export function AllocationRow({
 }: AllocationRowProps) {
     const altLabel =
         unit === "percent" ? (
-            <CurrencyText amount={dollarEquivalent} size="inline" />
+            <CurrencyText
+                className="font-semibold"
+                amount={dollarEquivalent}
+                size="inline"
+            />
         ) : (
             <span>{parseFloat(percent.toFixed(2))}%</span>
         );
@@ -88,15 +92,15 @@ export function AllocationRow({
         >
             <div className="flex items-center gap-2">
                 <span
-                    className="h-2.5 w-2.5 rounded-full shrink-0 border border-(--border-ink)"
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: cat.color }}
                     aria-hidden="true"
                 />
                 <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="text-xs font-black text-(--text-ink)">
+                    <span className="text-xs font-semibold text-(--text-ink)">
                         <TruncatedText text={cat.name} clickThrough />
                     </span>
-                    <span className="text-2xs font-bold text-(--text-muted) tabular-nums">
+                    <span className="text-2xs font-semibold text-(--text-muted) tabular-nums">
                         {altLabel}
                     </span>
                 </div>
@@ -139,9 +143,7 @@ export function AllocationRow({
                                       ? "0"
                                       : String(dollarEquivalent)
                             }
-                            onValueChange={(v) =>
-                                onDollarChange(cat.id, v)
-                            }
+                            onValueChange={(v) => onDollarChange(cat.id, v)}
                             aria-label="Monthly dollar amount"
                             title={`Monthly dollar amount for ${cat.name}`}
                         />
@@ -172,7 +174,7 @@ export function AllocationRow({
 
             {isDeleting ? (
                 <div className="flex items-center justify-end gap-2 pb-1">
-                    <span className="min-w-0 flex-1 text-xs font-bold text-(--text-muted)">
+                    <span className="min-w-0 flex-1 text-xs font-medium text-(--text-muted)">
                         <TruncatedText text={`Delete ${cat.name}?`} />
                     </span>
                     <Button
@@ -222,7 +224,7 @@ export function AllocationRow({
                         data-testid={`slider-${cat.id}`}
                         value={percent}
                         onValueChange={(v) => onPercentChange(cat.id, v)}
-                        className="min-w-0 flex-1 h-1.5 bg-(--bg-cream) border border-(--border-ink) rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                        className="min-h-11 min-w-0 flex-1"
                     />
                 </div>
             )}
@@ -246,7 +248,11 @@ export function BufferRow({
 }: BufferRowProps) {
     const pctLabel = <span>{parseFloat(percent.toFixed(2))}%</span>;
     const dollarLabel = (
-        <CurrencyText amount={dollarEquivalent} size="inline" />
+        <CurrencyText
+            className="font-semibold"
+            amount={dollarEquivalent}
+            size="inline"
+        />
     );
     return (
         <div
@@ -254,19 +260,19 @@ export function BufferRow({
             className="flex min-h-11 items-center gap-2 bg-(--bg-cream)/50 px-3 py-2"
         >
             <span
-                className="h-2.5 w-2.5 rounded-full shrink-0 border border-(--border-ink)"
+                className="h-2.5 w-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: cat.color }}
                 aria-hidden="true"
             />
             <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="text-xs font-bold text-(--text-muted)">
+                <span className="text-xs font-medium text-(--text-muted)">
                     <TruncatedText text={cat.name} />
                 </span>
-                <span className="text-2xs font-bold text-(--text-faint) tabular-nums">
+                <span className="text-2xs font-semibold text-(--text-faint) tabular-nums">
                     {unit === "percent" ? dollarLabel : pctLabel}
                 </span>
             </div>
-            <span className="shrink-0 text-2xs font-bold text-(--text-faint)">
+            <span className="shrink-0 text-2xs font-medium text-(--text-faint)">
                 Remainder
             </span>
             <span

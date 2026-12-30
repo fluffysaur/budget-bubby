@@ -72,15 +72,15 @@ export function DropdownSurface({
                                 role="dialog"
                                 aria-modal="true"
                                 aria-labelledby={ids.titleId}
-                                className="relative flex max-h-[70dvh] w-full flex-col rounded-t-3xl border-t-2 border-(--border-ink) bg-(--bg-card) pb-[env(safe-area-inset-bottom,0px)] shadow-cute-lg"
+                                className="relative flex max-h-[70dvh] w-full flex-col rounded-t-[28px] border-t border-(--border-slab) bg-(--bg-card) pb-[env(safe-area-inset-bottom,0px)] shadow-dock"
                             >
                                 <div className="flex shrink-0 justify-center pb-1 pt-2.5">
-                                    <div className="h-1.5 w-12 rounded-full bg-(--border-ink) opacity-30" />
+                                    <div className="h-1.5 w-12 rounded-full bg-(--text-muted) opacity-30" />
                                 </div>
                                 <div className="flex min-h-11 shrink-0 items-center gap-3 px-4">
                                     <h2
                                         id={ids.titleId}
-                                        className="min-w-0 flex-1 truncate font-display text-base font-black text-(--text-ink)"
+                                        className="min-w-0 flex-1 truncate font-display text-base font-bold text-(--text-ink)"
                                     >
                                         {title}
                                     </h2>
@@ -117,7 +117,7 @@ export function DropdownSurface({
                         >
                             <m.div
                                 {...pop}
-                                className="flex min-h-0 flex-col overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute"
+                                className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-(--border-slab) bg-(--bg-card) shadow-dock"
                             >
                                 {(search || headerAction) && (
                                     <div className="flex shrink-0 items-center justify-end gap-2 border-b border-(--border-subtle) p-1">

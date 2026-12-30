@@ -1,5 +1,6 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { selectOption, toggleOptions } from "./helpers/select";
+import { closeSheet, openFilters } from "./helpers/sheet";
 import { describe, it, expect, vi } from "vitest";
 import { ExpenseFilterBar } from "../src/components/expenses/ExpenseFilterBar";
 import { ExpenseListTable } from "../src/components/expenses/ExpenseListTable";
@@ -7,7 +8,7 @@ import { mockCategories, mockMembers } from "../src/data/mockSeedData";
 import type { ExpenseFilter } from "../src/types/finance";
 
 describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
-    it("renders search input, mobile filter toggle with active count badge, and quick sort selector", () => {
+    it("counts the filters in use, and keeps search and sort in the sheet", () => {
         const filter: ExpenseFilter = {
             search: "Bowl",
             categoryIds: [mockCategories[0].id],
@@ -25,48 +26,58 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             />,
         );
 
-        // Search input
+        // Filter button with count badge (Bowl, Category, Shared, Tag = 4)
+        expect(
+            screen.getByRole("button", { name: "Filter, 4 on" }),
+        ).toHaveTextContent("4");
+        expect(screen.queryByPlaceholderText(/search/i)).toBeNull();
+
+        openFilters();
         const searchInput = screen.getByPlaceholderText(/search/i);
         expect(searchInput).toHaveValue("Bowl");
 
-        // Mobile Filter Toggle button with count badge (Bowl, Category, Shared, Tag = 4)
-        const toggleBtn = screen.getByRole("button", {
-            name: /toggle filters/i,
-        });
-        expect(toggleBtn).toBeInTheDocument();
-        expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
-        expect(screen.getByText("4")).toBeInTheDocument();
-
         // Sort dropdown
         const sortSelects = screen.getAllByRole("combobox", {
-            name: /sort ledger/i,
+            name: "Sort",
         });
         expect(sortSelects.length).toBeGreaterThanOrEqual(1);
     });
 
-    it("expands and collapses the mobile filter drawer when toggle button is clicked", () => {
-        const filter: ExpenseFilter = { search: "" };
+    it("opens the filters in a sheet, shows the match count and closes with Done", async () => {
         render(
             <ExpenseFilterBar
-                filter={filter}
+                filter={{ search: "" }}
                 onFilterChange={vi.fn()}
                 categories={mockCategories}
                 members={mockMembers}
+                resultCount={12}
             />,
         );
 
-        const toggleBtn = screen.getByRole("button", {
-            name: /toggle filters/i,
-        });
-        expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        const sheet = openFilters();
+        expect(sheet).toHaveTextContent("12 expenses");
 
-        // Click to expand drawer
-        fireEvent.click(toggleBtn);
-        expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
+        fireEvent.click(screen.getByRole("button", { name: "Done" }));
+        await waitFor(() =>
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
 
-        // Click again to collapse drawer
-        fireEvent.click(toggleBtn);
-        expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+        openFilters();
+        await closeSheet("Filter");
+    });
+
+    it("shows the page's own buttons beside Filter", () => {
+        render(
+            <ExpenseFilterBar
+                filter={{}}
+                onFilterChange={vi.fn()}
+                actions={<button type="button">Trends</button>}
+            />,
+        );
+        expect(
+            screen.getByRole("button", { name: "Trends" }),
+        ).toBeInTheDocument();
     });
 
     it("allows clearing search text via the search dismiss button", () => {
@@ -82,6 +93,7 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             />,
         );
 
+        openFilters();
         const dismissBtn = screen.getByRole("button", {
             name: /dismiss search/i,
         });
@@ -111,9 +123,7 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
 
         // Should display chips
         expect(screen.getByText('"Salad"')).toBeInTheDocument();
-        expect(
-            screen.getAllByText(mockCategories[0].name).length,
-        ).toBeGreaterThanOrEqual(2);
+        expect(screen.getByText(mockCategories[0].name)).toBeInTheDocument();
         expect(screen.getByText("#travel")).toBeInTheDocument();
 
         // Remove tag chip
@@ -141,15 +151,16 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             />,
         );
 
+        openFilters();
         const sortSelects = screen.getAllByRole("combobox", {
-            name: /sort ledger/i,
+            name: "Sort",
         });
         await selectOption(sortSelects[0], /Lowest/);
 
         expect(onSortChange).toHaveBeenCalledWith("amount", "asc");
     });
 
-    it("embeds toolbar inside Ledger Card and preserves toolbar when results are empty", () => {
+    it("keeps the toolbar above the list when results are empty", () => {
         const onResetFilters = vi.fn();
         const filter: ExpenseFilter = { search: "NonExistent" };
 
@@ -164,12 +175,9 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             />,
         );
 
-        // Search bar inside the card header remains visible
         expect(
-            screen.getByPlaceholderText(/search merchant/i),
+            screen.getByRole("button", { name: "Filter, 1 on" }),
         ).toBeInTheDocument();
-
-        // Empty state is rendered inside the card body
         expect(screen.getByText(/no expenses/i)).toBeInTheDocument();
 
         // Clear all (toolbar) and Reset Filters (empty state) trigger onResetFilters
@@ -212,9 +220,12 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             />,
         );
         expect(
+            screen.getByRole("button", { name: "Filter, 1 on" }),
+        ).toBeInTheDocument();
+        openFilters();
+        expect(
             screen.getByRole("combobox", { name: "Category" }),
         ).toHaveTextContent(mockCategories[0].name);
-        expect(screen.getByText("1")).toBeInTheDocument();
     });
 
     it("emits categoryIds when ticking categories", async () => {
@@ -228,6 +239,7 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
                 members={mockMembers}
             />,
         );
+        openFilters();
         await toggleOptions("Category", [first.name, second.name]);
         expect(onFilterChange).toHaveBeenCalledWith(
             expect.objectContaining({ categoryIds: [first.id] }),
@@ -252,6 +264,7 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             }),
         ).not.toBeInTheDocument();
 
+        openFilters();
         fireEvent.change(screen.getByPlaceholderText(/search/i), {
             target: { value: "Coffee" },
         });
@@ -280,8 +293,9 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             }),
         ).not.toBeInTheDocument();
 
+        openFilters();
         const sortSelects = screen.getAllByRole("combobox", {
-            name: /sort ledger/i,
+            name: "Sort",
         });
         await selectOption(sortSelects[0], /Lowest/);
         fireEvent.click(
@@ -311,8 +325,9 @@ describe("Mobile-Friendly Filter, Search & Sort in Ledger", () => {
             screen.queryByRole("button", { name: /Remove filter Sort/ }),
         ).not.toBeInTheDocument();
 
+        openFilters();
         const sortSelects = screen.getAllByRole("combobox", {
-            name: /sort ledger/i,
+            name: "Sort",
         });
         await selectOption(sortSelects[0], /Lowest/);
         expect(screen.getByText("Sort: Lowest")).toBeInTheDocument();

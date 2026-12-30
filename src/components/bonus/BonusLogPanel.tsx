@@ -1,30 +1,30 @@
 /**
  * BonusLogPanel Component (Plan › Bonus)
- * Dated bonus log for the household: YTD totals per person, entries grouped
- * by year, and Log / Edit / Delete. While the bonus tables are missing it
- * shows a setup Alert and the legacy calculator instead.
+ * Dated bonus log for the household: year-to-date net split by person, then
+ * slim year rows. The breakdown and each year's bonuses open in sheets, with
+ * Log / Edit / Delete. While the bonus tables are missing it shows a setup
+ * Alert and the legacy calculator instead.
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { Plus, Sparkles } from "lucide-react";
+import { ChevronRight, Plus, Sparkles } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import {
     Alert,
     Button,
     Card,
-    CollapsibleSection,
     ConfirmModal,
     CurrencyText,
+    DetailRows,
+    DetailSheet,
     EmptyStateCard,
     Select,
-    SkeletonCard,
-    SkeletonStatCard,
-    StatCard,
+    Skeleton,
+    SkeletonListRow,
     TruncatedText,
     QueryErrorAlert,
-    MetaList,
-    MetaFigure,
 } from "../ui";
+import { StackedBar, type StackedBarTone } from "../ui/StackedBar";
 import { BonusAllocationCollapsible } from "../budget/BonusAllocationCollapsible";
 import { BonusRow } from "./BonusRow";
 import { BonusFormModal, type BonusSavedInfo } from "./BonusFormModal";
@@ -45,9 +45,17 @@ import { formatSGD } from "../../lib/currency";
 import { getTodayDateString } from "../../lib/dateUtils";
 import { financeService } from "../../services/financeService";
 import type { BaseBudgetProfile, BonusEvent } from "../../types/finance";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 const EMPTY_BONUSES: BonusEvent[] = [];
 const EMPTY_PROFILES: BaseBudgetProfile[] = [];
+
+const PERSON_TONES: { tone: StackedBarTone; dot: string }[] = [
+    { tone: "lilac", dot: "bg-(--pastel-lilac)" },
+    { tone: "mint", dot: "bg-(--pastel-mint)" },
+    { tone: "butter", dot: "bg-(--pastel-butter)" },
+    { tone: "coral", dot: "bg-(--pastel-coral)" },
+];
 
 export interface BonusLogPanelProps {
     className?: string;
@@ -72,6 +80,8 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
         null,
     );
     const [selectedYear, setSelectedYear] = useState<number | null>(null);
+    const [isBreakdownOpen, setIsBreakdownOpen] = useState<boolean>(false);
+    const [openYear, setOpenYear] = useState<number | null>(null);
 
     const events = bonusData?.events ?? EMPTY_BONUSES;
     const profiles = profilesData ?? EMPTY_PROFILES;
@@ -142,12 +152,15 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 className={`space-y-4 ${className}`}
                 data-testid="bonus-log-loading"
             >
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    <SkeletonStatCard />
-                    <SkeletonStatCard />
-                    <SkeletonStatCard />
+                <div aria-hidden="true" className="px-0.5 py-1">
+                    <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
+                    <Skeleton className="mt-0.5 h-5 w-24" />
+                    <Skeleton className="mt-4 h-4 w-full rounded-full" />
                 </div>
-                <SkeletonCard />
+                <Card padding="none" className="px-3.5 py-1">
+                    <SkeletonListRow />
+                    <SkeletonListRow />
+                </Card>
             </div>
         );
     }
@@ -178,6 +191,16 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
         ytd.household.gross > 0
             ? Math.round((ytd.household.cpf / ytd.household.gross) * 100)
             : 0;
+    const recipients = ytd.members.filter((m) => m.count > 0);
+    const split =
+        perspective === "household" && recipients.length > 1
+            ? recipients.map((m, i) => ({
+                  ...m,
+                  ...PERSON_TONES[i % PERSON_TONES.length],
+              }))
+            : [];
+    // Looked up live, so the sheet follows edits and closes once emptied
+    const openGroup = groups.find((g) => g.year === openYear);
 
     return (
         <div className={`space-y-4 ${className}`}>
@@ -188,9 +211,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 />
             )}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-lg font-black font-display tracking-tight text-(--text-ink)">
-                    Bonuses
-                </h2>
+                <h2 className="section-title">Bonuses</h2>
                 <Button
                     variant="primary"
                     leftIcon={<Plus className="h-4 w-4" strokeWidth={2.5} />}
@@ -203,7 +224,9 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
 
             {visibleEvents.length === 0 ? (
                 <EmptyStateCard
-                    icon={<Sparkles className="h-5 w-5" />}
+                    illustration={
+                        <StickerIcon icon={Sparkles} className="h-14 w-14" />
+                    }
                     title="No Bonuses"
                     description="Log a bonus to track it."
                     action={
@@ -214,172 +237,263 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 />
             ) : (
                 <>
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                        <StatCard
-                            title="Gross"
-                            value={formatSGD(ytd.household.gross)}
-                            subtitle={`${ytd.household.count} ${ytd.household.count === 1 ? "bonus" : "bonuses"}`}
-                        />
-                        <StatCard
-                            title="CPF"
-                            value={formatSGD(ytd.household.cpf)}
-                            subtitle={`${avgCpfPct}% avg`}
-                        />
-                        <StatCard
-                            title="Net"
-                            value={formatSGD(ytd.household.net)}
-                            subtitle={`${ytdYear} YTD`}
-                        />
-                    </div>
-
-                    <Card
-                        elevation="sm"
-                        padding="sm"
-                        data-testid="bonus-ytd-table"
-                    >
-                        <div className="mb-2 flex items-center justify-between gap-3">
-                            <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                By person
-                            </span>
-                            {years.length > 1 && (
-                                <div className="w-28 shrink-0">
-                                    <Select
-                                        aria-label="Year"
-                                        id="bonus-ytd-year"
-                                        sizeVariant="sm"
-                                        value={String(ytdYear)}
-                                        onValueChange={(v) =>
-                                            setSelectedYear(Number(v))
-                                        }
-                                        options={years.map((y) => ({
-                                            value: String(y),
-                                            label: String(y),
-                                        }))}
+                    <div data-testid="bonus-hero" className="px-0.5 py-1">
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="@container min-w-0 flex-1">
+                                <div className="text-(--text-ink)">
+                                    <CurrencyText
+                                        amount={ytd.household.net}
+                                        size="page"
                                     />
                                 </div>
-                            )}
-                        </div>
-                        <div className="divide-y divide-(--border-subtle) text-sm">
-                            <div className="flex items-center gap-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                <span className="min-w-0 flex-1">Name</span>
-                                <span className="w-24 shrink-0 text-right">
-                                    Gross
-                                </span>
-                                <span className="hidden w-24 shrink-0 text-right sm:block">
-                                    CPF
-                                </span>
-                                <span className="w-24 shrink-0 text-right">
-                                    Net
-                                </span>
+                                <p className="mt-0.5 text-sm font-medium text-(--text-muted)">
+                                    {ytdYear} net
+                                </p>
                             </div>
-                            {[
-                                ...ytd.members.map((m) => ({
-                                    key: m.memberId,
-                                    name: m.name,
-                                    totals: m,
-                                    bold: false,
-                                })),
-                                ...(perspective === "household"
-                                    ? [
-                                          {
-                                              key: "household",
-                                              name: "Household",
-                                              totals: ytd.household,
-                                              bold: true,
-                                          },
-                                      ]
-                                    : []),
-                            ].map((row) => (
-                                <div
-                                    key={row.key}
-                                    className={`flex items-center gap-2 py-1.5 ${row.bold ? "font-black" : "font-bold"} text-(--text-ink)`}
-                                >
-                                    <div className="min-w-0 flex-1">
-                                        <TruncatedText text={row.name} />
-                                    </div>
-                                    <span className="w-24 shrink-0 text-right font-mono-num">
-                                        <CurrencyText
-                                            formatted={formatSGD(
-                                                row.totals.gross,
-                                            )}
-                                        />
-                                    </span>
-                                    <span className="hidden w-24 shrink-0 text-right font-mono-num sm:block">
-                                        <CurrencyText
-                                            formatted={formatSGD(
-                                                row.totals.cpf,
-                                            )}
-                                        />
-                                    </span>
-                                    <span className="w-24 shrink-0 text-right font-mono-num">
-                                        <CurrencyText
-                                            formatted={formatSGD(
-                                                row.totals.net,
-                                            )}
-                                        />
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </Card>
-
-                    <div className="space-y-3">
-                        {groups.map((group) => (
-                            <CollapsibleSection
-                                key={group.year}
-                                title={String(group.year)}
-                                subtitle={
-                                    <MetaList
-                                        items={[
-                                            <>
-                                                <MetaFigure>
-                                                    <CurrencyText
-                                                        amount={
-                                                            group.totals.net
-                                                        }
-                                                    />
-                                                </MetaFigure>{" "}
-                                                net
-                                            </>,
-                                            <>
-                                                <MetaFigure>
-                                                    {group.totals.count}
-                                                </MetaFigure>{" "}
-                                                {group.totals.count === 1
-                                                    ? "bonus"
-                                                    : "bonuses"}
-                                            </>,
-                                        ]}
-                                    />
-                                }
-                                icon={
-                                    <Sparkles className="h-5 w-5 text-purple-700 dark:text-purple-300" />
-                                }
-                                defaultOpen={
-                                    group.year === currentYear ||
-                                    group.year === groups[0].year
-                                }
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="min-h-11 shrink-0"
+                                aria-haspopup="dialog"
+                                rightIcon={<ChevronRight className="h-4 w-4" />}
+                                onClick={() => setIsBreakdownOpen(true)}
                             >
-                                <div className="divide-y divide-(--border-subtle)">
-                                    <AnimatePresence initial={false}>
-                                        {group.events.map((event) => (
-                                            <BonusRow
-                                                key={event.id}
-                                                event={event}
-                                                recipientName={memberName(
-                                                    event.recipient_id,
-                                                )}
-                                                onEdit={openEdit}
-                                                onDelete={setDeletingEvent}
+                                Breakdown
+                            </Button>
+                        </div>
+                        {split.length > 0 && (
+                            <div className="mt-4">
+                                <StackedBar
+                                    size="md"
+                                    ariaLabel="Net by person"
+                                    segments={split.map((m) => ({
+                                        id: m.memberId,
+                                        label: m.name,
+                                        value: m.net,
+                                        tone: m.tone,
+                                        // Names only: amounts stay private
+                                        tooltip: m.name,
+                                    }))}
+                                />
+                                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                                    {split.map((m) => (
+                                        <li
+                                            key={m.memberId}
+                                            className="flex min-w-0 max-w-full items-start gap-1.5 text-xs font-semibold"
+                                        >
+                                            <span
+                                                aria-hidden="true"
+                                                className={`mt-1 h-2 w-2 shrink-0 rounded-full ${m.dot}`}
                                             />
-                                        ))}
-                                    </AnimatePresence>
-                                </div>
-                            </CollapsibleSection>
-                        ))}
+                                            <span className="min-w-0">
+                                                <TruncatedText
+                                                    text={m.name}
+                                                    className="text-(--text-muted)"
+                                                />
+                                                <CurrencyText
+                                                    amount={m.net}
+                                                    className="block text-sm text-(--text-ink)"
+                                                />
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                     </div>
+
+                    <Card padding="none" className="px-3.5">
+                        <ul className="divide-y divide-(--border-subtle)">
+                            {groups.map((group) => (
+                                <li key={group.year}>
+                                    <button
+                                        type="button"
+                                        aria-haspopup="dialog"
+                                        onClick={() => setOpenYear(group.year)}
+                                        className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-(--text-ink) transition-press active:scale-[0.99]"
+                                    >
+                                        <span className="shrink-0 text-sm font-bold">
+                                            {group.year}
+                                        </span>
+                                        <span className="min-w-0 flex-1 truncate text-xs text-(--text-muted)">
+                                            {group.totals.count}{" "}
+                                            {group.totals.count === 1
+                                                ? "bonus"
+                                                : "bonuses"}
+                                        </span>
+                                        <span className="shrink-0">
+                                            <CurrencyText
+                                                amount={group.totals.net}
+                                            />
+                                        </span>
+                                        <ChevronRight
+                                            aria-hidden="true"
+                                            className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                            strokeWidth={2.5}
+                                        />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
                 </>
             )}
+
+            <DetailSheet
+                isOpen={isBreakdownOpen && visibleEvents.length > 0}
+                onClose={() => setIsBreakdownOpen(false)}
+                title="Breakdown"
+                subtitle={`${ytdYear} YTD`}
+            >
+                <div className="space-y-3" data-testid="bonus-ytd-table">
+                    {years.length > 1 && (
+                        <Select
+                            aria-label="Year"
+                            id="bonus-ytd-year"
+                            sizeVariant="sm"
+                            containerClassName="w-28"
+                            value={String(ytdYear)}
+                            onValueChange={(v) => setSelectedYear(Number(v))}
+                            options={years.map((y) => ({
+                                value: String(y),
+                                label: String(y),
+                            }))}
+                        />
+                    )}
+                    <DetailRows
+                        rows={[
+                            {
+                                label: "Bonuses",
+                                value: ytd.household.count,
+                            },
+                            {
+                                label: "Gross",
+                                value: (
+                                    <CurrencyText
+                                        amount={ytd.household.gross}
+                                    />
+                                ),
+                            },
+                            {
+                                label: "CPF",
+                                value: (
+                                    <span className="flex items-center gap-2">
+                                        <span className="text-xs text-(--text-muted)">
+                                            {avgCpfPct}% avg
+                                        </span>
+                                        <CurrencyText
+                                            amount={ytd.household.cpf}
+                                        />
+                                    </span>
+                                ),
+                            },
+                            {
+                                label: "Net",
+                                value: (
+                                    <CurrencyText amount={ytd.household.net} />
+                                ),
+                            },
+                        ]}
+                    />
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                        By person
+                    </h3>
+                    <div className="divide-y divide-(--border-subtle) text-sm">
+                        <div className="flex items-center gap-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                            <span className="min-w-0 flex-1">Name</span>
+                            <span className="w-24 shrink-0 text-right">
+                                Gross
+                            </span>
+                            <span className="hidden w-24 shrink-0 text-right sm:block">
+                                CPF
+                            </span>
+                            <span className="w-24 shrink-0 text-right">
+                                Net
+                            </span>
+                        </div>
+                        {[
+                            ...ytd.members.map((m) => ({
+                                key: m.memberId,
+                                name: m.name,
+                                totals: m,
+                                bold: false,
+                            })),
+                            ...(perspective === "household"
+                                ? [
+                                      {
+                                          key: "household",
+                                          name: "Household",
+                                          totals: ytd.household,
+                                          bold: true,
+                                      },
+                                  ]
+                                : []),
+                        ].map((row) => (
+                            <div
+                                key={row.key}
+                                className={`flex items-center gap-2 py-1.5 ${row.bold ? "font-bold" : "font-medium"} text-(--text-ink)`}
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <TruncatedText text={row.name} />
+                                </div>
+                                <span className="w-24 shrink-0 text-right font-num">
+                                    <CurrencyText
+                                        formatted={formatSGD(row.totals.gross)}
+                                    />
+                                </span>
+                                <span className="hidden w-24 shrink-0 text-right font-num sm:block">
+                                    <CurrencyText
+                                        formatted={formatSGD(row.totals.cpf)}
+                                    />
+                                </span>
+                                <span className="w-24 shrink-0 text-right font-num">
+                                    <CurrencyText
+                                        formatted={formatSGD(row.totals.net)}
+                                    />
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </DetailSheet>
+
+            <DetailSheet
+                isOpen={Boolean(openGroup)}
+                onClose={() => setOpenYear(null)}
+                title={String(openGroup?.year ?? "Bonuses")}
+            >
+                {openGroup && (
+                    <div className="space-y-3">
+                        <DetailRows
+                            rows={(
+                                [
+                                    ["Gross", openGroup.totals.gross],
+                                    ["CPF", openGroup.totals.cpf],
+                                    ["Net", openGroup.totals.net],
+                                ] as const
+                            ).map(([label, amount]) => ({
+                                label,
+                                value: <CurrencyText amount={amount} />,
+                            }))}
+                        />
+                        <div className="divide-y divide-(--border-subtle)">
+                            <AnimatePresence initial={false}>
+                                {openGroup.events.map((event) => (
+                                    <BonusRow
+                                        key={event.id}
+                                        event={event}
+                                        recipientName={memberName(
+                                            event.recipient_id,
+                                        )}
+                                        onEdit={openEdit}
+                                        onDelete={setDeletingEvent}
+                                    />
+                                ))}
+                            </AnimatePresence>
+                        </div>
+                    </div>
+                )}
+            </DetailSheet>
 
             <BonusFormModal
                 isOpen={isFormOpen}

@@ -1,8 +1,8 @@
-import { createElement } from "react";
 import { Tag } from "lucide-react";
 import { getCategoryIconComponent } from "../../../lib/categoryPresets";
 import type { BulkRow } from "../../../lib/bulkAddRows";
 import type { Category, SavingsGoal } from "../../../types/finance";
+import { StickerIcon } from "../../ui/stickers/StickerIcon";
 
 interface RowCategoryIconProps {
     row: BulkRow;
@@ -26,25 +26,26 @@ export function RowCategoryIcon({
             : null;
     const glyph = goal ? (
         <span className="text-sm leading-none">{goal.emoji || "🎯"}</span>
+    ) : category ? (
+        <StickerIcon
+            icon={getCategoryIconComponent(category.icon)}
+            tint={category.color}
+            className={bare ? "h-5 w-5" : "h-7 w-7"}
+        />
     ) : (
-        createElement(
-            category ? getCategoryIconComponent(category.icon) : Tag,
-            {
-                className: "h-4 w-4",
-                style: category ? { color: category.color } : undefined,
-                strokeWidth: 2.5,
-            },
-        )
+        <Tag className="h-4 w-4" strokeWidth={2.5} />
     );
     if (bare) return <span aria-hidden="true">{glyph}</span>;
 
     return (
         <span
             aria-hidden="true"
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 ${
-                goal || category
-                    ? "border-(--border-ink) bg-(--bg-canvas)"
-                    : "border-dashed border-(--border-subtle) text-(--text-faint)"
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
+                category
+                    ? "border-transparent"
+                    : goal
+                      ? "border-transparent bg-(--bg-canvas)"
+                      : "border-dashed border-(--border-subtle) text-(--text-faint)"
             }`}
         >
             {glyph}

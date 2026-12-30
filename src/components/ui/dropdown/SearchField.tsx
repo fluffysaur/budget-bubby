@@ -25,7 +25,7 @@ export function SearchField({
                 ref={ref}
                 {...inputProps}
                 placeholder={placeholder}
-                className="min-h-11 w-full rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) py-2 pl-9 pr-3 text-base font-semibold text-(--text-ink) placeholder:text-(--text-muted) focus:bg-(--bg-card) focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) sm:text-sm"
+                className="min-h-11 w-full rounded-xl border border-(--border-field) bg-(--bg-canvas) py-2 pl-9 pr-3 text-base font-semibold text-(--text-ink) placeholder:text-(--text-muted) focus:bg-(--bg-card) focus:outline-none focus:ring-2 focus:border-(--peony) focus:ring-(--peony)/35 sm:text-sm"
             />
         </div>
     );

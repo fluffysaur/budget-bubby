@@ -1,7 +1,7 @@
 /**
- * Spend: a bold card with the number of captures to sort. Shown above the
- * tabs on Expenses and Budget until the Inbox is empty (no dismiss). It keeps
- * its own top gap so the page doesn't jump as it opens and closes.
+ * A slim bar with the number of captures to sort, on Home and Expenses until
+ * the Inbox is empty (no dismiss). It keeps its own
+ * gap (`className`) so the page doesn't jump as it opens and closes.
  */
 
 import { AnimatePresence, m } from "motion/react";
@@ -10,9 +10,12 @@ import { useInboxSummary } from "../../hooks/finance/inbox";
 import { emitAppEvent } from "../../lib/appEvents";
 import { collapse } from "../../lib/motion";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
 
-export function SortAlertCard() {
+export function SortAlertCard({
+    className = "pt-4 pb-1",
+}: {
+    className?: string;
+}) {
     const { data } = useInboxSummary();
     const count = data?.available ? data.pendingCount : 0;
 
@@ -20,31 +23,28 @@ export function SortAlertCard() {
         <AnimatePresence initial={false}>
             {count > 0 && (
                 <m.div key="sort-alert" {...collapse}>
-                    <div className="pt-5 pb-1">
-                        <Card
-                            variant="butter-bold"
-                            elevation="sm"
-                            padding="none"
+                    <div className={className}>
+                        <div
                             role="group"
                             aria-label={`${count} to sort`}
                             data-testid="sort-alert"
-                            className="flex items-center gap-3 p-3.5"
+                            className="flex items-center gap-2.5 rounded-[22px] bg-(--wash-food) p-1.5 pl-3 text-(--text-ink)"
                         >
-                            <span className="flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-coral-light) px-1.5 font-display text-lg font-black text-(--text-ink)">
+                            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-(--pastel-butter) px-1.5 text-sm font-bold tabular-nums text-(--text-on-pastel)">
                                 {formatBadgeCount(count)}
                             </span>
-                            <h2 className="min-w-0 flex-1 font-display text-base font-extrabold">
+                            <h2 className="min-w-0 flex-1 font-display text-sm font-bold">
                                 To sort
                             </h2>
                             <Button
                                 variant="secondary"
-                                size="md"
+                                size="sm"
                                 className="min-h-11 shrink-0"
                                 onClick={() => emitAppEvent("inbox:open", {})}
                             >
                                 Sort
                             </Button>
-                        </Card>
+                        </div>
                     </div>
                 </m.div>
             )}

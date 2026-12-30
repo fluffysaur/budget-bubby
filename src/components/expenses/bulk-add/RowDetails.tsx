@@ -47,7 +47,7 @@ function DetailLine({
         >
             <label
                 htmlFor={htmlFor}
-                className="shrink-0 text-sm font-bold text-(--text-muted)"
+                className="shrink-0 text-sm font-medium text-(--text-muted)"
             >
                 {label}
             </label>
@@ -117,10 +117,10 @@ export function RowDetails({
                     aria-pressed={row.isShared}
                     aria-label={`Split for row ${n}: ${row.isShared ? "50/50" : "Solo"}`}
                     onClick={() => update({ isShared: !row.isShared })}
-                    className={`min-h-11 shrink-0 rounded-xl border-2 px-3 text-sm font-bold text-(--text-ink) active:translate-x-0.5 active:translate-y-0.5 ${
+                    className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold transition-press active:scale-[0.97] ${
                         row.isShared
-                            ? "border-(--border-ink) bg-(--pastel-mint-light) shadow-cute-sm"
-                            : "border-(--border-subtle) bg-(--bg-card)"
+                            ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
+                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-ink)"
                     }`}
                 >
                     {row.isShared ? "50/50" : "Solo"}
@@ -199,7 +199,7 @@ export function RowDetails({
                                             ),
                                         })
                                     }
-                                    className="flex min-h-8 max-w-full items-center gap-1 rounded-lg border-2 border-(--border-ink) bg-(--pastel-lilac-light) px-2 text-xs font-bold text-(--text-ink)"
+                                    className="flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--pastel-lilac-light) px-2.5 text-xs font-bold text-(--text-ink)"
                                 >
                                     <span className="min-w-0 truncate">
                                         #{normalizeExpenseTag(tag)}

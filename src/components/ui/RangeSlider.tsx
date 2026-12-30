@@ -13,7 +13,7 @@ export interface RangeSliderProps extends Omit<
 }
 
 /**
- * Native range input that does not hijack vertical scrolling on touch.
+ * Range input with a peony fill that does not hijack vertical scrolling on touch.
  * A touch is held "pending" for an 8px dead zone: a tap commits the track
  * jump, a horizontal drag commits and keeps tracking, a vertical swipe (or a
  * browser pointercancel while it scrolls) discards the jump. Mouse and
@@ -23,6 +23,9 @@ export function RangeSlider({
     value,
     onValueChange,
     className = "",
+    style,
+    min = 0,
+    max = 100,
     onPointerDown,
     onPointerMove,
     onPointerUp,
@@ -41,12 +44,21 @@ export function RangeSlider({
         gesture.current = "idle";
     };
 
+    const span = Number(max) - Number(min);
+    const ratio =
+        span > 0
+            ? Math.min(1, Math.max(0, (value - Number(min)) / span))
+            : 0;
+
     return (
         <input
             {...props}
             type="range"
+            min={min}
+            max={max}
             value={value}
-            className={`touch-pan-y ${className}`}
+            style={{ ...style, "--range-ratio": ratio } as React.CSSProperties}
+            className={`range-slider touch-pan-y ${className}`}
             onChange={(e) => {
                 if (gesture.current === "pending") {
                     pendingValue.current = e.target.value;

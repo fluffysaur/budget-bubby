@@ -1,6 +1,6 @@
 /**
  * Home declutter:
- * - Expenses "Unsettled" card offers Settle Up with a confirmation
+ * - The Settle sheet on Expenses offers Settle Up with a confirmation
  * - Header Bubby (where the streak chip was) opens the sheet on tap, no counts
  */
 
@@ -10,9 +10,11 @@ import {
     fireEvent,
     waitFor,
     act,
+    within,
 } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { openSheet } from "./helpers/sheet";
 import { BubbyAvatarButton } from "../src/components/bubby/BubbyAvatarButton";
 import { onAppEvent } from "../src/lib/appEvents";
 import { readBubbyStore } from "../src/lib/bubby/storage";
@@ -30,6 +32,18 @@ vi.mock("../src/lib/soundEffects", () => ({
     playChaChingSound: vi.fn(),
     initAudioUnlock: vi.fn(),
 }));
+
+/** Settle sheet, then Settle Up, which asks before settling. */
+async function openSettleUp() {
+    const sheet = await openSheet(/^Settle S\$/, "Settle");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Settle Up" }));
+}
+
+const confirmSettle = () =>
+    within(screen.getByRole("dialog", { name: "Settle Up" })).getByRole(
+        "button",
+        { name: "Settle" },
+    );
 
 describe("Expenses Settle Up", () => {
     beforeEach(() => {
@@ -74,10 +88,7 @@ describe("Expenses Settle Up", () => {
             .spyOn(financeService, "settleSharedExpenses")
             .mockResolvedValue();
 
-        const settleBtn = await screen.findByRole("button", {
-            name: /settle up/i,
-        });
-        fireEvent.click(settleBtn);
+        await openSettleUp();
 
         expect(
             await screen.findByText(/Mark shared expenses settled/),
@@ -85,7 +96,7 @@ describe("Expenses Settle Up", () => {
         expect(settleSpy).not.toHaveBeenCalled();
 
         await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Settle" }));
+            fireEvent.click(confirmSettle());
         });
 
         await waitFor(() => {
@@ -128,13 +139,10 @@ describe("Expenses Settle Up", () => {
             </QueryClientProvider>,
         );
 
-        const settleBtn = await screen.findByRole("button", {
-            name: /settle up/i,
-        });
-        fireEvent.click(settleBtn);
+        await openSettleUp();
 
         await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Settle" }));
+            fireEvent.click(confirmSettle());
         });
 
         await waitFor(() => {
@@ -186,11 +194,9 @@ describe("Expenses Settle Up", () => {
             </QueryClientProvider>,
         );
 
-        fireEvent.click(
-            await screen.findByRole("button", { name: /settle up/i }),
-        );
+        await openSettleUp();
         await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Settle" }));
+            fireEvent.click(confirmSettle());
         });
 
         await waitFor(() => {
@@ -210,7 +216,8 @@ describe("Expenses Settle Up", () => {
 
     it("hides Settle Up when nothing is owed", async () => {
         await renderExpensesWithBalance(0);
-        await screen.findByText(/^Unsettled$/i);
+        const sheet = await openSheet(/^Settle/, "Settle");
+        expect(sheet).toHaveTextContent("All settled");
         expect(
             screen.queryByRole("button", { name: /settle up/i }),
         ).not.toBeInTheDocument();

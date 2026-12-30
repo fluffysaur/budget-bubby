@@ -9,10 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Tag, X } from "lucide-react";
 import { haptics } from "../../lib/haptics";
 import type { SwipeDirection } from "../../lib/inbox/swipeDecision";
-import {
-    type SortGroup,
-    type SortView,
-} from "../../lib/inbox/sortViews";
+import { type SortGroup, type SortView } from "../../lib/inbox/sortViews";
 import { prefersReducedMotion } from "../../lib/motion";
 import type {
     Category,
@@ -89,7 +86,7 @@ export function SortList({
             {groups.map((group) => (
                 <section key={group.id} aria-label={groupTitle(group)}>
                     <div className="flex min-h-11 items-center justify-between gap-2">
-                        <h3 className="text-sm font-extrabold text-(--text-ink)">
+                        <h3 className="section-title">
                             {groupTitle(group)}{" "}
                             <span className="text-(--text-muted)">
                                 {group.views.length}
@@ -106,7 +103,7 @@ export function SortList({
                             </Button>
                         )}
                     </div>
-                    <ul className="divide-y divide-(--border-subtle) overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card)">
+                    <ul className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-subtle) bg-(--bg-card) shadow-slab">
                         {group.views.map((view) => (
                             <li key={view.item.id} data-item-id={view.item.id}>
                                 {view.duplicate ? (
@@ -121,7 +118,7 @@ export function SortList({
                                             }
                                         />
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="min-w-0 text-xs font-bold text-(--tone-near-text)">
+                                            <span className="min-w-0 text-xs font-semibold text-(--tone-near-text)">
                                                 Tap the one to keep
                                             </span>
                                             <Button
@@ -245,7 +242,7 @@ function SortRow({
             <div
                 ref={saveRef}
                 aria-hidden="true"
-                className={`absolute inset-0 flex items-center gap-1.5 px-4 text-sm font-extrabold text-(--text-on-pastel) opacity-0 ${
+                className={`absolute inset-0 flex items-center gap-1.5 px-4 text-sm font-semibold text-(--text-on-pastel) opacity-0 ${
                     blocker ? "bg-(--pastel-butter)" : "bg-(--pastel-mint)"
                 }`}
             >
@@ -259,15 +256,15 @@ function SortRow({
                     : blocker === "kind"
                       ? "Card or spend?"
                       : blocker
-                      ? "Needs details"
-                      : payment
-                        ? "Paid"
-                        : "Save"}
+                        ? "Needs details"
+                        : payment
+                          ? "Paid"
+                          : "Save"}
             </div>
             <div
                 ref={discardRef}
                 aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-end gap-1.5 bg-(--accent-coral) px-4 text-sm font-extrabold text-(--text-on-pastel) opacity-0"
+                className="absolute inset-0 flex items-center justify-end gap-1.5 bg-(--accent-coral) px-4 text-sm font-semibold text-(--text-on-pastel) opacity-0"
             >
                 Discard
                 <X className="h-5 w-5" strokeWidth={3} />
@@ -296,20 +293,20 @@ function SortRow({
                     className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
                 >
                     <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm leading-tight font-extrabold wrap-break-word text-(--text-ink)">
+                        <span className="line-clamp-2 text-sm leading-tight font-semibold wrap-break-word text-(--text-ink)">
                             {name}
                         </span>
                         {error ? (
                             <span
                                 role="alert"
-                                className="block text-xs font-bold text-(--tone-over-text)"
+                                className="block text-xs font-semibold text-(--tone-over-text)"
                             >
                                 {error}
                             </span>
                         ) : (
                             <MetaList
                                 nowrap
-                                className="mt-0.5 text-xs font-bold text-(--text-muted)"
+                                className="mt-0.5 text-xs font-medium text-(--text-muted)"
                                 items={[
                                     capturedLabel(item.captured_at, today),
                                     payment ? "Card payment" : item.card_name,
@@ -320,7 +317,7 @@ function SortRow({
                     <CapturedAmount
                         amount={draft.amount}
                         currency={draft.currencyCode}
-                        className="shrink-0 text-sm font-black text-(--text-ink)"
+                        className="shrink-0 text-sm font-bold text-(--text-ink)"
                     />
                 </button>
             </div>

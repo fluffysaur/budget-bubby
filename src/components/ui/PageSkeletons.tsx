@@ -15,19 +15,7 @@ interface PageSkeletonProps {
     className?: string;
 }
 
-function SkeletonTile() {
-    return (
-        <div className="rounded-2xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3">
-            <div className="flex items-center justify-between">
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="h-3 w-6" />
-            </div>
-            <Skeleton className="mt-2.5 h-3.5 w-20" />
-            <Skeleton className="mt-2.5 h-2 w-full rounded-full" />
-        </div>
-    );
-}
-
+/** Home below its greeting band, which stays mounted and loads by itself. */
 export function DashboardSkeleton({ className = "" }: PageSkeletonProps) {
     return (
         <SkeletonGroup
@@ -35,27 +23,6 @@ export function DashboardSkeleton({ className = "" }: PageSkeletonProps) {
             data-testid="dashboard-skeleton"
             className={`space-y-5 ${className}`}
         >
-            {/* Greeting band: headline, tasks button, penguin */}
-            <div className="-mx-4 -mt-6 flex items-end gap-3 rounded-b-[28px] bg-(--bg-cream) px-4 pb-4 pt-3 sm:-mx-6 sm:px-6">
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-                    <Skeleton className="h-8 w-40 max-w-full" />
-                    <Skeleton className="h-11 w-32 rounded-full" />
-                </div>
-                <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
-            </div>
-
-            {/* Left-to-spend hero */}
-            <Card>
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="mt-3 h-9 w-48" />
-                <Skeleton className="mt-3 h-2.5 w-full rounded-full" />
-                <div className="mt-3.5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    {Array.from({ length: 4 }, (_, i) => (
-                        <SkeletonTile key={i} />
-                    ))}
-                </div>
-            </Card>
-
             {/* Recent expenses */}
             <SkeletonCard rows={3} />
 
@@ -119,17 +86,34 @@ export function GoalsSkeleton({ className = "" }: PageSkeletonProps) {
         <SkeletonGroup
             label="Loading goals"
             data-testid="goals-skeleton"
-            className={`grid grid-cols-1 gap-3 xl:grid-cols-2 ${className}`}
+            className={`space-y-5 ${className}`}
         >
-            {Array.from({ length: 4 }, (_, i) => (
-                <Card key={i} padding="none" className="p-3.5">
-                    <div className="flex items-center gap-3">
-                        <Skeleton className="h-14 w-14 shrink-0 rounded-full" />
-                        <div className="min-w-0 flex-1 space-y-2">
-                            <Skeleton className="h-4 w-3/5" />
-                            <Skeleton className="h-6 w-2/5" />
+            {/* Total saved */}
+            <Card>
+                <Skeleton className="h-9 w-44 max-w-full" />
+                <Skeleton className="mt-2 h-4 w-32" />
+                <Skeleton className="mt-4 h-2.5 w-full rounded-full" />
+            </Card>
+
+            {/* Roadmap and projection rows, then the goals */}
+            {[2, 4].map((rows) => (
+                <Card
+                    key={rows}
+                    padding="none"
+                    className="divide-y divide-(--border-subtle) px-3.5"
+                >
+                    {Array.from({ length: rows }, (_, i) => (
+                        <div
+                            key={i}
+                            className="flex min-h-16 items-center gap-3 py-2.5"
+                        >
+                            <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+                            <div className="min-w-0 flex-1 space-y-2">
+                                <Skeleton className="h-4 w-3/5" />
+                                <Skeleton className="h-4 w-2/5" />
+                            </div>
                         </div>
-                    </div>
+                    ))}
                 </Card>
             ))}
         </SkeletonGroup>
@@ -143,8 +127,31 @@ export function AccountsContentSkeleton({ className = "" }: PageSkeletonProps) {
             data-testid="accounts-skeleton"
             className={`space-y-5 ${className}`}
         >
-            <SkeletonCard chart />
-            <SkeletonCard rows={4} />
+            {[3, 4].map((rows, section) => (
+                <div key={section} className="space-y-2">
+                    <div className="flex items-center justify-between gap-3 px-1">
+                        <Skeleton className="h-5 w-28" />
+                        <Skeleton className="h-4 w-20 shrink-0" />
+                    </div>
+                    <Card
+                        padding="none"
+                        className="divide-y divide-(--border-subtle) px-3.5"
+                    >
+                        {Array.from({ length: rows }, (_, i) => (
+                            <div
+                                key={i}
+                                className="flex min-h-19 items-center gap-2.5 pb-5.5 sm:min-h-14 sm:pb-0"
+                            >
+                                <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
+                                <div className="min-w-0 flex-1">
+                                    <Skeleton className="h-4 w-28 max-w-full" />
+                                </div>
+                                <Skeleton className="h-4 w-20 shrink-0" />
+                            </div>
+                        ))}
+                    </Card>
+                </div>
+            ))}
         </SkeletonGroup>
     );
 }
@@ -175,19 +182,25 @@ export function RecurringContentSkeleton({
             data-testid="recurring-skeleton"
             className={`space-y-5 ${className}`}
         >
-            <Card padding="md">
-                <Skeleton className="h-4 w-36" />
-                <div className="mt-4 grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2">
-                    {Array.from({ length: 12 }, (_, i) => (
-                        <Skeleton key={i} className="h-14 w-full rounded-xl" />
+            <Card>
+                <Skeleton className="h-9 w-40 max-w-full" />
+                <Skeleton className="mt-2 h-4 w-20" />
+                <Skeleton className="mt-4 h-4 w-44 max-w-full" />
+            </Card>
+            <Card>
+                <Skeleton className="h-4 w-24" />
+                <div className="mt-3 grid grid-cols-4 gap-1">
+                    {Array.from({ length: 4 }, (_, i) => (
+                        <Skeleton key={i} className="h-10 w-full rounded-xl" />
                     ))}
                 </div>
+                <Skeleton className="mt-4 h-8 w-full rounded-xl" />
             </Card>
-            <div className="space-y-2.5">
+            <Card padding="none" className="px-3.5 py-1">
                 {Array.from({ length: 4 }, (_, i) => (
                     <SkeletonListRow key={i} />
                 ))}
-            </div>
+            </Card>
         </SkeletonGroup>
     );
 }
@@ -197,19 +210,21 @@ export function CreditCardListSkeleton({ className = "" }: PageSkeletonProps) {
         <SkeletonGroup
             label="Loading credit cards"
             data-testid="credit-card-skeleton"
-            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${className}`}
+            className={`grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3 gap-3 ${className}`}
         >
             {Array.from({ length: 3 }, (_, i) => (
-                <Card key={i}>
-                    <div className="flex items-center justify-between gap-3">
+                <Card key={i} padding="none" className="px-3.5 pt-4 pb-3">
+                    <div className="flex min-h-8 items-center justify-between gap-3">
                         <div className="min-w-0 flex-1 space-y-2">
                             <Skeleton className="h-4 w-3/5" />
-                            <Skeleton className="h-3 w-2/5" />
+                            <Skeleton className="h-3 w-1/4" />
                         </div>
-                        <Skeleton className="h-6 w-14 rounded-full shrink-0" />
+                        <Skeleton className="h-6 w-20 shrink-0" />
                     </div>
-                    <Skeleton className="mt-4 h-7 w-28" />
-                    <Skeleton className="mt-4 h-10 w-full rounded-xl" />
+                    <div className="mt-2 flex min-h-11 items-center justify-between gap-3">
+                        <Skeleton className="h-5 w-20 rounded-full" />
+                        <Skeleton className="h-11 w-26 shrink-0 rounded-full" />
+                    </div>
                 </Card>
             ))}
         </SkeletonGroup>

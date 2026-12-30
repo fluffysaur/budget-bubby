@@ -666,10 +666,10 @@ export function ExpenseFormModal({
                                 className="h-12 w-12 shrink-0"
                             />
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold text-(--text-muted)">
+                                <p className="text-xs font-medium text-(--text-muted)">
                                     Deposit into
                                 </p>
-                                <p className="text-sm font-black font-display text-(--text-ink)">
+                                <p className="text-sm font-semibold font-display text-(--text-ink)">
                                     <TruncatedText text={piggyTarget.name} />
                                 </p>
                             </div>
@@ -740,17 +740,17 @@ export function ExpenseFormModal({
                                                         ),
                                                     );
                                                 }}
-                                                className={`flex min-h-10 max-w-full items-center gap-1.5 rounded-xl border-2 border-(--border-ink) px-2.5 py-1 text-xs font-bold transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
+                                                className={`flex min-h-10 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-press active:scale-[0.97] cursor-pointer ${
                                                     isLinked
-                                                        ? "bg-(--pastel-mint-light) shadow-cute-sm"
-                                                        : "bg-(--bg-card) hover:bg-(--bg-cream)"
+                                                        ? "border-(--tone-ok) bg-(--tone-ok-bg)"
+                                                        : "border-(--border-subtle) bg-(--bg-card) hover:bg-(--bg-cream)"
                                                 }`}
                                             >
                                                 <TruncatedText
                                                     text={chip.merchant}
                                                     className="min-w-0 max-w-32"
                                                 />
-                                                <span className="shrink-0 font-mono-num text-(--text-muted)">
+                                                <span className="shrink-0 font-num text-(--text-muted)">
                                                     {formatForeignAmount(
                                                         chip.amount,
                                                         chip.currency,

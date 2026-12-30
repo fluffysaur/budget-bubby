@@ -13,7 +13,9 @@ test.describe("Settings page", () => {
 
     test("mobile: own header, no app chrome, drill into a group and back", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(!isMobile, "Mobile-only settings layout");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/settings");
 
@@ -33,7 +35,42 @@ test.describe("Settings page", () => {
         await expect(page.getByTestId("settings-row-ai")).toBeVisible();
     });
 
-    test("desktop: two panes with General selected", async ({ page }) => {
+    for (const width of [360, 700]) {
+        test(`phone header stays put, full width, while the page scrolls at ${width}px`, async ({
+            page,
+            isMobile,
+        }) => {
+            test.skip(!isMobile, "Phone-only settings header");
+            await page.setViewportSize({ width, height: 600 });
+            // No 4px page entrance rise, so the header can be measured right away
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.goto("/settings/notifications");
+            const header = page.getByTestId("settings-subheader");
+            await expect(page.getByTestId("toggle-push-enabled")).toBeVisible();
+            const scrolled = await page.locator("main").evaluate((main) => {
+                main.scrollTop = 400;
+                return main.scrollTop;
+            });
+            expect(scrolled).toBeGreaterThan(0);
+
+            const box = (await header.boundingBox())!;
+            expect(box.x).toBeCloseTo(0, 0);
+            expect(box.y).toBeCloseTo(0, 0);
+            expect(box.width).toBeCloseTo(width, 0);
+            const margins = await header.evaluate((el) => {
+                const { marginTop, marginLeft, marginRight } =
+                    getComputedStyle(el);
+                return [marginTop, marginLeft, marginRight];
+            });
+            expect(margins).toEqual(["0px", "0px", "0px"]);
+        });
+    }
+
+    test("desktop: two panes with General selected", async ({
+        page,
+        isMobile,
+    }) => {
+        test.skip(isMobile, "Desktop-only settings layout");
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto("/settings");
 
@@ -51,7 +88,9 @@ test.describe("Settings page", () => {
 
     test("desktop: group list stays put while the detail pane scrolls", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(isMobile, "Desktop-only settings layout");
         await page.setViewportSize({ width: 1280, height: 600 });
         // No 4px page entrance rise, so rows can be measured right away.
         await page.emulateMedia({ reducedMotion: "reduce" });
@@ -73,7 +112,9 @@ test.describe("Settings page", () => {
 
     test("notifications: funding nudge toggle and payday persist", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(!isMobile, "Mobile-only viewport test");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/settings/notifications");
         const toggle = page.getByTestId("toggle-allocation-funding");

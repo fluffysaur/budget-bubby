@@ -66,9 +66,9 @@ describe("SpendPage Component & Sub-Tab Navigation", () => {
 
         // Embedded ExpensesPage content is rendered
         await waitFor(() => {
-            expect(screen.getByText(/^Left to Spend$/i)).toBeInTheDocument();
+            expect(screen.getByTestId("expenses-summary")).toBeInTheDocument();
             expect(
-                screen.getByPlaceholderText(/Search merchant/i),
+                screen.getByRole("button", { name: "Filter" }),
             ).toBeInTheDocument();
         });
     });
@@ -118,28 +118,31 @@ describe("Sort alert on Spend", () => {
         mockFinanceService.resetData();
     });
 
-    it.each(["expenses", "budget"])(
-        "shows the count and opens Sort on the %s tab",
-        async (tab) => {
-            const opened = vi.fn();
-            const off = onAppEvent("inbox:open", opened);
-            renderWithProviders(<SpendPage />, `/spend/${tab}`);
-            const alert = await screen.findByRole("group", {
-                name: "3 to sort",
-            });
-            fireEvent.click(within(alert).getByRole("button", { name: "Sort" }));
-            expect(opened).toHaveBeenCalledOnce();
-            expect(
-                within(alert).queryByRole("button", { name: "Dismiss" }),
-            ).toBeNull();
-            off();
-        },
-    );
+    it("shows the count and opens Sort on Expenses", async () => {
+        const opened = vi.fn();
+        const off = onAppEvent("inbox:open", opened);
+        renderWithProviders(<SpendPage />, "/spend/expenses");
+        const alert = await screen.findByRole("group", { name: "3 to sort" });
+        fireEvent.click(within(alert).getByRole("button", { name: "Sort" }));
+        expect(opened).toHaveBeenCalledOnce();
+        expect(
+            within(alert).queryByRole("button", { name: "Dismiss" }),
+        ).toBeNull();
+        off();
+    });
+
+    it("stays off the Budget tab", async () => {
+        renderWithProviders(<SpendPage />, "/spend/budget");
+        expect(
+            await screen.findByRole("button", { name: /edit budget/i }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("group", { name: "3 to sort" })).toBeNull();
+    });
 
     it("is hidden when there is nothing to sort", async () => {
         mockFinanceService.inbox.setItems([]);
         renderWithProviders(<SpendPage />);
-        await screen.findByPlaceholderText(/Search merchant/i);
+        await screen.findByRole("button", { name: "Filter" });
         expect(screen.queryByTestId("sort-alert")).toBeNull();
     });
 });

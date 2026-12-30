@@ -1,24 +1,26 @@
 /**
  * PiggyBankPage Component
  * Dedicated Piggy Bank savings jars view (Plan -> Piggy and /piggy):
- * - Shelf of active piggies; the selected one sits on a stage card with Add Coin
- *   (typed amount, no presets) and a happy hop when the coin lands
+ * - The selected piggy leads with its total and Drop Coin (typed amount, no
+ *   presets), with a happy hop when the coin lands; a shelf below picks another
  * - Show one active piggy on the Home card (per device) via the actions menu
  * - Full celebration (once per piggy) + 1-tap spotlight smash; early crack-open after confirm
- * - Trophy shelf for smashed piggies with name, total, date and history
+ * - Coin History and Trophies (smashed piggies) open in sheets
  */
 
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+    ChevronRight,
+    Coins,
     Hammer,
-    History,
     Pencil,
     PiggyBank as PiggyIcon,
     Pin,
     Plus,
     Trash2,
     Trophy,
+    type LucideIcon,
 } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
@@ -44,11 +46,7 @@ import {
 } from "../lib/piggyBank";
 import { emitAppEvent } from "../lib/appEvents";
 import { formatSGDTarget } from "../lib/currency";
-import { formatDisplayDate } from "../lib/dateUtils";
-import {
-    playCoinClinkSound,
-    playSuccessSound,
-} from "../lib/soundEffects";
+import { playCoinClinkSound, playSuccessSound } from "../lib/soundEffects";
 import { useDeleteExpenseMutation } from "../hooks/finance/expenses";
 import type {
     Expense,
@@ -65,11 +63,12 @@ import {
     ConfettiBurst,
     ConfirmModal,
     CurrencyText,
+    DetailSheet,
     EmptyStateCard,
-    MetaList,
     MeterBar,
     PageHeader,
     QueryErrorAlert,
+    Skeleton,
     TruncatedText,
     type ActionMenuItem,
 } from "../components/ui";
@@ -80,11 +79,12 @@ import {
     type DroppedCoinToastData,
 } from "../components/piggy/CoinUndoToast";
 import { PiggyArt } from "../components/piggy/PiggyArt";
-import { PiggyCoinHistorySection } from "../components/piggy/PiggyCoinHistorySection";
 import { PiggyHistoryModal } from "../components/piggy/PiggyHistoryModal";
 import { PiggyShelf } from "../components/piggy/PiggyShelf";
 import { PiggySmashStage } from "../components/piggy/PiggySmashStage";
+import { PiggyTrophyList } from "../components/piggy/PiggyTrophyList";
 import { goalPath } from "../lib/sectionPaths";
+import { StickerIcon } from "../components/ui/stickers/StickerIcon";
 
 const NO_PIGGIES: PiggyBank[] = [];
 const NO_COINS: PiggyCoin[] = [];
@@ -92,6 +92,48 @@ const NO_COINS: PiggyCoin[] = [];
 export interface PiggyBankPageProps {
     embedded?: boolean;
     className?: string;
+}
+
+/** A row that opens a sheet, with how much is in it. */
+function SheetRow({
+    label,
+    count,
+    icon,
+    onOpen,
+}: {
+    label: string;
+    count: number;
+    icon: LucideIcon;
+    onOpen: () => void;
+}) {
+    return (
+        <li>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={onOpen}
+                className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-(--text-ink) transition-press active:scale-[0.99]"
+            >
+                <span
+                    aria-hidden="true"
+                    className="flex w-9 shrink-0 items-center justify-center"
+                >
+                    <StickerIcon icon={icon} />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                    {label}
+                </span>{" "}
+                <span className="shrink-0 font-num text-sm font-semibold text-(--text-muted)">
+                    {count}
+                </span>
+                <ChevronRight
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-(--text-muted)"
+                    strokeWidth={2.5}
+                />
+            </button>
+        </li>
+    );
 }
 
 export function PiggyBankPage({
@@ -136,7 +178,10 @@ export function PiggyBankPage({
     const [modalOpen, setModalOpen] = useState(false);
     const [editingPiggy, setEditingPiggy] = useState<PiggyBank | null>(null);
     const [dropPiggy, setDropPiggy] = useState<PiggyBank | null>(null);
-    const [historyPiggy, setHistoryPiggy] = useState<PiggyBank | null>(null);
+    // The id outlives the sheet, so its content stays while it slides away
+    const [historyId, setHistoryId] = useState<string | null>(null);
+    const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+    const [isTrophiesOpen, setIsTrophiesOpen] = useState(false);
     const [deletingPiggy, setDeletingPiggy] = useState<PiggyBank | null>(null);
     const [earlyConfirmPiggy, setEarlyConfirmPiggy] =
         useState<PiggyBank | null>(null);
@@ -161,11 +206,7 @@ export function PiggyBankPage({
 
     const visiblePiggies = useMemo(
         () =>
-            filterPiggiesForPerspective(
-                piggies,
-                perspective,
-                activeMember?.id,
-            ),
+            filterPiggiesForPerspective(piggies, perspective, activeMember?.id),
         [piggies, perspective, activeMember?.id],
     );
 
@@ -183,6 +224,12 @@ export function PiggyBankPage({
                 ),
         [visiblePiggies],
     );
+    const historyPiggy = piggies.find((p) => p.id === historyId) ?? null;
+    const openHistory = (piggyId: string) => {
+        setHistoryId(piggyId);
+        setIsHistoryOpen(true);
+    };
+
     const defaultIsShared =
         perspective === "household" ||
         !activeMember ||
@@ -358,18 +405,19 @@ export function PiggyBankPage({
         setModalOpen(true);
     }, []);
 
-    const handleConfirmSmash = useCallback(async (): Promise<SavingsGoal | null> => {
-        if (!smashTarget) return null;
-        const res = await smashMutation.mutateAsync({
-            id: smashTarget.piggy.id,
-            smashedBy: currentMemberId,
-        });
-        if (pinnedId === smashTarget.piggy.id) {
-            setPinnedId(null);
-            writePinnedPiggyId(null);
-        }
-        return res.goal;
-    }, [smashTarget, smashMutation, currentMemberId, pinnedId]);
+    const handleConfirmSmash =
+        useCallback(async (): Promise<SavingsGoal | null> => {
+            if (!smashTarget) return null;
+            const res = await smashMutation.mutateAsync({
+                id: smashTarget.piggy.id,
+                smashedBy: currentMemberId,
+            });
+            if (pinnedId === smashTarget.piggy.id) {
+                setPinnedId(null);
+                writePinnedPiggyId(null);
+            }
+            return res.goal;
+        }, [smashTarget, smashMutation, currentMemberId, pinnedId]);
 
     const handleConfirmDelete = useCallback(async () => {
         if (!deletingPiggy) return;
@@ -391,49 +439,8 @@ export function PiggyBankPage({
                 <ConfettiBurst onDone={() => setShowConfetti(false)} />
             )}
 
-            {!embedded ? (
-                <PageHeader
-                    title="Piggy Bank"
-                    actions={
-                        !tableUnavailable ? (
-                            <Button
-                                variant="primary"
-                                className="w-full sm:w-auto"
-                                leftIcon={
-                                    <Plus
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
-                                onClick={handleOpenCreate}
-                                data-testid="new-piggy-btn"
-                            >
-                                New Piggy
-                            </Button>
-                        ) : undefined
-                    }
-                />
-            ) : (
-                !tableUnavailable && (
-                    <div className="flex items-center justify-end">
-                        <Button
-                            variant="primary"
-                            size="sm"
-                            className="w-full sm:w-auto"
-                            leftIcon={
-                                <Plus
-                                    className="h-3.5 w-3.5"
-                                    strokeWidth={2.5}
-                                />
-                            }
-                            onClick={handleOpenCreate}
-                            data-testid="new-piggy-btn"
-                        >
-                            New Piggy
-                        </Button>
-                    </div>
-                )
-            )}
+            {/* Adding lives on the shelf and the empty states */}
+            {!embedded && <PageHeader title="Piggy Bank" />}
 
             {isError && (
                 <QueryErrorAlert error={error} onRetry={() => void refetch()} />
@@ -444,43 +451,52 @@ export function PiggyBankPage({
                     Piggy Bank will appear once the database update is applied.
                 </Alert>
             ) : isLoading && !data ? (
-                <div className="space-y-4">
-                    <Card
-                        variant="cream"
-                        elevation="sm"
-                        className="h-24 animate-pulse"
-                    />
-                    <Card
-                        variant="cream"
-                        elevation="sm"
-                        className="h-72 animate-pulse"
-                    />
+                <div
+                    aria-hidden="true"
+                    className="mx-auto w-full max-w-md space-y-4"
+                >
+                    <Card className="flex flex-col items-center gap-3">
+                        <Skeleton className="h-36 w-36 rounded-full" />
+                        <Skeleton className="h-5 w-32" />
+                        <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
+                        <Skeleton className="h-2.5 w-full rounded-full" />
+                        <Skeleton className="h-11 w-full rounded-full" />
+                    </Card>
+                    <div className="flex gap-2">
+                        {Array.from({ length: 3 }, (_, i) => (
+                            <Skeleton
+                                key={i}
+                                className="h-20 w-20 shrink-0 rounded-2xl"
+                            />
+                        ))}
+                    </div>
                 </div>
-            ) : activePiggies.length === 0 && smashedPiggies.length === 0 ? (
-                <EmptyStateCard
-                    variant="blush"
-                    icon={
-                        <PiggyIcon
-                            className="h-6 w-6 text-(--text-ink)"
-                            strokeWidth={2.5}
-                        />
-                    }
-                    title="No Piggies"
-                    description="Start a piggy bank to drop spare coins."
-                    action={
-                        <Button
-                            variant="primary"
-                            size="md"
-                            leftIcon={<Plus className="h-4 w-4" />}
-                            onClick={handleOpenCreate}
-                        >
-                            New Piggy
-                        </Button>
-                    }
-                />
             ) : (
-                <>
-                    {activePiggies.length === 0 || !stage ? (
+                <div className="mx-auto w-full max-w-md space-y-4">
+                    {activePiggies.length === 0 &&
+                    smashedPiggies.length === 0 ? (
+                        <EmptyStateCard
+                            variant="blush"
+                            icon={
+                                <PiggyIcon
+                                    className="h-6 w-6 text-(--text-ink)"
+                                    strokeWidth={2.5}
+                                />
+                            }
+                            title="No Piggies"
+                            description="Start a piggy bank to drop spare coins."
+                            action={
+                                <Button
+                                    variant="primary"
+                                    size="md"
+                                    leftIcon={<Plus className="h-4 w-4" />}
+                                    onClick={handleOpenCreate}
+                                >
+                                    New Piggy
+                                </Button>
+                            }
+                        />
+                    ) : !stage ? (
                         <EmptyStateCard
                             compact
                             variant="blush"
@@ -504,20 +520,10 @@ export function PiggyBankPage({
                             }
                         />
                     ) : (
-                        <div className="mx-auto w-full max-w-md space-y-4">
-                            <PiggyShelf
-                                items={shelfItems}
-                                selectedId={stage.piggy.id}
-                                onSelect={setSelectedId}
-                                onCreate={handleOpenCreate}
-                            />
-
+                        <>
                             <Card
-                                variant="white"
-                                elevation="tactile"
-                                padding="md"
                                 data-testid={`piggy-card-${stage.piggy.id}`}
-                                className="flex flex-col items-center gap-2 rounded-3xl text-center"
+                                className="flex flex-col items-center gap-2 text-center"
                             >
                                 <div className="flex w-full items-center justify-between gap-2">
                                     <div className="flex min-w-0 items-center gap-1.5">
@@ -562,30 +568,31 @@ export function PiggyBankPage({
                                     bouncing={bouncingId === stage.piggy.id}
                                 />
 
-                                <h3 className="w-full text-lg font-black font-display text-(--text-ink)">
+                                <h3 className="flex w-full min-w-0 justify-center font-display text-lg font-bold text-(--text-ink)">
                                     <TruncatedText text={stage.piggy.name} />
                                 </h3>
-                                <div className="flex items-baseline justify-center gap-1.5">
+                                <div className="@container w-full text-center text-(--text-ink)">
                                     <CurrencyText
                                         formatted={formatSGDTarget(
                                             stage.progress.total,
                                         )}
-                                        size="lg"
+                                        size="page"
                                         tone={
                                             stage.progress.isFull
                                                 ? "positive"
-                                                : "default"
+                                                : "inherit"
                                         }
                                     />
-                                    <span className="text-xs font-bold text-(--text-muted)">
-                                        /{" "}
-                                        <CurrencyText
-                                            formatted={formatSGDTarget(
-                                                stage.progress.target,
-                                            )}
-                                        />
-                                    </span>
                                 </div>
+                                <p className="text-sm font-medium text-(--text-muted)">
+                                    of{" "}
+                                    <CurrencyText
+                                        className="font-semibold"
+                                        formatted={formatSGDTarget(
+                                            stage.progress.target,
+                                        )}
+                                    />
+                                </p>
                                 <MeterBar
                                     value={stage.progress.total}
                                     max={stage.progress.target}
@@ -600,8 +607,8 @@ export function PiggyBankPage({
                                             <Button
                                                 variant="secondary"
                                                 size="icon-md"
-                                                className="min-h-11 min-w-11 shrink-0 rounded-2xl"
-                                                aria-label={`Deposit to ${stage.piggy.name}`}
+                                                className="shrink-0"
+                                                aria-label={`Drop Coin into ${stage.piggy.name}`}
                                                 data-testid={`add-coin-btn-${stage.piggy.id}`}
                                                 onClick={() =>
                                                     setDropPiggy(stage.piggy)
@@ -612,7 +619,7 @@ export function PiggyBankPage({
                                             <Button
                                                 variant="primary"
                                                 size="md"
-                                                className="min-h-11 flex-1 rounded-2xl bg-(--pastel-mint) text-(--text-on-pastel) hover:bg-(--accent-mint) hover:text-(--text-on-pastel)"
+                                                className="min-h-11 flex-1 bg-none bg-(--pastel-mint) hover:bg-(--accent-mint)"
                                                 leftIcon={
                                                     <Hammer className="h-4 w-4" />
                                                 }
@@ -633,7 +640,8 @@ export function PiggyBankPage({
                                         <Button
                                             variant="primary"
                                             size="md"
-                                            className="min-h-11 w-full rounded-2xl bg-(--pastel-butter) text-(--text-on-pastel) hover:bg-(--accent-butter) hover:text-(--text-on-pastel)"
+                                            className="min-h-11 w-full"
+                                            aria-label={`Drop Coin into ${stage.piggy.name}`}
                                             leftIcon={
                                                 <Plus className="h-4 w-4" />
                                             }
@@ -642,125 +650,70 @@ export function PiggyBankPage({
                                                 setDropPiggy(stage.piggy)
                                             }
                                         >
-                                            Deposit
+                                            Drop Coin
                                         </Button>
                                     ))}
-
-                                <PiggyCoinHistorySection
-                                    piggyId={stage.piggy.id}
-                                    coins={coins}
-                                    members={members}
-                                    canDeleteCoins={stage.manageable}
-                                    onDeleteCoin={async (coinId) => {
-                                        await deleteCoinMutation.mutateAsync(
-                                            coinId,
-                                        );
-                                    }}
-                                />
                             </Card>
-                        </div>
+
+                            <PiggyShelf
+                                items={shelfItems}
+                                selectedId={stage.piggy.id}
+                                onSelect={setSelectedId}
+                                onCreate={handleOpenCreate}
+                            />
+                        </>
                     )}
 
-                    {smashedPiggies.length > 0 && (
-                        <section
-                            aria-label="Trophy Shelf"
-                            data-testid="piggy-trophy-shelf"
-                            className="space-y-3 pt-2"
-                        >
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2">
-                                    <Trophy className="h-4 w-4 text-(--text-ink)" />
-                                    <h2 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                        Trophy Shelf
-                                    </h2>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                {smashedPiggies.map((piggy) => {
-                                    const total = piggyTotal(coins, piggy.id);
-                                    const manageable = canManagePiggy(
-                                        piggy,
-                                        currentMemberId,
-                                    );
-                                    const smashedDate = piggy.smashed_at
-                                        ? formatDisplayDate(piggy.smashed_at)
-                                        : "";
-                                    return (
-                                        <Card
-                                            key={piggy.id}
-                                            variant="cream"
-                                            elevation="sm"
-                                            padding="sm"
-                                            data-testid={`trophy-card-${piggy.id}`}
-                                            className="flex items-center gap-3"
-                                        >
-                                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-pink-light)">
-                                                <PiggyArt
-                                                    mood="smashed"
-                                                    size="sm"
-                                                    className="h-12 w-12"
-                                                />
-                                            </div>
-                                            <div className="min-w-0 flex-1 space-y-0.5">
-                                                <h3 className="text-sm font-black text-(--text-ink)">
-                                                    <TruncatedText
-                                                        text={piggy.name}
-                                                    />
-                                                </h3>
-                                                <p className="text-sm font-black text-(--text-ink)">
-                                                    <CurrencyText
-                                                        amount={total}
-                                                    />
-                                                </p>
-                                                <MetaList
-                                                    items={[
-                                                        smashedDate,
-                                                        piggy.owner_id === null
-                                                            ? "Shared"
-                                                            : (memberMap.get(
-                                                                  piggy.owner_id,
-                                                              ) ?? "Personal"),
-                                                    ]}
-                                                    className="text-2xs text-(--text-muted)"
-                                                />
-                                            </div>
-                                            <div className="flex shrink-0 items-center gap-1">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon-sm"
-                                                    aria-label={`View history for ${piggy.name}`}
-                                                    onClick={() =>
-                                                        setHistoryPiggy(piggy)
-                                                    }
-                                                >
-                                                    <History className="h-4 w-4" />
-                                                </Button>
-                                                {manageable && (
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon-sm"
-                                                        aria-label={`Delete ${piggy.name}`}
-                                                        data-testid={`delete-trophy-btn-${piggy.id}`}
-                                                        onClick={() =>
-                                                            setDeletingPiggy(
-                                                                piggy,
-                                                            )
-                                                        }
-                                                        className="text-(--accent-coral-ink)"
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </Card>
-                                    );
-                                })}
-                            </div>
-                        </section>
+                    {(stage || smashedPiggies.length > 0) && (
+                        <Card padding="none" className="px-3.5">
+                            <ul className="divide-y divide-(--border-subtle)">
+                                {stage && (
+                                    <SheetRow
+                                        label="Coin History"
+                                        count={
+                                            coins.filter(
+                                                (c) =>
+                                                    c.piggy_id ===
+                                                    stage.piggy.id,
+                                            ).length
+                                        }
+                                        icon={Coins}
+                                        onOpen={() =>
+                                            openHistory(stage.piggy.id)
+                                        }
+                                    />
+                                )}
+                                {smashedPiggies.length > 0 && (
+                                    <SheetRow
+                                        label="Trophies"
+                                        count={smashedPiggies.length}
+                                        icon={Trophy}
+                                        onOpen={() => setIsTrophiesOpen(true)}
+                                    />
+                                )}
+                            </ul>
+                        </Card>
                     )}
-                </>
+                </div>
             )}
+
+            <DetailSheet
+                isOpen={isTrophiesOpen}
+                onClose={() => setIsTrophiesOpen(false)}
+                title="Trophies"
+                icon={<StickerIcon icon={Trophy} />}
+                iconBgColor="bg-transparent"
+                data-testid="piggy-trophy-shelf"
+            >
+                <PiggyTrophyList
+                    piggies={smashedPiggies}
+                    coins={coins}
+                    memberNames={memberMap}
+                    currentMemberId={currentMemberId}
+                    onHistory={(piggy) => openHistory(piggy.id)}
+                    onDelete={setDeletingPiggy}
+                />
+            </DetailSheet>
 
             <AddEditPiggyModal
                 isOpen={modalOpen}
@@ -777,8 +730,8 @@ export function PiggyBankPage({
             />
 
             <PiggyHistoryModal
-                isOpen={Boolean(historyPiggy)}
-                onClose={() => setHistoryPiggy(null)}
+                isOpen={isHistoryOpen}
+                onClose={() => setIsHistoryOpen(false)}
                 piggy={historyPiggy}
                 coins={coins}
                 members={members}
@@ -803,7 +756,7 @@ export function PiggyBankPage({
                 {deletingPiggy && (
                     <p className="text-sm text-(--text-muted)">
                         Remove{" "}
-                        <span className="font-bold text-(--text-ink)">
+                        <span className="font-semibold text-(--text-ink)">
                             {deletingPiggy.name}
                         </span>{" "}
                         and its coin history?
@@ -831,7 +784,7 @@ export function PiggyBankPage({
             >
                 {earlyConfirmPiggy && (
                     <p className="text-sm text-(--text-muted)">
-                        <span className="font-bold text-(--text-ink)">
+                        <span className="font-semibold text-(--text-ink)">
                             {earlyConfirmPiggy.name}
                         </span>{" "}
                         isn&apos;t full yet. Crack it open anyway?

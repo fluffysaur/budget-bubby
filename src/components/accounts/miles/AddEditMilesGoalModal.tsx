@@ -248,7 +248,7 @@ export function AddEditMilesGoalModal({
                                 <h3 className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                                     Suggested
                                 </h3>
-                                <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                                <span className="shrink-0 text-xs font-medium text-(--text-muted)">
                                     {suggestionPassengers === 2
                                         ? "Return for 2"
                                         : "Return"}
@@ -270,20 +270,20 @@ export function AddEditMilesGoalModal({
                                             setNotes(draft.notes ?? "");
                                             resetErrors();
                                         }}
-                                        className={`w-full cursor-pointer space-y-1.5 rounded-xl border-2 bg-(--bg-card) p-3 text-left shadow-cute-sm transition-colors hover:bg-(--bg-cream) ${
+                                        className={`w-full cursor-pointer space-y-1.5 rounded-2xl border bg-(--bg-card) p-3 text-left transition-press active:scale-[0.99] hover:bg-(--bg-cream) ${
                                             picked
-                                                ? "border-(--pastel-lilac-dark) ring-2 ring-(--pastel-lilac)"
-                                                : "border-(--border-ink)"
+                                                ? "border-(--peony) ring-2 ring-(--peony)/35"
+                                                : "border-(--border-subtle)"
                                         }`}
                                     >
                                         <span className="flex items-center gap-2">
                                             <span className="min-w-0 flex-1">
                                                 <TruncatedText
                                                     text={`${tier.region} ${getCabinLabel(tier)}`}
-                                                    className="text-sm font-bold text-(--text-ink)"
+                                                    className="text-sm font-semibold text-(--text-ink)"
                                                 />
                                             </span>
-                                            <span className="shrink-0 font-display text-sm font-black tabular-nums text-(--text-ink)">
+                                            <span className="shrink-0 font-display text-sm font-bold tabular-nums text-(--text-ink)">
                                                 {formatMilesCount(
                                                     tier.requiredMiles,
                                                 )}

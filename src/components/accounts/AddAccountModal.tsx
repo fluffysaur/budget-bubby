@@ -172,10 +172,10 @@ export function AddAccountModal({
                     <div className="space-y-3">
                         {/* Empty State Banner (if 0 accounts exist) */}
                         {isInitialSetup && (
-                            <div className="p-3 rounded-2xl bg-(--pastel-butter-light) border-2 border-(--border-ink) shadow-cute-sm flex items-start gap-2.5">
+                            <div className="p-3 rounded-2xl bg-(--tone-near-bg) flex items-start gap-2.5">
                                 <Sparkles className="h-4 w-4 stroke-3 text-(--text-ink) shrink-0 mt-0.5" />
                                 <div className="text-xs text-(--text-ink) leading-relaxed">
-                                    <span className="font-bold">
+                                    <span className="font-semibold">
                                         No accounts found yet.
                                     </span>{" "}
                                     Add your bank or investment account to track
@@ -271,7 +271,10 @@ export function AddAccountModal({
                         </div>
 
                         {/* More details: bank + notes */}
-                        <CollapsibleSection title="More details">
+                        <CollapsibleSection
+                            title="More details"
+                            className="border-(--border-subtle)! shadow-none!"
+                        >
                             <div className="space-y-3">
                                 <Input
                                     id="account-institution"

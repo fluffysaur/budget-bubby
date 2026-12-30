@@ -1,17 +1,17 @@
 /**
  * GoalsPage Component
  * The household Roadmap and its goals:
- * - RoadmapCard: verdict, pool bar, timeline and trade-offs (household plan)
- * - ProjectionCard: net worth history, projection and life events
+ * - Total saved toward the active goals, from the Roadmap
+ * - RoadmapSummary: the verdict, opening the Roadmap or projection in a sheet
  * - Filter tabs: Active, Done, All
- * - Responsive grid of GoalCards reading the same Roadmap result
+ * - Slim goal rows, each opening a GoalSheet
  * - AddEditGoalModal for creating/updating goals; Mark done / Reopen
  * - Tap a goal spend to edit, move or delete it
  */
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, Target } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
@@ -22,7 +22,10 @@ import {
     SegmentedTabs,
     QueryErrorAlert,
     Alert,
+    Card,
     CurrencyText,
+    MeterBar,
+    Skeleton,
 } from "../components/ui";
 import { useRecurringItemsQuery } from "../hooks/finance/budget";
 import { useCategoriesQuery } from "../hooks/finance/categories";
@@ -31,21 +34,24 @@ import { useGoalsQuery, useUpdateGoalMutation } from "../hooks/finance/goals";
 import { useInvalidateFinance } from "../hooks/finance/shared";
 import { financeService } from "../services/financeService";
 import { useRoadmap } from "../hooks/useRoadmap";
+import { useGoalsFunded, type GoalsFundedState } from "../hooks/useGoalsFunded";
 import { applyTrimTradeOff } from "../lib/roadmap";
 import { sortGoalsByDate } from "../lib/roadmap/goalSettings";
 import { addMonths } from "../lib/dateUtils";
+import { formatSGDTarget } from "../lib/currency";
 import { feedback } from "../lib/delight/feedback";
 import { emitAppEvent } from "../lib/appEvents";
 import { GoalCard } from "../components/goals/GoalCard";
+import { GoalSheet } from "../components/goals/GoalSheet";
 import { AddEditGoalModal } from "../components/goals/AddEditGoalModal";
-import { RoadmapCard } from "../components/roadmap/RoadmapCard";
-import { ProjectionCard } from "../components/roadmap/ProjectionCard";
+import { RoadmapSummary } from "../components/roadmap/RoadmapSummary";
 import { ExpenseFormModal } from "../components/expenses/ExpenseFormModal";
 import { DeleteExpenseModal } from "../components/expenses/DeleteExpenseModal";
 import { goalVisibleToMember, memberGoalShare } from "../lib/goalShares";
 import type { SavingsGoal, Expense } from "../types/finance";
 import { m, AnimatePresence } from "motion/react";
 import { listItem } from "../lib/motion";
+import { StickerIcon } from "../components/ui/stickers/StickerIcon";
 
 export interface GoalsPageProps {
     className?: string;
@@ -53,6 +59,46 @@ export interface GoalsPageProps {
 }
 
 type GoalFilterTab = "in_progress" | "achieved" | "all";
+
+/** Total saved toward the active goals, on the Roadmap's terms. */
+function GoalsHero({ funded }: { funded: GoalsFundedState }) {
+    if (funded.status === "none") return null;
+    if (funded.status === "loading") {
+        return (
+            <div aria-hidden="true" className="px-0.5 py-1">
+                <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
+                <Skeleton className="mt-0.5 h-5 w-32" />
+                <Skeleton className="mt-3 h-2.5 w-full rounded-full" />
+            </div>
+        );
+    }
+    return (
+        <div data-testid="goals-hero" className="px-0.5 py-1">
+            <div className="@container text-(--text-ink)">
+                <CurrencyText amount={funded.saved} size="page" />
+            </div>
+            <p className="mt-0.5 text-sm font-medium text-(--text-muted)">
+                Saved of{" "}
+                <CurrencyText
+                    className="font-semibold"
+                    formatted={formatSGDTarget(funded.target)}
+                />
+            </p>
+            <MeterBar
+                value={funded.saved}
+                max={funded.target}
+                tone="ok"
+                className="mt-3"
+                aria-label="Goals saved"
+            />
+        </div>
+    );
+}
+
+/** A tab's count, quiet enough for the slim filter. */
+const tabCount = (count: number) => (
+    <span className="font-num text-2xs font-bold opacity-70">{count}</span>
+);
 
 export function GoalsPage({
     className = "",
@@ -77,6 +123,7 @@ export function GoalsPage({
         refetch: refetchGoals,
     } = useGoalsQuery();
     const roadmap = useRoadmap();
+    const funded = useGoalsFunded(roadmap);
     const updateGoalMutation = useUpdateGoalMutation();
     const { data: expensesData } = useExpensesQuery();
     const { data: categoriesData } = useCategoriesQuery();
@@ -94,6 +141,9 @@ export function GoalsPage({
         null,
     );
     const [actionError, setActionError] = useState<string | null>(null);
+    // The id outlives the sheet, so its content stays while it slides away
+    const [sheetGoalId, setSheetGoalId] = useState<string | null>(null);
+    const [isSheetOpen, setIsSheetOpen] = useState<boolean>(false);
 
     const processedGoalIdRef = useRef<string | null>(null);
     const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -198,6 +248,20 @@ export function GoalsPage({
         return perspectiveGoals;
     }, [perspectiveGoals, activeTab, inProgressGoals, achievedGoals]);
 
+    // Looked up live, so a save updates the open sheet
+    const sheetGoal = goals.find((g) => g.id === sheetGoalId) ?? null;
+
+    const openGoalSheet = useCallback((goalId: string) => {
+        setActionError(null);
+        setSheetGoalId(goalId);
+        setIsSheetOpen(true);
+    }, []);
+
+    const ownerOf = (goal: SavingsGoal) =>
+        perspective === "household" && goal.owner_id
+            ? (goalMembers.find((m) => m.id === goal.owner_id) ?? null)
+            : null;
+
     // Handle deep-link scrolling and highlighting from notifications (?goalId=...)
     useEffect(() => {
         if (!targetGoalId || goalsLoading || !goalsData) return;
@@ -231,8 +295,9 @@ export function GoalsPage({
             setActiveTab("all");
         }
 
-        // 3. Highlight the goal card
+        // 3. Highlight the goal's row and open its sheet
         setHighlightedGoalId(targetGoalId);
+        openGoalSheet(targetGoalId);
 
         // 4. Clean up query param from URL so page refreshes don't re-trigger it
         const newParams = new URLSearchParams(searchParams);
@@ -280,6 +345,7 @@ export function GoalsPage({
         searchParams,
         setSearchParams,
         setPerspective,
+        openGoalSheet,
     ]);
 
     // Reset processed ref when query param is cleared, allowing re-navigation later
@@ -444,6 +510,23 @@ export function GoalsPage({
         invalidateExpenses();
     };
 
+    const showsContent = !goalsIsError || Boolean(goalsData);
+    // The figure leads; without it the button stays at the top
+    const hasHero = showsContent && !isLoading && funded.status === "ready";
+    const addButton = (
+        <div className="flex items-center justify-end">
+            <Button
+                variant="primary"
+                className="min-h-11"
+                aria-label="+ New Goal"
+                leftIcon={<Plus className="h-3.5 w-3.5" strokeWidth={2.5} />}
+                onClick={handleOpenCreateModal}
+            >
+                New Goal
+            </Button>
+        </div>
+    );
+
     return (
         <div
             className={`space-y-5 ${!embedded ? "pb-20 md:pb-12" : ""} ${className}`.trim()}
@@ -467,20 +550,7 @@ export function GoalsPage({
                     }
                 />
             ) : (
-                <div className="flex items-center justify-end">
-                    <Button
-                        variant="primary"
-                        size="sm"
-                        aria-label="+ New Goal"
-                        className="w-full sm:w-auto"
-                        leftIcon={
-                            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        }
-                        onClick={handleOpenCreateModal}
-                    >
-                        New Goal
-                    </Button>
-                </div>
+                !hasHero && addButton
             )}
 
             {/* Error Alert */}
@@ -490,7 +560,7 @@ export function GoalsPage({
                     onRetry={() => void refetchGoals()}
                 />
             )}
-            {actionError && (
+            {actionError && !isSheetOpen && (
                 <Alert
                     variant="danger"
                     title="Couldn't reopen goal"
@@ -500,49 +570,39 @@ export function GoalsPage({
                 </Alert>
             )}
 
-            {(!goalsIsError || Boolean(goalsData)) && (
-                <>
-                    {/* Household Roadmap */}
-                    {!isLoading && (
-                        <RoadmapCard
+            {showsContent &&
+                (isLoading ? (
+                    <GoalsSkeleton />
+                ) : (
+                    <>
+                        <GoalsHero funded={funded} />
+                        {embedded && hasHero && addButton}
+
+                        <RoadmapSummary
                             roadmap={roadmap}
                             onAddGoal={handleOpenCreateModal}
                             onApplyDelay={handleApplyDelay}
                             onApplyLowerTarget={handleApplyLowerTarget}
                             onApplyTrim={handleApplyTrim}
                         />
-                    )}
 
-                    {/* Filter Tabs */}
-                    <div className="flex items-center justify-between border-b-2 border-(--border-subtle) pb-3">
+                        {/* Filter Tabs */}
                         <SegmentedTabs
                             tabs={[
                                 {
                                     id: "in_progress",
                                     label: "Active",
-                                    badge: (
-                                        <span className="rounded-full bg-black/10 dark:bg-white/10 px-1.5 py-0.5 text-2xs font-mono-num font-bold">
-                                            {inProgressGoals.length}
-                                        </span>
-                                    ),
+                                    badge: tabCount(inProgressGoals.length),
                                 },
                                 {
                                     id: "achieved",
                                     label: "Done",
-                                    badge: (
-                                        <span className="rounded-full bg-black/10 dark:bg-white/10 px-1.5 py-0.5 text-2xs font-mono-num font-bold">
-                                            {achievedGoals.length}
-                                        </span>
-                                    ),
+                                    badge: tabCount(achievedGoals.length),
                                 },
                                 {
                                     id: "all",
                                     label: "All",
-                                    badge: (
-                                        <span className="rounded-full bg-black/10 dark:bg-white/10 px-1.5 py-0.5 text-2xs font-mono-num font-bold">
-                                            {perspectiveGoals.length}
-                                        </span>
-                                    ),
+                                    badge: tabCount(perspectiveGoals.length),
                                 },
                             ]}
                             activeTab={activeTab}
@@ -553,85 +613,94 @@ export function GoalsPage({
                             size="sm"
                             ariaLabel="Goals status filter"
                         />
-                    </div>
 
-                    {/* Content Area: Loader, Empty State, or Grid */}
-                    {isLoading ? (
-                        <GoalsSkeleton />
-                    ) : displayedGoals.length === 0 ? (
-                        <EmptyStateCard
-                            icon={<span className="text-2xl">🎯</span>}
-                            title="No Goals"
-                            description={
-                                perspectiveGoals.length === 0
-                                    ? "Add a goal to start tracking savings progress."
-                                    : "No goals found in this view."
-                            }
-                            action={
-                                <Button
-                                    variant="primary"
-                                    onClick={handleOpenCreateModal}
-                                    leftIcon={
-                                        <Plus className="h-4 w-4 stroke-3" />
-                                    }
-                                >
-                                    Add Goal
-                                </Button>
-                            }
-                        />
-                    ) : (
-                        <div
-                            id="goals-tabpanel"
-                            role="tabpanel"
-                            className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2"
-                        >
-                            <AnimatePresence initial={false}>
-                                {displayedGoals.map((goal) => (
-                                    <m.div key={goal.id} {...listItem}>
-                                        <GoalCard
-                                            goal={goal}
-                                            linkedExpenses={
-                                                goalExpensesMap.get(goal.id) ||
-                                                []
-                                            }
-                                            plan={roadmap.byGoalId.get(goal.id)}
-                                            members={goalMembers}
-                                            owner={
-                                                perspective === "household" &&
-                                                goal.owner_id
-                                                    ? (goalMembers.find(
-                                                          (m) =>
-                                                              m.id ===
-                                                              goal.owner_id,
-                                                      ) ?? null)
-                                                    : null
-                                            }
-                                            share={memberShareByGoalId.get(
-                                                goal.id,
-                                            )}
-                                            onEdit={handleOpenEditModal}
-                                            onMarkDone={handleOpenMarkDone}
-                                            onReopen={handleReopen}
-                                            onMatchTargetToSpend={
-                                                handleMatchTargetToSpend
-                                            }
-                                            onSpendFromGoal={
-                                                handleOpenSpendModal
-                                            }
-                                            onEditSpend={setEditingSpend}
-                                            isHighlighted={
-                                                highlightedGoalId === goal.id
-                                            }
-                                        />
-                                    </m.div>
-                                ))}
-                            </AnimatePresence>
-                        </div>
-                    )}
+                        {displayedGoals.length === 0 ? (
+                            <EmptyStateCard
+                                illustration={
+                                    <StickerIcon
+                                        icon={Target}
+                                        className="h-14 w-14"
+                                    />
+                                }
+                                title="No Goals"
+                                description={
+                                    perspectiveGoals.length === 0
+                                        ? "Add a goal to start tracking savings progress."
+                                        : "No goals found in this view."
+                                }
+                                action={
+                                    <Button
+                                        variant="primary"
+                                        onClick={handleOpenCreateModal}
+                                        leftIcon={
+                                            <Plus className="h-4 w-4 stroke-3" />
+                                        }
+                                    >
+                                        Add Goal
+                                    </Button>
+                                }
+                            />
+                        ) : (
+                            <Card
+                                padding="none"
+                                className="px-3.5"
+                                id="goals-tabpanel"
+                                role="tabpanel"
+                            >
+                                <div className="divide-y divide-(--border-subtle)">
+                                    <AnimatePresence initial={false}>
+                                        {displayedGoals.map((goal) => (
+                                            <m.div key={goal.id} {...listItem}>
+                                                <GoalCard
+                                                    goal={goal}
+                                                    linkedExpenses={goalExpensesMap.get(
+                                                        goal.id,
+                                                    )}
+                                                    plan={roadmap.byGoalId.get(
+                                                        goal.id,
+                                                    )}
+                                                    members={goalMembers}
+                                                    owner={ownerOf(goal)}
+                                                    share={memberShareByGoalId.get(
+                                                        goal.id,
+                                                    )}
+                                                    onOpen={(g) =>
+                                                        openGoalSheet(g.id)
+                                                    }
+                                                    isHighlighted={
+                                                        highlightedGoalId ===
+                                                        goal.id
+                                                    }
+                                                />
+                                            </m.div>
+                                        ))}
+                                    </AnimatePresence>
+                                </div>
+                            </Card>
+                        )}
+                    </>
+                ))}
 
-                    {/* Net worth reality check: history and projection */}
-                    {!isLoading && <ProjectionCard roadmap={roadmap} />}
-                </>
+            {sheetGoal && (
+                <GoalSheet
+                    key={sheetGoal.id}
+                    isOpen={isSheetOpen}
+                    onClose={() => setIsSheetOpen(false)}
+                    goal={sheetGoal}
+                    linkedExpenses={goalExpensesMap.get(sheetGoal.id)}
+                    plan={roadmap.byGoalId.get(sheetGoal.id)}
+                    members={goalMembers}
+                    owner={ownerOf(sheetGoal)}
+                    share={memberShareByGoalId.get(sheetGoal.id)}
+                    onEdit={handleOpenEditModal}
+                    onMarkDone={handleOpenMarkDone}
+                    onReopen={handleReopen}
+                    onMatchTargetToSpend={handleMatchTargetToSpend}
+                    onSpendFromGoal={handleOpenSpendModal}
+                    onEditSpend={setEditingSpend}
+                    error={actionError}
+                    onDismissError={() => setActionError(null)}
+                />
             )}
 
             {/* Add / Edit Goal Modal */}
@@ -671,16 +740,16 @@ export function GoalsPage({
                             {doneGoal.emoji} {doneGoal.title} leaves the plan.
                         </p>
                         {canMatchDoneGoalSpend && (
-                            <label className="flex items-start gap-2.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 min-h-11 cursor-pointer select-none">
+                            <label className="flex items-start gap-2.5 rounded-xl border border-(--border-subtle) bg-(--bg-canvas) p-3 min-h-11 cursor-pointer select-none">
                                 <input
                                     type="checkbox"
                                     checked={matchSpendOnDone}
                                     onChange={(e) =>
                                         setMatchSpendOnDone(e.target.checked)
                                     }
-                                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-(--border-ink) accent-(--pastel-lilac) cursor-pointer"
+                                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-(--peony) cursor-pointer"
                                 />
-                                <span className="min-w-0 flex-1 text-xs font-bold text-(--text-ink)">
+                                <span className="min-w-0 flex-1 text-xs font-semibold text-(--text-ink)">
                                     Match target to actual spend (
                                     <CurrencyText amount={doneGoalSpend} />)
                                 </span>

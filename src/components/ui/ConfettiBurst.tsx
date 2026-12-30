@@ -15,11 +15,11 @@ export interface ConfettiBurstProps {
 }
 
 const COLORS = [
-    "var(--pastel-lilac, #dfc2ff)",
-    "var(--pastel-butter, #ffe999)",
-    "var(--pastel-mint, #bbf7d0)",
-    "var(--pastel-coral, #fecdd3)",
-    "var(--pastel-pink, #f7a8c9)",
+    "var(--pastel-lilac)",
+    "var(--pastel-butter)",
+    "var(--pastel-mint)",
+    "var(--pastel-coral)",
+    "var(--pastel-pink)",
 ];
 
 const MAX_PIECES = 24;
@@ -77,7 +77,7 @@ export function ConfettiBurst({
             <div
                 aria-hidden="true"
                 data-testid="confetti-static"
-                className="pointer-events-none fixed left-1/2 top-28 z-9998 -translate-x-1/2 rounded-full border-2 border-(--border-ink) bg-(--pastel-butter) p-2 shadow-cute-sm"
+                className="pointer-events-none fixed left-1/2 top-28 z-9998 -translate-x-1/2 rounded-full bg-(--pastel-butter) p-2 shadow-dock"
             >
                 <Sparkles
                     className="h-5 w-5 text-(--text-on-pastel)"
@@ -98,7 +98,7 @@ export function ConfettiBurst({
                 return (
                     <span
                         key={i}
-                        className={`absolute top-14 border border-(--border-ink) animate-confetti-fall ${p.round ? "rounded-full" : "rounded-xs"}`}
+                        className={`absolute top-14 animate-confetti-fall ${p.round ? "rounded-full" : "rounded-xs"}`}
                         style={
                             {
                                 left: p.left,

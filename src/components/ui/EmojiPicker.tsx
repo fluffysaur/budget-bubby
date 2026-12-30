@@ -101,7 +101,7 @@ export function EmojiPicker({
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? dialogId : undefined}
                 onClick={() => setIsOpen((open) => !open)}
-                className="flex h-12 w-14 cursor-pointer items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--accent-lilac-subtle) text-2xl shadow-cute-sm transition-press"
+                className="flex h-12 w-14 cursor-pointer items-center justify-center rounded-xl border border-(--border-field) bg-(--accent-lilac-subtle) text-2xl transition-press active:scale-[0.97]"
             >
                 {value}
             </button>
@@ -115,7 +115,7 @@ export function EmojiPicker({
                         aria-label="Pick an emoji"
                         onKeyDown={handleKeyDown}
                         {...pop}
-                        className="absolute top-full left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-2.5 shadow-cute"
+                        className="absolute top-full left-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-left rounded-2xl border border-(--border-slab) bg-(--bg-card) p-2.5 shadow-dock"
                     >
                         <div ref={gridRef} className="grid grid-cols-6 gap-1">
                             {cells.map((cell) => {
@@ -130,9 +130,9 @@ export function EmojiPicker({
                                             onChange(cell.emoji);
                                             close(true);
                                         }}
-                                        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 text-2xl transition-press focus-visible:outline-2 focus-visible:outline-(--border-ink) ${
+                                        className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-2xl transition-press focus-visible:outline-2 focus-visible:outline-(--peony) ${
                                             selected
-                                                ? "border-(--border-ink) bg-(--accent-lilac-subtle)"
+                                                ? "border-(--peony) bg-(--accent-lilac-subtle)"
                                                 : "border-transparent hover:bg-(--bg-cream)"
                                         }`}
                                     >

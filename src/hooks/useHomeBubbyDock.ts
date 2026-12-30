@@ -1,10 +1,11 @@
 /**
  * Home scroll handoff: the greeting penguin reports whether it is on screen
  * (below the sticky header) and the header avatar docks in only when it is
- * not. A tiny external store, so a scroll only re-renders the two consumers.
+ * not. Phones only: on desktop both stay put. A tiny external store, so a scroll only re-renders the two consumers.
  */
 
 import { useEffect, useSyncExternalStore, type RefObject } from "react";
+import { useMediaQuery } from "./useMediaQuery";
 
 /** Shared layoutId so Bubby travels between the band and the header. */
 export const HOME_BUBBY_LAYOUT_ID = "home-bubby";
@@ -33,13 +34,18 @@ const subscribe = (fn: () => void) => {
     };
 };
 
-/** True once the Home greeting penguin has scrolled under the header. */
+/**
+ * True once the Home greeting penguin has scrolled under the header. Never on
+ * desktop, where the header always shows its own Bubby.
+ */
 export function useHomeBubbyDocked(): boolean {
-    return !useSyncExternalStore(
+    const isDesktop = useMediaQuery("(min-width: 768px)");
+    const visible = useSyncExternalStore(
         subscribe,
         () => penguinVisible,
         () => true,
     );
+    return !visible && !isDesktop;
 }
 
 /** True once the whole greeting band has scrolled under the header. */
@@ -51,7 +57,7 @@ export function useHomeBandPast(): boolean {
     );
 }
 
-/** Watch an element against the area below the sticky header. */
+/** Watch an element against the area below the floating header. */
 function useBelowHeader(
     ref: RefObject<Element | null>,
     report: (visible: boolean) => void,
@@ -90,7 +96,7 @@ export function useObserveHomePenguin(ref: RefObject<Element | null>): void {
 
 /**
  * Observe the greeting band. Once its bottom edge slides under the header,
- * the header takes over the ink border. Resets on unmount.
+ * the header veil turns to the page colour. Resets on unmount.
  */
 export function useObserveHomeBand(ref: RefObject<Element | null>): void {
     useBelowHeader(ref, setHomeBandVisible);

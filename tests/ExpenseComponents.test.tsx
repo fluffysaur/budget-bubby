@@ -18,6 +18,7 @@ import { selectOption } from "./helpers/select";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
+import { openFilters, openSheet } from "./helpers/sheet";
 import { ExpenseFilterBar } from "../src/components/expenses/ExpenseFilterBar";
 import { ExpenseListTable } from "../src/components/expenses/ExpenseListTable";
 import { ExpensesPage } from "../src/pages/ExpensesPage";
@@ -349,6 +350,7 @@ describe("ExpenseFilterBar", () => {
             />,
         );
 
+        openFilters();
         expect(screen.getByPlaceholderText(/search/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/category/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/payer/i)).toBeInTheDocument();
@@ -374,6 +376,7 @@ describe("ExpenseFilterBar", () => {
             />,
         );
 
+        openFilters();
         // Type in search (debounced by 250ms)
         const searchInput = screen.getByPlaceholderText(/search/i);
         fireEvent.change(searchInput, { target: { value: "FairPrice" } });
@@ -831,7 +834,7 @@ describe("ExpensesPage Integration", () => {
         vi.restoreAllMocks();
     });
 
-    it("renders page layout with summary cards, filter bar, table, and Quick Add button", async () => {
+    it("renders page layout with summary line, toolbar, table, and Quick Add button", async () => {
         // The page narrows the month list client-side, so keep samples in
         // the current month.
         const month = getCurrentMonth();
@@ -860,9 +863,11 @@ describe("ExpensesPage Integration", () => {
             }),
         ).toBeInTheDocument();
 
-        // Summary cards: Left to Spend, Unsettled
-        expect(screen.getAllByText(/^left to spend$/i).length).toBeGreaterThan(0);
-        expect(screen.getByText(/^unsettled$/i)).toBeInTheDocument();
+        // Summary line, with the toolbar's sheets
+        expect(screen.getByTestId("expenses-summary")).toBeInTheDocument();
+        for (const name of [/^Filter$/, /^Trends$/, /^Settle/]) {
+            expect(screen.getByRole("button", { name })).toBeInTheDocument();
+        }
 
         // Check that transactions are displayed
         expect(
@@ -939,10 +944,9 @@ describe("ExpensesPage Integration", () => {
             );
         });
 
-        // The settlement card displays the global balance even though the ledger is filtered
-        await waitFor(() => {
-            expect(screen.getByText("S$52.40")).toBeInTheDocument();
-            expect(screen.getByText("Alex → Sam")).toBeInTheDocument();
-        });
+        // The Settle sheet displays the global balance even though the ledger is filtered
+        const sheet = await openSheet(/^Settle S\$52\.40/, "Settle");
+        expect(sheet).toHaveTextContent("S$52.40");
+        expect(sheet).toHaveTextContent("Alex → Sam");
     });
 });

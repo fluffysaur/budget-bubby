@@ -48,10 +48,9 @@ export const DeltaBadge: React.FC<DeltaBadgeProps> = ({
     }
 
     const toneClasses = {
-        ok: "bg-(--tone-ok-bg) text-(--tone-ok-text) border border-(--border-ink) dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-        over: "bg-(--tone-over-bg) text-(--tone-over-text) border border-(--border-ink) dark:bg-rose-950/40 dark:text-rose-200",
-        neutral:
-            "bg-(--bg-cream) text-(--text-muted) border border-(--border-ink) dark:bg-(--bg-elevated) dark:text-(--text-muted)",
+        ok: "bg-(--tone-ok-bg) text-(--tone-ok-text)",
+        over: "bg-(--tone-over-bg) text-(--tone-over-text)",
+        neutral: "bg-(--bg-cream) text-(--text-muted)",
     }[tone];
 
     const absValue = Math.abs(value);
@@ -75,10 +74,10 @@ export const DeltaBadge: React.FC<DeltaBadgeProps> = ({
 
     return (
         <span
-            className={`inline-flex items-center font-bold rounded-full shadow-cute-sm ${SIZE_STYLES[size]} ${toneClasses} ${className}`}
+            className={`inline-flex items-center font-semibold rounded-full ${SIZE_STYLES[size]} ${toneClasses} ${className}`}
         >
             {icon}
-            <span className="font-mono-num">{display ?? formattedText}</span>
+            <span className="font-num">{display ?? formattedText}</span>
             {suffix && <span className="ml-0.5">{suffix}</span>}
         </span>
     );

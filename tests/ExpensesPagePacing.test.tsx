@@ -1,18 +1,30 @@
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import {
+    render,
+    screen,
+    waitFor,
+    fireEvent,
+    within,
+} from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { openSheet } from "./helpers/sheet";
 import { ExpensesPage } from "../src/pages/ExpensesPage";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { queryClient } from "../src/lib/queryClient";
 import { financeService } from "../src/services/financeService";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import * as supabaseClientModule from "../src/services/supabaseClient";
-import { addMonths, getCurrentMonth } from "../src/lib/dateUtils";
+import {
+    addMonths,
+    formatDisplayMonth,
+    getCurrentMonth,
+} from "../src/lib/dateUtils";
+import { DashboardPage } from "../src/pages/DashboardPage";
 
 function renderWithProviders(ui: React.ReactElement) {
     return render(<HouseholdProvider>{ui}</HouseholdProvider>);
 }
 
-describe("ExpensesPage Pacing & 2-Card Summary Strip", () => {
+describe("ExpensesPage pacing and summary", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         localStorage.clear();
@@ -28,24 +40,25 @@ describe("ExpensesPage Pacing & 2-Card Summary Strip", () => {
         vi.restoreAllMocks();
     });
 
-    it("renders Left to Spend and Unsettled in a 2-card summary strip", async () => {
+    it("keeps the summary to one line with Filter, Trends and Settle beside it", async () => {
         renderWithProviders(<ExpensesPage />);
 
-        await waitFor(() => {
-            expect(screen.getByText(/^Left to Spend$/i)).toBeInTheDocument();
-            expect(screen.getByText(/^Unsettled$/i)).toBeInTheDocument();
-        });
+        expect(await screen.findByTestId("expenses-summary")).toHaveTextContent(
+            /spent, \d+ expenses?$/,
+        );
+        for (const name of [/^Filter$/, /^Trends$/, /^Settle/]) {
+            expect(screen.getByRole("button", { name })).toBeInTheDocument();
+        }
     });
 
-    it("displays dynamic daily pace and meter progress in the Left to Spend card", async () => {
+    it("shows the daily pace in the Trends sheet", async () => {
         renderWithProviders(<ExpensesPage />);
 
-        await waitFor(() => {
-            expect(screen.getByText(/\d+d left/i)).toBeInTheDocument();
-            expect(
-                screen.getByRole("progressbar", { name: /spend budget/i }),
-            ).toBeInTheDocument();
-        });
+        const sheet = await openSheet("Trends", "Trends");
+        expect(
+            await within(sheet).findByText("Left per day"),
+        ).toBeInTheDocument();
+        expect(within(sheet).getByText("Left to Spend")).toBeInTheDocument();
     });
 
     it("shows danger Alert with Retry button when getExpenses fails while keeping cached data", async () => {
@@ -77,7 +90,7 @@ describe("ExpensesPage Pacing & 2-Card Summary Strip", () => {
         });
     });
 
-    it("opens the Bank Surplus modal from the month-end banner", async () => {
+    it("banks last month's surplus from the Home alert", async () => {
         // Last month: stored budget row (Food cap 1500) and one logged spend of 1000
         const lastMonth = addMonths(getCurrentMonth(), -1);
         vi.spyOn(financeService, "getMonthlyBudgetHistory").mockImplementation(
@@ -127,17 +140,29 @@ describe("ExpensesPage Pacing & 2-Card Summary Strip", () => {
             },
         ]);
 
-        renderWithProviders(<ExpensesPage />);
+        renderWithProviders(<DashboardPage />);
 
-        const bankBannerBtn = await screen.findByRole("button", {
-            name: /Bank Surplus/i,
-        });
-        expect(
-            screen.queryByRole("button", { name: /Sweep to Goals/i }),
-        ).not.toBeInTheDocument();
-        fireEvent.click(bankBannerBtn);
+        const slide = await screen.findByTestId("home-alert-surplus:household");
+        expect(slide).toHaveTextContent("Month-End Surplus");
+        expect(slide).toHaveTextContent("unspent");
+        expect(slide).toHaveTextContent(formatDisplayMonth(lastMonth));
+        fireEvent.click(
+            within(slide).getByRole("button", { name: "Bank Surplus" }),
+        );
 
         expect(await screen.findByText(/Reserve S\$/i)).toBeInTheDocument();
+        fireEvent.click(
+            screen.getAllByRole("button", { name: "Bank Surplus" }).at(-1)!,
+        );
+
+        await waitFor(() =>
+            expect(
+                screen.queryByTestId("home-alert-surplus:household"),
+            ).not.toBeInTheDocument(),
+        );
+        expect(localStorage.getItem("budget_bubby_dismissed_sweep")).toBe(
+            lastMonth,
+        );
     });
 
     it("hides member picker in ExpenseFormModal in Supabase mode until real members load", () => {

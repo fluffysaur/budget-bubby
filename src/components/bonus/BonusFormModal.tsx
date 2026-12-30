@@ -15,6 +15,7 @@ import {
     Button,
     CurrencyInput,
     CurrencyText,
+    FilterChip,
     Input,
     memberToSelectOption,
     ModalBody,
@@ -383,20 +384,13 @@ export function BonusFormModal({
                                     aria-label="Type"
                                 >
                                     {BONUS_TYPES.map((t) => (
-                                        <Button
+                                        <FilterChip
                                             key={t}
-                                            type="button"
-                                            size="sm"
-                                            variant={
-                                                type === t
-                                                    ? "secondary"
-                                                    : "outline"
-                                            }
-                                            aria-pressed={type === t}
+                                            selected={type === t}
                                             onClick={() => setType(t)}
                                         >
                                             {BONUS_TYPE_LABELS[t]}
-                                        </Button>
+                                        </FilterChip>
                                     ))}
                                 </div>
                             </div>
@@ -491,12 +485,12 @@ export function BonusFormModal({
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-(--border-ink) bg-(--pastel-mint-light) px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-xl bg-(--tone-ok-bg) px-3 py-2.5">
                                 <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                                     Net
                                 </span>
                                 <span
-                                    className="shrink-0 font-mono-num text-sm font-black text-(--text-ink)"
+                                    className="shrink-0 font-num text-sm font-bold text-(--text-ink)"
                                     data-testid="bonus-net"
                                 >
                                     <CurrencyText amount={net} />
@@ -514,7 +508,7 @@ export function BonusFormModal({
                     ) : (
                         <div className="space-y-4">
                             <div className="flex items-center justify-between gap-3">
-                                <p className="text-sm font-bold text-(--text-ink)">
+                                <p className="text-sm font-semibold text-(--text-ink)">
                                     <CurrencyText amount={net} /> net to split
                                 </p>
                                 <Button
@@ -548,7 +542,7 @@ export function BonusFormModal({
                                                         bucket.color,
                                                 }}
                                             />
-                                            <div className="min-w-0 flex-1 text-sm font-bold text-(--text-ink)">
+                                            <div className="min-w-0 flex-1 text-sm font-semibold text-(--text-ink)">
                                                 <TruncatedText
                                                     text={bucket.label}
                                                 />
@@ -595,7 +589,7 @@ export function BonusFormModal({
                                                     <Unlock className="h-3.5 w-3.5" />
                                                 )}
                                             </Button>
-                                            <span className="w-20 shrink-0 text-right font-mono-num text-sm font-bold text-(--text-ink)">
+                                            <span className="w-20 shrink-0 text-right font-num text-sm font-bold text-(--text-ink)">
                                                 <CurrencyText
                                                     amount={getSplitAmount(
                                                         computedSplit,

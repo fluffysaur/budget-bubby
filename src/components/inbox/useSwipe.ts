@@ -105,11 +105,24 @@ export function useSwipe(options: UseSwipeOptions) {
     const onPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
         const state = drag.current;
         if (!state || state.pointerId !== e.pointerId) return;
+        const { axis, onStart, onDrag, onRelease } = optionsRef.current;
         if (e.pointerType === "mouse" && e.buttons === 0) {
+            // WebKit sends a move of its own when the page changes under a
+            // still mouse, with no buttons even while one is held
+            const last = state.points[state.points.length - 1];
+            if (e.clientX === last.x && e.clientY === last.y) return;
+            // Let go where the release wasn't seen: back to rest
             drag.current = null;
+            if (state.dragging)
+                onRelease({
+                    direction: null,
+                    x: last.x - state.baseX,
+                    y: axis === "free" ? (last.y - state.baseY) * 0.8 : 0,
+                    vx: 0,
+                    vy: 0,
+                });
             return;
         }
-        const { axis, onStart, onDrag } = optionsRef.current;
         if (!state.dragging) {
             const dx = e.clientX - state.startX;
             const dy = e.clientY - state.startY;
@@ -126,7 +139,11 @@ export function useSwipe(options: UseSwipeOptions) {
             }
             onStart?.();
         }
-        trackPoint(state.points, { t: e.timeStamp, x: e.clientX, y: e.clientY });
+        trackPoint(state.points, {
+            t: e.timeStamp,
+            x: e.clientX,
+            y: e.clientY,
+        });
         onDrag(
             e.clientX - state.baseX,
             axis === "free" ? (e.clientY - state.baseY) * 0.8 : 0,
@@ -174,6 +191,11 @@ export function useSwipe(options: UseSwipeOptions) {
         (e: React.PointerEvent<HTMLElement>) => finish(e, true),
         [finish],
     );
+    // Selected text under the press would become a drag and drop, which takes
+    // the rest of the moves. WebKit does this even where text can't be selected.
+    const onDragStart = useCallback((e: React.DragEvent<HTMLElement>) => {
+        if (drag.current) e.preventDefault();
+    }, []);
     const onClickCapture = useCallback((e: React.MouseEvent<HTMLElement>) => {
         if (e.timeStamp - lastDragEnd.current > CLICK_AFTER_DRAG_MS) return;
         e.preventDefault();
@@ -185,6 +207,7 @@ export function useSwipe(options: UseSwipeOptions) {
         onPointerMove,
         onPointerUp,
         onPointerCancel,
+        onDragStart,
         onClickCapture,
     };
 }

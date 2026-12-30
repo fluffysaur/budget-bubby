@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { ExpenseFilterBar } from "../ExpenseFilterBar";
+import { openFilters } from "../../../../tests/helpers/sheet";
 import type {
     Category,
     ExpenseFilter,
@@ -38,7 +39,7 @@ describe("ExpenseFilterBar category filter count and chips", () => {
         );
 
         const toggleButton = screen.getByRole("button", {
-            name: "Toggle filters",
+            name: /^Filter/,
         });
         expect(within(toggleButton).queryByText("1")).not.toBeInTheDocument();
         expect(
@@ -63,7 +64,7 @@ describe("ExpenseFilterBar category filter count and chips", () => {
         );
 
         const toggleButton = screen.getByRole("button", {
-            name: "Toggle filters",
+            name: /^Filter/,
         });
         expect(within(toggleButton).getByText("1")).toBeInTheDocument();
         expect(
@@ -169,14 +170,15 @@ describe("ExpenseFilterBar hidePayerFilter (individual view)", () => {
             />,
         );
 
-        expect(screen.getByLabelText("Payer")).toBeInTheDocument();
         expect(
             screen.getByRole("button", { name: "Remove filter Alex" }),
         ).toBeInTheDocument();
         const toggleButton = screen.getByRole("button", {
-            name: "Toggle filters",
+            name: /^Filter/,
         });
         expect(within(toggleButton).getByText("1")).toBeInTheDocument();
+        openFilters();
+        expect(screen.getByLabelText("Payer")).toBeInTheDocument();
     });
 
     it("hides payer dropdown, chip, badge, and payer sort option when hidePayerFilter is true", () => {
@@ -191,12 +193,11 @@ describe("ExpenseFilterBar hidePayerFilter (individual view)", () => {
             />,
         );
 
-        expect(screen.queryByLabelText("Payer")).not.toBeInTheDocument();
         expect(
             screen.queryByRole("button", { name: "Remove filter Alex" }),
         ).not.toBeInTheDocument();
         const toggleButton = screen.getByRole("button", {
-            name: "Toggle filters",
+            name: /^Filter/,
         });
         expect(within(toggleButton).queryByText("1")).not.toBeInTheDocument();
         expect(
@@ -205,9 +206,11 @@ describe("ExpenseFilterBar hidePayerFilter (individual view)", () => {
             }),
         ).not.toBeInTheDocument();
 
-        // Payer sort option is omitted
+        // The payer filter and sort option are omitted
+        openFilters();
+        expect(screen.queryByLabelText("Payer")).not.toBeInTheDocument();
         const sortControls = screen.getAllByRole("combobox", {
-            name: "Sort ledger",
+            name: "Sort",
         });
         fireEvent.click(sortControls[0]);
         expect(
@@ -263,6 +266,7 @@ describe("ExpenseFilterBar tags MultiSelect and month range", () => {
             />,
         );
 
+        openFilters();
         const tagsSelect = screen.getByRole("combobox", { name: "Tags" });
         fireEvent.click(tagsSelect);
 
@@ -311,6 +315,7 @@ describe("ExpenseFilterBar tags MultiSelect and month range", () => {
             />,
         );
 
+        openFilters();
         expect(
             screen.queryByRole("combobox", { name: "From" }),
         ).not.toBeInTheDocument();

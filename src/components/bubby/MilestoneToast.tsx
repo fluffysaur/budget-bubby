@@ -61,10 +61,10 @@ export function MilestoneToast({
                           : "milestone-toast"
                 }
                 {...pop}
-                className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3 shadow-cute"
+                className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-(--border-slab) bg-(--bg-card) p-3 shadow-dock"
             >
                 {isError ? (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-coral-light) text-rose-600 dark:text-rose-400">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-(--accent-coral-subtle) text-(--accent-coral)">
                         <AlertTriangle
                             aria-hidden="true"
                             className="h-5 w-5"
@@ -72,7 +72,7 @@ export function MilestoneToast({
                         />
                     </div>
                 ) : isInfo ? (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-lilac-light) text-(--text-ink)">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-(--pastel-lilac-light) text-(--text-ink)">
                         <ArrowRightLeft
                             aria-hidden="true"
                             className="h-5 w-5"
@@ -80,7 +80,7 @@ export function MilestoneToast({
                         />
                     </div>
                 ) : (
-                    <div className="relative flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-xl border-2 border-(--border-ink) bg-(--pastel-butter-light) pt-0.5">
+                    <div className="relative flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-xl bg-(--pastel-butter-light) pt-0.5">
                         <Bubby
                             body={body}
                             reaction="celebrate"
@@ -96,15 +96,15 @@ export function MilestoneToast({
                     </div>
                 )}
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black text-(--text-ink) font-display">
+                    <p className="truncate text-sm font-semibold text-(--text-ink) font-display">
                         {title}
                     </p>
                     {subtitle && (
                         <p
                             className={
                                 isError
-                                    ? "line-clamp-2 wrap-break-word text-xs font-semibold text-(--text-muted)"
-                                    : "truncate text-xs font-semibold text-(--text-muted)"
+                                    ? "line-clamp-2 wrap-break-word text-xs font-medium text-(--text-muted)"
+                                    : "truncate text-xs font-medium text-(--text-muted)"
                             }
                         >
                             {subtitle}

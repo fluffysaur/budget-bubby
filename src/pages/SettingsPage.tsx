@@ -28,8 +28,12 @@ import { useSettingsStatuses } from "../components/settings/useSettingsStatuses"
 
 const DESKTOP_QUERY = "(min-width: 768px)";
 
+// The app frame drops its padding for phone Settings, so the header can span
+// the screen and stick at the top; the content below pads itself.
 const MOBILE_HEADER_CLASS =
-    "sticky -top-6 z-30 -mx-4 -mt-6 mb-4 border-b-2 border-(--border-subtle) bg-(--bg-canvas) px-4 py-1 sm:-mx-6 sm:px-6";
+    "sticky top-0 z-30 border-b border-(--border-subtle) bg-(--bg-canvas) px-4 py-1 sm:px-6";
+const MOBILE_CONTENT_CLASS =
+    "px-4 pt-4 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] sm:px-6";
 
 export default function SettingsPage() {
     const location = useLocation();
@@ -119,8 +123,10 @@ export default function SettingsPage() {
                     onBack={goBackFromIndex}
                     className={MOBILE_HEADER_CLASS}
                 />
-                <SettingsIndexList statuses={statuses} />
-                <SettingsAbout />
+                <div className={MOBILE_CONTENT_CLASS}>
+                    <SettingsIndexList statuses={statuses} />
+                    <SettingsAbout />
+                </div>
             </div>
         );
     }
@@ -132,7 +138,7 @@ export default function SettingsPage() {
                 onBack={goToIndex}
                 className={MOBILE_HEADER_CLASS}
             />
-            {renderSection(section)}
+            <div className={MOBILE_CONTENT_CLASS}>{renderSection(section)}</div>
         </div>
     );
 }

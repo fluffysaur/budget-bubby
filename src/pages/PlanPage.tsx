@@ -1,10 +1,10 @@
 /**
  * PlanPage Component
  * Consolidated 5th navigation hub for Long-Term Financial Planning:
- * - Segmented sub-tabs: Goals | Recurring | Bonus | Loans
- * - Embeds GoalsPage, RecurringPage, the Bonus log, and a Loans placeholder
+ * - Segmented sub-tabs: Goals | Piggy | Recurring | Bonus
+ * - Embeds GoalsPage, PiggyBankPage, RecurringPage and the Bonus log
  * - The open tab comes from the URL (/plan/goals)
- * - Phones have no tabs: the page name and a back arrow to the Plan menu
+ * - Phones have no tabs or title: the app header names the page
  * - Eliminates scattered sidebar links while preserving route compatibility
  */
 
@@ -17,7 +17,6 @@ import { GoalsPage } from "./GoalsPage";
 import { RecurringPage } from "./RecurringPage";
 import { PiggyBankPage } from "./PiggyBankPage";
 import { BonusLogPanel } from "../components/bonus/BonusLogPanel";
-import { LoansPlaceholder } from "../components/loans/LoansPlaceholder";
 import { feedback } from "../lib/delight/feedback";
 import { PLAN_PAGES } from "../lib/sectionNav";
 import { resolveSection, sectionPagePath } from "../lib/sectionPaths";
@@ -37,16 +36,8 @@ export function PlanPage({ className = "" }: PlanPageProps) {
 
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
-            {/* Page Header */}
-            <PageHeader
-                title={isPhone ? activePage.label : "Plan"}
-                onBack={
-                    isPhone
-                        ? () => navigate("/plan", { replace: true })
-                        : undefined
-                }
-                backLabel="Back to Plan"
-            />
+            {/* Phones take the page name and back link from the app header */}
+            {!isPhone && <PageHeader title="Plan" />}
 
             {/* Segmented Sub-Tab Bar */}
             {!isPhone && (
@@ -72,12 +63,15 @@ export function PlanPage({ className = "" }: PlanPageProps) {
             )}
 
             {/* Embedded Sub-Tab Content with fadeRise animation */}
-            <m.div key={activeTab} {...getFadeRise()} className="pt-1">
+            <m.div
+                key={activeTab}
+                {...getFadeRise()}
+                className={isPhone ? undefined : "pt-1"}
+            >
                 {activeTab === "goals" && <GoalsPage embedded={true} />}
                 {activeTab === "piggy" && <PiggyBankPage embedded={true} />}
                 {activeTab === "recurring" && <RecurringPage embedded={true} />}
                 {activeTab === "bonus" && <BonusLogPanel />}
-                {activeTab === "loans" && <LoansPlaceholder />}
             </m.div>
         </div>
     );

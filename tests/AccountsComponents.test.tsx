@@ -13,9 +13,11 @@ import {
     fireEvent,
     waitFor,
     act,
+    within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { getSelectTrigger } from "./helpers/select";
+import { closeSheet, openSheet } from "./helpers/sheet";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { AccountCard } from "../src/components/accounts/AccountCard";
@@ -156,44 +158,58 @@ describe("AccountCard", () => {
 });
 
 describe("AccountGroupList", () => {
-    it("groups accounts by type (Cash, Investment, CPF) with subtotals and asset share percentages", () => {
-        // Total assets across sampleAccounts: 10,000 + 24,000 + 50,000 + 16,000 = 100,000 SGD
-        // Cash subtotal = 10,000 + 16,000 = 26,000 (26%)
-        // Investment subtotal = 24,000 (24%)
-        // CPF subtotal = 50,000 (50%)
+    it("groups accounts into Cash and Investments & CPF, each with its total", () => {
+        // Cash = 10,000 + 16,000; Investments & CPF = 24,000 + 50,000
         render(<AccountGroupList accounts={sampleAccounts} />);
 
-        // Check group section headers
         expect(
-            screen.getByRole("heading", { level: 2, name: /cash/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("heading", { level: 2, name: /investment/i }),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByRole("heading", { level: 2, name: /cpf/i }),
-        ).toBeInTheDocument();
-
-        // Check formatted subtotals
+            screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+        ).toEqual(["Cash", "Investments & CPF"]);
         expect(screen.getByText(formatSGD(26000))).toBeInTheDocument();
-        expect(
-            screen.getAllByText(formatSGD(24000)).length,
-        ).toBeGreaterThanOrEqual(1);
-        expect(
-            screen.getAllByText(formatSGD(50000)).length,
-        ).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText(formatSGD(74000))).toBeInTheDocument();
 
-        // Check share percentages (26.0%, 24.0%, 50.0%)
-        expect(screen.getByText(/26(\.0)?%/)).toBeInTheDocument();
-        expect(screen.getByText(/24(\.0)?%/)).toBeInTheDocument();
-        expect(screen.getByText(/50(\.0)?%/)).toBeInTheDocument();
-
-        // Check cards are rendered inside
         expect(screen.getByText("UOB Lady's Savings")).toBeInTheDocument();
         expect(screen.getByText("SGX CDP Equities")).toBeInTheDocument();
         expect(screen.getByText("CPF Ordinary Account")).toBeInTheDocument();
         expect(screen.getByText("Joint House Savings")).toBeInTheDocument();
     });
+
+    it("adds an Other section only when such accounts exist", () => {
+        render(
+            <AccountGroupList
+                accounts={[
+                    ...sampleAccounts,
+                    {
+                        ...sampleAccounts[0],
+                        id: "acc-5",
+                        name: "Gold",
+                        type: "Other",
+                    },
+                ]}
+            />,
+        );
+        expect(
+            screen.getByRole("heading", { level: 2, name: "Other" }),
+        ).toBeInTheDocument();
+    });
+
+    it.each(["OA", "SA", "MA"] as const)(
+        "marks a CPF row as %s whatever it is called",
+        (kind) => {
+            render(
+                <AccountGroupList
+                    accounts={[
+                        {
+                            ...sampleAccounts[2],
+                            name: "Retirement pot",
+                            cpf_kind: kind,
+                        },
+                    ]}
+                />,
+            );
+            expect(screen.getByText(kind)).toBeInTheDocument();
+        },
+    );
 
     it("renders friendly empty state when accounts array is empty", () => {
         render(<AccountGroupList accounts={[]} />);
@@ -372,35 +388,57 @@ describe("AccountsPage", () => {
         );
     });
 
-    it("renders the Net Worth card as account balances minus unpaid card statements", async () => {
-        // Net Worth = total of account balances (100,000) - unpaid seed statements (842.50 + 350.20 = 1,192.70) = 98,807.30 SGD
-        await act(async () => {
-            render(
-                <HouseholdProvider>
-                    <MemoryRouter>
-                        <AccountsPage />
-                    </MemoryRouter>
-                </HouseholdProvider>,
-            );
-        });
+    const renderPage = () =>
+        render(
+            <HouseholdProvider>
+                <MemoryRouter>
+                    <AccountsPage />
+                </MemoryRouter>
+            </HouseholdProvider>,
+        );
 
-        await waitFor(() => {
-            expect(
-                screen.getByRole("heading", { name: /^Accounts$/i }),
-            ).toBeInTheDocument();
-            expect(
-                screen.getAllByText(formatSGD(98807.3)).length,
-            ).toBeGreaterThanOrEqual(1);
-        });
+    it("leads with net worth as account balances minus unpaid card statements", async () => {
+        // 100,000 - unpaid seed statements (842.50 + 350.20) = 98,807.30
+        renderPage();
 
-        expect(
-            screen.getByText(`${formatSGD(1192.7)} card debt`),
-        ).toBeInTheDocument();
+        const header = await screen.findByTestId("net-worth-header");
+        expect(header).toHaveTextContent(formatSGD(98807.3));
+        expect(header).toHaveTextContent(
+            `after ${formatSGD(1192.7)} card debt`,
+        );
         expect(screen.queryByText(/liabilities/i)).not.toBeInTheDocument();
-
-        // Check that AccountGroupList is rendered
         expect(screen.getByText("UOB Lady's Savings")).toBeInTheDocument();
         expect(screen.getByText("SGX CDP Equities")).toBeInTheDocument();
+        // The chart and its filter are a tap away
+        expect(
+            screen.queryByRole("group", { name: "Filter by account type" }),
+        ).not.toBeInTheDocument();
+    });
+
+    it("filters the sheet's figure and breakdown, not the page", async () => {
+        renderPage();
+        const sheet = await openSheet("Net worth history", "Net Worth");
+        const figure = () => within(sheet).getByTestId("net-worth-figure");
+        const breakdown = () =>
+            within(sheet).getByTestId("net-worth-breakdown");
+
+        expect(figure()).toHaveTextContent(formatSGD(98807.3));
+        expect(figure()).toHaveTextContent(`${formatSGD(1192.7)} card debt`);
+        // Share of assets: Cash 26,000, Investments 24,000, CPF 50,000
+        expect(breakdown()).toHaveTextContent("26.0%");
+        expect(breakdown()).toHaveTextContent("24.0%");
+        expect(breakdown()).toHaveTextContent("50.0%");
+
+        fireEvent.click(within(sheet).getByRole("button", { name: "CPF" }));
+        expect(figure()).toHaveTextContent(formatSGD(50000));
+        expect(figure()).toHaveTextContent("1 account");
+        expect(figure()).not.toHaveTextContent("card debt");
+
+        await closeSheet("Net Worth");
+        expect(screen.getByTestId("net-worth-header")).toHaveTextContent(
+            formatSGD(98807.3),
+        );
+        expect(screen.getByText("UOB Lady's Savings")).toBeInTheDocument();
     });
 
     it("allows opening UpdateBalanceModal and updates account list when balance is saved", async () => {

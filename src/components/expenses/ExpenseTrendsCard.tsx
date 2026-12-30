@@ -1,6 +1,6 @@
 /**
  * Expense Trend Card
- * Always-open card: 6-month spend bars with a 3-month average line, plus the
+ * For the Trends sheet: 6-month spend bars with a 3-month average line, plus the
  * categories running over their monthly average (or the top categories).
  */
 
@@ -16,7 +16,6 @@ import {
 } from "recharts";
 import { formatSGDEstimate } from "../../lib/currency";
 import { MONTH_NAMES_SHORT } from "../../lib/dateUtils";
-import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
 import { MeterBar } from "../ui/MeterBar";
 import { TooltipPopover } from "../ui/TooltipPopover";
@@ -48,11 +47,11 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
     if (!active || !payload?.length) return null;
     const point = payload[0].payload;
     return (
-        <div className="rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-2 shadow-cute text-xs">
-            <div className="font-bold text-(--text-ink) font-display">
+        <div className="rounded-xl border border-(--border-slab) bg-(--bg-card) px-3 py-2 text-xs shadow-dock">
+            <div className="font-semibold text-(--text-ink) font-display">
                 {point.label}
             </div>
-            <div className="text-(--text-muted) font-mono-num">
+            <div className="text-(--text-muted) font-num">
                 <CurrencyText amount={point.total} />
             </div>
         </div>
@@ -75,18 +74,19 @@ function CategoryRow({ cat }: { cat: CategoryAverageMetric }) {
         <li className="space-y-1" data-testid={`trend-cat-${cat.categoryId}`}>
             <div className="flex items-center gap-2 text-xs">
                 <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-(--border-ink)"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: cat.color }}
                     aria-hidden="true"
                 />
-                <span className="min-w-0 flex-1 font-bold text-(--text-ink)">
+                <span className="min-w-0 flex-1 font-semibold text-(--text-ink)">
                     <TruncatedText text={cat.categoryName} />
                 </span>
-                <span className="shrink-0 font-mono-num font-bold text-(--text-ink)">
+                <span className="shrink-0 font-num font-bold text-(--text-ink)">
                     <CurrencyText amount={cat.currentMonth} />
                     <span className="font-normal text-(--text-muted)">
                         {" / "}
                         <CurrencyText
+                            className="font-semibold"
                             formatted={formatSGDEstimate(cat.averageMonthly)}
                         />{" "}
                         avg
@@ -158,17 +158,14 @@ export function ExpenseTrendsCard({
     const lastIdx = chartData.length - 1;
 
     return (
-        <Card
-            variant="white"
-            padding="md"
+        <section
             data-testid="expense-trends-card"
+            aria-label="Trend"
             className={className}
         >
             <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-1.5">
-                    <h3 className="text-sm font-black font-display text-(--text-ink)">
-                        Trend
-                    </h3>
+                    <h3 className="section-title">Trend</h3>
                     <TooltipPopover
                         ariaLabel="How to read the trend"
                         title="Reading the Trend"
@@ -199,27 +196,28 @@ export function ExpenseTrendsCard({
                 {hasHistory && rolling3MonthAvg > 0 && (
                     <span
                         data-testid="trend-delta"
-                        className={`shrink-0 font-mono-num text-xs font-bold ${
+                        className={`shrink-0 font-num text-xs font-bold ${
                             deltaPct > 0
-                                ? "text-(--tone-over-text) dark:text-rose-200"
+                                ? "text-(--tone-over-text)"
                                 : deltaPct < 0
-                                  ? "text-(--tone-ok-text) dark:text-(--pastel-mint)"
+                                  ? "text-(--tone-ok-text)"
                                   : "text-(--text-muted)"
                         }`}
                     >
                         {deltaPct > 0 ? "+" : deltaPct < 0 ? "−" : ""}
                         {Math.abs(deltaPct)}% vs avg{" "}
                         <CurrencyText
+                            className="font-semibold"
                             formatted={formatSGDEstimate(rolling3MonthAvg)}
                         />
                     </span>
                 )}
             </div>
 
-            <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+            <div>
                 {!hasHistory ? (
                     <div className="py-4 text-center">
-                        <p className="text-sm font-bold font-display text-(--text-ink)">
+                        <p className="text-sm font-semibold font-display text-(--text-ink)">
                             No History
                         </p>
                         <p className="text-xs text-(--text-muted)">
@@ -270,10 +268,6 @@ export function ExpenseTrendsCard({
                                                     ? "var(--pastel-lilac)"
                                                     : "var(--meter-track)"
                                             }
-                                            stroke="var(--border-ink)"
-                                            strokeWidth={
-                                                idx === lastIdx ? 2 : 1
-                                            }
                                         />
                                     ))}
                                 </Bar>
@@ -290,9 +284,9 @@ export function ExpenseTrendsCard({
                 )}
 
                 {rows.length > 0 && (
-                    <div className="mt-3 border-t border-(--border-subtle) pt-3 lg:mt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                    <div className="mt-4 border-t border-(--border-subtle) pt-3">
                         <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                            <span className="text-sm font-semibold text-(--text-ink)">
                                 {heading}
                             </span>
                             {rows.length > COLLAPSED_ROWS && (
@@ -300,7 +294,7 @@ export function ExpenseTrendsCard({
                                     type="button"
                                     onClick={() => setExpanded((prev) => !prev)}
                                     aria-expanded={expanded}
-                                    className="min-h-11 cursor-pointer px-2 text-xs font-bold text-(--text-muted) transition-colors hover:text-(--text-ink)"
+                                    className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-(--text-muted) transition-colors hover:text-(--text-ink)"
                                 >
                                     {expanded ? "Show less" : "See all"}
                                 </button>
@@ -314,7 +308,7 @@ export function ExpenseTrendsCard({
                     </div>
                 )}
             </div>
-        </Card>
+        </section>
     );
 }
 

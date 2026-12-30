@@ -62,7 +62,7 @@ export function ActiveTagSummary({
                         autoShrink={false}
                     />
                     <MetaList
-                        className="text-xs font-bold text-(--text-muted)"
+                        className="text-xs font-medium text-(--text-muted)"
                         items={[
                             `${expenses.length} ${expenses.length === 1 ? "expense" : "expenses"}`,
                             scopeLabel,
@@ -83,7 +83,7 @@ export function ActiveTagSummary({
                             }))}
                         />
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                            <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-(--text-ink)">
+                            <ul className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-(--text-ink)">
                                 {slices.map((slice) => (
                                     <li
                                         key={slice.id}
@@ -116,7 +116,7 @@ export function ActiveTagSummary({
                                 onClick={() =>
                                     setShowAmounts((shown) => !shown)
                                 }
-                                className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border-2 border-(--border-ink) bg-(--bg-card) px-2 py-0.5 text-xs font-bold text-(--text-ink) shadow-cute-sm transition-press after:absolute after:inset-0 after:content-[''] hover:bg-(--pastel-butter-light) active:shadow-none"
+                                className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-(--bg-card) px-2.5 py-1 text-xs font-bold text-(--text-ink) border border-(--border-subtle) transition-press active:scale-[0.97] after:absolute after:inset-0 after:content-[''] hover:border-(--border-field)"
                             >
                                 Amounts
                                 <ChevronDown

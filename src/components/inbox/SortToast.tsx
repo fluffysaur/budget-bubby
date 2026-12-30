@@ -29,7 +29,7 @@ export function SortToast({
                     <m.div
                         key={message.key}
                         {...pop}
-                        className="pointer-events-auto absolute inset-x-0 top-0 flex min-h-12 items-center gap-2 rounded-2xl border-2 border-(--border-ink) bg-(--text-ink) pr-1.5 pl-3.5 text-sm font-bold text-(--bg-card) shadow-cute-sm"
+                        className="pointer-events-auto absolute inset-x-0 top-0 flex min-h-12 items-center gap-2 rounded-2xl bg-(--text-ink) pr-1.5 pl-3.5 text-sm font-semibold text-(--bg-card) shadow-dock"
                     >
                         <span className="min-w-0 flex-1 truncate">
                             {message.text}
@@ -44,7 +44,7 @@ export function SortToast({
                             <button
                                 type="button"
                                 onClick={onUndo}
-                                className="min-h-11 shrink-0 cursor-pointer px-3 font-extrabold underline underline-offset-4"
+                                className="min-h-11 shrink-0 cursor-pointer px-3 font-bold underline underline-offset-4"
                             >
                                 Undo
                             </button>

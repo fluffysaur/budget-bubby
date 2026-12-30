@@ -38,13 +38,13 @@ export function LegalPage({ doc }: LegalPageProps) {
             <main className="mx-auto w-full max-w-2xl flex flex-col gap-4">
                 <a
                     href="/"
-                    className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-(--text-muted) hover:text-(--text-ink) transition-colors"
+                    className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-(--text-muted) hover:text-(--text-ink) transition-colors"
                 >
                     <BubbyIcon className="h-8 w-8" />
                     <span>Budget Bubbies</span>
                 </a>
 
-                <h1 className="text-2xl font-black tracking-tight font-display">
+                <h1 className="text-2xl font-extrabold tracking-tight font-display">
                     {content.title}
                 </h1>
 
@@ -57,7 +57,7 @@ export function LegalPage({ doc }: LegalPageProps) {
 
                 {content.sections.map((section) => (
                     <Card key={section.heading} elevation="sm" padding="md">
-                        <h2 className="text-lg font-black font-display mb-2">
+                        <h2 className="text-lg font-bold font-display mb-2">
                             {section.heading}
                         </h2>
                         {section.paragraphs?.map((p) => (
@@ -80,7 +80,7 @@ export function LegalPage({ doc }: LegalPageProps) {
 
                 <nav
                     aria-label="Legal"
-                    className="flex flex-wrap gap-4 pt-2 text-sm font-bold"
+                    className="flex flex-wrap gap-4 pt-2 text-sm font-semibold"
                 >
                     <a href={LEGAL_PATHS[otherKey]} className={LINK_CLASS}>
                         {LEGAL_DOCS[otherKey].title}

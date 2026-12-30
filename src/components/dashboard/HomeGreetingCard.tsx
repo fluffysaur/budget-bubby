@@ -1,15 +1,15 @@
 /**
- * HomeGreetingCard: the tinted band at the top of Home (shares its wash with
- * the app header; tint follows the SGT time of day). Two-line headline with
- * your name, a tasks button that opens the Bubby sheet, and your own penguin
- * (never the partner's) under a small speech bubble with Bubby's nudge.
- * Tapping the penguin pets it. Before hatching it shows the egg and a
- * "Starter n of N" button.
+ * HomeGreetingCard: the open band at the top of Home (runs up behind the app
+ * header; its gradient follows the SGT time of day and fades into the page).
+ * A quiet one-line greeting with your name, then whatever Home passes in: a `figure`
+ * beside your own penguin (never the partner's) and `children` below it.
+ * The speech bubble counts the quests left and opens the Bubby sheet; once
+ * they are done it shows Bubby's own line. Tapping the penguin pets it.
+ * Before hatching it shows the egg.
  */
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { m, useReducedMotion } from "motion/react";
-import { ChevronRight } from "lucide-react";
 import { TruncatedText } from "../ui/TruncatedText";
 import { Skeleton } from "../ui/Skeleton";
 import { Bubby } from "../bubby/Bubby";
@@ -38,7 +38,7 @@ function NightZzz() {
         <m.span
             aria-hidden="true"
             data-testid="home-greeting-zzz"
-            className="pointer-events-none absolute right-0 top-3 text-2xs font-black leading-none text-(--text-muted)"
+            className="pointer-events-none absolute right-0 top-3 text-2xs font-bold leading-none text-(--text-muted)"
             animate={
                 reduce ? undefined : { y: [0, -3, 0], opacity: [0.5, 1, 0.5] }
             }
@@ -53,119 +53,26 @@ function NightZzz() {
     );
 }
 
-/** Max distance (px) from the top edge where items start fading out. */
-const FADE_ZONE = 44;
-/** Fraction of the remaining travel over which an item completes its fade. */
-const FADE_SPEED = 0.45;
-
-/** Greeting items that fade independently (headline lines count separately). */
-function getFadeItems(content: HTMLElement): HTMLElement[] {
-    const items: HTMLElement[] = [];
-    content.querySelectorAll<HTMLElement>(":scope > div > *").forEach((el) => {
-        if (el.hasAttribute("data-fade-group")) {
-            items.push(
-                ...Array.from(el.children as HTMLCollectionOf<HTMLElement>),
-            );
-        } else {
-            items.push(el);
-        }
-    });
-    return items;
-}
-
-/**
- * Fades each greeting item out progressively as it approaches the top of the
- * scroller (under the header), instead of letting the header edge slice
- * through it. Every item stays fully visible at rest and starts fading at
- * the same point as its centre nears FADE_ZONE, then completes the fade
- * faster over FADE_SPEED of that span so it finishes before overlapping the
- * header bar.
- */
-function useFadeOnScroll(
-    bandRef: RefObject<HTMLElement | null>,
-    contentRef: RefObject<HTMLElement | null>,
-) {
-    useEffect(() => {
-        const scroller = bandRef.current?.closest("main");
-        const content = contentRef.current;
-        if (!scroller || !content) return;
-        const update = () => {
-            const edge = scroller.getBoundingClientRect().top;
-            getFadeItems(content).forEach((item) => {
-                const rect = item.getBoundingClientRect();
-                const distance = rect.top + rect.height / 2 - edge;
-                const restDistance = distance + scroller.scrollTop;
-                const start = Math.max(1, Math.min(FADE_ZONE, restDistance));
-                const fadeSpan = Math.max(1, start * FADE_SPEED);
-                const traveled = Math.max(0, start - distance);
-                const opacity = Math.min(
-                    Math.max(1 - traveled / fadeSpan, 0),
-                    1,
-                );
-                item.style.opacity = opacity < 1 ? String(opacity) : "";
-            });
-        };
-        update();
-        scroller.addEventListener("scroll", update, { passive: true });
-        const resizeObserver = new ResizeObserver(update);
-        resizeObserver.observe(content);
-        return () => {
-            scroller.removeEventListener("scroll", update);
-            resizeObserver.disconnect();
-            getFadeItems(content).forEach((item) => (item.style.opacity = ""));
-        };
-    }, [bandRef, contentRef]);
-}
-
-const RING_R = 9;
-const RING_C = 2 * Math.PI * RING_R;
-
-/** Small progress ring: muted track, accent arc. */
-function ProgressRing({ done, total }: { done: number; total: number }) {
-    const frac = total > 0 ? done / total : 0;
-    return (
-        <svg
-            aria-hidden="true"
-            data-testid="home-greeting-pip"
-            width="22"
-            height="22"
-            viewBox="0 0 22 22"
-            className="shrink-0 -rotate-90"
-        >
-            <circle
-                cx="11"
-                cy="11"
-                r={RING_R}
-                fill="none"
-                strokeWidth="3"
-                stroke="var(--border-subtle)"
-            />
-            <circle
-                cx="11"
-                cy="11"
-                r={RING_R}
-                fill="none"
-                strokeWidth="3"
-                strokeLinecap="round"
-                stroke="var(--pastel-lilac-dark)"
-                strokeDasharray={RING_C}
-                strokeDashoffset={RING_C * (1 - frac)}
-            />
-        </svg>
-    );
-}
-
-interface TasksButtonProps {
+interface SpeechBubbleProps {
     hatched: boolean;
     quests: readonly { done: boolean }[];
+    /** Bubby's own line, shown when no quests are left. */
+    line: string | null;
 }
 
-/** "1 of 3 tasks" pill that opens the Bubby sheet; pops once on all-done. */
-function TasksButton({ hatched, quests }: TasksButtonProps) {
+const BUBBLE_CLASS =
+    "relative max-w-36 rounded-2xl border border-(--border-slab) bg-(--bg-card) px-3 text-center text-xs font-semibold leading-snug text-(--text-ink) shadow-slab";
+
+/**
+ * "2 quests left!" opens the Bubby sheet, and so does "Ready to hatch!".
+ * Otherwise Bubby's own line, which pops in when the last quest is done.
+ */
+function SpeechBubble({ hatched, quests, line }: SpeechBubbleProps) {
     const reduce = useReducedMotion();
     const total = quests.length;
     const done = quests.filter((q) => q.done).length;
-    const allDone = total > 0 && done === total;
+    const left = total - done;
+    const allDone = total > 0 && left === 0;
     const prevAllDone = useRef<boolean | null>(null);
     const [popKey, setPopKey] = useState(0);
 
@@ -177,41 +84,49 @@ function TasksButton({ hatched, quests }: TasksButtonProps) {
         prevAllDone.current = allDone;
     }, [allDone, total]);
 
-    if (total === 0) return null;
-    const noun = hatched ? "Today's tasks" : "Starter tasks";
-    const aria = allDone
-        ? `${noun}, all ${total} done`
-        : `${noun}, ${done} of ${total} done`;
-    const label = allDone
-        ? "All done ✓"
-        : hatched
-          ? `${done} of ${total} tasks`
-          : `Starter ${done} of ${total}`;
+    const tail = (
+        <span
+            aria-hidden="true"
+            data-testid="home-greeting-tail"
+            className="absolute -bottom-1 right-7 h-2.5 w-2.5 rotate-45 bg-(--bg-card)"
+        />
+    );
+
+    // The sheet is the only way to hatch, so the egg keeps its button
+    const readyToHatch = allDone && !hatched;
+    if (left > 0 || readyToHatch) {
+        const label = readyToHatch
+            ? "Ready to hatch!"
+            : `${left} ${left === 1 ? "quest" : "quests"} left!`;
+        return (
+            <m.button
+                type="button"
+                data-testid="home-greeting-tasks"
+                aria-label={`${label} ${done} of ${total} ${hatched ? "done today" : "starter quests done"}`}
+                onClick={openSheet}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
+                className={`${BUBBLE_CLASS} min-h-11 cursor-pointer whitespace-nowrap`}
+            >
+                {label}
+                {tail}
+            </m.button>
+        );
+    }
+    if (!line) return null;
     return (
-        <m.button
+        <m.p
             key={popKey}
-            type="button"
-            data-testid="home-greeting-tasks"
-            aria-label={aria}
-            onClick={openSheet}
+            data-testid="home-greeting-line"
             initial={
                 popKey > 0 && !reduce ? { scale: 0.8, opacity: 0.4 } : false
             }
             animate={{ scale: 1, opacity: 1 }}
-            whileTap={reduce ? undefined : { y: 1 }}
             transition={{ type: "spring", stiffness: 420, damping: 16 }}
-            className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 self-start rounded-full border-2 border-(--border-ink) bg-(--bg-card) py-1 pl-2.5 pr-2 text-sm font-bold text-(--text-ink) shadow-cute-sm"
+            className={`${BUBBLE_CLASS} min-w-20 py-2`}
         >
-            <ProgressRing done={done} total={total} />
-            <span aria-hidden="true" className="whitespace-nowrap">
-                {label}
-            </span>
-            <ChevronRight
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-(--text-muted)"
-                strokeWidth={2.5}
-            />
-        </m.button>
+            {line}
+            {tail}
+        </m.p>
     );
 }
 
@@ -239,7 +154,59 @@ function NightStars() {
     );
 }
 
-export function HomeGreetingCard() {
+/* Placed in the band's empty spots (around the greeting line, the right edge
+   and beside "View Budget"), so none sits on text at 360px. */
+const SPARKLES = [
+    {
+        cls: "left-[44%] top-[calc(var(--header-h)-0.5rem)] text-(--tone-near)",
+        glyph: "✦",
+        delay: "0s",
+    },
+    {
+        cls: "right-[30%] top-[calc(var(--header-h)-0.75rem)] text-(--peony)",
+        glyph: "•",
+        delay: "1.1s",
+    },
+    {
+        cls: "right-1 top-[calc(var(--header-h)+1.5rem)] text-(--tone-near)",
+        glyph: "•",
+        delay: "1.6s",
+    },
+    {
+        cls: "left-[20%] bottom-7 text-(--peony)",
+        glyph: "✦",
+        delay: "0.6s",
+    },
+    { cls: "left-[50%] bottom-5 text-(--tone-ok)", glyph: "•", delay: "2s" },
+];
+
+/** A few twinkling sparkles by day. Decorative, behind the content. */
+function Sparkles() {
+    return (
+        <>
+            {SPARKLES.map(({ cls, glyph, delay }) => (
+                <span
+                    key={cls}
+                    aria-hidden="true"
+                    data-testid="home-greeting-sparkle"
+                    className={`animate-hero-sparkle pointer-events-none absolute text-2xs leading-none opacity-60 ${cls}`}
+                    style={{ animationDelay: delay }}
+                >
+                    {glyph}
+                </span>
+            ))}
+        </>
+    );
+}
+
+export interface HomeGreetingCardProps {
+    /** Sits under the greeting, beside Bubby. */
+    figure?: ReactNode;
+    /** Sits full width under both. */
+    children?: ReactNode;
+}
+
+export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
     const {
         isReady,
         body,
@@ -272,8 +239,6 @@ export function HomeGreetingCard() {
     useObserveHomePenguin(penguinSlotRef);
     const bandRef = useRef<HTMLElement>(null);
     useObserveHomeBand(bandRef);
-    const contentRef = useRef<HTMLDivElement>(null);
-    useFadeOnScroll(bandRef, contentRef);
     const docked = useHomeBubbyDocked();
     const myPenguin = penguins.find((p) => p.isMe);
     const name = me?.display_name ?? "";
@@ -291,7 +256,7 @@ export function HomeGreetingCard() {
 
     const doneCount = onboardingQuests.filter((q) => q.done).length;
     const quests = hatched ? (dailyQuests ?? EMPTY_QUESTS) : onboardingQuests;
-    const punct = night ? " 🥱" : "!";
+    const greeting = `Good ${timeOfDay.toLowerCase()}`;
     const band = timeBandKey(minutes);
     const reduce = useReducedMotion();
 
@@ -302,65 +267,46 @@ export function HomeGreetingCard() {
             data-hatched={hatched ? "true" : "false"}
             data-band={band}
             ref={bandRef}
-            className="relative -mx-4 -mt-6 overflow-hidden rounded-b-[28px] border-b-2 border-(--border-ink) bg-(--band-bg) shadow-cute px-4 pb-4 pt-3 text-(--text-ink) transition-colors duration-200 sm:-mx-6 sm:px-6"
+            className="relative -mx-4 -mt-[calc(var(--header-h)+1.5rem)] overflow-hidden rounded-b-[28px] bg-(image:--band-bg) px-4 pb-4 pt-[calc(var(--header-h)+0.75rem)] text-(--text-ink) sm:-mx-6 sm:px-6"
         >
             <h1 className="sr-only">Home</h1>
-            {night && <NightStars />}
-            <div
-                ref={contentRef}
-                className="relative mx-auto flex w-full max-w-5xl items-end gap-3"
-            >
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+            {night ? <NightStars /> : <Sparkles />}
+            <div className="relative mx-auto flex w-full max-w-5xl items-end gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div
                         data-testid="home-greeting-text"
-                        data-fade-group=""
-                        className="min-w-0 font-display text-[28px] font-extrabold leading-[1.05] tracking-tight"
+                        className="flex min-w-0 text-sm font-medium text-(--text-muted)"
                     >
                         {isMemberLoading ? (
                             <Skeleton
                                 data-testid="home-greeting-text-skeleton"
-                                className="h-8 w-40 max-w-full"
+                                className="h-5 w-40 max-w-full"
                             />
                         ) : name ? (
                             <>
-                                <span className="block whitespace-pre">
-                                    {`${timeOfDay}, `}
+                                <span className="shrink-0 whitespace-pre">
+                                    {`${greeting}, `}
                                 </span>
-                                <span className="flex min-w-0">
-                                    <TruncatedText text={name} />
-                                    <span className="shrink-0 whitespace-pre">
-                                        {punct}
-                                    </span>
-                                </span>
+                                <TruncatedText text={name} />
                             </>
                         ) : (
-                            <span className="block whitespace-pre">
-                                {`${timeOfDay}${punct}`}
-                            </span>
+                            greeting
                         )}
                     </div>
+                    {figure}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
                     {isMemberLoading ? (
                         <Skeleton
                             data-testid="home-greeting-tasks-skeleton"
-                            className="h-11 w-32 rounded-full"
+                            className="h-11 w-28 rounded-2xl"
                         />
                     ) : (
-                        <TasksButton hatched={hatched} quests={quests} />
-                    )}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    {!isMemberLoading && line && (
-                        <p
-                            data-testid="home-greeting-line"
-                            className="relative min-w-20 max-w-36 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-1.5 text-sm font-semibold leading-snug text-(--text-ink)"
-                        >
-                            {line.text}
-                            <span
-                                aria-hidden="true"
-                                data-testid="home-greeting-tail"
-                                className="absolute -bottom-1.5 right-7 h-3 w-3 rotate-45 border-b-2 border-r-2 border-(--border-ink) bg-(--bg-card)"
-                            />
-                        </p>
+                        <SpeechBubble
+                            hatched={hatched}
+                            quests={quests}
+                            line={line?.text ?? null}
+                        />
                     )}
                     <div
                         ref={penguinSlotRef}
@@ -429,6 +375,11 @@ export function HomeGreetingCard() {
                     </div>
                 </div>
             </div>
+            {children && (
+                <div className="relative mx-auto mt-3 w-full max-w-5xl">
+                    {children}
+                </div>
+            )}
         </section>
     );
 }

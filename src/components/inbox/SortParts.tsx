@@ -1,13 +1,13 @@
 /** Small pieces shared by the Sort Spend card, face-off and list. */
 
 import { createElement, type ReactNode } from "react";
-import { CreditCard as CreditCardIcon } from "lucide-react";
+import { CreditCard as CreditCardIcon, PiggyBank } from "lucide-react";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatSGD } from "../../lib/currency";
 import { formatForeignAmount } from "../../lib/currencyConverter";
 import type { Category } from "../../types/finance";
 import { CurrencyText, type CurrencySize } from "../ui/CurrencyText";
-import { sceneColor } from "./CategoryScene";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 /** An amount in the currency it was captured in. */
 export function CapturedAmount({
@@ -49,29 +49,25 @@ export function CategoryTile({
     isGoal?: boolean;
     className?: string;
 }) {
-    const color = isBill || isGoal ? undefined : sceneColor(category);
-    const settled = isBill || isGoal || category;
+    const icon = isBill
+        ? CreditCardIcon
+        : isGoal
+          ? PiggyBank
+          : category && getCategoryIconComponent(category.icon);
     return (
         <span
             aria-hidden="true"
-            className={`flex shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-(--text-on-pastel) ${
-                isBill || isGoal
-                    ? "bg-(--pastel-lilac)"
-                    : "bg-(--pastel-butter)"
+            className={`flex shrink-0 items-center justify-center rounded-xl text-(--text-on-pastel) ${
+                icon ? "" : "bg-(--pastel-butter)"
             } ${className}`}
-            style={color ? { backgroundColor: color } : undefined}
         >
-            {settled ? (
-                createElement(
-                    isBill
-                        ? CreditCardIcon
-                        : getCategoryIconComponent(
-                              isGoal ? "piggy-bank" : category?.icon,
-                          ),
-                    { className: "h-5 w-5", strokeWidth: 2.25 },
-                )
+            {icon ? (
+                <StickerIcon
+                    icon={icon}
+                    tint={isBill || isGoal ? undefined : category?.color}
+                />
             ) : (
-                <span className="font-display text-lg leading-none font-black">
+                <span className="font-display text-lg leading-none font-semibold">
                     ?
                 </span>
             )}
@@ -97,9 +93,9 @@ export function Pill({
         <button
             type="button"
             aria-pressed={selected}
-            className={`relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 text-xs font-bold transition-press after:absolute after:-inset-1 after:content-[''] active:translate-x-0.5 active:translate-y-0.5 ${
+            className={`relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-press after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] ${
                 selected
-                    ? "border-(--border-ink) bg-(--pastel-lilac) text-(--text-on-pastel) shadow-cute-sm"
+                    ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
                     : "border-(--border-subtle) bg-(--bg-cream) text-(--text-ink)"
             } ${className}`}
             {...props}

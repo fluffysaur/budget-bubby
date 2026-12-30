@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { aggregateSpendTags } from "../src/lib/spendTags";
-import { GoalCard } from "../src/components/goals/GoalCard";
+import { GoalSheet } from "../src/components/goals/GoalSheet";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import { financeService } from "../src/services/financeService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
@@ -63,15 +63,14 @@ describe("Big-Ticket Goals Sinking Fund & Drawdown", () => {
         },
     ];
 
-    it("GoalCard displays Target Amount, Covered Today, Goal-Funded Spend and Pace", () => {
+    it("GoalSheet displays Target Amount, Covered Today, Goal-Funded Spend and Pace", () => {
         render(
-            <GoalCard
+            <GoalSheet
+                isOpen
+                onClose={() => {}}
                 goal={weddingGoal}
                 linkedExpenses={weddingLinkedExpenses}
             />,
-        );
-        fireEvent.click(
-            screen.getByRole("button", { name: weddingGoal.title }),
         );
 
         // Breakdown metric labels

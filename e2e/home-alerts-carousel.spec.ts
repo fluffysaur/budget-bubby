@@ -1,13 +1,21 @@
 import { test, expect, type Locator } from "@playwright/test";
 
-/** Slide count once it has stopped changing (data loads in after first paint). */
+/**
+ * Slide count once it has stopped changing (data loads in after first paint).
+ * Slides on their way out still count, so it must match the counter too.
+ */
 async function settledSlideCount(region: Locator): Promise<number> {
     let previous = -1;
     await expect
         .poll(
             async () => {
                 const current = await region.getByRole("group").count();
-                const stable = current > 0 && current === previous;
+                const counter = region.getByTestId("home-alerts-count");
+                const total = (await counter.count())
+                    ? Number((await counter.innerText()).split("/").pop())
+                    : current;
+                const stable =
+                    current > 0 && current === previous && current === total;
                 previous = current;
                 return stable;
             },
@@ -22,7 +30,9 @@ test.describe("Home alerts carousel", () => {
     for (const width of [375, 390]) {
         test(`slides fit without horizontal page scroll at ${width}px`, async ({
             page,
+            isMobile,
         }) => {
+            test.skip(!isMobile, "Mobile-only carousel layout");
             await page.setViewportSize({ width, height: 800 });
             await page.goto("/");
 
@@ -60,7 +70,9 @@ test.describe("Home alerts carousel", () => {
 
     test("chevrons move between slides and dismiss removes one", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(!isMobile, "Mobile-only carousel interaction");
         await page.setViewportSize({ width: 390, height: 800 });
         await page.goto("/");
 
@@ -92,7 +104,11 @@ test.describe("Home alerts carousel", () => {
             page.getByRole("region", { name: "Alerts" }).getByRole("group"),
         ).toHaveCount(count - 1);
     });
-    test("desktop shows two slides inside the column", async ({ page }) => {
+    test("desktop shows two slides inside the column", async ({
+        page,
+        isMobile,
+    }) => {
+        test.skip(isMobile, "Desktop-only carousel layout");
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto("/");
 
@@ -121,75 +137,22 @@ test.describe("Home alerts carousel", () => {
         }
     });
 
-    test("goes back to the first alert on return, with a new Sort alert in front", async ({
+    test("goes back to the first alert on return, with a new cap alert in front", async ({
         page,
+        isMobile,
     }) => {
-        const MOCK_SERVICE = "/src/services/mockFinanceService.ts";
-        await page.setViewportSize({ width: 390, height: 800 });
-        await page.goto("/");
-        await expect(page.getByTestId("home-alert-inbox")).toBeVisible({
-            timeout: 20_000,
-        });
-
-        // Start with nothing to sort
-        const seeded = await page.evaluate(async (modulePath) => {
-            const { mockFinanceService } = await import(modulePath);
-            const { items } = await mockFinanceService.getInboxItems();
-            mockFinanceService.inbox.setItems([]);
-            return items;
-        }, MOCK_SERVICE);
-        await page.reload();
-        const region = page.getByRole("region", { name: "Alerts" });
-        await expect(region).toBeVisible({ timeout: 20_000 });
-        const count = await settledSlideCount(region);
-        expect(count).toBeGreaterThan(1);
-        await expect(page.getByTestId("home-alert-inbox")).toHaveCount(0);
-
-        await region.getByRole("button", { name: "Next alert" }).click();
-        const counter = page.getByTestId("home-alerts-count");
-        await expect(counter).toHaveText(`2/${count}`);
-
-        // Captures arrive while the app is away, then it returns
-        await page.evaluate(
-            async ([modulePath, items]) => {
-                const { mockFinanceService } = await import(modulePath);
-                mockFinanceService.inbox.setItems(items);
-                document.dispatchEvent(new Event("visibilitychange"));
-            },
-            [MOCK_SERVICE, seeded] as const,
-        );
-        await expect(counter).toHaveText(`1/${count + 1}`);
-        await expect(region.getByRole("group").first()).toHaveAttribute(
-            "data-testid",
-            "home-alert-inbox",
-        );
-        await expect(page.getByTestId("home-alert-inbox")).toBeInViewport({
-            ratio: 1,
-        });
-    });
-
-    test("goes back to the first alert on return, with a new cap alert in front in the Combined view", async ({
-        page,
-    }) => {
-        const MOCK_SERVICE = "/src/services/mockFinanceService.ts";
+        test.skip(!isMobile, "Mobile-only carousel interaction");
         await page.setViewportSize({ width: 390, height: 800 });
         await page.clock.install({
             time: new Date("2026-10-28T12:00:00+08:00"),
         });
         await page.goto("/");
-        await expect(page.getByTestId("home-alert-inbox")).toBeVisible({
-            timeout: 20_000,
-        });
-
-        // Nothing to sort, so a cap alert can take the front
-        await page.evaluate(async (modulePath) => {
-            const { mockFinanceService } = await import(modulePath);
-            mockFinanceService.inbox.setItems([]);
-        }, MOCK_SERVICE);
-        await page.reload();
+        await page
+            .getByRole("button", { name: "Select Financial Perspective" })
+            .click();
+        await page.getByRole("option", { name: /Alex/i }).click();
         const region = page.getByRole("region", { name: "Alerts" });
         await expect(region).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByTestId("home-alert-inbox")).toHaveCount(0);
         const count = await settledSlideCount(region);
         expect(count).toBeGreaterThan(1);
         const before = await region
@@ -203,23 +166,98 @@ test.describe("Home alerts carousel", () => {
 
         // A big spend lands while the app is away, then it returns once the
         // month's spends are stale
-        await page.evaluate(async (modulePath) => {
-            const { mockFinanceService } = await import(modulePath);
+        await page.evaluate(async () => {
+            const svc = (
+                window as unknown as {
+                    __bbMockFinanceService: {
+                        getHouseholdOverview: () => Promise<{
+                            members: { id: string }[];
+                        }>;
+                        getCategories: () => Promise<
+                            { id: string; name: string }[]
+                        >;
+                        addExpense: (input: unknown) => Promise<unknown>;
+                    };
+                }
+            ).__bbMockFinanceService;
             const [{ members }, categories] = await Promise.all([
-                mockFinanceService.getHouseholdOverview(),
-                mockFinanceService.getCategories(),
+                svc.getHouseholdOverview(),
+                svc.getCategories(),
             ]);
-            await mockFinanceService.addExpense({
+            await svc.addExpense({
                 payer_id: members[0].id,
-                category_id: categories.find(
-                    (c: { name: string }) => c.name === "Food",
-                ).id,
+                category_id: categories.find((c) => c.name === "Food")!.id,
                 date: "2026-10-28",
                 amount: 9000,
                 item: "Demo Feast",
                 is_shared: false,
             });
-        }, MOCK_SERVICE);
+        });
+        await page.clock.fastForward("06:00");
+        await page.evaluate(() =>
+            document.dispatchEvent(
+                new Event("visibilitychange", { bubbles: true }),
+            ),
+        );
+        await expect(counter).toHaveText(`1/${count + 1}`);
+        const front = region.getByRole("group").first();
+        await expect(front).toHaveAttribute("data-testid", /^home-alert-cap:/);
+        expect(await front.getAttribute("data-testid")).not.toBe(before);
+        await expect(front).toBeInViewport({ ratio: 1 });
+    });
+
+    test("goes back to the first alert on return, with a new cap alert in front in the Combined view", async ({
+        page,
+        isMobile,
+    }) => {
+        test.skip(!isMobile, "Mobile-only carousel interaction");
+        await page.setViewportSize({ width: 390, height: 800 });
+        await page.clock.install({
+            time: new Date("2026-10-28T12:00:00+08:00"),
+        });
+        await page.goto("/");
+        const region = page.getByRole("region", { name: "Alerts" });
+        await expect(region).toBeVisible({ timeout: 20_000 });
+        const count = await settledSlideCount(region);
+        expect(count).toBeGreaterThan(1);
+        const before = await region
+            .getByRole("group")
+            .first()
+            .getAttribute("data-testid");
+
+        await region.getByRole("button", { name: "Next alert" }).click();
+        const counter = page.getByTestId("home-alerts-count");
+        await expect(counter).toHaveText(`2/${count}`);
+
+        // A big spend lands while the app is away, then it returns once the
+        // month's spends are stale
+        await page.evaluate(async () => {
+            const svc = (
+                window as unknown as {
+                    __bbMockFinanceService: {
+                        getHouseholdOverview: () => Promise<{
+                            members: { id: string }[];
+                        }>;
+                        getCategories: () => Promise<
+                            { id: string; name: string }[]
+                        >;
+                        addExpense: (input: unknown) => Promise<unknown>;
+                    };
+                }
+            ).__bbMockFinanceService;
+            const [{ members }, categories] = await Promise.all([
+                svc.getHouseholdOverview(),
+                svc.getCategories(),
+            ]);
+            await svc.addExpense({
+                payer_id: members[0].id,
+                category_id: categories.find((c) => c.name === "Food")!.id,
+                date: "2026-10-28",
+                amount: 9000,
+                item: "Demo Feast",
+                is_shared: false,
+            });
+        });
         await page.clock.fastForward("06:00");
         await page.evaluate(() =>
             document.dispatchEvent(

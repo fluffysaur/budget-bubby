@@ -30,14 +30,14 @@ export interface StatCardProps {
 
 const TONE_ICON_BG: Record<StatCardTone, string> = {
     default:
-        "bg-(--pastel-lilac-light) text-purple-700 dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
-    lilac: "bg-(--pastel-lilac-light) text-purple-700 dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
-    mint: "bg-(--pastel-mint-light) text-emerald-800 dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-    ok: "bg-(--pastel-mint-light) text-emerald-800 dark:bg-emerald-950/40 dark:text-(--pastel-mint)",
-    butter: "bg-(--pastel-butter-light) text-amber-800 dark:bg-amber-950/40 dark:text-(--pastel-butter)",
-    near: "bg-(--pastel-butter-light) text-amber-800 dark:bg-amber-950/40 dark:text-(--pastel-butter)",
-    coral: "bg-(--pastel-coral-light) text-rose-800 dark:bg-rose-950/40 dark:text-(--pastel-coral)",
-    over: "bg-(--pastel-coral-light) text-rose-800 dark:bg-rose-950/40 dark:text-(--pastel-coral)",
+        "bg-(--pastel-lilac-light) text-purple-700 dark:text-(--pastel-lilac)",
+    lilac: "bg-(--pastel-lilac-light) text-purple-700 dark:text-(--pastel-lilac)",
+    mint: "bg-(--pastel-mint-light) text-emerald-800 dark:text-(--pastel-mint)",
+    ok: "bg-(--pastel-mint-light) text-emerald-800 dark:text-(--pastel-mint)",
+    butter: "bg-(--pastel-butter-light) text-amber-800 dark:text-(--pastel-butter)",
+    near: "bg-(--pastel-butter-light) text-amber-800 dark:text-(--pastel-butter)",
+    coral: "bg-(--pastel-coral-light) text-rose-800 dark:text-(--pastel-coral)",
+    over: "bg-(--pastel-coral-light) text-rose-800 dark:text-(--pastel-coral)",
 };
 
 export function StatCard({
@@ -100,7 +100,7 @@ export function StatCard({
                     </div>
                     {icon ? (
                         <div
-                            className={`p-1.5 sm:p-2 rounded-xl border-2 border-(--border-ink) shadow-cute-sm shrink-0 ${effectiveIconBg}`}
+                            className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${effectiveIconBg}`}
                         >
                             {icon}
                         </div>
@@ -126,7 +126,7 @@ export function StatCard({
             </Component>
 
             {footer && (
-                <div className="border-t-2 border-(--border-ink) bg-(--bg-cream) px-4 py-2 text-xs font-bold text-(--text-muted)">
+                <div className="border-t border-(--border-subtle) px-4 py-2 text-xs font-medium text-(--text-muted)">
                     {loading ? (
                         <SkeletonLine className="w-full" />
                     ) : (

@@ -64,12 +64,8 @@ describe("Section menus", () => {
 
     it.each([
         ["/spend", "Spend", ["Expenses", "Budget"]],
-        ["/accounts", "Accounts", ["Accounts", "Credit Cards", "Miles"]],
-        [
-            "/plan",
-            "Plan",
-            ["Goals", "Piggy", "Recurring", "Bonus", "Loans"],
-        ],
+        ["/accounts", "Accounts", ["Balances", "Credit Cards", "Miles"]],
+        ["/plan", "Plan", ["Goals", "Piggy", "Recurring", "Bonus"]],
     ])("%s opens its menu on phones", async (path, title, pages) => {
         mockViewport(true);
         render(<App initialEntries={[path]} />);
@@ -131,7 +127,7 @@ describe("Section menus", () => {
         expect(screen.queryByTestId("section-menu")).not.toBeInTheDocument();
     });
 
-    it("shows a figure per row, and disables Loans as coming soon", async () => {
+    it("shows a figure per row, and leaves out the unbuilt Loans page", async () => {
         mockViewport(true);
         render(<App initialEntries={["/plan"]} />);
         await screen.findByTestId("section-menu");
@@ -140,12 +136,61 @@ describe("Section menus", () => {
             expect(row(/^Goals/)).toHaveAccessibleName(/^Goals\s*\d+ active$/),
         );
         await waitFor(() =>
-            expect(row(/^Recurring/)).toHaveAccessibleName(/S\$[\d,.]+ a month/),
+            expect(row(/^Recurring/)).toHaveAccessibleName(
+                /S\$[\d,.]+ a month/,
+            ),
         );
-        expect(row(/^Loans/)).toHaveAccessibleName(/^Loans\s*Coming soon$/);
-        expect(row(/^Loans/)).toHaveAttribute("aria-disabled", "true");
-        fireEvent.click(row(/^Loans/));
-        expect(screen.getByTestId("section-menu")).toBeInTheDocument();
+        expect(screen.queryByText("Loans")).not.toBeInTheDocument();
+    });
+
+    it("Spend leads with what's left, over a bar of the budget spent", async () => {
+        mockViewport(true);
+        render(<App initialEntries={["/spend"]} />);
+
+        const card = await screen.findByTestId("spend-left");
+        expect(card).toHaveTextContent(/S\$[\d,.]+\s*(left to spend|over)/);
+        expect(
+            within(card).getByRole("progressbar", {
+                name: "Spend budget progress",
+            }),
+        ).toBeInTheDocument();
+        expect(screen.getAllByTestId("spend-left")).toHaveLength(1);
+    });
+
+    it("Accounts shows its rows only, with net worth left to Balances", async () => {
+        mockViewport(true);
+        render(<App initialEntries={["/accounts"]} />);
+        await screen.findByTestId("section-menu");
+
+        await waitFor(() =>
+            expect(row(/^Balances/)).toHaveAccessibleName(/S\$[\d,.]+/),
+        );
+        expect(screen.queryByTestId("net-worth-header")).toBeNull();
+    });
+
+    it("leaves the Balances figure out when accounts can't load", async () => {
+        mockViewport(true);
+        vi.spyOn(financeService, "getAccounts").mockRejectedValue(
+            new Error("offline"),
+        );
+        render(<App initialEntries={["/accounts"]} />);
+        await screen.findByTestId("section-menu");
+
+        await waitFor(
+            () => expect(row(/^Balances/)).toHaveAccessibleName("Balances"),
+            { timeout: 5000 },
+        );
+    });
+
+    it("Plan leads with how much of the goals is funded", async () => {
+        mockViewport(true);
+        render(<App initialEntries={["/plan"]} />);
+
+        const card = await screen.findByTestId("goals-funded");
+        expect(card).toHaveTextContent(/^\d+%\s*of goals funded$/);
+        expect(
+            within(card).getByRole("progressbar", { name: "Goals funded" }),
+        ).toBeInTheDocument();
     });
 
     it("still opens a page whose figure can't load", async () => {

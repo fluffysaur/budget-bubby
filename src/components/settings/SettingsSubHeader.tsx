@@ -32,12 +32,12 @@ export function SettingsSubHeader({
                     onClick={onBack}
                     aria-label="Back"
                     data-testid="settings-back-btn"
-                    className="-ml-2 flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-(--text-ink) transition-colors hover:bg-(--bg-cream)"
+                    className="-ml-2 flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-ink) transition-colors hover:bg-(--border-subtle)/60"
                 >
                     <ArrowLeft className="h-5 w-5" strokeWidth={2.5} />
                 </button>
             )}
-            <Heading className="min-w-0 flex-1 truncate font-display text-lg font-black text-(--text-ink)">
+            <Heading className="min-w-0 flex-1 truncate font-display text-lg font-bold text-(--text-ink)">
                 {title}
             </Heading>
         </div>

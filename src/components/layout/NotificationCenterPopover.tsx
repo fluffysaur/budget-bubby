@@ -368,9 +368,7 @@ export function NotificationCenterPopover({
             } else if (reminder.actionType === "view_cc") {
                 setIsOpen(false);
                 if (onNavigateTab) {
-                    onNavigateTab(
-                        sectionPagePath("accounts", "credit_cards"),
-                    );
+                    onNavigateTab(sectionPagePath("accounts", "credit_cards"));
                 }
             } else if (reminder.actionType === "view_expenses") {
                 setIsOpen(false);
@@ -484,26 +482,27 @@ export function NotificationCenterPopover({
             {permission === "default" && (
                 <div
                     data-testid="push-permission-banner"
-                    className="mb-3 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-(--pastel-mint)/40 border-2 border-(--border-ink) shadow-cute-sm"
+                    className="mb-3 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-(--tone-ok-bg)"
                 >
                     <div
                         data-testid="push-permission-banner-text"
-                        className="min-w-0 flex-1 text-[11px] text-(--accent-mint-ink) dark:text-(--pastel-mint-dark) font-bold"
+                        className="min-w-0 flex-1 text-[11px] text-(--tone-ok-text) font-semibold"
                     >
                         {needsSystemSettings
                             ? "Allow alerts in browser or system settings, then reopen."
                             : "Get alerts on this device?"}
                     </div>
                     {!needsSystemSettings && (
-                        <button
-                            type="button"
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            className="shrink-0"
                             data-testid="enable-push-notifications-btn"
                             disabled={isRequesting}
                             onClick={handleRequestPermission}
-                            className="relative after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] px-2.5 py-1 rounded-lg bg-(--pastel-mint) text-emerald-950 border border-(--border-ink) text-2xs font-black hover:bg-(--pastel-mint-dark) transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             {isRequesting ? "Enabling..." : "Enable"}
-                        </button>
+                        </Button>
                     )}
                 </div>
             )}
@@ -511,10 +510,10 @@ export function NotificationCenterPopover({
             {/* Empty State */}
             {visibleReminders.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-(--pastel-mint) text-(--accent-mint-ink) border-2 border-(--border-ink) shadow-cute-sm mb-2.5">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--tone-ok-bg) text-(--tone-ok-text) mb-2.5">
                         <CheckCircle2 className="h-6 w-6" strokeWidth={2.5} />
                     </div>
-                    <p className="text-sm font-black text-(--text-ink)">
+                    <p className="text-sm font-semibold text-(--text-ink)">
                         No Reminders
                     </p>
                     <p className="text-xs text-(--text-muted) font-medium mt-0.5">
@@ -527,14 +526,14 @@ export function NotificationCenterPopover({
                         <div
                             key={reminder.id}
                             data-testid={`reminder-card-${reminder.id}`}
-                            className="rounded-2xl border-2 border-(--border-ink) bg-(--bg-cream) p-3.5 shadow-cute-sm transition-colors"
+                            className="rounded-[22px] border border-(--border-slab) bg-(--bg-card) p-3.5 shadow-slab"
                         >
                             <div className="flex items-start justify-between gap-2">
                                 <div className="flex min-w-0 flex-1 items-center gap-2">
                                     {getReminderIcon(reminder.type)}
                                     <TruncatedText
                                         text={reminder.title}
-                                        className="text-xs font-bold text-(--text-ink)"
+                                        className="text-xs font-semibold text-(--text-ink)"
                                     />
                                     {!readIds.has(reminder.id) && (
                                         <span
@@ -605,14 +604,14 @@ export function NotificationCenterPopover({
                 aria-label={`Notifications (${unreadCount} unread)`}
                 aria-expanded={isOpen}
                 onClick={handleToggleOpen}
-                className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl after:absolute after:-inset-1.5 sm:after:-inset-1 after:content-[''] border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-press hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus:outline-none cursor-pointer"
+                className="relative flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1.25 after:content-[''] border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-slab transition-press hover:bg-(--pill-home) active:scale-[0.94] cursor-pointer"
             >
                 <Bell className="h-4 w-4" strokeWidth={2.5} />
 
                 {unreadCount > 0 && (
                     <span
                         data-testid="notification-badge-count"
-                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--accent-coral) border border-(--border-ink) px-1 text-2xs font-black text-(--text-on-accent) shadow-cute-sm animate-pop font-mono-num"
+                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--peony) px-1 text-2xs font-bold text-(--text-on-pastel) ring-2 ring-(--bg-canvas) animate-pop font-num"
                     >
                         {unreadCount}
                     </span>
@@ -636,7 +635,7 @@ export function NotificationCenterPopover({
                         : "notification-center-popover"
                 }
                 className={
-                    isMobile ? "border-l-0 sm:border-l-2" : "bg-(--bg-canvas)"
+                    isMobile ? "border-l-0 sm:border-l" : "bg-(--bg-canvas)"
                 }
             >
                 <SideSheetHeader
@@ -644,7 +643,7 @@ export function NotificationCenterPopover({
                     title="Notifications"
                     badge={
                         count > 0 ? (
-                            <span className="rounded-full bg-(--bg-cream) border border-(--border-ink) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
+                            <span className="rounded-full bg-(--pill-home) px-2 py-0.5 text-2xs font-semibold text-(--text-ink) font-num">
                                 {count}
                             </span>
                         ) : undefined

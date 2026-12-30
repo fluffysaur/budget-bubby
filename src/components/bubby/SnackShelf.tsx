@@ -171,7 +171,7 @@ function SnackChip({
                         aria-expanded={isOpen}
                         {...props}
                         ref={triggerRef}
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl border-2 border-(--border-ink) cursor-pointer active:translate-x-0.5 active:translate-y-0.5 transition-press ${
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer active:scale-[0.94] transition-press ${
                             isOpen
                                 ? "bg-(--pastel-butter)"
                                 : "bg-(--pastel-butter-light)"
@@ -184,7 +184,7 @@ function SnackChip({
                 {(close) => (
                     <div className="space-y-3 text-left">
                         <div className="space-y-1">
-                            <p className="text-xs font-bold text-(--text-ink)">
+                            <p className="text-xs font-semibold text-(--text-ink)">
                                 {when}
                             </p>
                             <ul className="space-y-0.5">

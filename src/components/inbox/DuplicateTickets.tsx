@@ -37,8 +37,7 @@ function captureTicket(
     return {
         badge: "New",
         name:
-            view.payment?.card?.name ??
-            (view.draft.item || view.item.merchant),
+            view.payment?.card?.name ?? (view.draft.item || view.item.merchant),
         amount: view.draft.amount,
         currency: view.draft.currencyCode,
         when: capturedLabel(view.item.captured_at, today),
@@ -133,7 +132,7 @@ export function DuplicateTickets({
                         type="button"
                         aria-label={`Keep ${t.badge.toLowerCase()}: ${t.name}, ${t.when}`}
                         onClick={() => keep(side)}
-                        className={`flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-2xl border-2 border-(--border-ink) p-2.5 text-left shadow-cute-sm transition-press ${state}`}
+                        className={`flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-2xl border border-(--border-subtle) p-2.5 text-left shadow-slab transition-press ${state}`}
                     >
                         <span className="mb-1 flex items-center justify-between gap-1">
                             <CategoryTile
@@ -142,7 +141,7 @@ export function DuplicateTickets({
                                 className="h-9 w-9"
                             />
                             <span
-                                className={`rounded-full px-2 py-0.5 text-2xs font-extrabold ${
+                                className={`rounded-full px-2 py-0.5 text-2xs font-semibold ${
                                     t.badge === "New"
                                         ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
                                         : "bg-(--bg-canvas) text-(--text-ink)"
@@ -151,18 +150,18 @@ export function DuplicateTickets({
                                 {t.badge}
                             </span>
                         </span>
-                        <span className="line-clamp-2 min-h-9 text-sm leading-tight font-extrabold wrap-break-word">
+                        <span className="line-clamp-2 min-h-9 text-sm leading-tight font-semibold wrap-break-word">
                             {t.name}
                         </span>
                         <CapturedAmount
                             amount={t.amount}
                             currency={t.currency}
-                            className="text-base font-black"
+                            className="text-base font-bold"
                         />
-                        <span className="text-xs font-bold opacity-75">
+                        <span className="text-xs font-semibold opacity-75">
                             {t.when}
                         </span>
-                        <span className="min-h-4 truncate text-xs font-bold opacity-75">
+                        <span className="min-h-4 truncate text-xs font-semibold opacity-75">
                             {t.detail}
                         </span>
                     </button>

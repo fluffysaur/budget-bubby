@@ -4,12 +4,12 @@
  * Coordinates:
  * - Selected month navigation ('YYYY-MM')
  * - Active perspective (Combined Household vs each member)
- * - High-level financial metric cards
+ * - Left to Spend, with one bar for Spend, Set aside and Savings
  * - Spend categories (incl. Buffer) as rows; tapping one opens its details
  *   and amount
  * - Set-aside items as tiles, by person in Combined: an open one opens Add
  *   Expense for what remains, a done one its expenses
- * - Visual Budget Waterfall breakdown
+ * - Insights: Surplus, Savings and Income Flow, each opening a sheet
  * - Bonus income shown outside category caps (logged in Plan › Bonus)
  * - Base profile editor modal
  */
@@ -17,19 +17,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Settings, DollarSign, Wallet, Tag } from "lucide-react";
+import { Settings, Tag } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
     Button,
-    StatCard,
     BudgetContentSkeleton,
-    MeterBar,
-    Badge,
+    EmptyStateCard,
     QueryErrorAlert,
     Alert,
 } from "../components/ui";
-import { CollapsibleSection } from "../components/ui/CollapsibleSection";
 import {
     useBaseProfilesQuery,
     useBaseAllocationsQuery,
@@ -40,11 +37,11 @@ import { useCategoriesQuery } from "../hooks/finance/categories";
 import { useDailyCheckinsQuery } from "../hooks/finance/cards";
 import { useInvalidateFinance } from "../hooks/finance/shared";
 import { financeService } from "../services/financeService";
-import { formatSGD } from "../lib/currency";
-import { getCurrentMonth } from "../lib/dateUtils";
+import { formatShortMonth, getCurrentMonth } from "../lib/dateUtils";
 import { toSgtDateString } from "../lib/bubby/dates";
 import { countConsecutiveLoggedDays } from "../lib/honestLog";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import { isValidUuid } from "../lib/uuid";
 import {
     isSavingsCategory,
@@ -52,6 +49,8 @@ import {
 } from "../lib/financialFormulas";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
 import { MonthPicker } from "../components/budget/MonthPicker";
+import { BudgetHero } from "../components/budget/BudgetHero";
+import { BudgetInsights } from "../components/budget/BudgetInsights";
 import { BudgetWaterfall } from "../components/budget/BudgetWaterfall";
 import { CategoriesHeader } from "../components/budget/CategoriesHeader";
 import { AllocationSheet } from "../components/budget/AllocationSheet";
@@ -63,11 +62,11 @@ import { SavingsBreakdownCard } from "../components/budget/SavingsBreakdownCard"
 import { CumulativeSurplusCard } from "../components/budget/CumulativeSurplusCard";
 import { UncategorizedRecurringRow } from "../components/budget/UncategorizedRecurringRow";
 import type { BaseBudgetProfile, DailyCheckin } from "../types/finance";
-import { CurrencyText } from "../components/ui/CurrencyText";
 import { prefersReducedMotion } from "../lib/motion";
 import { openSetAside } from "../lib/openSetAside";
 import { sectionPagePath } from "../lib/sectionPaths";
 import { getSetAsideGroups } from "../lib/setAside";
+import { StickerIcon } from "../components/ui/stickers/StickerIcon";
 
 const EMPTY_CHECKINS: DailyCheckin[] = [];
 
@@ -82,6 +81,8 @@ export interface BudgetPageProps {
     actionsSlot?: HTMLElement | null;
     /** Brings Set aside into view; a new object does it again. */
     setAsideLink?: object | null;
+    /** Phones: the month pill, shown beside the hero's figure. */
+    monthControl?: ReactNode;
 }
 
 export function BudgetPage({
@@ -93,7 +94,9 @@ export function BudgetPage({
     isActive = true,
     actionsSlot = null,
     setAsideLink = null,
+    monthControl = null,
 }: BudgetPageProps) {
+    const isPhone = usePhoneLayout();
     const {
         perspective,
         activeMember,
@@ -113,7 +116,6 @@ export function BudgetPage({
     );
     const selectedMonth = controlledMonth ?? uncontrolledMonth;
     const setSelectedMonth = onChangeMonth ?? setUncontrolledMonth;
-
 
     // Cached Metadata Queries
     const { data: categoriesData } = useCategoriesQuery();
@@ -358,6 +360,14 @@ export function BudgetPage({
     const spendableRemaining =
         budgetDetail?.spendableRemaining ?? spendableAllocated - spendableSpent;
     const baseSavings = savingsCats.reduce((s, c) => s + c.allocated_amount, 0);
+    // Everything budgeted that is neither spending nor savings
+    const setAsideTotal = (budgetDetail?.categories ?? [])
+        .filter(
+            (c) =>
+                !isSpendableCategory(c.category) &&
+                !isSavingsCategory(c.category),
+        )
+        .reduce((s, c) => s + c.allocated_amount, 0);
     const logStreak = useMemo(
         () =>
             countConsecutiveLoggedDays(
@@ -414,6 +424,7 @@ export function BudgetPage({
                 />
             ) : (
                 isActive &&
+                !isPhone &&
                 renderEmbeddedActions(
                     <Button
                         variant="secondary"
@@ -457,43 +468,28 @@ export function BudgetPage({
                                 : "space-y-5 transition-opacity"
                         }
                     >
-                        <StatCard
-                            title={spendableRemaining < 0 ? "Over by" : "Left"}
+                        <BudgetHero
+                            aside={monthControl}
+                            action={
+                                embedded && isPhone ? (
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        aria-label="Edit Budget"
+                                        className="min-h-11 px-4"
+                                        onClick={() => handleOpenEditor()}
+                                    >
+                                        Edit
+                                    </Button>
+                                ) : undefined
+                            }
                             loading={isLoading}
-                            value={
-                                <CurrencyText
-                                    formatted={formatSGD(
-                                        Math.abs(spendableRemaining),
-                                    )}
-                                />
-                            }
-                            subtitle={
-                                spendableRemaining < 0 && logStreak > 0
-                                    ? `${logStreak}-day log streak`
-                                    : undefined
-                            }
-                            badge={
-                                spendableRemaining >= 0 ? (
-                                    <Badge variant="ok">On Track</Badge>
-                                ) : undefined
-                            }
-                            tooltip={
-                                spendableRemaining < 0
-                                    ? `${formatSGD(Math.abs(spendableRemaining))} over ${formatSGD(spendableAllocated)} to spend — can be offset by saving in past or future months.`
-                                    : `Spend budget of ${formatSGD(spendableAllocated)} minus ${formatSGD(spendableSpent)} spent.`
-                            }
-                            icon={<Wallet className="h-4 w-4" />}
-                            iconBg="bg-(--pastel-mint-light) text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                            footer={
-                                spendableAllocated > 0 ? (
-                                    <MeterBar
-                                        value={spendableSpent}
-                                        max={spendableAllocated}
-                                        size="md"
-                                        aria-label="Monthly budget spent"
-                                    />
-                                ) : undefined
-                            }
+                            allocated={spendableAllocated}
+                            spent={spendableSpent}
+                            remaining={spendableRemaining}
+                            setAside={setAsideTotal}
+                            savings={baseSavings}
+                            logStreak={logStreak}
                         />
 
                         {/* Loading Indicator */}
@@ -512,37 +508,37 @@ export function BudgetPage({
                                 )}
 
                                 {categories.length === 0 ? (
-                                    <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center">
-                                        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
-                                            <Tag className="h-5 w-5" />
-                                        </div>
-                                        <h3 className="mt-2.5 text-sm font-bold text-slate-800 dark:text-slate-200">
-                                            No Categories
-                                        </h3>
-                                        <p className="mt-1 text-xs text-slate-500 dark:text-(--text-faint)">
-                                            Add categories or restore presets to
-                                            start tracking.
-                                        </p>
-                                        <div className="mt-3 flex items-center justify-center gap-2.5">
-                                            <Button
-                                                variant="primary"
-                                                size="sm"
-                                                onClick={() =>
-                                                    handleOpenEditor()
-                                                }
-                                            >
-                                                Add Category
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                isLoading={isSeedingPresets}
-                                                onClick={handleSeedPresets}
-                                            >
-                                                Presets
-                                            </Button>
-                                        </div>
-                                    </div>
+                                    <EmptyStateCard
+                                        illustration={
+                                            <StickerIcon
+                                                icon={Tag}
+                                                className="h-14 w-14"
+                                            />
+                                        }
+                                        title="No Categories"
+                                        description="Add categories or restore presets to start tracking."
+                                        action={
+                                            <div className="flex items-center justify-center gap-2.5">
+                                                <Button
+                                                    variant="primary"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        handleOpenEditor()
+                                                    }
+                                                >
+                                                    Add Category
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    isLoading={isSeedingPresets}
+                                                    onClick={handleSeedPresets}
+                                                >
+                                                    Presets
+                                                </Button>
+                                            </div>
+                                        }
+                                    />
                                 ) : (
                                     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
                                         {(spendableCats.length > 0 ||
@@ -606,44 +602,47 @@ export function BudgetPage({
                                     }
                                 />
 
-                                {/* Cumulative Spending Surplus / Deficit Card */}
-                                <CumulativeSurplusCard
-                                    selectedMonth={selectedMonth}
-                                    memberId={
-                                        perspective !== "household" &&
-                                        activeMember
-                                            ? activeMember.id
-                                            : undefined
+                                <BudgetInsights
+                                    monthLabel={formatShortMonth(selectedMonth)}
+                                    surplus={
+                                        <CumulativeSurplusCard
+                                            selectedMonth={selectedMonth}
+                                            memberId={
+                                                perspective !== "household" &&
+                                                activeMember
+                                                    ? activeMember.id
+                                                    : undefined
+                                            }
+                                            perspective={perspective}
+                                        />
                                     }
-                                    perspective={perspective}
+                                    savings={
+                                        savingsCats.length > 0 && (
+                                            <SavingsBreakdownCard
+                                                baseSavings={baseSavings}
+                                                spendableAllocated={
+                                                    spendableAllocated
+                                                }
+                                                spendableSpent={spendableSpent}
+                                            />
+                                        )
+                                    }
+                                    incomeFlow={
+                                        <BudgetWaterfall
+                                            budget={budgetDetail?.budget}
+                                            categories={
+                                                budgetDetail?.categories
+                                            }
+                                            bonusSummary={
+                                                budgetDetail?.bonusSummary
+                                            }
+                                            onEditProfile={() =>
+                                                handleOpenEditor()
+                                            }
+                                            onViewBonus={handleViewBonus}
+                                        />
+                                    }
                                 />
-
-                                {savingsCats.length > 0 && (
-                                    <SavingsBreakdownCard
-                                        baseSavings={baseSavings}
-                                        spendableAllocated={spendableAllocated}
-                                        spendableSpent={spendableSpent}
-                                    />
-                                )}
-
-                                {/* Collapsible: Budget Waterfall Breakdown */}
-                                <CollapsibleSection
-                                    title="Income Flow"
-                                    icon={
-                                        <DollarSign className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
-                                    }
-                                    defaultOpen={false}
-                                >
-                                    <BudgetWaterfall
-                                        budget={budgetDetail?.budget}
-                                        categories={budgetDetail?.categories}
-                                        bonusSummary={
-                                            budgetDetail?.bonusSummary
-                                        }
-                                        onEditProfile={() => handleOpenEditor()}
-                                        onViewBonus={handleViewBonus}
-                                    />
-                                </CollapsibleSection>
                             </>
                         )}
                     </div>

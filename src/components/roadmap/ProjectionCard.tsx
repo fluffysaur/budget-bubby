@@ -48,6 +48,7 @@ import {
     TooltipPopover,
     TruncatedText,
 } from "../ui";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface ProjectionCardProps {
     roadmap: RoadmapState;
@@ -58,7 +59,7 @@ export interface ProjectionCardProps {
 const HISTORY_MONTHS = 24;
 /** Months with a balance update needed: one more than the intervals. */
 const UNLOCK_MONTHS = REALITY_MIN_INTERVALS + 1;
-const LINE_COLOR = "#6366F1";
+const LINE_COLOR = "var(--chart-line)";
 
 interface ChartRow {
     month: string;
@@ -84,8 +85,8 @@ function ChartTooltip({
     if (!active || !row) return null;
     const value = row.projection ?? row.history ?? 0;
     return (
-        <div className="min-w-36 space-y-1 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) p-2.5 text-xs shadow-cute">
-            <div className="font-bold text-(--text-ink)">
+        <div className="min-w-36 space-y-1 rounded-xl border border-(--border-subtle) bg-(--bg-card) p-2.5 text-xs shadow-dock">
+            <div className="font-semibold text-(--text-ink)">
                 {formatShortMonth(row.month)}
                 {row.history === undefined && (
                     <span className="font-medium text-(--text-muted)">
@@ -94,7 +95,7 @@ function ChartTooltip({
                     </span>
                 )}
             </div>
-            <div className="font-mono-num text-indigo-600 dark:text-indigo-400">
+            <div className="font-num text-(--chart-line)">
                 {mask(formatSGDEstimate(value))}
             </div>
             {row.milestones.map((m) => (
@@ -162,19 +163,13 @@ export function ProjectionCard({
         <section
             aria-label="Net worth projection"
             data-testid="projection-card"
-            className={`space-y-3 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 shadow-cute sm:p-5 ${className}`}
+            className={`space-y-3 ${className}`}
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-lilac-light) text-(--text-ink)">
-                        <ChartLine
-                            aria-hidden="true"
-                            className="h-4 w-4"
-                            strokeWidth={2.5}
-                        />
-                    </span>
+                    <StickerIcon icon={ChartLine} />
                     <div className="min-w-0">
-                        <h3 className="font-display text-base font-black tracking-tight text-(--text-ink)">
+                        <h3 className="font-display text-base font-bold tracking-tight text-(--text-ink)">
                             Net Worth Projection
                         </h3>
                         <MetaList
@@ -191,7 +186,7 @@ export function ProjectionCard({
                 >
                     <dl className="space-y-1.5 text-xs">
                         <div>
-                            <dt className="font-bold text-(--text-ink)">
+                            <dt className="font-semibold text-(--text-ink)">
                                 Solid line
                             </dt>
                             <dd>
@@ -200,7 +195,7 @@ export function ProjectionCard({
                             </dd>
                         </div>
                         <div>
-                            <dt className="font-bold text-(--text-ink)">
+                            <dt className="font-semibold text-(--text-ink)">
                                 Dashed line
                             </dt>
                             <dd>
@@ -215,17 +210,17 @@ export function ProjectionCard({
             {locked ? (
                 <div
                     data-testid="projection-locked"
-                    className="flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-(--border-subtle) bg-(--bg-canvas) px-4 py-6 text-center"
+                    className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-(--border-field) bg-(--bg-canvas) px-4 py-6 text-center"
                 >
                     <Lock
                         aria-hidden="true"
                         className="h-5 w-5 text-(--text-muted)"
                         strokeWidth={2.5}
                     />
-                    <p className="text-sm font-bold text-(--text-ink)">
+                    <p className="text-sm font-semibold text-(--text-ink)">
                         Update balances monthly to unlock
                     </p>
-                    <p className="font-mono-num text-xs text-(--text-muted)">
+                    <p className="font-num text-xs text-(--text-muted)">
                         {Math.min(updatedMonths, UNLOCK_MONTHS)} of{" "}
                         {UNLOCK_MONTHS} months
                     </p>
@@ -334,14 +329,14 @@ export function ProjectionCard({
                         <span className="inline-flex items-center gap-1.5">
                             <span
                                 aria-hidden="true"
-                                className="h-0.5 w-4 rounded-full bg-indigo-500"
+                                className="h-0.5 w-4 rounded-full bg-(--chart-line)"
                             />
                             Actual
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                             <span
                                 aria-hidden="true"
-                                className="w-4 border-t-2 border-dashed border-indigo-500"
+                                className="w-4 border-t-2 border-dashed border-(--chart-line)"
                             />
                             Projected
                         </span>
@@ -351,7 +346,7 @@ export function ProjectionCard({
             )}
 
             {/* Upcoming goal costs */}
-            <div className="space-y-1.5 border-t-2 border-(--border-subtle) pt-3">
+            <div className="space-y-1.5 border-t border-(--border-subtle) pt-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                     Upcoming Goal Costs
                 </span>
@@ -378,7 +373,7 @@ export function ProjectionCard({
                                 <span className="flex min-w-0 flex-1 flex-col">
                                     <TruncatedText
                                         text={c.name}
-                                        className="text-xs font-bold text-(--text-ink)"
+                                        className="text-xs font-semibold text-(--text-ink)"
                                     />
                                     <span className="text-[11px] text-(--text-muted)">
                                         {goalTitle
@@ -387,7 +382,7 @@ export function ProjectionCard({
                                     </span>
                                 </span>
                                 <span
-                                    className={`shrink-0 font-mono-num text-xs font-bold ${
+                                    className={`shrink-0 font-num text-xs font-bold ${
                                         c.monthlyDelta < 0
                                             ? "text-rose-600 dark:text-rose-400"
                                             : "text-emerald-700 dark:text-emerald-400"
@@ -408,7 +403,10 @@ export function ProjectionCard({
                 {otherLabel && (
                     <Link
                         to={sectionPagePath("plan", "recurring")}
-                        className="flex min-h-11 items-center gap-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink)"
+                        // Takes over the sheet's history entry, so Back
+                        // returns to Goals in one step
+                        replace
+                        className="flex min-h-11 items-center gap-1 text-xs font-semibold text-(--text-muted) hover:text-(--text-ink)"
                     >
                         <MetaList
                             className="min-w-0 flex-1"

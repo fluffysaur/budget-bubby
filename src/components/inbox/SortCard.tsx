@@ -51,17 +51,14 @@ export function capturedLabel(capturedAt: string, today: string): string {
     const day =
         sgt.date === today
             ? "Today"
-            : formatDisplayDate(sgt.date).replace(
-                  ` ${today.slice(0, 4)}`,
-                  "",
-              );
+            : formatDisplayDate(sgt.date).replace(` ${today.slice(0, 4)}`, "");
     return `${day} ${sgt.time}`;
 }
 
 /** The card's frame, shared with the duplicate face-off. */
 export function CardFace({ children }: { children: ReactNode }) {
     return (
-        <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border-2 border-(--border-ink) bg-(--bg-card) shadow-cute">
+        <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-(--border-subtle) bg-(--bg-card) shadow-slab">
             {children}
         </div>
     );
@@ -131,7 +128,7 @@ export interface SortCardProps {
 
 /** Tap-to-edit text: a dotted underline and nothing else. */
 const EDITABLE =
-    "cursor-pointer text-left font-display font-black text-(--text-ink) underline decoration-(--text-muted) decoration-dotted decoration-2 underline-offset-5";
+    "cursor-pointer text-left font-display font-bold text-(--text-ink) underline decoration-(--text-muted) decoration-dotted decoration-2 underline-offset-5";
 
 const SHAKE = { x: [0, 12, -8, 5, 0] };
 
@@ -159,16 +156,12 @@ function AskBox({
             initial={false}
             animate={asking && !prefersReducedMotion() ? SHAKE : { x: 0 }}
             transition={{ duration: 0.36 }}
-            className={
-                asking
-                    ? "-mx-2 rounded-2xl border-2 border-(--border-ink) bg-(--pastel-butter-light) p-2"
-                    : ""
-            }
+            className={asking ? "-mx-2 rounded-2xl bg-(--wash-food) p-2" : ""}
         >
             {asking && (
                 <p
                     role="status"
-                    className="mb-1.5 text-sm font-black text-(--text-ink)"
+                    className="mb-1.5 text-sm font-semibold text-(--text-ink)"
                 >
                     {prompt}
                 </p>
@@ -239,7 +232,7 @@ function PurchaseCard({
                                 : "Personal. Switch to Shared"
                         }
                         onClick={onToggleShared}
-                        className="absolute top-2.5 left-2.5 z-10 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-2 border-(--border-ink) bg-(--bg-card) pr-3 pl-2 text-xs font-extrabold text-(--text-ink) shadow-cute-sm transition-press active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                        className="absolute top-2.5 left-2.5 z-10 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-(--bg-card) pr-3 pl-2 text-xs font-bold text-(--text-ink) shadow-dock transition-press active:scale-[0.97]"
                     >
                         <span className="flex -space-x-2">
                             <MemberBubby
@@ -262,7 +255,7 @@ function PurchaseCard({
                 )}
             </CategoryScene>
 
-            <div className="flex shrink-0 flex-col gap-2 border-t-2 border-(--border-ink) px-3.5 pt-2.5 pb-10">
+            <div className="flex shrink-0 flex-col gap-2 border-t border-(--border-subtle) px-3.5 pt-2.5 pb-10">
                 {editing === "name" ? (
                     <NameEditor
                         value={draft.item}
@@ -335,7 +328,7 @@ function PurchaseCard({
 
                 <MetaList
                     nowrap
-                    className="text-xs font-bold text-(--text-muted)"
+                    className="text-xs font-medium text-(--text-muted)"
                     items={[
                         isCut && (
                             <span className="text-(--text-ink)">
@@ -348,7 +341,11 @@ function PurchaseCard({
                         ),
                         sgd !== null && (
                             <span>
-                                about <CurrencyText amount={sgd} />
+                                about{" "}
+                                <CurrencyText
+                                    className="font-semibold"
+                                    amount={sgd}
+                                />
                             </span>
                         ),
                         capturedLabel(item.captured_at, today),
@@ -486,9 +483,7 @@ function AmountEditor({
     onDone: (amount: number | null, byKey: boolean) => void;
 }) {
     const [text, setText] = useState(
-        value > 0
-            ? value.toFixed(isZeroDecimalCurrency(currency) ? 0 : 2)
-            : "",
+        value > 0 ? value.toFixed(isZeroDecimalCurrency(currency) ? 0 : 2) : "",
     );
     const done = useRef(false);
     const finish = (next: string, byKey = false) => {
@@ -548,15 +543,15 @@ function BillCard({
                 members={members}
                 className="min-h-24 flex-1"
             />
-            <div className="flex max-h-[75%] shrink-0 touch-pan-y flex-col gap-2 overflow-y-auto border-t-2 border-(--border-ink) px-3.5 pt-3 pb-10">
+            <div className="flex max-h-[75%] shrink-0 touch-pan-y flex-col gap-2 overflow-y-auto border-t border-(--border-subtle) px-3.5 pt-3 pb-10">
                 <div className="flex items-start justify-between gap-3">
-                    <h3 className="line-clamp-2 min-w-0 flex-1 font-display text-xl leading-snug font-black wrap-break-word text-(--text-ink)">
+                    <h3 className="line-clamp-2 min-w-0 flex-1 font-display text-xl leading-snug font-extrabold wrap-break-word text-(--text-ink)">
                         {payment.card?.name ?? item.merchant}
                     </h3>
                     <CapturedAmount
                         amount={Number(item.amount)}
                         currency={item.currency}
-                        className="shrink-0 font-display text-2xl font-black"
+                        className="shrink-0 font-display text-2xl font-extrabold"
                     />
                 </div>
                 <div className="flex min-w-0 items-center gap-2">
@@ -565,10 +560,10 @@ function BillCard({
                     </Badge>
                     <MetaList
                         nowrap
-                        className="text-xs font-bold text-(--text-muted)"
+                        className="text-xs font-medium text-(--text-muted)"
                         items={[
                             last4 && (
-                                <span className="font-mono-num">••{last4}</span>
+                                <span className="font-mono">••{last4}</span>
                             ),
                             capturedLabel(item.captured_at, today),
                         ]}

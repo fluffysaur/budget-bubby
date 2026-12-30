@@ -46,7 +46,7 @@ export function PageHeader({
                         </button>
                     )}
                     {icon && <div className="shrink-0">{icon}</div>}
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-(--text-ink) font-display">
+                    <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-(--text-ink) font-display">
                         {title}
                     </h1>
                     {badge && <div className="shrink-0">{badge}</div>}

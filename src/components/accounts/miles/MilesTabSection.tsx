@@ -31,9 +31,12 @@ import {
 import {
     Alert,
     Button,
+    Card,
     ConfirmModal,
+    DetailSheet,
     EmptyStateCard,
     QueryErrorAlert,
+    Skeleton,
 } from "../../ui";
 import { MilesPoolList } from "./MilesPoolList";
 import { AddEditMilesPoolModal } from "./AddEditMilesPoolModal";
@@ -47,6 +50,8 @@ import { MilesGoalsSection } from "./MilesGoalsSection";
 import { MilesHero, type MilesHeroDelta } from "./MilesHero";
 import { MilesAirlineList } from "./MilesAirlineList";
 import { MilesAirlineSheet } from "./MilesAirlineSheet";
+import { MilesPoolSheet } from "./MilesPoolSheet";
+import { StickerIcon } from "../../ui/stickers/StickerIcon";
 
 export interface MilesTabSectionProps {
     members: HouseholdMember[];
@@ -66,6 +71,7 @@ export function MilesTabSection({
 }: MilesTabSectionProps) {
     const {
         data: poolsResult,
+        isLoading: poolsLoading,
         isError: poolsError,
         error: poolsErrorObj,
         refetch: refetchPools,
@@ -80,6 +86,9 @@ export function MilesTabSection({
 
     const [sheetAirline, setSheetAirline] = useState<string | null>(null);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
+    const [isAirlinesOpen, setIsAirlinesOpen] = useState(false);
+    // The pool whose sheet is open
+    const [openPoolId, setOpenPoolId] = useState<string | null>(null);
     const [transferAirline, setTransferAirline] = useState<string | null>(null);
     const [isPoolModalOpen, setIsPoolModalOpen] = useState(false);
     const [poolToEdit, setPoolToEdit] = useState<MilesPool | null>(null);
@@ -170,6 +179,9 @@ export function MilesTabSection({
         [allPools],
     );
 
+    // Looked up so a save updates the open sheet, and a delete closes it
+    const openPool = visiblePools.find((p) => p.id === openPoolId) ?? null;
+
     const handleOpenUpdate = (poolId: string | null) => {
         setUpdateFocusPoolId(poolId);
         setIsBulkUpdateOpen(true);
@@ -226,6 +238,28 @@ export function MilesTabSection({
           })()
         : null;
 
+    if (poolsLoading && !poolsResult) {
+        return (
+            <div
+                className="space-y-5"
+                role="status"
+                aria-label="Loading miles"
+                data-testid="miles-loading"
+            >
+                <Card>
+                    <Skeleton className="h-9 w-40 max-w-full" />
+                    <Skeleton className="mt-2 h-4 w-28" />
+                    <Skeleton className="mt-4 h-11 w-full rounded-xl" />
+                </Card>
+                <Card padding="none" className="px-3.5 py-3">
+                    {Array.from({ length: 3 }, (_, i) => (
+                        <Skeleton key={i} className="my-2 h-10 w-full" />
+                    ))}
+                </Card>
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-5">
             {poolsError && (
@@ -272,17 +306,7 @@ export function MilesTabSection({
                     isCombined={showOwnerBadge}
                     delta={balanceDelta}
                     airlineCount={overviewRows.length}
-                    airlines={
-                        <MilesAirlineList
-                            rows={overviewRows}
-                            members={members}
-                            splitByOwner={showOwnerBadge}
-                            onSelect={(code) => {
-                                setSheetAirline(code);
-                                setIsSheetOpen(true);
-                            }}
-                        />
-                    }
+                    onShowAirlines={() => setIsAirlinesOpen(true)}
                     onAddPool={() => handleOpenAddPool()}
                     onUpdate={() => handleOpenUpdate(null)}
                     actionsDisabled={!tablesAvailable}
@@ -298,9 +322,11 @@ export function MilesTabSection({
                 onDeleteGoal={(g) => setGoalToDelete(g)}
             />
 
-            {visiblePools.length === 0 ? (
+            {poolsError && !poolsResult ? null : visiblePools.length === 0 ? (
                 <EmptyStateCard
-                    icon={<Plane className="h-6 w-6" />}
+                    illustration={
+                        <StickerIcon icon={Plane} className="h-14 w-14" />
+                    }
                     title="No Pools"
                     description="Add a bank points or airline miles pool to start tracking."
                     action={
@@ -332,17 +358,42 @@ export function MilesTabSection({
                             showOwnerBadge={showOwnerBadge}
                             addDisabled={!tablesAvailable}
                             onAdd={handleOpenAddPool}
-                            onSelect={(pool) => handleOpenUpdate(pool.id)}
-                            onTransfer={(p) => {
-                                setTransferAirline(null);
-                                setTransferSourcePool(p);
-                            }}
-                            onEdit={handleOpenEditPool}
-                            onDelete={(p) => setPoolToDelete(p)}
+                            onSelect={(pool) => setOpenPoolId(pool.id)}
                         />
                     ))}
                 </>
             )}
+
+            <DetailSheet
+                isOpen={isAirlinesOpen}
+                onClose={() => setIsAirlinesOpen(false)}
+                title="All Airlines"
+                icon={<Plane className="h-5 w-5" strokeWidth={2.5} />}
+            >
+                <MilesAirlineList
+                    rows={overviewRows}
+                    members={members}
+                    splitByOwner={showOwnerBadge}
+                    onSelect={(code) => {
+                        setSheetAirline(code);
+                        setIsSheetOpen(true);
+                    }}
+                />
+            </DetailSheet>
+
+            <MilesPoolSheet
+                pool={openPool}
+                members={members}
+                showOwnerBadge={showOwnerBadge}
+                onClose={() => setOpenPoolId(null)}
+                onUpdate={(pool) => handleOpenUpdate(pool.id)}
+                onTransfer={(pool) => {
+                    setTransferAirline(null);
+                    setTransferSourcePool(pool);
+                }}
+                onEdit={handleOpenEditPool}
+                onDelete={(pool) => setPoolToDelete(pool)}
+            />
 
             <MilesAirlineSheet
                 isOpen={isSheetOpen}
@@ -358,10 +409,10 @@ export function MilesTabSection({
                 activeMemberId={activeMemberId}
                 onSetGoal={(draft) => {
                     setIsSheetOpen(false);
+                    setIsAirlinesOpen(false);
                     handleOpenAddGoal(draft);
                 }}
                 onTransferPool={(pool, code) => {
-                    setIsSheetOpen(false);
                     setTransferAirline(code);
                     setTransferSourcePool(pool);
                 }}

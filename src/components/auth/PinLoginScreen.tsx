@@ -7,7 +7,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
     Delete,
     RotateCcw,
-    AlertCircle,
     Loader2,
     Fingerprint,
     CheckCircle2,
@@ -16,6 +15,8 @@ import { useAuth } from "../../context/AuthContext";
 import { BubbyIcon } from "../ui/BubbyIcon";
 import { AnimatedModal } from "../ui/AnimatedModal";
 import { Alert } from "../ui/Alert";
+import { Button } from "../ui/Button";
+import { applyThemeClass, readStoredTheme } from "../../lib/theme";
 import { isSupabaseConfigured } from "../../services/supabaseClient";
 import { isDemoModeActive } from "../../services/financeService";
 import {
@@ -51,6 +52,11 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
     const [pendingPin, setPendingPin] = useState<string>("");
     const [isEnrolling, setIsEnrolling] = useState<boolean>(false);
     const [enrollError, setEnrollError] = useState<string | null>(null);
+
+    // Shown outside HouseholdProvider, so apply the saved theme here.
+    useEffect(() => {
+        applyThemeClass(readStoredTheme());
+    }, []);
 
     // Check biometric support & status on mount
     useEffect(() => {
@@ -233,19 +239,19 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
         >
             <div className="my-auto w-full max-w-xs flex flex-col items-center">
                 {/* App Branding & Icon */}
-                <div className="flex h-16 w-16 items-end justify-center rounded-3xl bg-(--accent-lilac) border-2 border-(--border-ink) text-(--text-on-pastel) mb-4 shadow-cute overflow-hidden pt-1">
+                <div className="flex h-16 w-16 items-end justify-center rounded-3xl bg-(--pastel-lilac-light) text-(--text-ink) mb-4 overflow-hidden pt-1">
                     <BubbyIcon className="h-14 w-14" />
                 </div>
 
-                <h1 className="text-2xl font-black tracking-tight text-(--text-ink) mb-1 font-display">
+                <h1 className="text-2xl font-extrabold tracking-tight text-(--text-ink) mb-1 font-display">
                     Budget Bubbies
                 </h1>
                 {isMockMode ? (
-                    <p className="text-xs font-semibold text-(--text-muted) mb-6 text-center">
+                    <p className="text-xs font-medium text-(--text-muted) mb-6 text-center">
                         <button
                             type="button"
                             onClick={() => processPinSubmission("000000")}
-                            className="font-bold underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink) cursor-pointer"
+                            className="font-semibold underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink) cursor-pointer"
                         >
                             Demo PIN: 000000
                         </button>
@@ -256,28 +262,24 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
 
                 {/* Biometrics Quick Unlock Banner (When Enrolled) */}
                 {biometricsEnrolled && (
-                    <button
-                        type="button"
+                    <Button
+                        size="lg"
+                        className="mb-6 min-h-12 w-full"
                         data-testid="biometric-unlock-btn"
                         onClick={handleBiometricUnlock}
-                        disabled={authLoading || isBiometricAuthenticating}
-                        className="w-full flex items-center justify-center gap-2.5 py-3 px-4 mb-6 rounded-2xl bg-(--pastel-butter) hover:bg-amber-300 border-2 border-(--border-ink) text-(--text-on-pastel) font-bold text-sm shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press cursor-pointer disabled:opacity-50"
+                        disabled={authLoading}
+                        isLoading={isBiometricAuthenticating}
+                        leftIcon={
+                            <Fingerprint
+                                className="h-5 w-5"
+                                strokeWidth={2.5}
+                            />
+                        }
                     >
-                        {isBiometricAuthenticating ? (
-                            <>
-                                <Loader2 className="h-5 w-5 animate-spin text-(--text-ink)" />
-                                <span>Scanning Biometrics...</span>
-                            </>
-                        ) : (
-                            <>
-                                <Fingerprint
-                                    className="h-5 w-5 text-(--text-ink)"
-                                    strokeWidth={2.5}
-                                />
-                                <span>Biometric Unlock</span>
-                            </>
-                        )}
-                    </button>
+                        {isBiometricAuthenticating
+                            ? "Scanning Biometrics..."
+                            : "Biometric Unlock"}
+                    </Button>
                 )}
 
                 {/* 6 PIN Indicator Dots */}
@@ -295,10 +297,10 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                             <div
                                 key={idx}
                                 data-testid={`pin-dot-${idx}`}
-                                className={`h-4.5 w-4.5 rounded-full border-2 border-(--border-ink) transition-press ${
+                                className={`h-4.5 w-4.5 rounded-full border transition-press ${
                                     isFilled
-                                        ? "bg-emerald-400 scale-110 shadow-cute-sm"
-                                        : "bg-(--bg-card)"
+                                        ? "scale-110 border-(--peony) bg-(--peony)"
+                                        : "border-(--border-field) bg-(--bg-card)"
                                 }`}
                             />
                         );
@@ -308,35 +310,23 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 {/* Biometric Error Display */}
                 {biometricError && (
                     <div
-                        role="alert"
                         data-testid="biometric-error-alert"
-                        className="flex items-center gap-2 mb-4 px-3.5 py-2 rounded-xl bg-amber-50 border-2 border-(--border-ink) text-amber-900 text-xs font-bold shadow-cute-sm animate-enter"
+                        className="mb-4 w-full animate-enter"
                     >
-                        <AlertCircle
-                            className="h-4 w-4 shrink-0"
-                            strokeWidth={2.5}
-                        />
-                        <span>{biometricError}</span>
+                        <Alert variant="warning">{biometricError}</Alert>
                     </div>
                 )}
 
                 {/* Auth Error Display */}
                 {authError && (
-                    <div
-                        role="alert"
-                        className="flex items-center gap-2 mb-6 px-3.5 py-2 rounded-xl bg-(--accent-coral-subtle) border-2 border-(--border-ink) text-(--accent-coral-ink) text-xs font-bold shadow-cute-sm animate-enter"
-                    >
-                        <AlertCircle
-                            className="h-4 w-4 shrink-0"
-                            strokeWidth={2.5}
-                        />
-                        <span>{authError}</span>
+                    <div className="mb-6 w-full animate-enter">
+                        <Alert variant="danger">{authError}</Alert>
                     </div>
                 )}
 
                 {/* Loading Spinner during authentication */}
                 {authLoading && (
-                    <div className="flex items-center gap-2 mb-6 text-purple-700 dark:text-(--pastel-lilac) text-xs font-bold animate-enter">
+                    <div className="flex items-center gap-2 mb-6 text-(--text-muted) text-xs font-medium animate-enter">
                         <Loader2
                             className="h-4 w-4 animate-spin"
                             strokeWidth={2.5}
@@ -354,7 +344,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                             disabled={authLoading}
                             onClick={() => handleDigit(digit)}
                             aria-label={`Digit ${digit}`}
-                            className="h-16 rounded-2xl bg-(--bg-card) border-2 border-(--border-ink) text-2xl font-black font-display text-(--text-ink) shadow-cute-sm hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) disabled:opacity-50 cursor-pointer"
+                            className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
                         >
                             {digit}
                         </button>
@@ -366,7 +356,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         disabled={authLoading || pin.length === 0}
                         onClick={handleClear}
                         aria-label="Clear PIN"
-                        className="h-16 rounded-2xl bg-(--bg-cream) border-2 border-(--border-ink) text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card) active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shadow-cute-sm transition-press flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) disabled:opacity-30 cursor-pointer"
+                        className="h-16 rounded-2xl border border-transparent text-(--text-muted) hover:text-(--text-ink) hover:bg-(--border-subtle)/60 active:scale-[0.97] transition-press flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-30 cursor-pointer"
                     >
                         <RotateCcw className="h-5 w-5" strokeWidth={2.5} />
                     </button>
@@ -377,7 +367,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         disabled={authLoading}
                         onClick={() => handleDigit("0")}
                         aria-label="Digit 0"
-                        className="h-16 rounded-2xl bg-(--bg-card) border-2 border-(--border-ink) text-2xl font-black font-display text-(--text-ink) shadow-cute-sm hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) disabled:opacity-50 cursor-pointer"
+                        className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
                     >
                         0
                     </button>
@@ -388,7 +378,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         disabled={authLoading || pin.length === 0}
                         onClick={handleBackspace}
                         aria-label="Backspace"
-                        className="h-16 rounded-2xl bg-(--bg-cream) border-2 border-(--border-ink) text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card) active:translate-x-0.5 active:translate-y-0.5 active:shadow-none shadow-cute-sm transition-press flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac) disabled:opacity-30 cursor-pointer"
+                        className="h-16 rounded-2xl border border-transparent text-(--text-muted) hover:text-(--text-ink) hover:bg-(--border-subtle)/60 active:scale-[0.97] transition-press flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-30 cursor-pointer"
                     >
                         <Delete className="h-5 w-5" strokeWidth={2.5} />
                     </button>
@@ -400,7 +390,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         type="button"
                         data-testid="disable-biometrics-btn"
                         onClick={handleDisableBiometrics}
-                        className="mt-6 text-xs font-bold text-(--text-muted) hover:text-(--accent-coral-ink) transition-colors cursor-pointer"
+                        className="mt-6 text-xs font-semibold text-(--text-muted) hover:text-(--accent-coral-ink) transition-colors cursor-pointer"
                     >
                         Disable biometric unlock
                     </button>
@@ -410,7 +400,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 <nav
                     aria-label="Legal"
                     data-testid="login-legal-links"
-                    className="mt-6 flex items-center justify-center gap-4 text-xs font-bold text-(--text-muted)"
+                    className="mt-6 flex items-center justify-center gap-4 text-xs font-semibold text-(--text-muted)"
                 >
                     <a
                         href="/privacy"
@@ -434,13 +424,13 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 maxWidth="max-w-sm"
             >
                 <div className="flex flex-col min-h-0 flex-1 overflow-hidden p-6 text-center items-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-(--pastel-lilac) text-(--text-on-pastel) mb-4 border-2 border-(--border-ink) shadow-cute-sm">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-(--pastel-lilac-light) text-(--text-ink) mb-4">
                         <Fingerprint className="h-8 w-8" strokeWidth={2.5} />
                     </div>
 
                     <h2
                         id="enroll-biometrics-title"
-                        className="text-lg font-black text-(--text-ink) mb-2 font-display"
+                        className="text-lg font-bold text-(--text-ink) mb-2 font-display"
                     >
                         Enable Biometric Login?
                     </h2>
@@ -460,41 +450,31 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                     )}
 
                     <div className="w-full flex flex-col gap-2.5">
-                        <button
-                            type="button"
+                        <Button
+                            className="min-h-11 w-full"
                             data-testid="confirm-enroll-biometrics-btn"
-                            disabled={isEnrolling}
+                            isLoading={isEnrolling}
                             onClick={handleConfirmEnrollment}
-                            className="w-full py-3 rounded-xl bg-(--pastel-lilac) hover:bg-(--pastel-lilac-dark) text-(--text-on-pastel) text-xs font-black border-2 border-(--border-ink) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                            leftIcon={
+                                <CheckCircle2
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
+                            }
                         >
-                            {isEnrolling ? (
-                                <>
-                                    <Loader2
-                                        className="h-4 w-4 animate-spin"
-                                        strokeWidth={2.5}
-                                    />
-                                    <span>Enrolling Device...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <CheckCircle2
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                    <span>Enable Biometrics</span>
-                                </>
-                            )}
-                        </button>
-
-                        <button
-                            type="button"
+                            {isEnrolling
+                                ? "Enrolling Device..."
+                                : "Enable Biometrics"}
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            className="min-h-11 w-full"
                             data-testid="skip-enroll-biometrics-btn"
                             disabled={isEnrolling}
                             onClick={handleSkipEnrollment}
-                            className="w-full py-2.5 rounded-xl bg-(--bg-cream) hover:bg-(--pastel-cream) border-2 border-(--border-subtle) text-(--text-ink) text-xs font-bold transition-colors cursor-pointer"
                         >
                             Skip for Now
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </AnimatedModal>

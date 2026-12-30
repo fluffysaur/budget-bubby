@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import { useRef } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { LazyMotion, domMax } from "motion/react";
@@ -103,13 +103,36 @@ describe("header avatar on Home", () => {
         setHomeBandVisible(true);
     });
 
-    it("shows the ink border only once the band has scrolled under it", () => {
-        const { container } = renderHeader("afternoon");
-        const header = container.querySelector("header")!;
-        expect(header.className).toContain("border-transparent");
+    it("veils in the band's tint on scroll, then the page colour past the band", () => {
+        const main = document.createElement("main");
+        document.body.appendChild(main);
+        renderHeader("afternoon");
+        const veil = screen.getByTestId("header-veil");
+        expect(veil).toHaveAttribute("data-surface", "none");
+
+        main.scrollTop = 40;
+        fireEvent.scroll(main);
+        expect(veil).toHaveAttribute("data-surface", "band");
         act(() => setHomeBandVisible(false));
-        expect(header.className).toContain("border-(--border-ink)");
-        expect(header.className).not.toContain("border-transparent");
+        expect(veil).toHaveAttribute("data-surface", "page");
+
+        main.scrollTop = 0;
+        fireEvent.scroll(main);
+        expect(veil).toHaveAttribute("data-surface", "none");
+        main.remove();
+    });
+
+    it("always shows on desktop Home, whether or not the penguin is visible", () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({
+            matches: query === "(min-width: 768px)",
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        renderHeader("afternoon");
+        expect(screen.getByTestId("bubby-avatar")).toBeInTheDocument();
+        act(() => setHomePenguinVisible(false));
+        expect(screen.getByTestId("bubby-avatar")).toBeInTheDocument();
+        vi.unstubAllGlobals();
     });
 
     it("collapses its slot while the greeting penguin is visible", () => {

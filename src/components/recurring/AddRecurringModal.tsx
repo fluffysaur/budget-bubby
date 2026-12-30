@@ -476,7 +476,7 @@ export function AddRecurringModal({
 
                     {/* Link to goal (optional) */}
                     {linkableGoals.length > 0 && (
-                        <div className="space-y-2 rounded-xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3">
+                        <div className="space-y-2 rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-3">
                             <div
                                 className={`grid gap-3 ${
                                     goalId
@@ -509,9 +509,9 @@ export function AddRecurringModal({
                                 )}
                             </div>
                             {linkedGoal && effectiveStartDate && (
-                                <p className="text-xs font-bold text-(--text-muted)">
+                                <p className="text-xs font-medium text-(--text-muted)">
                                     Starts{" "}
-                                    <span className="font-mono-num text-(--text-ink)">
+                                    <span className="font-num text-(--text-ink)">
                                         {formatShortMonth(effectiveStartDate)}
                                     </span>{" "}
                                     ({effectiveStartDate}) — moves if goal is

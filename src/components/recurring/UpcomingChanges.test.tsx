@@ -21,8 +21,9 @@ describe("UpcomingChanges", () => {
 
     it("lists each change with its month and monthly amount", () => {
         render(<UpcomingChanges changes={[hbo]} />);
+        // The sheet holding the list supplies the heading
         expect(
-            screen.getByRole("heading", { name: "Upcoming Changes" }),
+            screen.getByRole("list", { name: "Upcoming changes" }),
         ).toBeInTheDocument();
         const row = screen.getByRole("listitem");
         expect(row).toHaveTextContent("HBO Max");

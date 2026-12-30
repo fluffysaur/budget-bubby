@@ -1,4 +1,5 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { openSheet } from "./helpers/sheet";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { toSingaporeMonth } from "../src/lib/dateUtils";
@@ -395,9 +396,9 @@ describe("AccountsPage card debt integration", () => {
                 screen.getAllByText(formatSGD(543007.3)).length,
             ).toBeGreaterThanOrEqual(1);
         });
-        expect(
-            screen.getByText(`${formatSGD(1192.7)} card debt`),
-        ).toBeInTheDocument();
+        expect(screen.getByTestId("net-worth-header")).toHaveTextContent(
+            `${formatSGD(1192.7)} card debt`,
+        );
 
         // Mark Alex's DBS statement (S$842.50) paid via the Credit Cards tab
         fireEvent.click(screen.getByRole("tab", { name: /credit cards/i }));
@@ -426,17 +427,19 @@ describe("AccountsPage card debt integration", () => {
             ).toBeInTheDocument();
         });
 
-        // Switch back to Accounts tab -> Net Worth increases by S$842.50 to S$543,849.80, debt drops to S$350.20
-        fireEvent.click(screen.getByRole("tab", { name: /^accounts$/i }));
+        // Switch back to Balances tab -> Net Worth increases by S$842.50 to S$543,849.80, debt drops to S$350.20
+        fireEvent.click(screen.getByRole("tab", { name: /^balances$/i }));
 
         await waitFor(() => {
             expect(
                 screen.getAllByText(formatSGD(543849.8)).length,
             ).toBeGreaterThanOrEqual(1);
         });
-        expect(
-            screen.getByText(`${formatSGD(350.2)} card debt`),
-        ).toBeInTheDocument();
+        await waitFor(() =>
+            expect(screen.getByTestId("net-worth-header")).toHaveTextContent(
+                `${formatSGD(350.2)} card debt`,
+            ),
+        );
     });
 
     it("excludes Alex's card debt in Sam's view", async () => {
@@ -455,7 +458,11 @@ describe("AccountsPage card debt integration", () => {
                 screen.getAllByText(formatSGD(337500)).length,
             ).toBeGreaterThanOrEqual(1);
         });
-        expect(screen.getByText("5 accounts")).toBeInTheDocument();
+        expect(screen.queryByText(/card debt/i)).not.toBeInTheDocument();
+        const sheet = await openSheet("Net worth history", "Net Worth");
+        expect(
+            within(sheet).getByTestId("net-worth-figure"),
+        ).toHaveTextContent("5 accounts");
         expect(screen.queryByText(/card debt/i)).not.toBeInTheDocument();
     });
 });

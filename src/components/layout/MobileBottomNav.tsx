@@ -1,23 +1,20 @@
 /**
- * Mobile Bottom Navigation Bar
- * Fixed 4-tab navigation bar for mobile viewports with a centered Quick Add button
- * that sits in an upward bump of the bar's top border:
- * 1. Home (Dashboard)
- * 2. Spend (Expenses & Budget)
- * +  Quick Add Expense (FAB)
- * 3. Accounts (Accounts & Net Worth)
- * 4. Plan (Goals, Recurring & Loans)
+ * Mobile Bottom Navigation
+ * A frosted pill dock floating above the safe area on phones: Home, Spend,
+ * Accounts and Plan, with the raised Add button (Quick Add Expense) between.
  */
 
 import {
+    Compass,
     House,
+    Landmark,
     Plus,
     Receipt,
-    Landmark,
-    Compass,
+    type LucideIcon,
 } from "lucide-react";
 import { feedback } from "../../lib/delight/feedback";
 import { formatBadgeCount } from "../../hooks/useInboxBadge";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface MobileBottomNavProps {
     activeTab?: string;
@@ -28,6 +25,49 @@ export interface MobileBottomNavProps {
     className?: string;
 }
 
+interface DockTab {
+    id: string;
+    label: string;
+    icon: LucideIcon;
+    pill: string;
+    /** Every active-tab id that lights this tab up. */
+    matches: string[];
+}
+
+const LEFT_TABS: DockTab[] = [
+    {
+        id: "dashboard",
+        label: "Home",
+        icon: House,
+        pill: "bg-(--pill-home)",
+        matches: ["dashboard"],
+    },
+    {
+        id: "spend",
+        label: "Spend",
+        icon: Receipt,
+        pill: "bg-(--pill-spend)",
+        matches: ["spend", "expenses", "budget"],
+    },
+];
+
+const RIGHT_TABS: DockTab[] = [
+    {
+        id: "accounts",
+        label: "Accounts",
+        icon: Landmark,
+        pill: "bg-(--pill-accounts)",
+        matches: ["accounts"],
+    },
+    {
+        id: "plan",
+        label: "Plan",
+        icon: Compass,
+        pill: "bg-(--pill-plan)",
+        matches: ["plan", "goals", "piggy", "recurring"],
+    },
+];
+
 export function MobileBottomNav({
     activeTab = "dashboard",
     onSelectTab,
@@ -35,104 +75,65 @@ export function MobileBottomNav({
     spendBadgeCount = 0,
     className = "",
 }: MobileBottomNavProps) {
-    const isSpendActive =
-        activeTab === "spend" ||
-        activeTab === "expenses" ||
-        activeTab === "budget";
-    const isPlanActive = [
-        "plan",
-        "goals",
-        "piggy",
-        "loans",
-        "recurring",
-    ].includes(activeTab);
-
-    const handleSelectTab = (tab: string, isCurrentlyActive: boolean) => {
-        if (!isCurrentlyActive) {
-            feedback.routine("tab");
-        }
-        onSelectTab?.(tab);
+    const renderTab = ({ id, label, icon, pill, matches }: DockTab) => {
+        const isActive = matches.includes(activeTab);
+        const badgeCount = id === "spend" ? spendBadgeCount : 0;
+        return (
+            <button
+                key={id}
+                type="button"
+                onClick={() => {
+                    if (!isActive) feedback.routine("tab");
+                    onSelectTab?.(id);
+                }}
+                aria-label={
+                    badgeCount > 0 ? `${label}, ${badgeCount} to sort` : label
+                }
+                aria-current={isActive ? "page" : undefined}
+                className={`relative flex h-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full transition-press active:scale-[0.96] ${
+                    isActive
+                        ? "text-(--text-ink)"
+                        : "text-(--text-muted) hover:text-(--text-ink)"
+                }`}
+            >
+                <span
+                    className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                        isActive ? `${pill} animate-pill-pop` : ""
+                    }`}
+                >
+                    <StickerIcon
+                        icon={icon}
+                        variant={isActive ? "sticker" : "line"}
+                        className={isActive ? "h-6.5 w-6.5" : "h-6 w-6"}
+                    />
+                </span>
+                {badgeCount > 0 && (
+                    <span
+                        aria-hidden="true"
+                        data-testid="spend-inbox-badge"
+                        className="absolute top-1.5 right-[calc(50%-1.5rem)] min-w-4 rounded-full bg-(--peony) px-1 text-center text-2xs font-bold leading-4 text-(--text-on-pastel) ring-2 ring-(--bg-card)"
+                    >
+                        {formatBadgeCount(badgeCount)}
+                    </span>
+                )}
+                <span
+                    className={`text-2xs leading-tight ${isActive ? "font-bold" : "font-semibold"}`}
+                >
+                    {label}
+                </span>
+            </button>
+        );
     };
 
     return (
         <nav
             aria-label="Mobile Navigation"
-            className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-(--bg-card) border-t-2 border-(--border-ink) transition-colors duration-200 pb-[env(safe-area-inset-bottom,0px)] ${className}`}
+            className={`md:hidden fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-40 mx-auto h-16 max-w-md rounded-full border border-(--border-slab) bg-(--bg-card)/92 px-1.5 shadow-dock backdrop-blur-md ${className}`}
         >
-            <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-2 relative">
-                {/* Tab 1: Home / Dashboard */}
-                <button
-                    type="button"
-                    onClick={() =>
-                        handleSelectTab("dashboard", activeTab === "dashboard")
-                    }
-                    aria-label="Home"
-                    aria-current={
-                        activeTab === "dashboard" ? "page" : undefined
-                    }
-                    className={`flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
-                        activeTab === "dashboard"
-                            ? "text-(--text-ink) font-black"
-                            : "text-(--text-muted) hover:text-(--text-ink)"
-                    }`}
-                >
-                    <div
-                        className={`p-1 mb-1 rounded-xl transition-colors ${
-                            activeTab === "dashboard"
-                                ? "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm animate-pill-pop"
-                                : ""
-                        }`}
-                    >
-                        <House
-                            className="h-5 w-5"
-                            strokeWidth={2.5}
-                        />
-                    </div>
-                    <span className="text-2xs font-bold leading-tight">
-                        Home
-                    </span>
-                </button>
+            <div className="grid h-full grid-cols-5">
+                {LEFT_TABS.map(renderTab)}
 
-                {/* Tab 2: Spend & Budget */}
-                <button
-                    type="button"
-                    onClick={() => handleSelectTab("spend", isSpendActive)}
-                    aria-label={
-                        spendBadgeCount > 0
-                            ? `Spend, ${spendBadgeCount} to sort`
-                            : "Spend"
-                    }
-                    aria-current={isSpendActive ? "page" : undefined}
-                    className={`relative flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
-                        isSpendActive
-                            ? "text-(--text-ink) font-black"
-                            : "text-(--text-muted) hover:text-(--text-ink)"
-                    }`}
-                >
-                    <div
-                        className={`p-1 mb-1 rounded-xl transition-colors ${
-                            isSpendActive
-                                ? "bg-(--pastel-butter) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm animate-pill-pop"
-                                : ""
-                        }`}
-                    >
-                        <Receipt className="h-5 w-5" strokeWidth={2.5} />
-                    </div>
-                    {spendBadgeCount > 0 && (
-                        <span
-                            aria-hidden="true"
-                            data-testid="spend-inbox-badge"
-                            className="absolute top-1.5 right-[calc(50%-1.375rem)] min-w-5 rounded-full border-2 border-(--border-ink) bg-(--pastel-coral-light) px-1 text-center text-2xs font-black leading-4 text-(--text-ink)"
-                        >
-                            {formatBadgeCount(spendBadgeCount)}
-                        </span>
-                    )}
-                    <span className="text-2xs font-bold leading-tight">
-                        Spend
-                    </span>
-                </button>
-
-                {/* Center Quick Add: a round button sitting in an upward bump of the bar's ink line */}
+                {/* Raised Peony Satin Add button with a halo in the page colour */}
                 <button
                     type="button"
                     onClick={() => {
@@ -140,82 +141,17 @@ export function MobileBottomNav({
                         onQuickAdd?.();
                     }}
                     aria-label="Add"
-                    className="group relative flex flex-col items-center justify-end h-full pb-1.5 text-(--text-muted) hover:text-(--text-ink) cursor-pointer focus:outline-none focus-visible:[&>.fab-face]:ring-2 focus-visible:[&>.fab-face]:ring-(--border-ink) focus-visible:[&>.fab-face]:ring-offset-2 focus-visible:[&>.fab-face]:ring-offset-(--bg-card)"
+                    className="group relative h-full cursor-pointer focus:outline-none"
                 >
-                    {/* Bump: a ring whose top arc continues the bar's top border */}
                     <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute -top-5.5 left-1/2 -translate-x-1/2 h-19 w-19 rounded-full border-2 border-(--border-ink) bg-(--bg-card) transition-colors duration-200"
-                    />
-                    {/* Cover: hides the ring's lower half inside the bar */}
-                    <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-20 bg-(--bg-card) transition-colors duration-200"
-                    />
-                    <span
-                        aria-hidden="true"
-                        className="fab-face absolute -top-3.5 left-1/2 -ml-6.25 flex items-center justify-center h-12.5 w-12.5 rounded-full bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute group-hover:scale-105 group-active:scale-96 group-active:translate-x-0.5 group-active:translate-y-0.5 group-active:shadow-none transition-press"
+                        className="absolute -top-4 left-1/2 -ml-6.75 flex h-13.5 w-13.5 items-center justify-center rounded-full bg-(image:--satin-peony) text-(--text-on-pastel) shadow-satin ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.94] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
                     >
                         <Plus className="h-6.5 w-6.5 stroke-3" />
                     </span>
-                    <span className="relative text-2xs font-bold leading-tight transition-colors">
-                        Add
-                    </span>
                 </button>
 
-                {/* Tab 3: Accounts & Net Worth */}
-                <button
-                    type="button"
-                    onClick={() =>
-                        handleSelectTab("accounts", activeTab === "accounts")
-                    }
-                    aria-label="Accounts"
-                    aria-current={activeTab === "accounts" ? "page" : undefined}
-                    className={`flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
-                        activeTab === "accounts"
-                            ? "text-(--text-ink) font-black"
-                            : "text-(--text-muted) hover:text-(--text-ink)"
-                    }`}
-                >
-                    <div
-                        className={`p-1 mb-1 rounded-xl transition-colors ${
-                            activeTab === "accounts"
-                                ? "bg-(--pastel-pink) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm animate-pill-pop"
-                                : ""
-                        }`}
-                    >
-                        <Landmark className="h-5 w-5" strokeWidth={2.5} />
-                    </div>
-                    <span className="text-2xs font-bold leading-tight">
-                        Accounts
-                    </span>
-                </button>
-
-                {/* Tab 4: Plan (Goals, Recurring, Loans) */}
-                <button
-                    type="button"
-                    onClick={() => handleSelectTab("plan", isPlanActive)}
-                    aria-label="Plan"
-                    aria-current={isPlanActive ? "page" : undefined}
-                    className={`flex flex-col items-center justify-end h-full pb-1.5 transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
-                        isPlanActive
-                            ? "text-(--text-ink) font-black"
-                            : "text-(--text-muted) hover:text-(--text-ink)"
-                    }`}
-                >
-                    <div
-                        className={`p-1 mb-1 rounded-xl transition-colors ${
-                            isPlanActive
-                                ? "bg-(--pastel-mint) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm animate-pill-pop"
-                                : ""
-                        }`}
-                    >
-                        <Compass className="h-5 w-5" strokeWidth={2.5} />
-                    </div>
-                    <span className="text-2xs font-bold leading-tight">
-                        Plan
-                    </span>
-                </button>
+                {RIGHT_TABS.map(renderTab)}
             </div>
         </nav>
     );

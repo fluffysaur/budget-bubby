@@ -1,13 +1,15 @@
 /**
  * Live Bubby in the header, showing the logged-in user's own penguin (or
- * unhatched egg before starter quests are complete). A small badge dot shows
- * while the logged-in user still has today's daily quests to do. Tapping only
+ * unhatched egg before starter quests are complete). A peony dot shows while
+ * the logged-in user still has today's daily quests to do, and turns into a
+ * mint tick once they are all done. Tapping only
  * opens the Bubby sheet (which shows both partners' Bubbies in couple
  * households); petting happens on the penguins inside the sheet.
  * The first log of the day floats a 🍤 pip off the avatar.
  */
 
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { useBubby } from "../../hooks/useBubby";
 import { emitAppEvent, onAppEvent } from "../../lib/appEvents";
 import { Bubby } from "./Bubby";
@@ -39,11 +41,10 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
         doneCount >= onboardingQuests.length;
     // dailyQuests is already computed for the logged-in member only. Gate on
     // isReady so the dot doesn't flash before checkins/expenses have loaded.
-    const hasTasksToDo =
-        hatched &&
-        isReady &&
-        !isMemberLoading &&
-        dailyQuests.some((q) => !q.done);
+    const questsKnown =
+        hatched && isReady && !isMemberLoading && dailyQuests.length > 0;
+    const hasTasksToDo = questsKnown && dailyQuests.some((q) => !q.done);
+    const allDone = questsKnown && !hasTasksToDo;
     const [pipKey, setPipKey] = useState(0);
     const meId = me?.id;
 
@@ -72,7 +73,9 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                     : hatched
                       ? hasTasksToDo
                           ? "Bubby, tasks to do"
-                          : "Bubby"
+                          : allDone
+                            ? "Bubby, all done"
+                            : "Bubby"
                       : "Bubby Egg"
             }
             aria-busy={isMemberLoading || undefined}
@@ -86,20 +89,20 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                 if (isMemberLoading) return;
                 emitAppEvent("bubby:open-sheet", {});
             }}
-            className={`relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 justify-center rounded-xl after:absolute after:-inset-1.5 sm:after:-inset-1 after:content-[''] items-end bg-(--accent-lilac) border-2 border-(--border-ink) shadow-cute-sm cursor-pointer active:translate-x-0.5 active:translate-y-0.5 transition-press ${className}`}
+            className={`relative flex h-8.5 w-8.5 shrink-0 items-end justify-center rounded-full border border-(--border-slab) bg-(--pill-home) shadow-slab after:absolute after:-inset-1.25 after:content-[''] cursor-pointer active:scale-[0.94] transition-press ${className}`}
         >
-            <span className="flex h-full w-full items-end justify-center overflow-hidden rounded-lg pt-0.5">
+            <span className="flex h-full w-full items-end justify-center overflow-hidden rounded-full pt-0.5">
                 {isMemberLoading ? (
                     <Skeleton
                         data-testid="bubby-avatar-skeleton"
-                        className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg self-center"
+                        className="h-7 w-7 rounded-full self-center"
                     />
                 ) : !hatched ? (
                     <BubbyEgg
                         cracks={doneCount}
                         accent={myPenguin?.scarf}
                         size="xs"
-                        className="h-8 w-8 sm:h-9 sm:w-9"
+                        className="h-7.5 w-7.5"
                         decorative
                     />
                 ) : (
@@ -109,7 +112,7 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                         reaction={myPenguin?.reaction ?? reaction}
                         scarf={myPenguin?.scarf}
                         size="xs"
-                        className="h-8 w-8 sm:h-9 sm:w-9"
+                        className="h-7.5 w-7.5"
                         decorative
                     />
                 )}
@@ -118,21 +121,30 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                 <span
                     aria-hidden="true"
                     data-testid="bubby-tasks-dot"
-                    className="pointer-events-none absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-(--border-ink) bg-(--accent-coral)"
+                    className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-(--peony) ring-2 ring-(--bg-canvas) animate-pop"
                 />
+            )}
+            {allDone && (
+                <span
+                    aria-hidden="true"
+                    data-testid="bubby-done-badge"
+                    className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-3.75 w-3.75 items-center justify-center rounded-full bg-(--tone-ok) text-(--text-on-pastel) ring-2 ring-(--bg-canvas) animate-pop"
+                >
+                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
+                </span>
             )}
             {!isMemberLoading && readyToHatch && (
                 <span
                     aria-hidden="true"
                     data-testid="bubby-egg-ready-dot"
-                    className="pointer-events-none absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-(--border-ink) bg-(--pastel-butter)"
+                    className="pointer-events-none absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-(--tone-near) ring-2 ring-(--bg-canvas)"
                 />
             )}
             {!isMemberLoading && hatched && pipKey > 0 && (
                 <span
                     key={pipKey}
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-(--border-ink) bg-(--pastel-butter) px-1 text-2xs leading-4 animate-pip-float"
+                    className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 rounded-full bg-(--pastel-butter) px-1 text-2xs leading-4 animate-pip-float"
                 >
                     🍤
                 </span>

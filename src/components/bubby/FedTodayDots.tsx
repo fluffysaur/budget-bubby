@@ -32,10 +32,10 @@ export function FedTodayDots({
                         role="img"
                         aria-label={`${m.display_name}${fed ? ", fed Bubby today" : ""}`}
                         data-fed={fed ? "true" : "false"}
-                        className={`flex ${dot} shrink-0 items-center justify-center rounded-full border-2 border-(--border-ink) font-black leading-none transition-colors ${
+                        className={`flex ${dot} shrink-0 items-center justify-center rounded-full font-bold leading-none transition-colors ${
                             fed
-                                ? "bg-(--pastel-mint) text-(--text-on-pastel)"
-                                : "bg-(--bg-cream) text-(--text-faint) opacity-60"
+                                ? "bg-(--tone-ok) text-(--text-on-pastel)"
+                                : "bg-(--border-subtle) text-(--text-muted)"
                         }`}
                     >
                         {size === "sm"

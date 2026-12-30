@@ -66,7 +66,7 @@ export function PoolBar({
         <div className={`space-y-1 ${className}`}>
             <div
                 data-testid="pool-bar"
-                className="relative h-11 overflow-hidden rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) shadow-cute-sm"
+                className="relative h-11 overflow-hidden rounded-xl border border-(--border-subtle) bg-(--bg-cream)"
             >
                 {/* Fill: a full-width block scaled from the left */}
                 <m.div
@@ -90,7 +90,7 @@ export function PoolBar({
                         }
                         className={`absolute inset-y-0 flex cursor-pointer items-center justify-center border-l-2 border-dashed border-(--border-subtle) text-2xs font-bold uppercase tracking-wider text-(--text-muted) ${
                             selectedId === SPARE_ID
-                                ? "ring-2 ring-inset ring-(--border-ink)"
+                                ? "ring-2 ring-inset ring-(--peony)"
                                 : ""
                         }`}
                         style={{
@@ -117,11 +117,11 @@ export function PoolBar({
                             }
                             className={`absolute inset-y-0 flex cursor-pointer items-center justify-center text-base transition-colors ${
                                 i > 0
-                                    ? "border-l-2 border-dashed border-(--border-ink)/40"
+                                    ? "border-l-2 border-dashed border-(--text-ink)/30"
                                     : ""
                             } ${
                                 isSelected
-                                    ? "ring-2 ring-inset ring-(--border-ink)"
+                                    ? "ring-2 ring-inset ring-(--peony)"
                                     : ""
                             }`}
                             style={{

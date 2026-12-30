@@ -52,7 +52,7 @@ export function SegmentedTabs<T extends string = string>({
     return (
         <nav
             aria-label={ariaLabel}
-            className={`flex w-full sm:w-auto overflow-x-auto overflow-y-hidden touch-pan-x no-scrollbar items-center gap-1 p-1 rounded-2xl bg-(--bg-cream) border-2 border-(--border-subtle) ${className}`}
+            className={`flex w-full sm:w-auto overflow-x-auto overflow-y-hidden touch-pan-x no-scrollbar items-center gap-1 p-1 rounded-full bg-(--border-subtle)/60 ${className}`}
         >
             {tabs.map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -63,16 +63,16 @@ export function SegmentedTabs<T extends string = string>({
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => onChange(tab.id)}
-                        className={`relative after:absolute after:-inset-2 after:content-[''] flex flex-1 sm:flex-initial justify-center items-center gap-1.5 rounded-xl font-bold whitespace-nowrap transition-press active:translate-x-0.5 active:translate-y-0.5 cursor-pointer border-2 border-transparent ${sizeStyles} ${tabClassName} ${
+                        className={`relative after:absolute after:-inset-2 after:content-[''] flex flex-1 sm:flex-initial justify-center items-center gap-1.5 rounded-full whitespace-nowrap transition-press active:scale-[0.97] cursor-pointer border border-transparent ${sizeStyles} ${tabClassName} ${
                             isActive
-                                ? accentMap[accent].text
-                                : "text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card)/60"
+                                ? `font-bold ${accentMap[accent].text}`
+                                : "font-semibold text-(--text-muted) hover:text-(--text-ink) hover:bg-(--bg-card)/60"
                         }`}
                     >
                         {isActive && (
                             <m.div
                                 layoutId={`segmented-indicator-${activeLayoutId}`}
-                                className={`pointer-events-none absolute inset-0 rounded-xl shadow-cute-sm border-2 border-(--border-ink) ${accentMap[accent].fill}`}
+                                className={`pointer-events-none absolute inset-0 rounded-full shadow-slab border border-(--border-slab) ${accentMap[accent].fill}`}
                                 transition={springSnappy}
                             />
                         )}

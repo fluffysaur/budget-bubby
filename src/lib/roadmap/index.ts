@@ -11,3 +11,4 @@ export * from "./reality";
 export * from "./cpf";
 export * from "./goalSettings";
 export * from "./applyTrim";
+export * from "./goalsFunded";

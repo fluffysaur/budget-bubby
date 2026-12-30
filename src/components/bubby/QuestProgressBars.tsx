@@ -45,7 +45,7 @@ export function QuestProgressBars({
                         />
                         <span
                             aria-hidden="true"
-                            className="w-8 shrink-0 text-right text-2xs font-bold tabular-nums text-(--text-muted)"
+                            className="w-8 shrink-0 text-right text-2xs font-semibold tabular-nums text-(--text-muted)"
                         >
                             {done}/{total}
                         </span>

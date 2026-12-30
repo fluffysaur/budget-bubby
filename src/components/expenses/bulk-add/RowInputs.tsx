@@ -25,7 +25,7 @@ interface RowInputProps {
 // 16px on mobile prevents iOS zoom-on-focus
 const INPUT_CLASS = "min-h-11 text-base! sm:text-sm!";
 const QUIET_CLASS =
-    "border-transparent! bg-transparent! hover:border-(--border-subtle)! focus:border-(--border-ink)! focus:bg-(--bg-card)!";
+    "border-transparent! bg-transparent! hover:border-(--border-subtle)! focus:border-(--peony)! focus:bg-(--bg-card)!";
 
 const fieldClass = (quiet?: boolean, error?: string) =>
     `${INPUT_CLASS} ${quiet && !error ? QUIET_CLASS : ""}`;
@@ -77,7 +77,7 @@ export function RowAmountInput({
                 <p
                     id={errorId}
                     role="alert"
-                    className={`mt-1 text-xs font-bold text-(--accent-coral) ${quiet ? "text-right" : ""}`}
+                    className={`mt-1 text-xs font-semibold text-(--accent-coral) ${quiet ? "text-right" : ""}`}
                 >
                     {error}
                 </p>
@@ -133,7 +133,7 @@ export function RowItemInput({
                 <p
                     id={errorId}
                     role="alert"
-                    className="mt-1 text-xs font-bold text-(--accent-coral)"
+                    className="mt-1 text-xs font-semibold text-(--accent-coral)"
                 >
                     {error}
                 </p>

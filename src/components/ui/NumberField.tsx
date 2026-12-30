@@ -89,7 +89,7 @@ export interface NumberFieldProps extends Omit<
 }
 
 const BOX_CLASS =
-    "relative flex w-full min-w-0 items-center overflow-hidden border-2 text-(--text-ink) transition-colors cursor-text focus-within:bg-(--bg-card) focus-within:ring-2 focus-within:ring-(--pastel-lilac)";
+    "relative flex w-full min-w-0 items-center overflow-hidden border text-(--text-ink) transition-colors cursor-text focus-within:bg-(--bg-card) focus-within:ring-2 focus-within:ring-(--peony)/35";
 
 const BOX_SIZE_CLASS: Record<FieldSize, string> = {
     md: "h-12 rounded-2xl",
@@ -98,12 +98,12 @@ const BOX_SIZE_CLASS: Record<FieldSize, string> = {
 
 // Mobile text stays at 16px or more so iOS Safari does not zoom on focus.
 const TEXT_SIZE_CLASS: Record<FieldSize, string> = {
-    md: "text-xl font-black",
+    md: "text-xl font-extrabold",
     sm: "text-base font-bold sm:text-sm",
 };
 
 const END_CLASS =
-    "flex h-full w-12 shrink-0 cursor-pointer items-center justify-center border-(--border-ink) text-(--text-ink) transition-colors hover:bg-(--pastel-butter-light) focus-visible:bg-(--pastel-butter-light) focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--border-ink) disabled:cursor-not-allowed disabled:opacity-40";
+    "flex h-full w-12 shrink-0 cursor-pointer items-center justify-center border-(--border-subtle) text-(--text-ink) transition-colors hover:bg-(--bg-cream) focus-visible:bg-(--bg-cream) focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--peony) disabled:cursor-not-allowed disabled:opacity-40";
 
 interface Draft {
     text: string;
@@ -244,7 +244,10 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             if (e.defaultPrevented) return;
             e.preventDefault();
             if (isLocked) return;
-            const pasted = parseNumberText(e.clipboardData.getData("text"), rules);
+            const pasted = parseNumberText(
+                e.clipboardData.getData("text"),
+                rules,
+            );
             if (pasted === "") return;
             setPendingMinus(pasted.startsWith("-"));
             commitFromButton(pasted);
@@ -325,18 +328,17 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
             ariaLabel ?? (typeof label === "string" ? label : undefined);
         const named = (action: string) => (name ? `${action} ${name}` : action);
         const shownPlaceholder =
-            placeholder ??
-            (entry === "cents" ? (0).toFixed(decimals) : "0");
+            placeholder ?? (entry === "cents" ? (0).toFixed(decimals) : "0");
         const hasClear = clearable && !isLocked;
         const isInvalid = Boolean(error) || ariaInvalid === true;
         /** Keep the keyboard open: pressing a button must not blur the field. */
         const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
         const surface = quiet
-            ? `border-transparent bg-transparent hover:border-(--border-subtle) focus-within:border-(--border-ink) ${isInvalid ? "border-(--accent-coral)!" : ""}`
-            : `bg-(--bg-canvas) ${sizeVariant === "md" ? "shadow-cute-sm" : ""} ${isInvalid ? "border-(--accent-coral)" : "border-(--border-ink)"}`;
+            ? `border-transparent bg-transparent hover:border-(--border-subtle) focus-within:border-(--peony) ${isInvalid ? "border-(--accent-coral)!" : ""}`
+            : `bg-(--bg-canvas) ${isInvalid ? "border-(--accent-coral)" : "border-(--border-field) focus-within:border-(--peony)"}`;
 
-        const unitClass = `shrink-0 select-none whitespace-nowrap font-bold text-(--text-muted) ${sizeVariant === "md" ? "text-sm" : "text-xs"}`;
+        const unitClass = `shrink-0 select-none whitespace-nowrap font-semibold text-(--text-muted) ${sizeVariant === "md" ? "text-sm" : "text-xs"}`;
 
         return (
             <div
@@ -362,12 +364,10 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             aria-label={
                                 stepper.decreaseLabel ?? named("Decrease")
                             }
-                            disabled={
-                                isLocked || amount <= (stepper.min ?? 0)
-                            }
+                            disabled={isLocked || amount <= (stepper.min ?? 0)}
                             onMouseDown={keepFocus}
                             onClick={() => step(-1)}
-                            className={`${END_CLASS} border-r-2 bg-(--bg-card)`}
+                            className={`${END_CLASS} border-r bg-(--bg-card)`}
                         >
                             <Minus className="h-4 w-4" strokeWidth={2.5} />
                         </button>
@@ -380,7 +380,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             disabled={isLocked}
                             onMouseDown={keepFocus}
                             onClick={toggleSign}
-                            className={`${END_CLASS} border-r-2 font-mono-num text-sm font-bold ${isNegative ? "bg-(--pastel-lilac) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
+                            className={`${END_CLASS} border-r font-num text-sm font-semibold ${isNegative ? "bg-(--pastel-lilac) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
                         >
                             +/−
                         </button>
@@ -394,7 +394,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                         className={`relative flex h-full min-w-0 flex-1 items-center gap-1.5 ${quiet ? "justify-end" : "justify-center"} ${sizeVariant === "md" ? (hasClear ? "px-9" : "px-2") : "px-2"}`}
                     >
                         {prefix && (
-                            <span className={`${unitClass} font-mono-num`}>
+                            <span className={`${unitClass} font-num`}>
                                 {prefix}
                             </span>
                         )}
@@ -429,7 +429,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             style={{
                                 width: `${(display || shownPlaceholder).length + 0.5}ch`,
                             }}
-                            className={`h-full min-w-0 max-w-full bg-transparent p-0 font-mono-num outline-none placeholder:text-(--text-faint) disabled:cursor-not-allowed ${quiet ? "text-right" : "text-center"} ${TEXT_SIZE_CLASS[sizeVariant]}`}
+                            className={`h-full min-w-0 max-w-full bg-transparent p-0 font-num outline-none placeholder:text-(--text-faint) disabled:cursor-not-allowed ${quiet ? "text-right" : "text-center"} ${TEXT_SIZE_CLASS[sizeVariant]}`}
                         />
                         {suffix && <span className={unitClass}>{suffix}</span>}
                         {hasClear && display !== "" && (
@@ -459,7 +459,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             }
                             onMouseDown={keepFocus}
                             onClick={() => step(1)}
-                            className={`${END_CLASS} border-l-2 bg-(--bg-card)`}
+                            className={`${END_CLASS} border-l bg-(--bg-card)`}
                         >
                             <Plus className="h-4 w-4" strokeWidth={2.5} />
                         </button>

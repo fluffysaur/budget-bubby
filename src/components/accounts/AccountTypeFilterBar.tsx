@@ -1,7 +1,7 @@
 /**
  * AccountTypeFilterBar Component
- * Shared multi-select pills (All, Cash, Investments, CPF, Other) that drive the
- * Net Worth card, chart and account list. Empty selection means All.
+ * Multi-select pills (All, Cash, Investments, CPF, Other) that drive the figure,
+ * chart and breakdown in the Net Worth sheet. Empty selection means All.
  */
 
 import { FilterChip } from "../ui/FilterChip";

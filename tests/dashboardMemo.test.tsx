@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
-import { LeftToSpendHero } from "../src/components/dashboard/LeftToSpendHero";
+import { LeftToSpendPulse } from "../src/components/dashboard/LeftToSpendHero";
 
 const meterRenders = vi.fn();
 
@@ -29,22 +29,22 @@ const summary = {
     ],
 };
 
-describe("LeftToSpendHero memoization", () => {
+describe("LeftToSpendPulse memoization", () => {
     it("skips re-rendering when the parent re-renders with the same props", () => {
         const onBudget = vi.fn();
         meterRenders.mockClear();
         const { rerender } = render(
-            <LeftToSpendHero summary={summary} onNavigateBudget={onBudget} />,
+            <LeftToSpendPulse summary={summary} onNavigateBudget={onBudget} />,
         );
         expect(meterRenders).toHaveBeenCalledTimes(1);
 
         rerender(
-            <LeftToSpendHero summary={summary} onNavigateBudget={onBudget} />,
+            <LeftToSpendPulse summary={summary} onNavigateBudget={onBudget} />,
         );
         expect(meterRenders).toHaveBeenCalledTimes(1);
 
         rerender(
-            <LeftToSpendHero
+            <LeftToSpendPulse
                 summary={{ ...summary, totalRemaining: 50 }}
                 onNavigateBudget={onBudget}
             />,

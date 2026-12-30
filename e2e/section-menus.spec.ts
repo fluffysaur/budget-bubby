@@ -7,12 +7,12 @@ const SECTIONS = [
     {
         tab: "Accounts",
         path: "/accounts",
-        rows: ["Accounts", "Credit Cards", "Miles"],
+        rows: ["Balances", "Credit Cards", "Miles"],
     },
     {
         tab: "Plan",
         path: "/plan",
-        rows: ["Goals", "Piggy", "Recurring", "Bonus", "Loans"],
+        rows: ["Goals", "Piggy", "Recurring", "Bonus"],
     },
 ];
 
@@ -27,7 +27,8 @@ const bottomTab = (page: Page, name: string) =>
         .getByRole("button", { name: new RegExp(`^${name}`) });
 
 test.describe("Section menus on phones", () => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, isMobile }) => {
+        test.skip(!isMobile, "Phone-only section menu tests");
         await page.setViewportSize({ width: 360, height: 800 });
     });
 
@@ -44,14 +45,6 @@ test.describe("Section menus on phones", () => {
                 const box = (await row(page, name).boundingBox())!;
                 expect(box.height).toBeGreaterThanOrEqual(44);
                 expect(box.x + box.width).toBeLessThanOrEqual(360);
-
-                if (name === "Loans") {
-                    // Not built yet: shown, but opens nothing
-                    await expect(row(page, name)).toBeDisabled();
-                    await row(page, name).click({ force: true });
-                    await expect(page).toHaveURL(new RegExp(`${path}$`));
-                    continue;
-                }
 
                 await row(page, name).click();
                 await expect(title(page, name)).toBeVisible();
@@ -116,19 +109,20 @@ test.describe("Section menus on phones", () => {
         await expect(title(page, "Budget")).toBeVisible();
         await bottomTab(page, "Spend").click();
         await expect(menu(page)).toBeVisible();
-        await expect(page.getByTestId("sort-alert")).toBeVisible();
+        await expect(page.getByTestId("sort-alert")).toHaveCount(0);
     });
 
     test("figures match the pages they open", async ({ page }) => {
         const figure = async (name: string) => {
-            await expect(row(page, name)).toContainText(/\d/);
-            const text = await row(page, name).innerText();
+            const rowFigure = row(page, name).getByTestId("row-figure");
+            await expect(rowFigure).toContainText(/\d/);
+            const text = await rowFigure.innerText();
             return text.match(/-?S\$[\d,.]+|[\d,]+/)![0];
         };
         const main = page.locator("main");
         const checks: [string, string, string, (f: string) => string][] = [
             ["Spend", "Expenses", "Expenses", (f) => `${f} spent`],
-            ["Accounts", "Accounts", "Accounts", (f) => f],
+            ["Accounts", "Balances", "Balances", (f) => f],
             ["Accounts", "Credit Cards", "Credit Cards", (f) => f],
             ["Accounts", "Miles", "Miles", (f) => f],
             ["Plan", "Recurring", "Recurring", (f) => f],
@@ -148,16 +142,25 @@ test.describe("Section menus on phones", () => {
 
         await pin("2026-10-28");
         await page.goto("/spend");
-        const left = await figure("Budget");
+        const menuLeft = page.getByTestId("spend-left");
+        await expect(menuLeft).toContainText(/S\$[1-9]/);
+        const left = (await menuLeft.innerText()).match(/S\$[\d,.]+/)![0];
+        // What's left is the same number on the menu, Budget and Expenses
+        await page.goto("/spend/budget");
+        await expect(page.getByTestId("budget-left-amount")).toHaveText(left);
         await page.goto("/spend/expenses");
-        // Left to Spend on Expenses is the same number as Budget's amount left
-        await expect(main).toContainText(left);
+        await page.getByRole("button", { name: "Trends" }).click();
+        await expect(
+            page.getByRole("dialog", { name: "Trends" }),
+        ).toContainText(left);
     });
 });
 
 test("desktop keeps the tabs, with a URL per Accounts tab", async ({
     page,
+    isMobile,
 }) => {
+    test.skip(isMobile, "Desktop-only tab tests");
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/accounts");
     await expect(menu(page)).toBeHidden();
@@ -174,7 +177,7 @@ test("old links redirect and keep their other params", async ({ page }) => {
         ["/budget", /\/spend\/budget$/],
         ["/piggy", /\/plan\/piggy$/],
         ["/recurring", /\/plan\/recurring$/],
-        ["/loans", /\/plan\/loans$/],
+        ["/loans", /\/plan$/],
         ["/accounts?tab=miles", /\/accounts\/miles$/],
         ["/plan?tab=goals&goalId=nope", /\/plan\/goals(\?goalId=nope)?$/],
     ];
@@ -195,7 +198,9 @@ test("old links redirect and keep their other params", async ({ page }) => {
 
 test("phone back from an old link opens the menu, then Home", async ({
     page,
+    isMobile,
 }) => {
+    test.skip(!isMobile, "Phone-only section menu tests");
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/goals");
     await expect(page).toHaveURL(/\/plan\/goals$/);
@@ -208,11 +213,20 @@ test("phone back from an old link opens the menu, then Home", async ({
 
 test("desktop keeps filters and scroll between Expenses and Budget", async ({
     page,
+    isMobile,
 }) => {
+    test.skip(isMobile, "Desktop-only tab tests");
     await page.setViewportSize({ width: 1280, height: 800 });
+    // A month with enough demo spends to scroll
+    await page.clock.setFixedTime(new Date("2026-10-28T12:00:00+08:00"));
     await page.goto("/spend");
-    const search = page.getByPlaceholder(/Search merchant/i);
-    await search.fill("a");
+    const filter = page.getByRole("button", { name: /^Filter/ });
+    await filter.click();
+    const sheet = page.getByRole("dialog", { name: "Filter" });
+    await sheet.getByPlaceholder(/Search merchant/i).fill("a");
+    await sheet.getByRole("button", { name: "Done" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(filter).toHaveAccessibleName("Filter, 1 on");
     const main = page.locator("main");
     // Real mouse clicks, as Playwright's click() may scroll the page itself
     const switchTo = async (name: string, url: RegExp) => {
@@ -237,11 +251,15 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
         .toBe(60);
     await switchTo("Budget", /\/spend\/budget$/);
     await switchTo("Expenses", /\/spend\/expenses$/);
-    await expect(search).toHaveValue("a");
+    await expect(filter).toHaveAccessibleName("Filter, 1 on");
     expect(await main.evaluate((el) => el.scrollTop)).toBe(60);
 });
 
-test("desktop switches back on a quick second tab click", async ({ page }) => {
+test("desktop switches back on a quick second tab click", async ({
+    page,
+    isMobile,
+}) => {
+    test.skip(isMobile, "Desktop-only tab tests");
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/spend");
     const centre = async (name: string) => {

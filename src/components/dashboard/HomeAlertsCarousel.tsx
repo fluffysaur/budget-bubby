@@ -1,6 +1,6 @@
 /**
  * HomeAlertsCarousel: one swipeable strip of compact alerts at the top of
- * Home (category caps, card bills, Inbox captures, weekly recap). Native CSS
+ * Home (category caps, card bills, piggy news, unbanked surplus, recap). Native CSS
  * scroll-snap, no auto-advance. Desktop shows two slides inside the Home
  * column (controls hide when both fit); tablet and mobile show one with a
  * peek of the next. Each slide has one line, one figure, one action and a
@@ -34,7 +34,6 @@ import {
     ChevronLeft,
     ChevronRight,
     CreditCard,
-    Inbox,
     PiggyBank as PiggyBankIcon,
     Sparkles,
     X,
@@ -68,7 +67,6 @@ import {
     filterDismissed,
     hasNewAlert,
     pruneDismissed,
-    ratchetInboxDismissal,
     readDismissedAlerts,
     writeDismissedAlerts,
     type DismissedAlerts,
@@ -80,6 +78,7 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { TruncatedText } from "../ui/TruncatedText";
 import { AnimatedModal, ModalBody, ModalHeader } from "../ui/AnimatedModal";
 import { MarkCardPaidModal } from "../accounts/MarkCardPaidModal";
+import { BankSurplusModal } from "../budget/BankSurplusModal";
 import type {
     CreditCard as CreditCardType,
     CreditCardStatement,
@@ -88,57 +87,51 @@ import type {
     PiggyBank,
     PiggyCoin,
 } from "../../types/finance";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 // The recap card is only needed when its sheet opens
 const WeeklyRecapCard = lazy(() => import("./WeeklyRecapCard"));
 
 const NO_EXPENSES: Expense[] = [];
 
-// The tile carries the kind, so its label is only for screen readers
+// The sticker carries the kind, so its label is only for screen readers
 const KIND_STYLE: Record<
     HomeAlert["kind"],
-    { icon: LucideIcon; variant: CardVariant; tile: string; label: string }
+    { icon: LucideIcon; variant: CardVariant; label: string }
 > = {
     "cap-over": {
         icon: AlertTriangle,
         variant: "coral",
-        tile: "bg-(--accent-coral)",
         label: "Over cap",
     },
     "cap-near": {
         icon: AlertTriangle,
         variant: "butter",
-        tile: "bg-(--accent-butter)",
         label: "Near cap",
     },
     bill: {
         icon: CreditCard,
         variant: "lilac",
-        tile: "bg-(--accent-lilac)",
         label: "Card bill",
-    },
-    inbox: {
-        icon: Inbox,
-        variant: "butter",
-        tile: "bg-(--accent-butter)",
-        label: "Auto-logged",
     },
     "piggy-full": {
         icon: PiggyBankIcon,
         variant: "blush",
-        tile: "bg-(--pastel-pink)",
         label: "Piggy full",
     },
     "piggy-smashed": {
         icon: PiggyBankIcon,
         variant: "blush",
-        tile: "bg-(--pastel-pink)",
         label: "Piggy smashed",
+    },
+    surplus: {
+        icon: PiggyBankIcon,
+        variant: "lilac",
+        label: "Surplus",
     },
     recap: {
         icon: Sparkles,
         variant: "mint",
-        tile: "bg-(--accent-mint)",
         label: "Weekly recap",
     },
 };
@@ -155,19 +148,16 @@ export interface HomeAlertsCarouselProps {
     /** Perspective the data is for ("household" or a member id); scopes dismissals. */
     perspectiveKey: string;
     /**
-     * Every data source (budget, cards and statements, inbox summary,
+     * Every data source (budget, cards and statements,
      * notification prefs) has settled. Nothing renders or is pruned before.
      */
     ready: boolean;
     /** Budget-warning threshold from the member's notification prefs. */
     warningPct?: number;
-    /** Captures waiting in the Inbox. */
-    inboxPending: number;
     /** Weekly recap due today (Mon-Wed), if any. */
     recapWeek: RecapWeek | null;
     weeklyBudget?: number | null;
     onNavigateCategory?: (categoryId: string) => void;
-    onOpenInbox?: () => void;
     onOpenPiggy?: () => void;
     onSeeSpend?: () => void;
     /** Called after a card payment is saved, to refresh queries. */
@@ -175,6 +165,10 @@ export interface HomeAlertsCarouselProps {
     piggies?: readonly PiggyBank[];
     piggyCoins?: readonly PiggyCoin[];
     currentMemberId?: string | null;
+    /** Last month's unbanked surplus, once loaded. */
+    surplus?: { month: string; amount: number } | null;
+    /** Called once a month's surplus is banked. */
+    onSurplusBanked?: (month: string) => void;
     className?: string;
     /** Overrides "today" ('YYYY-MM-DD', Singapore time). */
     today?: string;
@@ -225,7 +219,7 @@ function AlertSlide({
     onAction: (alert: HomeAlert) => void;
     onDismiss: (alert: HomeAlert) => void;
 }) {
-    const { icon: Icon, variant, tile, label } = KIND_STYLE[alert.kind];
+    const { icon, variant, label } = KIND_STYLE[alert.kind];
     const widthClass =
         total > 1
             ? "w-[calc(100%-2.5rem)] sm:w-[calc(100%-4rem)] lg:w-[calc((100%-0.75rem)/2)]"
@@ -263,41 +257,32 @@ function AlertSlide({
                     <div
                         role="img"
                         aria-label={label}
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-(--text-on-pastel) ${tile}`}
+                        className="flex w-10 shrink-0 items-center justify-center"
                     >
-                        <Icon
-                            className="h-5 w-5"
-                            strokeWidth={2.5}
-                            aria-hidden="true"
-                        />
+                        <StickerIcon icon={icon} />
                     </div>
                     <div className="flex min-w-0 flex-1 flex-col items-start">
                         <TruncatedText
                             as="p"
                             text={alert.title}
-                            className="font-display text-base font-extrabold text-(--text-ink)"
+                            className="font-display text-base font-semibold text-(--text-ink)"
                         />
                         <TruncatedText
                             as="p"
                             text={alert.meta}
-                            className="text-xs font-semibold text-(--text-muted)"
+                            className="text-xs font-medium text-(--text-muted)"
                         />
                     </div>
                 </div>
                 <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div className="flex min-w-0 flex-wrap items-baseline gap-1.5 text-(--text-ink)">
-                        {alert.figure.kind === "money" &&
-                        alert.figure.amount !== null ? (
+                        {alert.figure.amount !== null ? (
                             <CurrencyText
                                 amount={alert.figure.amount}
                                 size="lg"
                             />
-                        ) : alert.figure.kind === "count" ? (
-                            <span className="text-2xl font-black font-display tracking-tight">
-                                {alert.figure.value}
-                            </span>
                         ) : (
-                            <span className="text-lg font-black font-display">
+                            <span className="text-lg font-bold font-display">
                                 Pending
                             </span>
                         )}
@@ -329,17 +314,17 @@ export function HomeAlertsCarousel({
     perspectiveKey,
     ready,
     warningPct,
-    inboxPending,
     recapWeek,
     weeklyBudget,
     onNavigateCategory,
-    onOpenInbox,
     onOpenPiggy,
     onSeeSpend,
     onPaid,
     piggies,
     piggyCoins,
     currentMemberId,
+    surplus,
+    onSurplusBanked,
     className = "",
     today,
 }: HomeAlertsCarouselProps) {
@@ -353,6 +338,9 @@ export function HomeAlertsCarousel({
     const [payingCycle, setPayingCycle] = useState<
         ReturnType<typeof getUnpaidCardCycles>[number] | null
     >(null);
+    // Kept after closing so the sheet can animate out with its figures
+    const [banking, setBanking] = useState({ month: "", amount: 0 });
+    const [bankOpen, setBankOpen] = useState(false);
     // A recap quest tapped elsewhere may have navigated here to open it
     const [recapOpen, setRecapOpen] = useState(
         () => recapWeek !== null && hasPendingHomeRecap(),
@@ -383,7 +371,6 @@ export function HomeAlertsCarousel({
                 month,
                 scope: perspectiveKey,
                 cycles,
-                inboxPending,
                 recap:
                     recapWeek && recapSpent !== null
                         ? {
@@ -396,6 +383,7 @@ export function HomeAlertsCarousel({
                 piggyCoins,
                 currentMemberId,
                 today: today ?? formatISODate(getSingaporeDate()),
+                surplus,
             }),
         [
             categories,
@@ -403,7 +391,6 @@ export function HomeAlertsCarousel({
             month,
             perspectiveKey,
             cycles,
-            inboxPending,
             recapWeek,
             recapSpent,
             weeklyBudget,
@@ -411,6 +398,7 @@ export function HomeAlertsCarousel({
             piggyCoins,
             currentMemberId,
             today,
+            surplus,
         ],
     );
 
@@ -419,18 +407,15 @@ export function HomeAlertsCarousel({
         [show, alerts, dismissed],
     );
 
-    // Housekeeping once every source is in: cap the stored dismissals and let
-    // a cleared Inbox bring the slide back when new captures arrive
+    // Housekeeping once every source is in: cap the stored dismissals
     useEffect(() => {
         if (!show) return;
-        const next = pruneDismissed(
-            ratchetInboxDismissal(dismissed, inboxPending),
-        );
+        const next = pruneDismissed(dismissed);
         if (next !== dismissed) {
             setDismissed(next);
             writeDismissedAlerts(next);
         }
-    }, [show, dismissed, inboxPending]);
+    }, [show, dismissed]);
 
     // The recap quest asks Home to open the sheet
     useEffect(() => {
@@ -599,8 +584,14 @@ export function HomeAlertsCarousel({
                 case "bill":
                     if (alert.cycle) setPayingCycle(alert.cycle);
                     break;
-                case "inbox":
-                    onOpenInbox?.();
+                case "surplus":
+                    if (alert.month && alert.figure.amount !== null) {
+                        setBanking({
+                            month: alert.month,
+                            amount: alert.figure.amount,
+                        });
+                        setBankOpen(true);
+                    }
                     break;
                 case "recap":
                     setRecapOpen(true);
@@ -611,7 +602,7 @@ export function HomeAlertsCarousel({
                     break;
             }
         },
-        [onNavigateCategory, onOpenInbox, onOpenPiggy],
+        [onNavigateCategory, onOpenPiggy],
     );
 
     const handleRecapDone = useCallback(() => {
@@ -639,12 +630,12 @@ export function HomeAlertsCarousel({
                         {...collapse}
                     >
                         <div className="mx-auto mb-1 flex min-h-11 w-full max-w-5xl items-center justify-between pl-1">
-                            <h2 className="font-display text-base font-extrabold text-(--text-ink)">
+                            <h2 className="section-title">
                                 Alerts
                                 {visible.length > 1 && !fits && (
                                     <span
                                         data-testid="home-alerts-count"
-                                        className="ml-1.5 font-mono-num text-xs font-bold text-(--text-muted)"
+                                        className="ml-1.5 font-num text-xs font-semibold text-(--text-muted)"
                                     >
                                         {perView > 1
                                             ? `${index + 1}-${Math.min(index + perView, visible.length)}`
@@ -713,6 +704,17 @@ export function HomeAlertsCarousel({
                 onPaid={onPaid}
             />
 
+            <BankSurplusModal
+                isOpen={bankOpen}
+                onClose={() => {
+                    setBankOpen(false);
+                    requestReset();
+                }}
+                surplusAmount={banking.amount}
+                month={banking.month}
+                onConfirm={() => onSurplusBanked?.(banking.month)}
+            />
+
             {recapWeek && (
                 <AnimatedModal
                     isOpen={recapOpen}
@@ -720,10 +722,7 @@ export function HomeAlertsCarousel({
                     maxWidth="max-w-md"
                     ariaLabel="Weekly recap"
                 >
-                    <ModalHeader
-                        title="Last Week"
-                        onClose={closeRecap}
-                    />
+                    <ModalHeader title="Last Week" onClose={closeRecap} />
                     <ModalBody>
                         <Suspense fallback={null}>
                             <WeeklyRecapCard

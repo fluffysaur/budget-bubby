@@ -64,12 +64,12 @@ test.describe("Navigation and Perspective Switching", () => {
             page.getByRole("heading", { level: 1, name: /^Accounts$/i }),
         ).toBeVisible();
 
-        // Plan: Goals, Recurring and Loans sub-tabs
+        // Plan: Goals, Recurring and Bonus sub-tabs
         await sidebar.getByRole("button", { name: /^Plan/i }).click();
         await expect(
             page.getByRole("heading", { level: 1, name: /^Plan$/i }),
         ).toBeVisible();
-        for (const name of ["Goals", "Recurring", "Loans"]) {
+        for (const name of ["Goals", "Recurring", "Bonus"]) {
             const tab = page.getByRole("tab", { name, exact: true });
             await tab.click();
             await expect(tab).toHaveAttribute("aria-selected", "true");

@@ -2,25 +2,35 @@
  * Expenses Page
  * Minimal, Ledger-First Spend Hub:
  * - PageHeader with '+ Bulk Add' and 'Add Expense'
- * - Compact summary strip: Spendable, Total Spent, Shared Spending, and Unsettled (with Settle Up)
- * - Trend card above the ledger, settle-up history below it
+ * - One summary line: spent this month and how many expenses
+ * - Filter, Trends and Settle buttons, each opening its own sheet
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQueries } from "@tanstack/react-query";
-import { Plus, Scale, CheckCircle2, ListPlus, PiggyBank } from "lucide-react";
+import {
+    Plus,
+    Scale,
+    CheckCircle2,
+    ListPlus,
+    PiggyBank,
+    TrendingUp,
+} from "lucide-react";
 import { MonthPicker } from "../components/budget/MonthPicker";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
     Button,
-    StatCard,
-    CollapsibleSection,
     ConfirmModal,
     Alert,
-    MeterBar,
+    DetailRows,
+    DetailSheet,
+    MetaFigure,
+    MetaList,
+    Skeleton,
+    SkeletonGroup,
 } from "../components/ui";
 import {
     useRecurringItemsQuery,
@@ -42,7 +52,7 @@ import { useSettleUpsQuery } from "../hooks/finance/settleUps";
 import { useInvalidateFinance } from "../hooks/finance/shared";
 import { useSubmitLock } from "../hooks/useSubmitLock";
 import { financeService } from "../services/financeService";
-import { formatSGD } from "../lib/currency";
+import { formatSGDEstimate } from "../lib/currency";
 import {
     getFilterMonthRange,
     getFilterTags,
@@ -53,12 +63,13 @@ import { addMonths, formatShortMonth, getCurrentMonth } from "../lib/dateUtils";
 import { prefersReducedMotion } from "../lib/motion";
 import type { ExpensesLink } from "../lib/sectionPaths";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
+import { writeSweptMonth } from "../hooks/useMonthEndSurplus";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import {
     calculateHouseholdSettlement,
     calculateSharedExpenseSettlement,
     calculateExpenseTrendsSummary,
     calculateSpendablePacing,
-    detectUnspentMonthEndSurplus,
     getMemberExpenseShare,
     getMemberSpendShare,
 } from "../lib/financialFormulas";
@@ -69,7 +80,6 @@ import { BulkAddExpenseModal } from "../components/expenses/BulkAddExpenseModal"
 import { ExpenseListTable } from "../components/expenses/ExpenseListTable";
 import { ExpenseTrendsCard } from "../components/expenses/ExpenseTrendsCard";
 import { SettleUpHistory } from "../components/expenses/SettleUpHistory";
-import { MonthEndSweepBanner } from "../components/budget/MonthEndSweepBanner";
 import { BankSurplusModal } from "../components/budget/BankSurplusModal";
 import { keys } from "../lib/queryKeys";
 import type { Expense, ExpenseFilter, SettleUp } from "../types/finance";
@@ -85,6 +95,8 @@ export interface ExpensesPageProps {
     actionsSlot?: HTMLElement | null;
     /** Category and month to filter to; a new object applies again. */
     link?: ExpensesLink | null;
+    /** Phones: the month pill, shown beside the month's summary. */
+    monthControl?: ReactNode;
 }
 
 const EMPTY_SETTLE_UPS: SettleUp[] = [];
@@ -97,7 +109,9 @@ export function ExpensesPage({
     isActive = true,
     actionsSlot = null,
     link = null,
+    monthControl = null,
 }: ExpensesPageProps) {
+    const isPhone = usePhoneLayout();
     const {
         perspective,
         overview,
@@ -189,9 +203,8 @@ export function ExpensesPage({
         [onChangeMonth],
     );
 
-
     // Opened from a link: show only that category's month, and bring the list
-    // into view (it sits below the summary and trend cards)
+    // into view (it sits below the summary)
     const listRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!link) return;
@@ -241,16 +254,7 @@ export function ExpensesPage({
         activeMonthRange.startMonth === statsMonth &&
         activeMonthRange.endMonth === statsMonth;
 
-    // Read-only: never auto-creates an empty past budget for the sweep check or trends
-    const lastMonth = useMemo(
-        () => addMonths(currentMonth, -1),
-        [currentMonth],
-    );
-    const lastMonthList = useMemo(() => [lastMonth], [lastMonth]);
-    const lastMonthFilter = useMemo<ExpenseFilter>(
-        () => ({ month: lastMonth }),
-        [lastMonth],
-    );
+    // Read-only: never auto-creates an empty past budget for trends
     const trendMonths = useMemo(
         () => Array.from({ length: 6 }, (_, i) => addMonths(statsMonth, i - 5)),
         [statsMonth],
@@ -286,36 +290,25 @@ export function ExpensesPage({
         }
         return merged;
     }, [m0Data, m1Data, m2Data, m3Data, m4Data, m5Data]);
-    const {
-        data: lastMonthExpensesData,
-        isSuccess: lastMonthExpensesSuccess,
-    } = useExpensesQuery(lastMonthFilter);
     const { data: allExpensesData } = useAllExpensesQuery({
         enabled: isActive,
     });
-    const { data: recurringItemsData, isSuccess: recurringItemsSuccess } =
-        useRecurringItemsQuery();
-    const { data: categoriesData, isSuccess: categoriesSuccess } =
-        useCategoriesQuery();
+    const { data: recurringItemsData } = useRecurringItemsQuery();
+    const { data: categoriesData } = useCategoriesQuery();
     const { data: goalsData } = useGoalsQuery();
     const { data: baseProfilesData } = useBaseProfilesQuery();
     const { data: baseAllocationsData } = useBaseAllocationsQuery();
-    const { data: lastMonthHistory, isSuccess: lastMonthHistorySuccess } =
-        useBudgetHistoryQuery(lastMonthList);
     const { data: trendBudgetHistory } = useBudgetHistoryQuery(trendMonths);
 
-    const rawMonthExpenses = useMemo(
-        () => expensesData || [],
-        [expensesData],
-    );
-    const lastMonthExpenses = useMemo(
-        () => lastMonthExpensesData || [],
-        [lastMonthExpensesData],
-    );
+    const rawMonthExpenses = useMemo(() => expensesData || [], [expensesData]);
     const expenses = useMemo(
         () =>
             rawMonthExpenses.filter((e) =>
-                isExpenseVisibleForPerspective(e, perspective, activeMember?.id),
+                isExpenseVisibleForPerspective(
+                    e,
+                    perspective,
+                    activeMember?.id,
+                ),
             ),
         [rawMonthExpenses, perspective, activeMember?.id],
     );
@@ -358,6 +351,9 @@ export function ExpensesPage({
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [isBulkAddOpen, setIsBulkAddOpen] = useState<boolean>(false);
     const [isSettleOpen, setIsSettleOpen] = useState<boolean>(false);
+    const [openSheet, setOpenSheet] = useState<"trends" | "settle" | null>(
+        null,
+    );
     const [settleTargetIds, setSettleTargetIds] = useState<
         string[] | undefined
     >(undefined);
@@ -367,34 +363,15 @@ export function ExpensesPage({
     const [sweepAmount, setSweepAmount] = useState<number>(0);
     const [isBankSurplusModalOpen, setIsBankSurplusModalOpen] =
         useState<boolean>(false);
-    const [dismissedSweepMonth, setDismissedSweepMonth] = useState<
-        string | null
-    >(() => {
-        try {
-            return localStorage.getItem("budget_bubby_dismissed_sweep");
-        } catch {
-            return null;
-        }
-    });
-
     const handleOpenBankSurplus = (month: string, amount: number) => {
         setSweepMonth(month);
         setSweepAmount(amount);
         setIsBankSurplusModalOpen(true);
     };
 
-    const handleDismissSweep = (month: string) => {
-        setDismissedSweepMonth(month);
-        try {
-            localStorage.setItem("budget_bubby_dismissed_sweep", month);
-        } catch {
-            // Ignore storage errors in restricted contexts
-        }
-    };
-
     const handleConfirmBankSurplus = () => {
         if (sweepMonth) {
-            handleDismissSweep(sweepMonth);
+            writeSweptMonth(sweepMonth);
         }
     };
 
@@ -468,6 +445,11 @@ export function ExpensesPage({
 
         return calculateHouseholdSettlement(rawMonthExpenses, members);
     }, [overview, rawMonthExpenses, members]);
+
+    const settleUps = settleUpsData?.settleUps ?? EMPTY_SETTLE_UPS;
+    const isOwing = members.length >= 2 && settlement.netBalance > 0;
+    // Past settle-ups stay reachable even with one member left
+    const canSettle = members.length >= 2 || settleUps.length > 0;
 
     // Mark the unsettled shared expenses displayed in the settlement summary as settled
     const handleSettleUp = async () => {
@@ -700,43 +682,6 @@ export function ExpensesPage({
         pacingBudget,
     ]);
 
-    const sweepQueriesReady =
-        lastMonthExpensesSuccess &&
-        categoriesSuccess &&
-        recurringItemsSuccess &&
-        lastMonthHistorySuccess &&
-        (isMockMode || members.length > 0);
-
-    // Check unspent surplus from the prior month
-    const unspentSurplusInfo = useMemo(() => {
-        return detectUnspentMonthEndSurplus({
-            currentMonth,
-            lastMonth,
-            memberId: activeMember?.id,
-            perspective,
-            expenses: lastMonthExpenses,
-            categories,
-            recurringItems: recurringItemsData,
-            history: lastMonthHistory,
-            queriesReady: sweepQueriesReady,
-        });
-    }, [
-        currentMonth,
-        lastMonth,
-        activeMember,
-        perspective,
-        lastMonthExpenses,
-        categories,
-        recurringItemsData,
-        lastMonthHistory,
-        sweepQueriesReady,
-    ]);
-
-    const showSweepBanner =
-        unspentSurplusInfo.hasUnspentSurplus &&
-        dismissedSweepMonth !== unspentSurplusInfo.lastMonth &&
-        statsMonth === currentMonth;
-
     // Embedded in Spend: actions go beside the tabs (inline fallback if no slot)
     const renderEmbeddedActions = (actions: ReactNode) =>
         actionsSlot ? (
@@ -794,12 +739,14 @@ export function ExpensesPage({
                 />
             ) : (
                 isActive &&
+                !isPhone &&
                 renderEmbeddedActions(
                     <>
                         <Button
                             variant="secondary"
                             size="sm"
                             aria-label="+ Bulk Add"
+                            className="min-h-11 sm:min-h-0"
                             leftIcon={
                                 <ListPlus
                                     className="h-3.5 w-3.5 text-emerald-600"
@@ -816,7 +763,10 @@ export function ExpensesPage({
                             aria-label="+ Add Expense"
                             className="hidden md:inline-flex"
                             leftIcon={
-                                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                                <Plus
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2.5}
+                                />
                             }
                             onClick={() => setIsModalOpen(true)}
                         >
@@ -886,20 +836,6 @@ export function ExpensesPage({
                 </Alert>
             )}
 
-            {/* Celebratory Month-End Sweep Notification Banner */}
-            {showSweepBanner && (
-                <MonthEndSweepBanner
-                    month={unspentSurplusInfo.lastMonth}
-                    surplusAmount={unspentSurplusInfo.surplusAmount}
-                    onBankSurplusClick={() =>
-                        handleOpenBankSurplus(
-                            unspentSurplusInfo.lastMonth,
-                            unspentSurplusInfo.surplusAmount,
-                        )
-                    }
-                />
-            )}
-
             {/* Content Container (dimmed while loading new month or filter data) */}
             <div
                 className={
@@ -908,194 +844,66 @@ export function ExpensesPage({
                         : "space-y-5 transition-opacity"
                 }
             >
-                {/* 2-Card Summary Strip: Budget (Spendable) and Shared (Unsettled). Whole-month figures, never list filters. */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-                    {/* Card 1: Spendable Remaining (Primary Card) */}
-                    <StatCard
-                        title="Left to Spend"
-                        loading={isSpendableLoading}
-                        value={formatSGD(spendablePacing.spendableRemaining)}
-                        subtitle={
-                            spendablePacing.isCurrentMonth
-                                ? `${spendablePacing.daysRemaining}d left`
-                                : spendablePacing.spendableRemaining >= 0
-                                  ? `+${formatSGD(spendablePacing.spendableRemaining)}`
-                                  : `-${formatSGD(Math.abs(spendablePacing.spendableRemaining))}`
-                        }
-                        tooltip={
-                            <div className="space-y-1.5 text-xs">
-                                <p>
-                                    Day-to-day categories only. Goal-funded
-                                    spends excluded.
-                                </p>
-                                <p className="text-[11px] text-(--text-muted)">
-                                    Limit:{" "}
+                {/* Whole-month figures, never list filters */}
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        {isLoading ? (
+                            <SkeletonGroup label="Loading summary">
+                                <Skeleton className="h-6 w-48" />
+                            </SkeletonGroup>
+                        ) : (
+                            <MetaList
+                                data-testid="expenses-summary"
+                                className="text-sm text-(--text-muted)"
+                                items={[
+                                    <>
+                                        <CurrencyText
+                                            amount={totalSpent}
+                                            className="text-lg font-bold text-(--text-ink)"
+                                        />{" "}
+                                        spent
+                                    </>,
+                                    <>
+                                        <MetaFigure>{expenseCount}</MetaFigure>{" "}
+                                        {expenseCount === 1
+                                            ? "expense"
+                                            : "expenses"}
+                                    </>,
+                                ]}
+                            />
+                        )}
+                        {!spendablePacing.isCurrentMonth &&
+                            !isSpendableLoading &&
+                            spendablePacing.spendableRemaining > 0 && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11"
+                                    leftIcon={
+                                        <PiggyBank
+                                            className="h-4 w-4"
+                                            strokeWidth={2.5}
+                                        />
+                                    }
+                                    onClick={() =>
+                                        handleOpenBankSurplus(
+                                            statsMonth,
+                                            spendablePacing.spendableRemaining,
+                                        )
+                                    }
+                                >
+                                    Bank{" "}
                                     <CurrencyText
                                         amount={
-                                            spendablePacing.spendableAllocated
+                                            spendablePacing.spendableRemaining
                                         }
-                                    />{" "}
-                                    (Spent:{" "}
-                                    <CurrencyText
-                                        amount={spendablePacing.spendableSpent}
                                     />
-                                    )
-                                </p>
-                                {spendablePacing.isCurrentMonth && (
-                                    <p className="text-[11px] text-(--text-muted)">
-                                        Daily pace:{" "}
-                                        <CurrencyText
-                                            amount={
-                                                spendablePacing.dynamicDailyPace
-                                            }
-                                        />
-                                        /day
-                                    </p>
-                                )}
-                                <CollapsibleSection
-                                    title="Learn more"
-                                    defaultOpen={false}
-                                    className="mt-1"
-                                >
-                                    <p className="text-[11px] text-(--text-muted) pt-1">
-                                        In personal view, shared expenses count
-                                        at your 50% share.
-                                    </p>
-                                </CollapsibleSection>
-                            </div>
-                        }
-                        icon={<PiggyBank className="h-4 w-4" />}
-                        iconBg={
-                            spendablePacing.pacingStatus === "safe"
-                                ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
-                                : spendablePacing.pacingStatus === "warning"
-                                  ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
-                                  : "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
-                        }
-                        footer={
-                            <div className="space-y-1.5 mt-1">
-                                <MeterBar
-                                    value={spendablePacing.spendableSpent}
-                                    max={spendablePacing.spendableAllocated}
-                                    size="sm"
-                                    aria-label="Spend budget progress"
-                                />
-                                {!spendablePacing.isCurrentMonth &&
-                                    spendablePacing.spendableRemaining > 0 && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                handleOpenBankSurplus(
-                                                    statsMonth ||
-                                                        unspentSurplusInfo.lastMonth,
-                                                    spendablePacing.spendableRemaining,
-                                                )
-                                            }
-                                            className="text-[11px] font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 inline-flex items-center gap-1 cursor-pointer pt-0.5"
-                                        >
-                                            <span>
-                                                Bank{" "}
-                                                <CurrencyText
-                                                    amount={
-                                                        spendablePacing.spendableRemaining
-                                                    }
-                                                />{" "}
-                                                →
-                                            </span>
-                                        </button>
-                                    )}
-                                <p className="text-[11px] font-medium text-(--text-muted)">
-                                    <CurrencyText amount={totalSpent} /> spent ·{" "}
-                                    {expenseCount} expense
-                                    {expenseCount === 1 ? "" : "s"}
-                                </p>
-                            </div>
-                        }
-                    />
-
-                    {/* Card 2: Unsettled, with shared spending (needs 2+ members) */}
-                    {members.length >= 2 && (
-                        <StatCard
-                            title="Unsettled"
-                            loading={isLoading}
-                            tooltip="Shared couple expenses split 50/50 by default unless a custom ratio is set."
-                            value={formatSGD(settlement.netBalance)}
-                            subtitle={
-                                settlement.netBalance === 0
-                                    ? "All settled"
-                                    : settlement.debtorName &&
-                                        settlement.creditorName
-                                      ? `${settlement.debtorName} → ${settlement.creditorName}`
-                                      : settlement.settlementText
-                            }
-                            icon={
-                                settlement.netBalance === 0 ? (
-                                    <CheckCircle2 className="h-4 w-4" />
-                                ) : (
-                                    <Scale className="h-4 w-4" />
-                                )
-                            }
-                            iconBg={
-                                settlement.netBalance === 0
-                                    ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"
-                                    : "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
-                            }
-                            footer={
-                                <div className="space-y-1.5 mt-1">
-                                    <p className="text-[11px] font-medium text-(--text-muted)">
-                                        <CurrencyText amount={totalShared} />{" "}
-                                        {statsMonth === currentMonth
-                                            ? "shared this month"
-                                            : `shared in ${formatShortMonth(statsMonth)}`}
-                                    </p>
-                                    {settlement.netBalance > 0 && (
-                                        <Button
-                                            variant="secondary"
-                                            size="sm"
-                                            onClick={() => {
-                                                setSettleTargetIds(
-                                                    settlement.expenseIds,
-                                                );
-                                                setIsSettleOpen(true);
-                                            }}
-                                            leftIcon={
-                                                <Scale
-                                                    className="h-3.5 w-3.5"
-                                                    strokeWidth={2.5}
-                                                />
-                                            }
-                                        >
-                                            Settle Up
-                                        </Button>
-                                    )}
-                                </div>
-                            }
-                        />
-                    )}
+                                </Button>
+                            )}
+                    </div>
+                    {monthControl}
                 </div>
 
-                <ConfirmModal
-                    isOpen={isSettleOpen}
-                    onClose={() => setIsSettleOpen(false)}
-                    onConfirm={handleSettleUp}
-                    isLoading={isSettling}
-                    title="Settle Up"
-                    variant="primary"
-                    confirmLabel="Settle"
-                    icon={
-                        <CheckCircle2 className="h-5 w-5" strokeWidth={2.5} />
-                    }
-                >
-                    Mark shared expenses settled?
-                </ConfirmModal>
-
-                {isActive ? (
-                    <ExpenseTrendsCard trends={trendsSummary} />
-                ) : (
-                    <div className="h-44" aria-hidden="true" />
-                )}
-
-                {/* Expense List Table (Ledger-First with integrated Search, Filter, Sort!) */}
                 <div ref={listRef} className="scroll-mt-20">
                     <ExpenseListTable
                         expenses={listExpenses}
@@ -1112,14 +920,187 @@ export function ExpensesPage({
                         isLoading={isLoading}
                         tagAggregates={tagAggregates}
                         tagScopeLabel={tagScopeLabel}
+                        toolbarActions={
+                            <>
+                                <Button
+                                    variant="secondary"
+                                    aria-haspopup="dialog"
+                                    className="min-h-11 px-3 max-sm:gap-0 sm:px-4"
+                                    leftIcon={
+                                        <TrendingUp
+                                            className="hidden h-4 w-4 sm:block"
+                                            strokeWidth={2.5}
+                                        />
+                                    }
+                                    onClick={() => setOpenSheet("trends")}
+                                >
+                                    Trends
+                                </Button>
+                                {canSettle && (
+                                    <Button
+                                        variant="secondary"
+                                        aria-haspopup="dialog"
+                                        className="min-h-11 px-3 max-sm:gap-0 sm:px-4"
+                                        leftIcon={
+                                            <Scale
+                                                className="hidden h-4 w-4 sm:block"
+                                                strokeWidth={2.5}
+                                            />
+                                        }
+                                        onClick={() => setOpenSheet("settle")}
+                                    >
+                                        Settle
+                                        {!isLoading && isOwing && (
+                                            <>
+                                                {" "}
+                                                <CurrencyText
+                                                    amount={
+                                                        settlement.netBalance
+                                                    }
+                                                    className="ml-0.5 text-(--tone-near-text)"
+                                                />
+                                            </>
+                                        )}
+                                    </Button>
+                                )}
+                                {embedded && isPhone && (
+                                    <Button
+                                        variant="secondary"
+                                        aria-label="+ Bulk Add"
+                                        className="min-h-11 px-3"
+                                        onClick={() => setIsBulkAddOpen(true)}
+                                    >
+                                        Bulk Add
+                                    </Button>
+                                )}
+                            </>
+                        }
                     />
                 </div>
-
-                <SettleUpHistory
-                    settleUps={settleUpsData?.settleUps ?? EMPTY_SETTLE_UPS}
-                    members={members}
-                />
             </div>
+
+            <DetailSheet
+                isOpen={isActive && openSheet === "trends"}
+                onClose={() => setOpenSheet(null)}
+                title="Trends"
+                subtitle={formatShortMonth(statsMonth)}
+                icon={<TrendingUp className="h-4 w-4" strokeWidth={2.5} />}
+                data-testid="trends-sheet"
+            >
+                {!isSpendableLoading && (
+                    <DetailRows
+                        rows={[
+                            {
+                                label: "Left to Spend",
+                                value: (
+                                    <CurrencyText
+                                        amount={
+                                            spendablePacing.spendableRemaining
+                                        }
+                                        tone={
+                                            spendablePacing.spendableRemaining <
+                                            0
+                                                ? "negative"
+                                                : "inherit"
+                                        }
+                                    />
+                                ),
+                            },
+                            {
+                                label: "Budget",
+                                value: (
+                                    <CurrencyText
+                                        formatted={formatSGDEstimate(
+                                            spendablePacing.spendableAllocated,
+                                        )}
+                                    />
+                                ),
+                            },
+                            ...(spendablePacing.isCurrentMonth
+                                ? [
+                                      {
+                                          label: "Left per day",
+                                          value: (
+                                              <CurrencyText
+                                                  formatted={formatSGDEstimate(
+                                                      spendablePacing.dynamicDailyPace,
+                                                  )}
+                                              />
+                                          ),
+                                      },
+                                  ]
+                                : []),
+                        ]}
+                    />
+                )}
+                <ExpenseTrendsCard trends={trendsSummary} />
+            </DetailSheet>
+
+            <DetailSheet
+                isOpen={isActive && openSheet === "settle"}
+                onClose={() => setOpenSheet(null)}
+                title="Settle"
+                icon={<Scale className="h-4 w-4" strokeWidth={2.5} />}
+                iconBgColor="bg-(--pastel-butter-light)"
+                data-testid="settle-sheet"
+                footer={
+                    isOwing ? (
+                        <Button
+                            variant="primary"
+                            size="lg"
+                            className="min-h-11 w-full"
+                            onClick={() => {
+                                setSettleTargetIds(settlement.expenseIds);
+                                setIsSettleOpen(true);
+                            }}
+                        >
+                            Settle Up
+                        </Button>
+                    ) : undefined
+                }
+            >
+                <div>
+                    <CurrencyText
+                        amount={settlement.netBalance}
+                        className="block text-3xl font-bold text-(--text-ink)"
+                    />
+                    <p className="mt-1 text-sm font-medium wrap-break-word text-(--text-muted)">
+                        {!isOwing
+                            ? "All settled"
+                            : settlement.debtorName && settlement.creditorName
+                              ? `${settlement.debtorName} → ${settlement.creditorName}`
+                              : settlement.settlementText}
+                    </p>
+                </div>
+                <DetailRows
+                    rows={[
+                        {
+                            label:
+                                statsMonth === currentMonth
+                                    ? "Shared this month"
+                                    : `Shared in ${formatShortMonth(statsMonth)}`,
+                            value: <CurrencyText amount={totalShared} />,
+                        },
+                    ]}
+                />
+                <p className="text-xs text-(--text-muted)">
+                    Split 50/50 unless you set another ratio.
+                </p>
+                <SettleUpHistory settleUps={settleUps} members={members} />
+            </DetailSheet>
+
+            <ConfirmModal
+                isOpen={isSettleOpen}
+                onClose={() => setIsSettleOpen(false)}
+                onConfirm={handleSettleUp}
+                isLoading={isSettling}
+                title="Settle Up"
+                variant="primary"
+                confirmLabel="Settle"
+                icon={<CheckCircle2 className="h-5 w-5" strokeWidth={2.5} />}
+            >
+                Mark shared expenses settled?
+            </ConfirmModal>
 
             {/* Bulk Add Expense Modal */}
             <BulkAddExpenseModal

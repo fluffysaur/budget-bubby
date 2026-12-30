@@ -42,7 +42,7 @@ export const BulkRowLine = memo(function BulkRowLine({
                 disabled={disabled}
                 onClick={() => onActivate(row.id)}
                 aria-label={`Edit row ${index + 1}`}
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1.5 text-left hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50"
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1.5 text-left transition-press hover:bg-(--bg-cream) active:scale-[0.99] disabled:opacity-50"
             >
                 <RowCategoryIcon
                     row={row}
@@ -51,7 +51,7 @@ export const BulkRowLine = memo(function BulkRowLine({
                 />
                 {/* Plain truncation: TruncatedText would swallow the tap. */}
                 <span
-                    className={`min-w-0 flex-1 truncate text-sm font-bold ${
+                    className={`min-w-0 flex-1 truncate text-sm font-semibold ${
                         row.item.trim()
                             ? "text-(--text-ink)"
                             : "text-(--text-faint)"
@@ -61,12 +61,12 @@ export const BulkRowLine = memo(function BulkRowLine({
                         (blank ? "Empty row" : "No description")}
                 </span>
                 {issue ? (
-                    <span className="shrink-0 text-xs font-bold text-(--accent-coral)">
+                    <span className="shrink-0 text-xs font-semibold text-(--accent-coral)">
                         {issue}
                     </span>
                 ) : (
                     amount && (
-                        <span className="shrink-0 font-mono-num text-sm font-black text-(--text-ink)">
+                        <span className="shrink-0 font-num text-sm font-bold text-(--text-ink)">
                             {amount}
                         </span>
                     )

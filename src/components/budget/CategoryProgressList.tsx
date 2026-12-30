@@ -1,7 +1,8 @@
 /**
  * CategoryProgressList Component
  * One group of budget categories as compact rows in a single card:
- * - Spendable: what's left (or over), a meter and "of S$800"
+ * - Spendable: sticker, name over a slim meter, and what's left (or over);
+ *   the cap is in the sheet a row opens
  * - Set aside: the allocated amount
  * - Categories over cap and not fully covered by Buffer listed first
  * Tapping a row opens its details and amount (AllocationSheet).
@@ -14,6 +15,7 @@ import {
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import { formatSGDEstimate } from "../../lib/currency";
+import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { TruncatedText } from "../ui/TruncatedText";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { MeterBar } from "../ui/MeterBar";
@@ -22,6 +24,7 @@ import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import type { MonthlyBudgetCategoryDetail } from "../../types/finance";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface CategoryProgressListProps {
     categories: MonthlyBudgetCategoryDetail[];
@@ -52,20 +55,18 @@ export function CategoryProgressList({
                     const isUncovered =
                         view?.status === "uncovered" ||
                         view?.status === "partially_covered";
+                    const needsAttention =
+                        isOver &&
+                        (view.isBuffer || !absorption.hasBuffer || isUncovered);
                     return {
                         detail,
                         view,
                         allocated,
-                        needsAttention:
-                            isOver &&
-                            (view.isBuffer ||
-                                !absorption.hasBuffer ||
-                                isUncovered),
+                        needsAttention,
+                        // An overspend Buffer covers stays in ink, as on Home
                         isAlert:
-                            Boolean(view) &&
-                            (view.isBuffer
-                                ? absorption.isDepleted
-                                : isUncovered),
+                            needsAttention ||
+                            (Boolean(view?.isBuffer) && absorption.isDepleted),
                     };
                 })
                 // Stable sort keeps the existing order within each group
@@ -94,6 +95,7 @@ export function CategoryProgressList({
                     const id = idOf(detail);
                     const name = detail.category?.name || "Category";
                     const memberId = detail.category?.member_id;
+                    const icon = detail.category?.icon;
                     const isSpendable = isSpendableCategory(
                         detail.category ?? detail.category_id,
                     );
@@ -103,33 +105,38 @@ export function CategoryProgressList({
                         <li
                             key={detail.id || id}
                             data-testid={`budget-row-${id}`}
-                            className={`relative px-3.5 py-3 transition-colors ${
-                                isAlert ? "bg-(--pastel-coral-light)/50" : ""
-                            } ${onCategoryClick ? "hover:bg-(--pastel-butter-light)/20" : ""}`}
+                            className={`relative flex min-h-16 items-center gap-3 px-3.5 py-2.5 transition-colors ${
+                                onCategoryClick
+                                    ? "hover:bg-(--bg-cream)/60"
+                                    : ""
+                            }`}
                         >
-                            <div className="flex items-center gap-2.5">
-                                <span
-                                    aria-hidden="true"
-                                    className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-(--border-ink)"
-                                    style={{
-                                        backgroundColor: detail.category?.color,
-                                    }}
+                            <span
+                                aria-hidden="true"
+                                data-testid="category-tile"
+                                className="flex w-10 shrink-0 items-center justify-center"
+                            >
+                                <StickerIcon
+                                    icon={getCategoryIconComponent(icon)}
+                                    tint={detail.category?.color}
                                 />
-                                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex min-w-0 items-center gap-1.5">
                                     {onCategoryClick ? (
                                         <button
                                             type="button"
                                             aria-haspopup="dialog"
                                             onClick={() => onCategoryClick(id)}
                                             // Covers the row, so all of it is tappable
-                                            className="min-w-0 cursor-pointer truncate text-left font-display text-sm font-black text-(--text-ink) after:absolute after:inset-0 after:z-10 after:content-['']"
+                                            className="min-w-0 cursor-pointer truncate text-left text-sm font-semibold text-(--text-ink) after:absolute after:inset-0 after:z-10 after:content-['']"
                                         >
                                             {name}
                                         </button>
                                     ) : (
                                         <TruncatedText
                                             text={name}
-                                            className="font-display text-sm font-black text-(--text-ink)"
+                                            className="text-sm font-semibold text-(--text-ink)"
                                         />
                                     )}
                                     {memberId && (
@@ -144,60 +151,49 @@ export function CategoryProgressList({
                                         </Badge>
                                     )}
                                 </div>
-                                <span
-                                    data-testid="budget-figure"
-                                    className={`shrink-0 text-sm font-bold ${
-                                        isSpendable && remaining < 0
-                                            ? "text-rose-600 dark:text-rose-400"
-                                            : "text-(--text-ink)"
-                                    }`}
-                                >
-                                    {!isSpendable ? (
-                                        <CurrencyText
-                                            formatted={formatSGDEstimate(
-                                                allocated,
-                                            )}
-                                        />
-                                    ) : (
-                                        <>
-                                            <CurrencyText
-                                                amount={Math.abs(remaining)}
-                                            />
-                                            {remaining < 0 ? (
-                                                " over"
-                                            ) : (
-                                                <span className="sr-only">
-                                                    {" "}
-                                                    left
-                                                </span>
-                                            )}
-                                        </>
-                                    )}
-                                </span>
-                                {onCategoryClick && (
-                                    <ChevronRight
-                                        aria-hidden="true"
-                                        className="h-4 w-4 shrink-0 text-(--text-muted)"
+                                {isSpendable && (
+                                    <MeterBar
+                                        size="sm"
+                                        value={view?.meterValue ?? 0}
+                                        max={allocated}
+                                        className="mt-1.5"
+                                        aria-label={`${name} spending progress`}
                                     />
                                 )}
                             </div>
-                            {isSpendable && (
-                                <div className="mt-2 flex items-center gap-2.5">
-                                    <MeterBar
-                                        value={view?.meterValue ?? 0}
-                                        max={allocated}
-                                        className="min-w-0 flex-1"
-                                        aria-label={`${name} spending progress`}
+                            <span
+                                data-testid="budget-figure"
+                                className={`shrink-0 text-sm font-bold ${
+                                    isAlert
+                                        ? "text-(--tone-over-text)"
+                                        : "text-(--text-ink)"
+                                }`}
+                            >
+                                {!isSpendable ? (
+                                    <CurrencyText
+                                        formatted={formatSGDEstimate(allocated)}
                                     />
-                                    <span className="shrink-0 text-xs font-semibold text-(--text-muted)">
-                                        of{" "}
+                                ) : (
+                                    <>
                                         <CurrencyText
-                                            formatted={formatSGDEstimate(
-                                                allocated,
-                                            )}
+                                            amount={Math.abs(remaining)}
                                         />
-                                    </span>
-                                </div>
+                                        {remaining < 0 ? (
+                                            " over"
+                                        ) : (
+                                            <span className="sr-only">
+                                                {" "}
+                                                left
+                                            </span>
+                                        )}
+                                    </>
+                                )}
+                            </span>
+                            {onCategoryClick && (
+                                <ChevronRight
+                                    aria-hidden="true"
+                                    className="h-4 w-4 shrink-0 text-(--text-faint)"
+                                />
                             )}
                         </li>
                     );

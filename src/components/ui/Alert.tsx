@@ -23,7 +23,6 @@ const variantStyles: Record<
     AlertVariant,
     {
         container: string;
-        title: string;
         icon: string;
         defaultIcon: React.FC<{
             className?: string;
@@ -32,31 +31,23 @@ const variantStyles: Record<
     }
 > = {
     danger: {
-        container:
-            "border-2 border-(--border-ink) bg-(--pastel-coral-light) text-rose-900 dark:bg-rose-950/40 dark:text-rose-200 shadow-cute-sm",
-        title: "text-rose-950 dark:text-rose-100",
-        icon: "text-rose-600 dark:text-rose-400",
+        container: "bg-(--accent-coral-subtle) text-(--accent-coral-ink)",
+        icon: "text-(--accent-coral)",
         defaultIcon: AlertTriangle,
     },
     warning: {
-        container:
-            "border-2 border-(--border-ink) bg-(--pastel-butter-light) text-amber-950 dark:bg-amber-950/40 dark:text-amber-200 shadow-cute-sm",
-        title: "text-amber-950 dark:text-amber-100",
-        icon: "text-amber-700 dark:text-amber-400",
+        container: "bg-(--tone-near-bg) text-(--tone-near-text)",
+        icon: "text-(--tone-near-text)",
         defaultIcon: AlertCircle,
     },
     info: {
-        container:
-            "border-2 border-(--border-ink) bg-(--pastel-lilac-light) text-purple-950 dark:bg-purple-950/40 dark:text-purple-200 shadow-cute-sm",
-        title: "text-purple-950 dark:text-purple-100",
-        icon: "text-purple-700 dark:text-purple-400",
+        container: "bg-(--pastel-lilac-light) text-(--text-ink)",
+        icon: "text-(--text-ink)",
         defaultIcon: Info,
     },
     success: {
-        container:
-            "border-2 border-(--border-ink) bg-(--pastel-mint-light) text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200 shadow-cute-sm",
-        title: "text-emerald-950 dark:text-emerald-100",
-        icon: "text-emerald-700 dark:text-emerald-400",
+        container: "bg-(--tone-ok-bg) text-(--tone-ok-text)",
+        icon: "text-(--tone-ok-text)",
         defaultIcon: CheckCircle2,
     },
 };
@@ -76,7 +67,7 @@ export function Alert({
     return (
         <div
             role="alert"
-            className={`flex items-start gap-3 rounded-xl p-3 text-xs sm:text-sm font-semibold transition-colors ${config.container} ${className}`}
+            className={`flex items-start gap-3 rounded-2xl p-3 text-xs sm:text-sm font-medium transition-colors ${config.container} ${className}`}
         >
             <div className={`shrink-0 mt-0.5 ${config.icon}`}>
                 {icon !== undefined ? (
@@ -91,11 +82,7 @@ export function Alert({
 
             <div className="flex-1 min-w-0">
                 {title && (
-                    <h4
-                        className={`font-bold mb-0.5 tracking-tight ${config.title}`}
-                    >
-                        {title}
-                    </h4>
+                    <h4 className="mb-0.5 font-bold tracking-tight">{title}</h4>
                 )}
                 <div className="leading-relaxed wrap-break-word">
                     {children}
@@ -110,7 +97,7 @@ export function Alert({
                     type="button"
                     onClick={onClose}
                     aria-label="Dismiss alert"
-                    className="shrink-0 -mr-2 -mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-inherit opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                    className="shrink-0 -mr-2 -mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-inherit opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 >
                     <X className="h-4 w-4" />
                 </button>

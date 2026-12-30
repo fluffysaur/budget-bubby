@@ -269,7 +269,7 @@ export function PullToRefresh({
                     <div
                         aria-hidden="true"
                         data-band={band}
-                        className="pointer-events-none absolute inset-x-0 top-0 bg-(--band-bg) transition-colors duration-200 motion-reduce:transition-none"
+                        className="pointer-events-none absolute inset-x-0 top-0 bg-(--band-tint)"
                         style={{ height: `${Math.ceil(contentOffset) + 4}px` }}
                     />
                 )}
@@ -301,9 +301,9 @@ export function PullToRefresh({
                                     : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
                             }
                             aria-live="polite"
-                            className="pointer-events-none absolute left-0 right-0 top-1.5 z-30 flex justify-center"
+                            className="pointer-events-none absolute left-0 right-0 top-[calc(var(--main-inset,0px)+0.375rem)] z-30 flex justify-center"
                         >
-                            <div className="flex items-center gap-2 rounded-full border-2 border-(--border-ink) bg-(--bg-card) px-3.5 py-1.5 shadow-cute-sm">
+                            <div className="flex items-center gap-2 rounded-full border border-(--border-slab) bg-(--bg-card) px-3.5 py-1.5 shadow-dock">
                                 {isRefreshing ? (
                                     <RotateCw
                                         className="h-4 w-4 animate-spin text-purple-700 dark:text-(--pastel-lilac)"
@@ -326,7 +326,7 @@ export function PullToRefresh({
                                     />
                                 )}
 
-                                <span className="text-xs font-bold text-(--text-ink)">
+                                <span className="text-xs font-semibold text-(--text-ink)">
                                     {isRefreshing
                                         ? "Refreshing..."
                                         : isPastThreshold

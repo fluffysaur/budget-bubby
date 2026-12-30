@@ -1,7 +1,7 @@
 /**
  * Shared form-field styling. Input, Select, Textarea and CurrencyInput all
  * build their classes from here so every field in the app looks the same:
- * 2px ink border, canvas fill at rest, card fill on focus, lilac focus ring.
+ * 1px soft border, canvas fill at rest, card fill and a peony ring on focus.
  *
  * Mobile text stays at 16px (`text-base`) in every size so iOS Safari does
  * not zoom on focus; only padding and desktop text size shrink for `sm`.
@@ -12,10 +12,11 @@ export type FieldSize = "sm" | "md";
 export const FIELD_LABEL_CLASS =
     "block text-xs font-bold uppercase tracking-wider text-(--text-muted)";
 
-export const FIELD_ERROR_TEXT_CLASS = "text-xs font-bold text-(--accent-coral)";
+export const FIELD_ERROR_TEXT_CLASS =
+    "text-xs font-semibold text-(--accent-coral)";
 
 const FIELD_BASE_CLASS =
-    "w-full min-w-0 rounded-xl border-2 bg-(--bg-canvas) font-semibold text-(--text-ink) placeholder:text-(--text-faint) transition-colors outline-none focus:bg-(--bg-card) focus:ring-2 focus:ring-(--pastel-lilac) disabled:opacity-50 disabled:bg-(--bg-cream) disabled:cursor-not-allowed";
+    "w-full min-w-0 rounded-xl border bg-(--bg-canvas) font-semibold text-(--text-ink) placeholder:text-(--text-faint) transition-colors outline-none focus:bg-(--bg-card) focus:ring-2 focus:ring-(--peony)/35 disabled:opacity-50 disabled:bg-(--bg-cream) disabled:cursor-not-allowed";
 
 const FIELD_SIZE_CLASS: Record<FieldSize, string> = {
     md: "px-3.5 py-2.5 text-base sm:text-sm",
@@ -31,7 +32,7 @@ export const FIELD_LEFT_SLOT_PADDING: Record<FieldSize, string> = {
 export function fieldClass(size: FieldSize = "md", error = false): string {
     const border = error
         ? "border-(--accent-coral) focus:border-(--accent-coral)"
-        : "border-(--border-ink) focus:border-(--border-ink)";
+        : "border-(--border-field) focus:border-(--peony)";
     return `${FIELD_BASE_CLASS} ${FIELD_SIZE_CLASS[size]} ${border}`;
 }
 

@@ -14,7 +14,10 @@ async function addExpense(page: Page, isMobile: boolean) {
             .getByRole("button", { name: "Add" })
             .click();
     } else {
-        await page.getByRole("button", { name: "Add Spend" }).click();
+        await page
+            .getByRole("banner")
+            .getByRole("button", { name: "Add Expense" })
+            .click();
     }
     const modal = page.getByRole("dialog");
     await expect(modal).toBeVisible();
@@ -33,10 +36,13 @@ test.describe("Bubby", () => {
     }) => {
         await page.goto("/");
         await expect(page.getByTestId("home-greeting-card")).toBeVisible();
-        // Home hides the header Bubby while the greeting penguin is on screen
-        await expect(page.getByTestId("bubby-avatar")).toHaveCount(0);
+        // Phones hide the header Bubby while the greeting penguin is on screen
+        await expect(page.getByTestId("bubby-avatar")).toHaveCount(
+            isMobile ? 0 : 1,
+        );
 
-        await page.goto("/plan/goals");
+        // A section menu: phones drop the header Bubby on inner pages
+        await page.goto("/plan");
         const avatar = page.getByTestId("bubby-avatar");
         await expect(avatar).toBeVisible();
 
@@ -88,7 +94,7 @@ test.describe("Bubby", () => {
     test("tapping Bubby opens the sheet, and petting a penguin there ticks the quest", async ({
         page,
     }) => {
-        await page.goto("/plan/goals");
+        await page.goto("/plan");
         await (await readyAvatar(page)).click();
 
         const sheet = page.getByRole("dialog");
@@ -119,7 +125,7 @@ test.describe("Bubby with reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("runs no animations on Bubby", async ({ page }) => {
-        await page.goto("/plan/goals");
+        await page.goto("/plan");
         const avatar = await readyAvatar(page);
         await avatar.click();
         await page.keyboard.press("Escape");
@@ -133,5 +139,48 @@ test.describe("Bubby with reduced motion", () => {
                 ).length,
         );
         expect(running).toBe(0);
+    });
+});
+
+test.describe("Piggy on a phone", () => {
+    test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 800 });
+    });
+
+    test("leads with the piggy; history and trophies open in sheets", async ({
+        page,
+    }) => {
+        await page.goto("/plan/piggy");
+        const drop = page.getByRole("button", { name: /^Drop Coin into/ });
+        await expect(drop).toBeInViewport();
+        await expect(page.getByTestId("piggy-shelf-new")).toBeAttached();
+        // The shelf scrolls sideways; the page never does
+        expect(
+            await page.evaluate(() => {
+                const main = document.querySelector("main")!;
+                return main.scrollWidth - main.clientWidth;
+            }),
+        ).toBeLessThanOrEqual(0);
+
+        await page.getByRole("button", { name: /^Coin History/ }).click();
+        const history = page.getByRole("dialog", { name: "Coin History" });
+        await expect(history.getByTestId("piggy-history-panel")).toBeVisible();
+        await history
+            .getByRole("button", { name: "Close Coin History" })
+            .click();
+        await expect(history).toBeHidden();
+
+        await page.getByRole("button", { name: /^Trophies/ }).click();
+        const trophies = page.getByRole("dialog", { name: "Trophies" });
+        await trophies
+            .getByRole("button", { name: /^View history for/ })
+            .first()
+            .click();
+        await expect(history).toBeVisible();
+        await history
+            .getByRole("button", { name: "Close Coin History" })
+            .click();
+        await expect(history).toBeHidden();
+        await expect(trophies).toBeVisible();
     });
 });

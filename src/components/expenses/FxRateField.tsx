@@ -88,9 +88,9 @@ export function FxRateField({
                 : "Offline rate";
 
     return (
-        <div className="mt-2 rounded-xl bg-(--pastel-butter-light) p-2.5 text-xs text-(--text-ink) border border-(--border-ink)">
+        <div className="mt-2 rounded-xl bg-(--tone-near-bg) p-2.5 text-xs text-(--text-ink)">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="flex items-center gap-1.5 font-bold">
+                <label className="flex items-center gap-1.5 font-semibold">
                     <span>≈ S$</span>
                     <div className="w-24 shrink-0">
                         <NumberField
@@ -126,7 +126,7 @@ export function FxRateField({
                             setSgdDraft(null);
                             onCustomRateChange(undefined);
                         }}
-                        className="font-bold underline underline-offset-2 hover:text-(--text-ink)"
+                        className="font-semibold underline underline-offset-2 hover:text-(--text-ink)"
                     >
                         Use live rate
                     </button>

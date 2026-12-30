@@ -88,6 +88,22 @@ describe("PIN Authentication & Access Control", () => {
         }
     });
 
+    it("uses the saved dark theme before sign-in", () => {
+        localStorage.setItem("budget_buddy_theme", "dark");
+        document.documentElement.classList.remove("dark");
+        try {
+            render(
+                <AuthProvider initialAuthenticated={false}>
+                    <PinLoginScreen />
+                </AuthProvider>,
+            );
+            expect(document.documentElement).toHaveClass("dark");
+        } finally {
+            localStorage.removeItem("budget_buddy_theme");
+            document.documentElement.classList.remove("dark");
+        }
+    });
+
     it("enters digits via numpad and fills dots accordingly", () => {
         render(
             <AuthProvider initialAuthenticated={false}>
@@ -99,31 +115,23 @@ describe("PIN Authentication & Access Control", () => {
         const btn2 = screen.getByRole("button", { name: "Digit 2" });
 
         fireEvent.click(btn1);
-        expect(screen.getByTestId("pin-dot-0")).toHaveClass("bg-emerald-400");
-        expect(screen.getByTestId("pin-dot-1")).not.toHaveClass(
-            "bg-emerald-400",
-        );
+        expect(screen.getByTestId("pin-dot-0")).toHaveClass("bg-(--peony)");
+        expect(screen.getByTestId("pin-dot-1")).not.toHaveClass("bg-(--peony)");
 
         fireEvent.click(btn2);
-        expect(screen.getByTestId("pin-dot-1")).toHaveClass("bg-emerald-400");
-        expect(screen.getByTestId("pin-dot-2")).not.toHaveClass(
-            "bg-emerald-400",
-        );
+        expect(screen.getByTestId("pin-dot-1")).toHaveClass("bg-(--peony)");
+        expect(screen.getByTestId("pin-dot-2")).not.toHaveClass("bg-(--peony)");
 
         // Backspace
         const backspaceBtn = screen.getByRole("button", { name: "Backspace" });
         fireEvent.click(backspaceBtn);
-        expect(screen.getByTestId("pin-dot-1")).not.toHaveClass(
-            "bg-emerald-400",
-        );
+        expect(screen.getByTestId("pin-dot-1")).not.toHaveClass("bg-(--peony)");
 
         // Clear
         const clearBtn = screen.getByRole("button", { name: "Clear PIN" });
         fireEvent.click(btn1);
         fireEvent.click(clearBtn);
-        expect(screen.getByTestId("pin-dot-0")).not.toHaveClass(
-            "bg-emerald-400",
-        );
+        expect(screen.getByTestId("pin-dot-0")).not.toHaveClass("bg-(--peony)");
     });
 
     it("auto-submits upon entering the 6th digit", async () => {

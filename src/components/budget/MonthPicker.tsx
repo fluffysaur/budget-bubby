@@ -1,13 +1,14 @@
 /**
  * MonthPicker Component
  * Monthly navigation component ('YYYY-MM') with:
- * - Tactile Warm Oat aesthetic with shadow-cute-sm and border-2
+ * - Soft slab pill with round step buttons
  * - Previous / Next month step controls
  * - Interactive month display trigger opening a month chooser: a popover on
  *   larger screens, a bottom sheet on phones (bigger cells and year arrows)
  * - Year steppers and 12-month quick select grid
  * - Current month badge & jump to current month trigger
- * - `compact` keeps the calendar chip and bordered arrows at a smaller size,
+ * - `pill` is the phone "‹ Dec 26 ›" stepper
+ * - `compact` keeps the calendar chip and arrows at a smaller size,
  *   so docked copies in the header match the inline picker
  */
 
@@ -46,10 +47,8 @@ export interface MonthPickerProps {
     selectedMonth: string; // 'YYYY-MM'
     onChangeMonth: (month: string) => void;
     compact?: boolean;
-    /** Drop the card border and shadow (the picker sits on a surface that already has them). */
-    absorbed?: boolean;
-    /** Show "Dec 2026" instead of "December 2026". Defaults to `compact`. */
-    shortLabel?: boolean;
+    /** Phones: "‹ Dec 26 ›", 44px targets around a slimmer pill. */
+    pill?: boolean;
     className?: string;
 }
 
@@ -59,8 +58,7 @@ export function MonthPicker({
     selectedMonth,
     onChangeMonth,
     compact = false,
-    absorbed = false,
-    shortLabel = compact,
+    pill = false,
     className = "",
 }: MonthPickerProps) {
     const currentMonth = useCurrentMonth();
@@ -140,9 +138,26 @@ export function MonthPicker({
         setIsOpen(false);
     };
 
-    const displayLabel = shortLabel
-        ? formatShortMonth(selectedMonth)
-        : formatDisplayMonth(selectedMonth);
+    // "Dec 2026" to "Dec 26" for the pill
+    const displayLabel = pill
+        ? formatShortMonth(selectedMonth).replace(/\d\d(\d\d)$/, "$1")
+        : compact
+          ? formatShortMonth(selectedMonth)
+          : formatDisplayMonth(selectedMonth);
+
+    // The arrows' extra hit area reaches outward, never over the label
+    const pillArrow = (side: "prev" | "next") =>
+        `relative flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-(--text-ink) transition-press active:scale-[0.94] after:absolute after:inset-y-0 after:content-[''] ${
+            side === "prev"
+                ? "after:-left-2 after:right-0"
+                : "after:left-0 after:-right-2"
+        }`;
+    const stepClass = (side: "prev" | "next") =>
+        pill
+            ? pillArrow(side)
+            : `relative flex items-center justify-center rounded-full after:absolute after:-inset-1.5 after:content-[''] bg-(--bg-canvas) text-(--text-ink) hover:bg-(--border-subtle) active:scale-[0.94] transition-press cursor-pointer shrink-0 ${
+                  compact ? "h-7 w-7" : "h-9 w-9"
+              }`;
 
     const renderMonthGrid = (size: "popover" | "sheet") => (
         <div
@@ -161,14 +176,14 @@ export function MonthPicker({
                         onClick={() => handleSelectMonth(index)}
                         aria-label={`Select ${monthName} ${navYear}`}
                         aria-pressed={isSelected}
-                        className={`flex items-center justify-center rounded-xl font-bold transition-press cursor-pointer active:translate-x-0.5 active:translate-y-0.5 ${
+                        className={`flex items-center justify-center rounded-xl font-semibold transition-press cursor-pointer active:scale-[0.97] ${
                             size === "sheet" ? "h-12 text-sm" : "h-10 text-xs"
                         } ${
                             isSelected
-                                ? "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm"
+                                ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
                                 : isTodayMonth
-                                  ? "bg-(--pastel-mint) text-(--text-on-pastel) border border-(--border-ink) hover:bg-(--pastel-mint-dark)"
-                                  : "bg-(--bg-canvas) text-(--text-ink) border border-(--border-subtle) hover:border-(--border-ink) hover:bg-(--pastel-butter-light)"
+                                  ? "bg-(--pastel-mint-light) text-(--text-ink) hover:bg-(--pastel-mint) hover:text-(--text-on-pastel)"
+                                  : "bg-(--bg-canvas) text-(--text-ink) hover:bg-(--border-subtle)"
                         }`}
                     >
                         <span>{monthName}</span>
@@ -180,24 +195,22 @@ export function MonthPicker({
 
     return (
         <div
-            className={`inline-flex items-center justify-between border-2 rounded-2xl transition-[background-color,border-color,box-shadow] duration-150 ${
-                absorbed
-                    ? "border-transparent bg-transparent shadow-none"
-                    : "bg-(--bg-card) border-(--border-ink) shadow-cute-sm"
-            } ${
-                compact
-                    ? "gap-1 p-1"
-                    : "gap-1.5 sm:gap-2 p-1.5 w-full sm:w-auto"
-            } ${className}`}
+            className={
+                pill
+                    ? `relative inline-flex h-11 items-center before:absolute before:inset-x-0 before:inset-y-1 before:rounded-full before:border before:border-(--border-slab) before:bg-(--bg-card) before:shadow-slab ${className}`
+                    : `inline-flex items-center justify-between border rounded-full bg-(--bg-card) border-(--border-slab) shadow-slab ${
+                          compact
+                              ? "gap-1 p-1"
+                              : "gap-1.5 sm:gap-2 p-1.5 w-full sm:w-auto"
+                      } ${className}`
+            }
         >
             {/* Previous Month Button */}
             <button
                 type="button"
                 onClick={handlePrevMonth}
                 aria-label="Previous month"
-                className={`relative flex items-center justify-center rounded-xl after:absolute after:-inset-1.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer shrink-0 ${
-                    compact ? "h-7 w-7" : "h-9 w-9"
-                }`}
+                className={stepClass("prev")}
             >
                 <ChevronLeft className="h-4 w-4" />
             </button>
@@ -209,29 +222,35 @@ export function MonthPicker({
                 onClick={() => setIsOpen((prev) => !prev)}
                 aria-label={`Choose month: ${formatDisplayMonth(selectedMonth)}`}
                 aria-expanded={isOpen}
-                className={`flex items-center justify-center rounded-xl border transition-press cursor-pointer select-none active:translate-x-0.5 active:translate-y-0.5 ${
-                    compact
-                        ? "h-7 gap-1.5 px-2"
-                        : "h-9 flex-1 sm:flex-initial sm:justify-start gap-2 px-3"
+                className={`flex items-center justify-center rounded-full transition-press cursor-pointer select-none active:scale-[0.97] ${
+                    pill
+                        ? "relative h-11 min-w-11 px-0.5"
+                        : compact
+                          ? "h-7 gap-1.5 px-2"
+                          : "h-9 flex-1 sm:flex-initial sm:justify-start gap-2 px-3"
                 } ${
-                    isOpen
-                        ? "bg-(--bg-cream) border-(--border-ink)"
-                        : "border-(--border-subtle) hover:border-(--border-ink) hover:bg-(--bg-cream)"
+                    pill
+                        ? ""
+                        : isOpen
+                          ? "bg-(--bg-cream)"
+                          : "hover:bg-(--bg-cream)"
                 }`}
                 {...getReferenceProps()}
             >
-                <div
-                    className={`flex items-center justify-center rounded-lg border border-(--border-ink) bg-(--pastel-lilac-light) text-(--text-ink) shrink-0 ${
-                        compact ? "h-5 w-5" : "h-6 w-6"
-                    }`}
-                >
-                    <Calendar
-                        className={compact ? "h-3 w-3" : "h-3.5 w-3.5"}
-                    />
-                </div>
+                {!pill && (
+                    <div
+                        className={`flex items-center justify-center rounded-full bg-(--pastel-lilac-light) text-(--text-ink) shrink-0 ${
+                            compact ? "h-5 w-5" : "h-6 w-6"
+                        }`}
+                    >
+                        <Calendar
+                            className={compact ? "h-3 w-3" : "h-3.5 w-3.5"}
+                        />
+                    </div>
+                )}
                 <span
-                    className={`font-display font-black tracking-tight text-(--text-ink) whitespace-nowrap ${
-                        compact ? "text-xs" : "text-sm"
+                    className={`font-display font-bold tracking-tight text-(--text-ink) whitespace-nowrap ${
+                        compact || pill ? "text-xs" : "text-sm"
                     }`}
                 >
                     {displayLabel}
@@ -243,9 +262,7 @@ export function MonthPicker({
                 type="button"
                 onClick={handleNextMonth}
                 aria-label="Next month"
-                className={`relative flex items-center justify-center rounded-xl after:absolute after:-inset-1.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer shrink-0 ${
-                    compact ? "h-7 w-7" : "h-9 w-9"
-                }`}
+                className={stepClass("next")}
             >
                 <ChevronRight className="h-4 w-4" />
             </button>
@@ -270,18 +287,18 @@ export function MonthPicker({
                                 type="button"
                                 onClick={() => setNavYear((y) => y - 1)}
                                 aria-label="Previous year"
-                                className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press cursor-pointer"
+                                className="flex h-11 w-11 items-center justify-center rounded-full bg-(--bg-canvas) text-(--text-ink) hover:bg-(--border-subtle) active:scale-[0.94] transition-press cursor-pointer"
                             >
                                 <ChevronLeft className="h-5 w-5" />
                             </button>
-                            <span className="font-display font-black text-xl tracking-tight text-(--text-ink) font-mono-num">
+                            <span className="font-display font-extrabold text-xl tracking-tight text-(--text-ink) font-num">
                                 {navYear}
                             </span>
                             <button
                                 type="button"
                                 onClick={() => setNavYear((y) => y + 1)}
                                 aria-label="Next year"
-                                className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press cursor-pointer"
+                                className="flex h-11 w-11 items-center justify-center rounded-full bg-(--bg-canvas) text-(--text-ink) hover:bg-(--border-subtle) active:scale-[0.94] transition-press cursor-pointer"
                             >
                                 <ChevronRight className="h-5 w-5" />
                             </button>
@@ -291,7 +308,7 @@ export function MonthPicker({
                             type="button"
                             onClick={handleJumpFromPopover}
                             aria-label="Jump to current month from picker"
-                            className="mt-4 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-xl text-sm font-bold border-2 border-(--border-ink) bg-(--pastel-butter-light) text-(--text-ink) shadow-cute-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-press cursor-pointer"
+                            className="mt-4 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-full text-sm font-bold bg-(--pastel-butter-light) text-(--text-ink) active:scale-[0.97] transition-press cursor-pointer"
                         >
                             <RotateCcw className="h-4 w-4 shrink-0" />
                             <span>This month</span>
@@ -311,7 +328,7 @@ export function MonthPicker({
                                 }}
                                 {...getFloatingProps()}
                                 {...pop}
-                                className="z-9999 w-72 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-3.5 shadow-cute select-none"
+                                className="z-9999 w-72 rounded-[22px] border border-(--border-subtle) bg-(--bg-card) p-3.5 shadow-dock select-none"
                             >
                                 {/* Popover Header: Year Stepper & Close Button */}
                                 <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-(--border-subtle)">
@@ -322,11 +339,11 @@ export function MonthPicker({
                                                 setNavYear((y) => y - 1)
                                             }
                                             aria-label="Previous year"
-                                            className="relative flex h-7 w-7 items-center justify-center rounded-lg after:absolute after:-inset-2.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
+                                            className="relative flex h-7 w-7 items-center justify-center rounded-full after:absolute after:-inset-2.5 after:content-[''] bg-(--bg-canvas) text-(--text-ink) hover:bg-(--border-subtle) active:scale-[0.94] transition-press cursor-pointer"
                                         >
                                             <ChevronLeft className="h-3.5 w-3.5" />
                                         </button>
-                                        <span className="font-display font-black text-sm tracking-tight text-(--text-ink) px-1 font-mono-num">
+                                        <span className="font-display font-bold text-sm tracking-tight text-(--text-ink) px-1 font-num">
                                             {navYear}
                                         </span>
                                         <button
@@ -335,7 +352,7 @@ export function MonthPicker({
                                                 setNavYear((y) => y + 1)
                                             }
                                             aria-label="Next year"
-                                            className="relative flex h-7 w-7 items-center justify-center rounded-lg after:absolute after:-inset-2.5 after:content-[''] border border-(--border-ink) bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
+                                            className="relative flex h-7 w-7 items-center justify-center rounded-full after:absolute after:-inset-2.5 after:content-[''] bg-(--bg-canvas) text-(--text-ink) hover:bg-(--border-subtle) active:scale-[0.94] transition-press cursor-pointer"
                                         >
                                             <ChevronRight className="h-3.5 w-3.5" />
                                         </button>
@@ -359,7 +376,7 @@ export function MonthPicker({
                                         type="button"
                                         onClick={handleJumpFromPopover}
                                         aria-label="Jump to current month from picker"
-                                        className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold border border-(--border-ink) bg-(--pastel-butter-light) text-(--text-ink) hover:bg-(--pastel-butter) hover:text-(--text-on-pastel) active:translate-x-0.5 active:translate-y-0.5 transition-press cursor-pointer"
+                                        className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-bold bg-(--pastel-butter-light) text-(--text-ink) hover:bg-(--pastel-butter) hover:text-(--text-on-pastel) active:scale-[0.97] transition-press cursor-pointer"
                                     >
                                         <RotateCcw className="h-3 w-3 shrink-0" />
                                         <span>Jump to Current Month</span>

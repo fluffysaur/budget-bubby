@@ -9,12 +9,7 @@
  * - CategoryProgressList warning badges (Amber >= 80%, Rose >= 100%)
  */
 
-import {
-    render,
-    screen,
-    fireEvent,
-    act,
-} from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import * as soundEffects from "../src/lib/soundEffects";
 import { CategoryLimitToastHost } from "../src/components/budget/CategoryLimitToast";
@@ -410,11 +405,6 @@ describe("Cumulative Surplus & Deficit Calculations", () => {
             screen.getAllByText(withText(/\+S\$520\.40/i)).length,
         ).toBeGreaterThanOrEqual(1);
 
-        // Rollover tooltip callout
-        const tooltipBtn = screen.getByRole("button", {
-            name: /surplus info/i,
-        });
-        fireEvent.click(tooltipBtn);
         expect(
             screen.getByText(/Banks completed months you tracked/i),
         ).toBeInTheDocument();
