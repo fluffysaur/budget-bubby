@@ -444,6 +444,109 @@ describe("Credit Card Statements & Due Date Tracker", () => {
             // October statement: billing day 5, due day 25 -> same month 2026-10-25
             expect(dueDateInput.value).toBe("2026-10-25");
         });
+
+        it("shows older unpaid bills in Active view, includes them in totals, and lets them be marked paid there", async () => {
+            // Pin clock to Dec 2026: all seed statements are in 2026-10, nothing logged for 2026-12.
+            // DBS (842.50 unpaid) + OCBC (350.20 unpaid) = 1,192.70; UOB (620.00 paid).
+            vi.setSystemTime(new Date("2026-12-30T04:00:00.000Z"));
+
+            render(
+                <CreditCardTrackerSection
+                    members={testMembers}
+                    perspective="household"
+                />,
+            );
+
+            await waitFor(() => {
+                expect(
+                    screen.getByText("DBS Altitude Visa"),
+                ).toBeInTheDocument();
+            });
+
+            expect(
+                screen.getByTestId("credit-card-period-label"),
+            ).toHaveTextContent("Current");
+
+            // Both Due and Unpaid show S$1,192.70 (not S$0.00)
+            expect(
+                screen.getAllByText(formatSGD(1192.7)),
+            ).toHaveLength(2);
+
+            // Older unpaid bills are visible in Active view for DBS and OCBC, not UOB (already paid)
+            expect(
+                screen.getByTestId(
+                    "credit-card-unpaid-cc-00000000-0001-2026-10",
+                ),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByTestId(
+                    "credit-card-unpaid-cc-00000000-0003-2026-10",
+                ),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByTestId(
+                    "credit-card-unpaid-cc-00000000-0002-2026-10",
+                ),
+            ).not.toBeInTheDocument();
+
+            // Mark DBS's older Oct 2026 bill paid right from Active view
+            fireEvent.click(
+                screen.getByRole("button", {
+                    name: /Mark DBS Altitude Visa Oct 2026 statement as Paid/i,
+                }),
+            );
+            fireEvent.click(
+                await screen.findByRole("button", { name: "Confirm" }),
+            );
+
+            // DBS older unpaid row clears and Unpaid drops to OCBC's S$350.20
+            await waitFor(() => {
+                expect(
+                    screen.queryByTestId(
+                        "credit-card-unpaid-cc-00000000-0001-2026-10",
+                    ),
+                ).not.toBeInTheDocument();
+            });
+            expect(
+                screen.getAllByText(formatSGD(350.2)).length,
+            ).toBeGreaterThanOrEqual(2);
+        });
+
+        it("sums both older unpaid and latest unpaid statements on the same card in Active view", async () => {
+            vi.setSystemTime(new Date("2026-12-30T04:00:00.000Z"));
+            // Log an unpaid Dec 2026 statement on DBS alongside its unpaid Oct 2026 statement (842.50)
+            await financeService.upsertCreditCardStatement({
+                card_id: "cc-00000000-0001",
+                month: "2026-12",
+                statement_amount: 200,
+                due_date: "2027-01-05",
+                is_paid: false,
+            });
+
+            render(
+                <CreditCardTrackerSection
+                    members={testMembers}
+                    perspective="mem-00000000-0011"
+                    activeMemberId="mem-00000000-0011"
+                />,
+            );
+
+            await waitFor(() => {
+                expect(
+                    screen.getByText("DBS Altitude Visa"),
+                ).toBeInTheDocument();
+            });
+
+            // Alex owns DBS (842.50 Oct + 200.00 Dec) + OCBC (350.20 Oct) = 1,392.70
+            expect(
+                screen.getAllByText(formatSGD(1392.7)),
+            ).toHaveLength(2);
+            expect(
+                screen.getByTestId(
+                    "credit-card-unpaid-cc-00000000-0001-2026-10",
+                ),
+            ).toBeInTheDocument();
+        });
     });
 
     describe("AddEditCreditCardModal Component", () => {

@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { useHousehold } from "../context/HouseholdContext";
 import { calculateFilteredNetWorth } from "../lib/accountTypeFilter";
 import { summarizeBonusesYtd } from "../lib/bonusFormulas";
-import { getLatestClosedMonth } from "../lib/creditCardCycles";
+import { sumUnpaidCardBills } from "../lib/creditCardCycles";
 import { getTodayDateString } from "../lib/dateUtils";
 import { isExpenseVisibleForPerspective } from "../lib/expenseFilter";
 import {
@@ -35,7 +35,6 @@ import type {
     PlanSubTab,
     SpendSubTab,
 } from "../lib/sectionPaths";
-import type { CreditCard, CreditCardStatement } from "../types/finance";
 import { useAccountsQuery } from "./finance/accounts";
 import { useBudgetDetailQuery, useRecurringItemsQuery } from "./finance/budget";
 import { useCreditCardsQuery, useCreditCardStatementsQuery } from "./finance/cards";
@@ -76,23 +75,6 @@ function pending(...queries: QueryState[]): SectionFigure | null {
 
 function sum(values: number[]): number {
     return Math.round(values.reduce((acc, v) => acc + v, 0) * 100) / 100;
-}
-
-/** Unpaid bills on each card's latest statement, as on Credit Cards. */
-function unpaidOnCards(
-    cards: CreditCard[],
-    statements: CreditCardStatement[],
-    today: string,
-): number {
-    return sum(
-        cards.map((card) => {
-            const month = getLatestClosedMonth(card, today);
-            const stmt = statements.find(
-                (s) => s.card_id === card.id && s.month === month,
-            );
-            return stmt && !stmt.is_paid ? stmt.statement_amount : 0;
-        }),
-    );
 }
 
 export function useSpendFigures(): Record<SpendSubTab, SectionFigure> {
@@ -165,8 +147,10 @@ export function useAccountsFigures(): Record<AccountsSubTab, SectionFigure> {
     );
     const visibleCards = (cards.data ?? []).filter(
         (c) =>
-            perspective === "household" ||
-            (activeMember && (!c.owner_id || c.owner_id === activeMember.id)),
+            c.is_active &&
+            (perspective === "household" ||
+                (activeMember &&
+                    (!c.owner_id || c.owner_id === activeMember.id))),
     );
     const bestAirline = buildAirlineOverview(
         filterPoolsForPerspective(
@@ -196,7 +180,7 @@ export function useAccountsFigures(): Record<AccountsSubTab, SectionFigure> {
             (visibleCards.length
                 ? {
                       status: "ready",
-                      amount: unpaidOnCards(
+                      amount: sumUnpaidCardBills(
                           visibleCards,
                           statements.data ?? [],
                           getTodayDateString(),

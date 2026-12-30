@@ -167,4 +167,23 @@ describe("Section menus", () => {
             await screen.findByRole("heading", { level: 1, name: "Miles" }),
         ).toBeInTheDocument();
     });
+
+    it("counts older unpaid card statements in the Accounts menu when the latest month is unlogged", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-12-30T04:00:00.000Z"));
+        try {
+            mockViewport(true);
+            render(<App initialEntries={["/accounts"]} />);
+            await screen.findByTestId("section-menu");
+
+            // Seed statements live in 2026-10: DBS 842.50 + OCBC 350.20 = 1,192.70 unpaid
+            await waitFor(() =>
+                expect(row(/^Credit Cards/)).toHaveAccessibleName(
+                    /S\$1,192\.70 unpaid/,
+                ),
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });

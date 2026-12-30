@@ -73,6 +73,12 @@ export function getCardCycle(
 /**
  * Every unpaid cycle, sorted by due date: the latest closed cycle of each
  * active card (computed when unlogged) plus any older logged unpaid statements.
+ *
+ * Policy: every logged unpaid statement counts until marked paid, even when a
+ * newer statement is logged on the same card. Statements are tracked as
+ * independent bills with no carry-over modelling (matching `calculateCardDebt`
+ * for net worth), so keeping older unpaid bills visible across Home, Accounts
+ * menu and Credit Cards ensures none are silently dropped or forgotten.
  */
 export function getUnpaidCardCycles(
     cards: CreditCard[],
@@ -103,4 +109,104 @@ export function getUnpaidCardCycles(
         (a, b) =>
             a.dueDate.localeCompare(b.dueDate) || a.key.localeCompare(b.key),
     );
+}
+
+/**
+ * Total amount owed across every logged unpaid statement on active cards.
+ * Built on `getUnpaidCardCycles` so Home, Accounts menu and Credit Cards
+ * always agree on which logged statements are unpaid.
+ */
+export function sumUnpaidCardBills(
+    cards: CreditCard[],
+    statements: CreditCardStatement[],
+    today: string,
+    memberId?: string,
+): number {
+    const total = getUnpaidCardCycles(cards, statements, today, memberId).reduce(
+        (acc, cycle) =>
+            acc + (cycle.statement ? cycle.statement.statement_amount : 0),
+        0,
+    );
+    return Math.round(total * 100) / 100;
+}
+
+export interface ActiveCardEntry {
+    card: CreditCard;
+    /** Latest closed billing month ('YYYY-MM') for this card. */
+    latestMonth: string;
+    /** Logged statement for `latestMonth`, if any. */
+    latestStatement: CreditCardStatement | null;
+    /**
+     * Logged unpaid statements from months other than `latestMonth`
+     * (typically older overdue bills), sorted earliest due date first.
+     */
+    otherUnpaidStatements: CreditCardStatement[];
+}
+
+export interface ActiveCardsSummary {
+    entries: ActiveCardEntry[];
+    totalDue: number;
+    totalPaid: number;
+    totalUnpaid: number;
+}
+
+/**
+ * Builds the Active ("Current") view rows and Due/Paid/Unpaid totals for the
+ * Credit Cards page. Includes each active card's latest closed cycle plus any
+ * other logged unpaid statements so `totalUnpaid` matches `sumUnpaidCardBills`
+ * and Home's `getUnpaidCardCycles`.
+ */
+export function buildActiveCardsSummary(
+    cards: CreditCard[],
+    statements: CreditCardStatement[],
+    today: string,
+): ActiveCardsSummary {
+    let dueSum = 0;
+    let paidSum = 0;
+    let unpaidSum = 0;
+
+    const entries: ActiveCardEntry[] = cards.map((card) => {
+        const latestMonth = getLatestClosedMonth(card, today);
+        const own = statements.filter((s) => s.card_id === card.id);
+        const latestStatement =
+            own.find((s) => s.month === latestMonth) ?? null;
+        const otherUnpaidStatements = card.is_active
+            ? own
+                  .filter((s) => !s.is_paid && s.month !== latestMonth)
+                  .sort(
+                      (a, b) =>
+                          a.due_date.localeCompare(b.due_date) ||
+                          a.month.localeCompare(b.month),
+                  )
+            : [];
+
+        if (card.is_active) {
+            if (latestStatement) {
+                dueSum += latestStatement.statement_amount;
+                if (latestStatement.is_paid) {
+                    paidSum += latestStatement.statement_amount;
+                } else {
+                    unpaidSum += latestStatement.statement_amount;
+                }
+            }
+            for (const s of otherUnpaidStatements) {
+                dueSum += s.statement_amount;
+                unpaidSum += s.statement_amount;
+            }
+        }
+
+        return {
+            card,
+            latestMonth,
+            latestStatement,
+            otherUnpaidStatements,
+        };
+    });
+
+    return {
+        entries,
+        totalDue: Math.round(dueSum * 100) / 100,
+        totalPaid: Math.round(paidSum * 100) / 100,
+        totalUnpaid: Math.round(unpaidSum * 100) / 100,
+    };
 }

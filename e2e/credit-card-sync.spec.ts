@@ -55,4 +55,46 @@ test.describe("Credit Card Paid Cycle Sync", () => {
                 .getByText(/OCBC 365 Dining & Groceries/),
         ).toBeVisible();
     });
+
+    test("shows older unpaid statements in Active view and Accounts menu and lets them be marked paid there", async ({
+        page,
+    }) => {
+        // Seed statements are for Oct 2026 (DBS 842.50 unpaid, UOB 620.00 paid, OCBC 350.20 unpaid).
+        // On Dec 30, every card's latest closed cycle is Dec 2026 with nothing logged.
+        await page.setViewportSize({ width: 360, height: 800 });
+        await page.clock.setFixedTime(new Date("2026-12-30T12:00:00+08:00"));
+
+        await page.goto("/accounts");
+        const cardsRow = page
+            .getByTestId("section-menu")
+            .getByRole("link", { name: /^Credit Cards/ });
+        await expect(cardsRow).toContainText("S$1,192.70");
+
+        await cardsRow.click();
+        await expect(page.getByTestId("credit-card-period-label")).toHaveText(
+            "Current",
+        );
+        await expect(
+            page.getByTestId("credit-card-unpaid-cc-00000000-0001-2026-10"),
+        ).toBeVisible();
+        await expect(
+            page.getByTestId("credit-card-unpaid-cc-00000000-0003-2026-10"),
+        ).toBeVisible();
+
+        // Mark DBS's older Oct 2026 bill paid directly in Active view
+        await page
+            .getByRole("button", {
+                name: /Mark DBS Altitude Visa Oct 2026 statement as Paid/i,
+            })
+            .click();
+        await page.getByRole("button", { name: "Confirm" }).click();
+
+        await expect(
+            page.getByTestId("credit-card-unpaid-cc-00000000-0001-2026-10"),
+        ).toBeHidden();
+
+        // Accounts menu row updates to OCBC's S$350.20
+        await page.getByRole("button", { name: "Back to Accounts" }).click();
+        await expect(cardsRow).toContainText("S$350.20");
+    });
 });
