@@ -2,9 +2,15 @@
  * Settings > General: theme, sound effects and haptic feedback.
  */
 
-import { Moon, Sun, Vibrate, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { Moon, Music, Sun, Vibrate, Volume2 } from "lucide-react";
 import { useHousehold } from "../../context/HouseholdContext";
-import { playChaChingSound } from "../../lib/soundEffects";
+import {
+    playChaChingSound,
+    playTabPop,
+    readUiTapSoundsPreference,
+    setUiTapSoundsEnabled,
+} from "../../lib/soundEffects";
 import { haptics } from "../../lib/haptics";
 import type { NotificationPrefsState } from "../../hooks/useNotificationPrefs";
 import { Alert } from "../ui/Alert";
@@ -19,6 +25,9 @@ export interface GeneralSettingsSectionProps {
 export function GeneralSettingsSection({ notif }: GeneralSettingsSectionProps) {
     const { theme, toggleTheme } = useHousehold();
     const { prefs, update, errorMessage, clearError } = notif;
+    const [uiTapSounds, setUiTapSounds] = useState<boolean>(() =>
+        readUiTapSoundsPreference(),
+    );
     const hasVibrate =
         typeof navigator !== "undefined" && "vibrate" in navigator;
     const hapticsOn = prefs.haptics_enabled ?? true;
@@ -70,6 +79,24 @@ export function GeneralSettingsSection({ notif }: GeneralSettingsSectionProps) {
                                 testId="toggle-sound-enabled"
                             />
                         </>
+                    }
+                />
+                <SettingsRow
+                    icon={Music}
+                    title="UI Tap Sounds"
+                    hint="Nav, keypad and switch pops"
+                    control={
+                        <SwitchButton
+                            checked={prefs.sound_enabled && uiTapSounds}
+                            disabled={!prefs.sound_enabled}
+                            onChange={(next) => {
+                                setUiTapSounds(next);
+                                setUiTapSoundsEnabled(next);
+                                if (next) playTabPop();
+                            }}
+                            label="Toggle UI tap sounds"
+                            testId="toggle-ui-tap-sounds"
+                        />
                     }
                 />
                 {hasVibrate && (

@@ -1,11 +1,24 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 vi.mock("../src/lib/soundEffects", () => ({
-    playChaChingSound: vi.fn(),
-    playSoftPop: vi.fn(),
-    playSuccessSound: vi.fn(),
-    playBudgetWarningSound: vi.fn(),
+    playBubbyChirp: vi.fn(),
     playBudgetExceededSound: vi.fn(),
+    playBudgetWarningSound: vi.fn(),
+    playChaChingSound: vi.fn(),
+    playChomp: vi.fn(),
+    playCloudPuff: vi.fn(),
+    playHeadPatCoo: vi.fn(),
+    playKeypadBackspace: vi.fn(),
+    playKeypadTap: vi.fn(),
+    playNoSpendStamp: vi.fn(),
+    playOrbPluck: vi.fn(),
+    playQuestCheck: vi.fn(),
+    playSnackHop: vi.fn(),
+    playSoftPop: vi.fn(),
+    playStarTwinkle: vi.fn(),
+    playSuccessSound: vi.fn(),
+    playSwitchClick: vi.fn(),
+    playTabPop: vi.fn(),
     initAudioUnlock: vi.fn(),
 }));
 
@@ -121,7 +134,7 @@ describe("delight feedback", () => {
         expect(spy).toHaveBeenCalledTimes(1);
     });
 
-    it("routine tab triggers lightTap haptic without sound or Bubby reaction", () => {
+    it("routine tab triggers lightTap haptic and playTabPop without Bubby reaction", () => {
         const reactions: string[] = [];
         const off = onAppEvent("bubby:react", (d) => reactions.push(d.kind));
         const spy = vi.spyOn(haptics, "lightTap");
@@ -130,13 +143,14 @@ describe("delight feedback", () => {
         off();
 
         expect(spy).toHaveBeenCalledTimes(1);
+        expect(sounds.playTabPop).toHaveBeenCalledTimes(1);
         expect(sounds.playChaChingSound).not.toHaveBeenCalled();
         expect(sounds.playSoftPop).not.toHaveBeenCalled();
         expect(sounds.playSuccessSound).not.toHaveBeenCalled();
         expect(reactions).toHaveLength(0);
     });
 
-    it("routine save triggers lightTap haptic without sound or Bubby reaction", () => {
+    it("routine save triggers lightTap haptic and playSwitchClick without Bubby reaction", () => {
         const reactions: string[] = [];
         const off = onAppEvent("bubby:react", (d) => reactions.push(d.kind));
         const spy = vi.spyOn(haptics, "lightTap");
@@ -145,10 +159,33 @@ describe("delight feedback", () => {
         off();
 
         expect(spy).toHaveBeenCalledTimes(1);
+        expect(sounds.playSwitchClick).toHaveBeenCalledTimes(1);
         expect(sounds.playChaChingSound).not.toHaveBeenCalled();
         expect(sounds.playSoftPop).not.toHaveBeenCalled();
         expect(sounds.playSuccessSound).not.toHaveBeenCalled();
         expect(reactions).toHaveLength(0);
+    });
+
+    it("routine pat, chip, keypad, and pet pass member voiceIndex and dispatch cozy sounds", () => {
+        const reactions: Array<{ kind: string; memberId?: string }> = [];
+        const off = onAppEvent("bubby:react", (d) => reactions.push(d));
+
+        feedback.routine("pat", "mem-1");
+        feedback.routine("chip");
+        feedback.routine("keypad");
+        feedback.routine("pet", "mem-2");
+        off();
+
+        // "mem-1" char codes: 109+101+109+45+49 = 413 -> % 2 === 1
+        expect(sounds.playHeadPatCoo).toHaveBeenCalledWith(1);
+        expect(sounds.playSwitchClick).toHaveBeenCalledTimes(1);
+        expect(sounds.playKeypadTap).toHaveBeenCalledTimes(1);
+        // "mem-2" char codes: 109+101+109+45+50 = 414 -> % 2 === 0
+        expect(sounds.playBubbyChirp).toHaveBeenCalledWith(0);
+        expect(reactions).toEqual([
+            { kind: "pat", memberId: "mem-1" },
+            { kind: "reunion", memberId: "mem-2" },
+        ]);
     });
 
     it("suppresses routine haptics when haptics_enabled is false in localStorage", () => {

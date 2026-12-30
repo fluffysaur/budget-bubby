@@ -243,6 +243,23 @@ describe("desktop two-pane", () => {
             ).toHaveTextContent("Dark"),
         );
     });
+
+    it("renders UI Tap Sounds toggle under General and persists bb_ui_tap_sounds_v1", async () => {
+        setDesktop(true);
+        render(<App initialEntries={["/settings/general"]} />);
+
+        const toggle = await screen.findByTestId("toggle-ui-tap-sounds");
+        expect(toggle).toHaveAttribute("aria-checked", "true");
+        expect(toggle).not.toBeDisabled();
+
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute("aria-checked", "false");
+        expect(localStorage.getItem("bb_ui_tap_sounds_v1")).toBe("false");
+
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute("aria-checked", "true");
+        expect(localStorage.getItem("bb_ui_tap_sounds_v1")).toBe("true");
+    });
 });
 
 describe("openSettings deep links", () => {

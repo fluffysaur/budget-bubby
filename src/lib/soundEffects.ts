@@ -11,11 +11,51 @@
  * to prevent autoplay restriction failures on iOS Safari & mobile browsers.
  */
 
+import { z } from "zod";
 import { parseJson } from "./schemas/storage";
 import { notifPrefsPeekSchema } from "./schemas/stores";
 
+export const UI_TAP_SOUNDS_STORAGE_KEY = "bb_ui_tap_sounds_v1";
+
 let sharedAudioCtx: AudioContext | null = null;
 let isAudioUnlocked = false;
+let tabPopStep = 0;
+
+function jitter(freq: number, spread = 0.035): number {
+    return freq * (1 + (Math.random() * 2 - 1) * spread);
+}
+
+interface ToneOptions {
+    type?: OscillatorType;
+    startFreq: number;
+    endFreq?: number;
+    startTime: number;
+    duration: number;
+    gain: number;
+    stopPadding?: number;
+}
+
+function scheduleTone(ctx: AudioContext, opts: ToneOptions): void {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = opts.type ?? "sine";
+    osc.frequency.setValueAtTime(opts.startFreq, opts.startTime);
+    if (opts.endFreq !== undefined) {
+        osc.frequency.exponentialRampToValueAtTime(
+            Math.max(1, opts.endFreq),
+            opts.startTime + opts.duration,
+        );
+    }
+    gain.gain.setValueAtTime(Math.max(0.0001, opts.gain), opts.startTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        opts.startTime + opts.duration,
+    );
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(opts.startTime);
+    osc.stop(opts.startTime + opts.duration + (opts.stopPadding ?? 0.01));
+}
 
 function getAudioContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -96,7 +136,46 @@ export function isSoundEffectsEnabled(): boolean {
 }
 
 /**
- * Play pleasant "cha-ching" celebratory cash chime.
+ * Read the device-local preference for subtle UI tap sounds (defaults to true).
+ */
+export function readUiTapSoundsPreference(): boolean {
+    if (typeof window === "undefined" || !window.localStorage) return true;
+    try {
+        return parseJson(
+            localStorage.getItem(UI_TAP_SOUNDS_STORAGE_KEY),
+            z.boolean(),
+            true,
+        );
+    } catch {
+        return true;
+    }
+}
+
+/**
+ * Check whether UI tap sounds should play (requires master sound + device toggle).
+ */
+export function isUiTapSoundsEnabled(): boolean {
+    if (!isSoundEffectsEnabled()) return false;
+    return readUiTapSoundsPreference();
+}
+
+/**
+ * Persist the device-local preference for subtle UI tap sounds.
+ */
+export function setUiTapSoundsEnabled(enabled: boolean): void {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    try {
+        localStorage.setItem(
+            UI_TAP_SOUNDS_STORAGE_KEY,
+            JSON.stringify(enabled),
+        );
+    } catch {
+        // Storage may be unavailable or read-only.
+    }
+}
+
+/**
+ * Play warm kalimba ascending 4-note chord celebration.
  */
 export function playChaChingSound(): void {
     if (!isSoundEffectsEnabled()) return;
@@ -109,31 +188,22 @@ export function playChaChingSound(): void {
         }
 
         const now = ctx.currentTime;
-
-        // First bell chime (high E: ~1318.5 Hz sliding up to G6)
-        const osc1 = ctx.createOscillator();
-        const gain1 = ctx.createGain();
-        osc1.type = "sine";
-        osc1.frequency.setValueAtTime(1318.5, now);
-        osc1.frequency.exponentialRampToValueAtTime(1567.98, now + 0.08);
-        gain1.gain.setValueAtTime(0.2, now);
-        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc1.connect(gain1);
-        gain1.connect(ctx.destination);
-        osc1.start(now);
-        osc1.stop(now + 0.35);
-
-        // Second cash chime (higher C7: ~2093 Hz)
-        const osc2 = ctx.createOscillator();
-        const gain2 = ctx.createGain();
-        osc2.type = "triangle";
-        osc2.frequency.setValueAtTime(2093.0, now + 0.09);
-        gain2.gain.setValueAtTime(0.25, now + 0.09);
-        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-        osc2.connect(gain2);
-        gain2.connect(ctx.destination);
-        osc2.start(now + 0.09);
-        osc2.stop(now + 0.55);
+        const notes = [
+            { freq: 659.25, t: 0, dur: 0.24, gain: 0.14, type: "triangle" as const },
+            { freq: 830.61, t: 0.055, dur: 0.26, gain: 0.14, type: "sine" as const },
+            { freq: 987.77, t: 0.11, dur: 0.28, gain: 0.15, type: "triangle" as const },
+            { freq: 1318.51, t: 0.165, dur: 0.42, gain: 0.17, type: "sine" as const },
+        ];
+        notes.forEach(({ freq, t, dur, gain, type }) => {
+            scheduleTone(ctx, {
+                type,
+                startFreq: jitter(freq, 0.015),
+                startTime: now + t,
+                duration: dur,
+                gain,
+                stopPadding: 0.02,
+            });
+        });
     } catch (err) {
         console.debug("Audio playback skipped:", err);
     }
@@ -226,7 +296,7 @@ export function playBudgetExceededSound(): void {
 }
 
 /**
- * Play a tiny soft "pop" for routine feedback (~70ms sine blip, 880 to 660 Hz).
+ * Play a warm triangle woodblock "pop" for routine feedback (~70ms, 1 oscillator).
  */
 export function playSoftPop(): void {
     if (!isSoundEffectsEnabled()) return;
@@ -235,24 +305,22 @@ export function playSoftPop(): void {
 
     try {
         const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, now);
-        osc.frequency.exponentialRampToValueAtTime(660, now + 0.07);
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.08);
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(660),
+            endFreq: jitter(460),
+            startTime: now,
+            duration: 0.07,
+            gain: 0.08,
+            stopPadding: 0.01,
+        });
     } catch (err) {
         console.debug("Soft pop skipped:", err);
     }
 }
 
 /**
- * Play a two-bite "nom nom" chomp for Bubby eating a snack (~220ms).
+ * Play a two-bite cozy "nom nom" chomp for Bubby eating a snack (~220ms).
  */
 export function playChomp(): void {
     if (!isSoundEffectsEnabled()) return;
@@ -262,18 +330,15 @@ export function playChomp(): void {
     try {
         const now = ctx.currentTime;
         [0, 0.12].forEach((offset, i) => {
-            const start = now + offset;
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(i === 0 ? 330 : 290, start);
-            osc.frequency.exponentialRampToValueAtTime(170, start + 0.08);
-            gain.gain.setValueAtTime(0.08, start);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.09);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(start);
-            osc.stop(start + 0.1);
+            scheduleTone(ctx, {
+                type: "triangle",
+                startFreq: jitter(i === 0 ? 330 : 290),
+                endFreq: jitter(170),
+                startTime: now + offset,
+                duration: 0.085,
+                gain: 0.09,
+                stopPadding: 0.015,
+            });
         });
     } catch (err) {
         console.debug("Chomp skipped:", err);
@@ -281,7 +346,7 @@ export function playChomp(): void {
 }
 
 /**
- * Play the milestone success chime: a bright C6-E6-G6 arpeggio (~420ms).
+ * Play the milestone success chime: a warm celesta/kalimba C6-E6-G6 arpeggio (3 oscillators).
  */
 export function playSuccessSound(): void {
     if (!isSoundEffectsEnabled()) return;
@@ -293,21 +358,362 @@ export function playSuccessSound(): void {
         const notes = [1046.5, 1318.51, 1567.98];
         notes.forEach((freq, i) => {
             const start = now + i * 0.09;
-            const end = start + (i === notes.length - 1 ? 0.24 : 0.16);
+            const dur = i === notes.length - 1 ? 0.24 : 0.16;
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = i === notes.length - 1 ? "triangle" : "sine";
-            osc.frequency.setValueAtTime(freq, start);
+            osc.frequency.setValueAtTime(jitter(freq, 0.015), start);
             gain.gain.setValueAtTime(0.0001, now);
-            gain.gain.setValueAtTime(0.16, start);
-            gain.gain.exponentialRampToValueAtTime(0.001, end);
+            gain.gain.setValueAtTime(0.14, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.start(start);
-            osc.stop(end);
+            osc.stop(start + dur);
         });
     } catch (err) {
         console.debug("Success chime skipped:", err);
+    }
+}
+
+const TAB_PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99];
+const KEYPAD_PENTATONIC_HZ = [
+    523.25, // 0
+    587.33, // 1
+    659.25, // 2
+    783.99, // 3
+    880.0, // 4
+    1046.5, // 5
+    1174.66, // 6
+    1318.51, // 7
+    1567.98, // 8
+    659.25, // 9
+];
+
+/**
+ * Play a warm woody pentatonic pop for bottom-tab switching.
+ */
+export function playTabPop(step?: number): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const index =
+            step !== undefined
+                ? Math.abs(Math.floor(step)) % TAB_PENTATONIC_HZ.length
+                : tabPopStep++ % TAB_PENTATONIC_HZ.length;
+        const baseFreq = TAB_PENTATONIC_HZ[index];
+        const freq = jitter(baseFreq, 0.025);
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: freq,
+            endFreq: freq * 0.85,
+            startTime: ctx.currentTime,
+            duration: 0.075,
+            gain: 0.07,
+            stopPadding: 0.01,
+        });
+    } catch (err) {
+        console.debug("Tab pop skipped:", err);
+    }
+}
+
+/**
+ * Play a soft muted woodblock click for toggles, chips, and save confirmations.
+ */
+export function playSwitchClick(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(420),
+            endFreq: jitter(280),
+            startTime: ctx.currentTime,
+            duration: 0.045,
+            gain: 0.065,
+            stopPadding: 0.01,
+        });
+    } catch (err) {
+        console.debug("Switch click skipped:", err);
+    }
+}
+
+/**
+ * Play a warm harp/kalimba double-pluck for the Peony `+` orb action.
+ */
+export function playOrbPluck(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(523.25, 0.02),
+            startTime: now,
+            duration: 0.14,
+            gain: 0.085,
+            stopPadding: 0.015,
+        });
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(783.99, 0.02),
+            startTime: now + 0.05,
+            duration: 0.18,
+            gain: 0.09,
+            stopPadding: 0.02,
+        });
+    } catch (err) {
+        console.debug("Orb pluck skipped:", err);
+    }
+}
+
+/**
+ * Play a soft airy downward puff when tapping background clouds.
+ */
+export function playCloudPuff(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(540),
+            endFreq: jitter(360),
+            startTime: ctx.currentTime,
+            duration: 0.09,
+            gain: 0.05,
+            stopPadding: 0.01,
+        });
+    } catch (err) {
+        console.debug("Cloud puff skipped:", err);
+    }
+}
+
+/**
+ * Play a delicate high sparkle when tapping night-sky stars.
+ */
+export function playStarTwinkle(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(1318.5, 0.02),
+            endFreq: jitter(1567.98, 0.02),
+            startTime: ctx.currentTime,
+            duration: 0.11,
+            gain: 0.06,
+            stopPadding: 0.015,
+        });
+    } catch (err) {
+        console.debug("Star twinkle skipped:", err);
+    }
+}
+
+/**
+ * Play a pentatonic kalimba key tap mapped from a keypad digit (0-9).
+ */
+export function playKeypadTap(digit?: number): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const index =
+            digit !== undefined
+                ? Math.abs(Math.floor(digit)) % KEYPAD_PENTATONIC_HZ.length
+                : 0;
+        const baseFreq = KEYPAD_PENTATONIC_HZ[index];
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(baseFreq, 0.025),
+            startTime: ctx.currentTime,
+            duration: 0.055,
+            gain: 0.065,
+            stopPadding: 0.01,
+        });
+    } catch (err) {
+        console.debug("Keypad tap skipped:", err);
+    }
+}
+
+/**
+ * Play a softer lower wood tap for keypad backspace.
+ */
+export function playKeypadBackspace(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(340),
+            endFreq: jitter(240),
+            startTime: ctx.currentTime,
+            duration: 0.05,
+            gain: 0.055,
+            stopPadding: 0.01,
+        });
+    } catch (err) {
+        console.debug("Keypad backspace skipped:", err);
+    }
+}
+
+/**
+ * Play a cute upward boing when tossing a snack to Bubby.
+ */
+export function playSnackHop(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(380),
+            endFreq: jitter(720),
+            startTime: ctx.currentTime,
+            duration: 0.11,
+            gain: 0.08,
+            stopPadding: 0.015,
+        });
+    } catch (err) {
+        console.debug("Snack hop skipped:", err);
+    }
+}
+
+/**
+ * Play a varied 2-note expressive penguin chirp (odd voiceIndex sounds brighter).
+ */
+export function playBubbyChirp(voiceIndex?: number): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        const scale = voiceIndex && voiceIndex % 2 === 1 ? 1.12 : 1;
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(740 * scale, 0.03),
+            endFreq: jitter(960 * scale, 0.03),
+            startTime: now,
+            duration: 0.065,
+            gain: 0.08,
+            stopPadding: 0.01,
+        });
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(880 * scale, 0.03),
+            endFreq: jitter(1180 * scale, 0.03),
+            startTime: now + 0.075,
+            duration: 0.08,
+            gain: 0.085,
+            stopPadding: 0.01,
+        });
+    } catch (err) {
+        console.debug("Bubby chirp skipped:", err);
+    }
+}
+
+/**
+ * Play a warm ascending 3-note melodic coo for hold-to-pat (odd voiceIndex sounds brighter).
+ */
+export function playHeadPatCoo(voiceIndex?: number): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        const scale = voiceIndex && voiceIndex % 2 === 1 ? 1.12 : 1;
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+            scheduleTone(ctx, {
+                type: "sine",
+                startFreq: jitter(freq * scale, 0.02),
+                startTime: now + i * 0.075,
+                duration: i === notes.length - 1 ? 0.18 : 0.12,
+                gain: 0.075,
+                stopPadding: 0.015,
+            });
+        });
+    } catch (err) {
+        console.debug("Head pat coo skipped:", err);
+    }
+}
+
+/**
+ * Play a warm woody stamp followed by a happy confirmation note for no-spend days.
+ */
+export function playNoSpendStamp(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(240),
+            endFreq: jitter(130),
+            startTime: now,
+            duration: 0.07,
+            gain: 0.12,
+            stopPadding: 0.01,
+        });
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(783.99, 0.02),
+            endFreq: jitter(1046.5, 0.02),
+            startTime: now + 0.075,
+            duration: 0.18,
+            gain: 0.11,
+            stopPadding: 0.015,
+        });
+    } catch (err) {
+        console.debug("No-spend stamp skipped:", err);
+    }
+}
+
+/**
+ * Play a crisp rising two-note check chime for completing a quest.
+ */
+export function playQuestCheck(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(880, 0.015),
+            startTime: now,
+            duration: 0.1,
+            gain: 0.11,
+            stopPadding: 0.01,
+        });
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(1318.51, 0.015),
+            startTime: now + 0.08,
+            duration: 0.2,
+            gain: 0.13,
+            stopPadding: 0.015,
+        });
+    } catch (err) {
+        console.debug("Quest check skipped:", err);
     }
 }
 

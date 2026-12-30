@@ -14,10 +14,22 @@
 
 import { haptics } from "../haptics";
 import {
+    playBubbyChirp,
     playChaChingSound,
     playChomp,
+    playCloudPuff,
+    playHeadPatCoo,
+    playKeypadBackspace,
+    playKeypadTap,
+    playNoSpendStamp,
+    playOrbPluck,
+    playQuestCheck,
+    playSnackHop,
     playSoftPop,
+    playStarTwinkle,
     playSuccessSound,
+    playSwitchClick,
+    playTabPop,
 } from "../soundEffects";
 import {
     emitAppEvent,
@@ -35,11 +47,18 @@ export type RoutineKind =
     | "snack"
     | "triage"
     | "pet"
+    | "pat"
     | "goal-deposit"
     | "acknowledge"
     | "fab"
     | "tab"
-    | "save";
+    | "save"
+    | "chip"
+    | "cloud"
+    | "star"
+    | "keypad"
+    | "backspace"
+    | "snack-hop";
 
 type HapticName =
     | "tick"
@@ -49,7 +68,23 @@ type HapticName =
     | "sweep"
     | "goalMilestone"
     | "destructive";
-type SoundName = "chaChing" | "softPop" | "chomp" | "success";
+type SoundName =
+    | "chaChing"
+    | "softPop"
+    | "chomp"
+    | "success"
+    | "tabPop"
+    | "switchClick"
+    | "orbPluck"
+    | "cloudPuff"
+    | "starTwinkle"
+    | "keypadTap"
+    | "keypadBackspace"
+    | "snackHop"
+    | "bubbyChirp"
+    | "headPatCoo"
+    | "noSpendStamp"
+    | "questCheck";
 
 interface Cue {
     haptic?: HapticName;
@@ -61,20 +96,27 @@ const ROUTINE_CUES: Record<RoutineKind, Cue> = {
     add: { haptic: "success", sound: "chaChing", react: "cheer" },
     edit: { haptic: "lightTap", sound: "softPop", react: "nod" },
     delete: { haptic: "destructive", react: "poof" },
-    "no-spend": { haptic: "celebrate", sound: "chaChing", react: "munch" },
+    "no-spend": { haptic: "celebrate", sound: "noSpendStamp", react: "munch" },
     // A pretend treat from the collection: no food, just a munch
     snack: { haptic: "lightTap", sound: "chomp", react: "munch" },
     triage: { haptic: "lightTap", sound: "softPop", react: "nod" },
-    pet: { haptic: "lightTap", sound: "softPop", react: "reunion" },
+    pet: { haptic: "lightTap", sound: "bubbyChirp", react: "reunion" },
+    pat: { haptic: "lightTap", sound: "headPatCoo", react: "pat" },
     "goal-deposit": {
         haptic: "goalMilestone",
         sound: "softPop",
         react: "cheer",
     },
     acknowledge: { sound: "softPop", react: "cheer" },
-    fab: { haptic: "tick" },
-    tab: { haptic: "lightTap" },
-    save: { haptic: "lightTap" },
+    fab: { haptic: "tick", sound: "orbPluck" },
+    tab: { haptic: "lightTap", sound: "tabPop" },
+    save: { haptic: "lightTap", sound: "switchClick" },
+    chip: { haptic: "tick", sound: "switchClick" },
+    cloud: { haptic: "tick", sound: "cloudPuff" },
+    star: { haptic: "tick", sound: "starTwinkle" },
+    keypad: { haptic: "tick", sound: "keypadTap" },
+    backspace: { haptic: "tick", sound: "keypadBackspace" },
+    "snack-hop": { haptic: "tick", sound: "snackHop" },
 };
 
 interface MilestoneCue extends Cue {
@@ -111,7 +153,7 @@ const MILESTONE_CUES: Record<MilestoneKind, MilestoneCue> = {
     },
     "quest-done": {
         haptic: "success",
-        sound: "softPop",
+        sound: "questCheck",
         react: "cheer",
         big: false,
     },
@@ -174,13 +216,38 @@ export function prefersReducedMotion(): boolean {
     }
 }
 
-function playSound(name: SoundName | undefined): void {
+function getVoiceIndex(memberId?: string): number {
+    if (!memberId) return 0;
+    let sum = 0;
+    for (let i = 0; i < memberId.length; i++) {
+        sum += memberId.charCodeAt(i);
+    }
+    return sum % 2;
+}
+
+const SOUND_DISPATCH: Record<SoundName, (memberId?: string) => void> = {
+    chaChing: () => playChaChingSound(),
+    softPop: () => playSoftPop(),
+    chomp: () => playChomp(),
+    success: () => playSuccessSound(),
+    tabPop: () => playTabPop(),
+    switchClick: () => playSwitchClick(),
+    orbPluck: () => playOrbPluck(),
+    cloudPuff: () => playCloudPuff(),
+    starTwinkle: () => playStarTwinkle(),
+    keypadTap: () => playKeypadTap(),
+    keypadBackspace: () => playKeypadBackspace(),
+    snackHop: () => playSnackHop(),
+    bubbyChirp: (memberId) => playBubbyChirp(getVoiceIndex(memberId)),
+    headPatCoo: (memberId) => playHeadPatCoo(getVoiceIndex(memberId)),
+    noSpendStamp: () => playNoSpendStamp(),
+    questCheck: () => playQuestCheck(),
+};
+
+function playSound(name: SoundName | undefined, memberId?: string): void {
     if (!name) return;
     try {
-        if (name === "chaChing") playChaChingSound();
-        else if (name === "softPop") playSoftPop();
-        else if (name === "chomp") playChomp();
-        else playSuccessSound();
+        SOUND_DISPATCH[name](memberId);
     } catch (err) {
         console.debug("Feedback sound skipped:", err);
     }
@@ -202,7 +269,7 @@ function react(kind: BubbyReaction | undefined, memberId?: string): void {
 
 function runCue(cue: Cue, memberId?: string): void {
     playHaptic(cue.haptic);
-    playSound(cue.sound);
+    playSound(cue.sound, memberId);
     react(cue.react, memberId);
 }
 

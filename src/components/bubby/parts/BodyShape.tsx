@@ -59,19 +59,48 @@ const SHAPES: Record<BubbyBody, Shape> = {
 export interface BodyShapeProps {
     body: BubbyBody;
     part: "body" | "flipperL" | "flipperR";
+    uid?: string;
 }
 
 /** One part of a body: the torso (with feet, mask and extras) or a flipper. */
-export function BodyShape({ body, part }: BodyShapeProps) {
+export function BodyShape({ body, part, uid }: BodyShapeProps) {
     const shape = SHAPES[body];
+    const featherFill = uid ? `url(#bubby-feather-${uid})` : FEATHER;
+    const bellyFill = uid ? `url(#bubby-belly-${uid})` : "#ffffff";
     if (part === "flipperL")
-        return <path d={shape.flipperL} fill={FEATHER} {...STROKE} />;
+        return <path d={shape.flipperL} fill={featherFill} {...STROKE} />;
     if (part === "flipperR")
-        return <path d={shape.flipperR} fill={FEATHER} {...STROKE} />;
+        return <path d={shape.flipperR} fill={featherFill} {...STROKE} />;
 
     const footRx = body === "chubby" ? 34 : 30;
     return (
         <g>
+            {uid && (
+                <defs>
+                    <linearGradient
+                        id={`bubby-feather-${uid}`}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                    >
+                        <stop offset="0%" stopColor="#343e4a" />
+                        <stop offset="55%" stopColor="#2b333c" />
+                        <stop offset="100%" stopColor="#222931" />
+                    </linearGradient>
+                    <linearGradient
+                        id={`bubby-belly-${uid}`}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                    >
+                        <stop offset="0%" stopColor="#ffffff" />
+                        <stop offset="72%" stopColor="#fffaf7" />
+                        <stop offset="100%" stopColor="#f5ebed" />
+                    </linearGradient>
+                </defs>
+            )}
             <ellipse
                 cx="220"
                 cy="466"
@@ -90,7 +119,7 @@ export function BodyShape({ body, part }: BodyShapeProps) {
                 stroke={INK}
                 strokeWidth="7"
             />
-            <path d={shape.body} fill={FEATHER} {...STROKE} />
+            <path d={shape.body} fill={featherFill} {...STROKE} />
             <ellipse
                 cx="192"
                 cy="172"
@@ -100,7 +129,7 @@ export function BodyShape({ body, part }: BodyShapeProps) {
                 fill="#ffffff"
                 opacity="0.88"
             />
-            <path d={shape.mask} fill="#ffffff" {...STROKE} />
+            <path d={shape.mask} fill={bellyFill} {...STROKE} />
             {shape.headband && (
                 <path
                     d={`M ${256 - shape.headband.half} ${shape.headband.y + 6} Q 256 ${shape.headband.y - 18} ${256 + shape.headband.half} ${shape.headband.y + 6}`}
@@ -172,6 +201,17 @@ export function Scarf({ body, color, compact = false }: ScarfProps) {
                 strokeWidth={width}
                 strokeLinecap="round"
             />
+            {!compact && (
+                <path
+                    d={band}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth={3.5}
+                    strokeDasharray="10 14"
+                    strokeLinecap="round"
+                    opacity="0.45"
+                />
+            )}
             {!compact && <path d={tail} fill={color} {...STROKE} />}
         </g>
     );

@@ -1002,6 +1002,22 @@ html.theme-transition *::after {
     }
 }
 
+@keyframes bubbyPat {
+    0%,
+    100% {
+        transform: scale(1, 1) rotate(0deg);
+    }
+    25% {
+        transform: scale(1.06, 0.91) rotate(-2.5deg);
+    }
+    55% {
+        transform: scale(0.96, 1.03) rotate(2.5deg);
+    }
+    80% {
+        transform: scale(1.02, 0.97) rotate(-1deg);
+    }
+}
+
 @keyframes bubbyMunch {
     0%,
     100% {
@@ -1063,9 +1079,11 @@ html.theme-transition *::after {
 .bubby[data-reaction="reunion"] .bubby-body {
     animation: bubbyHop var(--duration-slow) var(--ease-spring);
 }
-.bubby[data-reaction="poof"] .bubby-body,
-.bubby[data-reaction="pat"] .bubby-body {
+.bubby[data-reaction="poof"] .bubby-body {
     animation: bubbySquash var(--duration-slow) var(--ease-out-soft);
+}
+.bubby[data-reaction="pat"] .bubby-body {
+    animation: bubbyPat 400ms var(--ease-out-soft);
 }
 .bubby[data-reaction="wave"] .bubby-flipper-l,
 .bubby[data-reaction="cheer"] .bubby-flipper-l,
