@@ -173,7 +173,7 @@ describe("Credit Card Statements & Due Date Tracker", () => {
             expect(within(uob).getByText(/8832/)).toBeInTheDocument();
         });
 
-        it("says which statements the unpaid figure covers", async () => {
+        it("labels the unpaid figure", async () => {
             render(
                 <CreditCardTrackerSection
                     members={testMembers}
@@ -182,9 +182,11 @@ describe("Credit Card Statements & Due Date Tracker", () => {
             );
 
             await screen.findByText("DBS Altitude Visa");
-            expect(screen.getByTestId("credit-card-hero")).toHaveTextContent(
-                "Unpaid on latest statements",
-            );
+            expect(
+                within(screen.getByTestId("credit-card-hero")).getByText(
+                    "Unpaid",
+                ),
+            ).toBeInTheDocument();
         });
 
         it("keeps the pay button beside the card's open button", async () => {

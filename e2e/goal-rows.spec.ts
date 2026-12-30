@@ -67,6 +67,14 @@ test.describe("Goal rows on a phone", () => {
         const sheet = page.getByTestId("goal-sheet");
         const edit = sheet.getByRole("button", { name: /^Edit / });
         const form = page.getByRole("heading", { name: "Edit Savings Goal" });
+        const historyEntry = () =>
+            page.evaluate(
+                () =>
+                    window.history.state?.__bubbyModalId as string | undefined,
+            );
+        await expect(sheet).toBeVisible();
+        await expect.poll(historyEntry).toBeTruthy();
+        const sheetEntry = await historyEntry();
 
         await edit.click();
         await expect(form).toBeVisible();
@@ -78,6 +86,8 @@ test.describe("Goal rows on a phone", () => {
         await page.getByRole("button", { name: "Cancel" }).click();
         await expect(form).toBeHidden();
         await expect(sheet).toBeVisible();
+        // Cancel drops the form's history entry just after it closes
+        await expect.poll(historyEntry).toBe(sheetEntry);
 
         await back(page);
         await expect(sheet).toBeHidden();
@@ -103,9 +113,7 @@ test.describe("Goal rows on a phone", () => {
         await expect(haircut).toBeHidden();
         await expect(roadmap).toBeVisible();
 
-        await roadmap
-            .getByRole("button", { name: "Close Roadmap" })
-            .click();
+        await roadmap.getByRole("button", { name: "Close Roadmap" }).click();
         await expect(roadmap).toBeHidden();
 
         await page.getByRole("button", { name: "Projection" }).click();

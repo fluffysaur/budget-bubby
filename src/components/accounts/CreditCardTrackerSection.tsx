@@ -372,7 +372,7 @@ export function CreditCardTrackerSection({
                             cardCount={filteredCards.length}
                             label={
                                 viewMode === "active"
-                                    ? "Unpaid on latest statements"
+                                    ? "Unpaid"
                                     : `Unpaid for ${formatShortMonth(selectedMonth)}`
                             }
                         />

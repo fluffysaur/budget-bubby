@@ -1,12 +1,14 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
-    test("supports airline conversion math, HeyMax flag, estimator, goals, pool CRUD, and transfers", async ({
-        page,
-    }) => {
+    test.beforeEach(async ({ page }) => {
         await page.clock.setFixedTime(new Date("2026-11-30T12:00:00+08:00"));
         await page.goto("/accounts/miles");
+    });
 
+    test("supports airline conversion math, estimator and goals", async ({
+        page,
+    }) => {
         // Seeded goals, hero, and expiry alert are visible
         // The card shows the first goal by date; the rest are in its sheet
         await expect(
@@ -78,7 +80,9 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         await page.goBack();
         await expect(goalsSheet).toBeHidden();
         await expect(page).toHaveURL(/\/accounts\/miles$/);
+    });
 
+    test("adds, transfers, edits and updates pools", async ({ page }) => {
         // Pools split into airlines and points, stalest first
         await expect(
             page
@@ -99,7 +103,9 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         const addPoolDialog = page.getByRole("dialog");
         await addPoolDialog.getByLabel("Search").fill("OCBC");
         await addPoolDialog.getByRole("button", { name: /OCBC\$/ }).click();
-        await addPoolDialog.getByLabel("Balance", { exact: true }).fill("52000");
+        await addPoolDialog
+            .getByLabel("Balance", { exact: true })
+            .fill("52000");
         await addPoolDialog.getByRole("button", { name: "Add Pool" }).click();
         await expect(addPoolDialog).toBeHidden();
         await expect(poolList.getByText("52,000")).toBeVisible();
@@ -179,16 +185,16 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
 
         // The pool sheet's update opens the form focused on that pool
         await page.getByRole("button", { name: /^Citi Miles/ }).click();
-        await citiSheet
-            .getByRole("button", { name: "Update Balance" })
-            .click();
+        await citiSheet.getByRole("button", { name: "Update Balance" }).click();
         await expect(page.getByLabel("Citi Miles balance")).toBeFocused();
         await page.getByRole("button", { name: "Close modal" }).click();
         await citiSheet
             .getByRole("button", { name: "Close Citi Miles" })
             .click();
         await expect(citiSheet).toBeHidden();
+    });
 
+    test("deletes a pool and follows the perspective", async ({ page }) => {
         // Delete from the pool sheet, with confirmation
         await page.getByRole("button", { name: /^UOB UNI\$/ }).click();
         await page.getByRole("button", { name: "Delete UOB UNI$" }).click();
