@@ -50,13 +50,18 @@ async function openWith(page: Page, items: unknown[]) {
     await expect(page.getByTestId("inbox-card")).toBeVisible();
 }
 
-async function drag(page: Page, dx: number) {
+async function drag(
+    page: Page,
+    dx: number,
+    whilePressed?: () => Promise<void>,
+) {
     const box = await page.getByTestId("inbox-card").boundingBox();
     if (!box) throw new Error("No inbox card");
     const y = box.y + box.height * 0.2;
     const x = box.x + box.width / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
+    await whilePressed?.();
     for (let i = 1; i <= 10; i++) {
         await page.mouse.move(x + (dx * i) / 10, y);
     }
@@ -94,6 +99,21 @@ test.describe("Inbox triage", () => {
 
         // The last one can still come back
         await page.getByRole("button", { name: "Undo Last" }).click();
+        await expect(page.getByText("1 to sort")).toBeVisible();
+    });
+
+    test("a swipe works with the page selected", async ({ page }) => {
+        await freshInbox(page);
+        await drag(page, 300);
+        await expect(page.getByText("2 to sort")).toBeVisible();
+        await drag(page, -300, async () => {
+            // Selected after the press, which can clear a selection
+            await page.evaluate(() =>
+                getSelection()?.selectAllChildren(document.body),
+            );
+            // WebKit on macOS drags selected text only after 150ms
+            await page.waitForTimeout(250);
+        });
         await expect(page.getByText("1 to sort")).toBeVisible();
     });
 

@@ -18,12 +18,6 @@ import {
     type SwipePoint,
 } from "../../lib/inbox/swipeDecision";
 
-// TEMP #470 diagnostics
-const dbg = (what: string, e?: React.PointerEvent<HTMLElement>, x?: unknown) =>
-    (window as unknown as { __swipeLog?: unknown[] }).__swipeLog?.push(
-        `${Math.round(performance.now())} HOOK ${what} ${e ? `x=${e.clientX} b=${e.buttons} id=${e.pointerId} pt=${e.pointerType} ts=${Math.round(e.timeStamp)} cap=${e.currentTarget.hasPointerCapture?.(e.pointerId)}` : ""} ${x === undefined ? "" : JSON.stringify(x)}`,
-    );
-
 /** The click after a drag arrives within this. */
 const CLICK_AFTER_DRAG_MS = 60;
 
@@ -76,19 +70,11 @@ export function useSwipe(options: UseSwipeOptions) {
     const lastDragEnd = useRef(-Infinity);
     const { resetKey } = options;
     useLayoutEffect(() => {
-        dbg("reset", undefined, { resetKey, had: drag.current !== null });
         drag.current = null;
     }, [resetKey]);
 
     const onPointerDown = useCallback((e: React.PointerEvent<HTMLElement>) => {
         const { enabled, canStart, getOffset, onGrab } = optionsRef.current;
-        dbg("down", e, {
-            enabled,
-            button: e.button,
-            primary: e.isPrimary,
-            can: canStart?.(),
-            had: drag.current !== null,
-        });
         if (!enabled || e.button !== 0) return;
         // A second finger doesn't take over. A new first press does: the last
         // one was let go outside, where its release isn't seen.
@@ -118,9 +104,6 @@ export function useSwipe(options: UseSwipeOptions) {
 
     const onPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
         const state = drag.current;
-        dbg("move", e, {
-            state: state && { id: state.pointerId, dragging: state.dragging },
-        });
         if (!state || state.pointerId !== e.pointerId) return;
         const { axis, onStart, onDrag, onRelease } = optionsRef.current;
         if (e.pointerType === "mouse" && e.buttons === 0) {
@@ -129,7 +112,6 @@ export function useSwipe(options: UseSwipeOptions) {
             const last = state.points[state.points.length - 1];
             if (e.clientX === last.x && e.clientY === last.y) return;
             // Let go where the release wasn't seen: back to rest
-            dbg("NOBUTTON-RELEASE", e, last);
             drag.current = null;
             if (state.dragging)
                 onRelease({
@@ -172,7 +154,6 @@ export function useSwipe(options: UseSwipeOptions) {
     const finish = useCallback(
         (e: React.PointerEvent<HTMLElement>, cancelled: boolean) => {
             const state = drag.current;
-            dbg(cancelled ? "cancel" : "up", e, { had: state !== null });
             if (!state || state.pointerId !== e.pointerId) return;
             drag.current = null;
             const { axis, getOffset, onRelease } = optionsRef.current;
@@ -191,13 +172,6 @@ export function useSwipe(options: UseSwipeOptions) {
                 : { t: e.timeStamp, x: e.clientX, y: e.clientY };
             const { vx, vy } = releaseVelocity(state.points, end);
             const x = end.x - state.baseX;
-            dbg("release", e, {
-                x,
-                vx,
-                dir: decideSwipe(x, vx),
-                pts: state.points,
-                end,
-            });
             onRelease({
                 direction: cancelled ? null : decideSwipe(x, vx),
                 x,
@@ -217,6 +191,11 @@ export function useSwipe(options: UseSwipeOptions) {
         (e: React.PointerEvent<HTMLElement>) => finish(e, true),
         [finish],
     );
+    // Selected text under the press would become a drag and drop, which takes
+    // the rest of the moves. WebKit does this even where text can't be selected.
+    const onDragStart = useCallback((e: React.DragEvent<HTMLElement>) => {
+        if (drag.current) e.preventDefault();
+    }, []);
     const onClickCapture = useCallback((e: React.MouseEvent<HTMLElement>) => {
         if (e.timeStamp - lastDragEnd.current > CLICK_AFTER_DRAG_MS) return;
         e.preventDefault();
@@ -228,6 +207,7 @@ export function useSwipe(options: UseSwipeOptions) {
         onPointerMove,
         onPointerUp,
         onPointerCancel,
+        onDragStart,
         onClickCapture,
     };
 }
