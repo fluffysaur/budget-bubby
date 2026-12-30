@@ -30,7 +30,9 @@ test.describe("Home alerts carousel", () => {
     for (const width of [375, 390]) {
         test(`slides fit without horizontal page scroll at ${width}px`, async ({
             page,
+            isMobile,
         }) => {
+            test.skip(!isMobile, "Mobile-only carousel layout");
             await page.setViewportSize({ width, height: 800 });
             await page.goto("/");
 
@@ -68,7 +70,9 @@ test.describe("Home alerts carousel", () => {
 
     test("chevrons move between slides and dismiss removes one", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(!isMobile, "Mobile-only carousel interaction");
         await page.setViewportSize({ width: 390, height: 800 });
         await page.goto("/");
 
@@ -100,7 +104,11 @@ test.describe("Home alerts carousel", () => {
             page.getByRole("region", { name: "Alerts" }).getByRole("group"),
         ).toHaveCount(count - 1);
     });
-    test("desktop shows two slides inside the column", async ({ page }) => {
+    test("desktop shows two slides inside the column", async ({
+        page,
+        isMobile,
+    }) => {
+        test.skip(isMobile, "Desktop-only carousel layout");
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto("/");
 
@@ -131,8 +139,9 @@ test.describe("Home alerts carousel", () => {
 
     test("goes back to the first alert on return, with a new cap alert in front", async ({
         page,
+        isMobile,
     }) => {
-        const MOCK_SERVICE = "/src/services/mockFinanceService.ts";
+        test.skip(!isMobile, "Mobile-only carousel interaction");
         await page.setViewportSize({ width: 390, height: 800 });
         await page.clock.install({
             time: new Date("2026-10-28T12:00:00+08:00"),
@@ -157,23 +166,33 @@ test.describe("Home alerts carousel", () => {
 
         // A big spend lands while the app is away, then it returns once the
         // month's spends are stale
-        await page.evaluate(async (modulePath) => {
-            const { mockFinanceService } = await import(modulePath);
+        await page.evaluate(async () => {
+            const svc = (
+                window as unknown as {
+                    __bbMockFinanceService: {
+                        getHouseholdOverview: () => Promise<{
+                            members: { id: string }[];
+                        }>;
+                        getCategories: () => Promise<
+                            { id: string; name: string }[]
+                        >;
+                        addExpense: (input: unknown) => Promise<unknown>;
+                    };
+                }
+            ).__bbMockFinanceService;
             const [{ members }, categories] = await Promise.all([
-                mockFinanceService.getHouseholdOverview(),
-                mockFinanceService.getCategories(),
+                svc.getHouseholdOverview(),
+                svc.getCategories(),
             ]);
-            await mockFinanceService.addExpense({
+            await svc.addExpense({
                 payer_id: members[0].id,
-                category_id: categories.find(
-                    (c: { name: string }) => c.name === "Food",
-                ).id,
+                category_id: categories.find((c) => c.name === "Food")!.id,
                 date: "2026-10-28",
                 amount: 9000,
-                merchant: "Demo Feast",
+                item: "Demo Feast",
                 is_shared: false,
             });
-        }, MOCK_SERVICE);
+        });
         await page.clock.fastForward("06:00");
         await page.evaluate(() =>
             document.dispatchEvent(
@@ -189,8 +208,9 @@ test.describe("Home alerts carousel", () => {
 
     test("goes back to the first alert on return, with a new cap alert in front in the Combined view", async ({
         page,
+        isMobile,
     }) => {
-        const MOCK_SERVICE = "/src/services/mockFinanceService.ts";
+        test.skip(!isMobile, "Mobile-only carousel interaction");
         await page.setViewportSize({ width: 390, height: 800 });
         await page.clock.install({
             time: new Date("2026-10-28T12:00:00+08:00"),
@@ -211,23 +231,33 @@ test.describe("Home alerts carousel", () => {
 
         // A big spend lands while the app is away, then it returns once the
         // month's spends are stale
-        await page.evaluate(async (modulePath) => {
-            const { mockFinanceService } = await import(modulePath);
+        await page.evaluate(async () => {
+            const svc = (
+                window as unknown as {
+                    __bbMockFinanceService: {
+                        getHouseholdOverview: () => Promise<{
+                            members: { id: string }[];
+                        }>;
+                        getCategories: () => Promise<
+                            { id: string; name: string }[]
+                        >;
+                        addExpense: (input: unknown) => Promise<unknown>;
+                    };
+                }
+            ).__bbMockFinanceService;
             const [{ members }, categories] = await Promise.all([
-                mockFinanceService.getHouseholdOverview(),
-                mockFinanceService.getCategories(),
+                svc.getHouseholdOverview(),
+                svc.getCategories(),
             ]);
-            await mockFinanceService.addExpense({
+            await svc.addExpense({
                 payer_id: members[0].id,
-                category_id: categories.find(
-                    (c: { name: string }) => c.name === "Food",
-                ).id,
+                category_id: categories.find((c) => c.name === "Food")!.id,
                 date: "2026-10-28",
                 amount: 9000,
                 item: "Demo Feast",
                 is_shared: false,
             });
-        }, MOCK_SERVICE);
+        });
         await page.clock.fastForward("06:00");
         await page.evaluate(() =>
             document.dispatchEvent(

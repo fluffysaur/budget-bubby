@@ -15,7 +15,8 @@ async function openBulkAdd(page: Page) {
 }
 
 test.describe("Bulk Add Expenses", () => {
-    test("adds rows across two day groups", async ({ page }) => {
+    test("adds rows across two day groups", async ({ page, isMobile }) => {
+        test.skip(isMobile, "Functional flow covered on chromium");
         // Mid-month, so yesterday stays inside the month the ledger shows
         await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+08:00"));
         const modal = await openBulkAdd(page);
@@ -42,7 +43,8 @@ test.describe("Bulk Add Expenses", () => {
         await expect(page.getByText("E2E bulk grab").first()).toBeVisible();
     });
 
-    test("shows inline errors after Add", async ({ page }) => {
+    test("shows inline errors after Add", async ({ page, isMobile }) => {
+        test.skip(isMobile, "Functional flow covered on chromium");
         const modal = await openBulkAdd(page);
         await expect(modal.getByRole("alert")).toHaveCount(0);
         await modal.getByLabel("Amount for row 1").fill("5.00");
@@ -52,7 +54,11 @@ test.describe("Bulk Add Expenses", () => {
         await expect(modal).toBeVisible();
     });
 
-    test("Cancel asks before discarding filled rows", async ({ page }) => {
+    test("Cancel asks before discarding filled rows", async ({
+        page,
+        isMobile,
+    }) => {
+        test.skip(isMobile, "Functional flow covered on chromium");
         const modal = await openBulkAdd(page);
         await modal.getByLabel("Amount for row 1").fill("5.00");
         await modal.getByRole("button", { name: "Cancel" }).click();

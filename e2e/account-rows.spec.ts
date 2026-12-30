@@ -179,8 +179,16 @@ test.describe("Account rows", () => {
         // The demo names all fit
         const longName = "Demo Bank Joint Household Savings Account";
         await page.evaluate(async (name) => {
-            const path = "/src/services/mock/context.ts";
-            const { loadInitialData, STORAGE_KEY } = await import(path);
+            const { loadInitialData, STORAGE_KEY } = (
+                window as unknown as {
+                    __bbMockStore: {
+                        loadInitialData: () => {
+                            accounts: { name: string }[];
+                        };
+                        STORAGE_KEY: string;
+                    };
+                }
+            ).__bbMockStore;
             const data = loadInitialData();
             data.accounts[0].name = name;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -266,8 +274,16 @@ test.describe("Net worth sheet", () => {
         // No history for any real account, so the chart offers Update
         // Balances. The mock reseeds 18 or fewer snapshots, hence 19 strays.
         await page.evaluate(async () => {
-            const path = "/src/services/mock/context.ts";
-            const { loadInitialData, STORAGE_KEY } = await import(path);
+            const { loadInitialData, STORAGE_KEY } = (
+                window as unknown as {
+                    __bbMockStore: {
+                        loadInitialData: () => {
+                            accounts: { name: string }[];
+                        };
+                        STORAGE_KEY: string;
+                    };
+                }
+            ).__bbMockStore;
             const accountSnapshots = Array.from({ length: 19 }, (_, i) => ({
                 id: `stray-${i}`,
                 account_id: "stray",

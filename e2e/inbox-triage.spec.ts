@@ -3,10 +3,12 @@ import { test, expect, type Page } from "@playwright/test";
 // Demo mode seeds three pending items: Grab Food, Ntuc Fairprice, Starbucks.
 
 async function freshInbox(page: Page) {
-    await page.goto("/");
-    await page.evaluate(() =>
-        localStorage.removeItem("budget_bubby_mock_inbox_v1"),
-    );
+    await page.addInitScript(() => {
+        if (!sessionStorage.getItem("inbox-cleared")) {
+            localStorage.removeItem("budget_bubby_mock_inbox_v1");
+            sessionStorage.setItem("inbox-cleared", "1");
+        }
+    });
     await page.goto("/inbox");
     const card = page.getByTestId("inbox-card");
     await expect(card).toBeVisible();
@@ -37,13 +39,16 @@ function capture(
 }
 
 async function openWith(page: Page, items: unknown[]) {
-    await page.goto("/");
-    await page.evaluate(
-        (state) =>
-            localStorage.setItem(
-                "budget_bubby_mock_inbox_v1",
-                JSON.stringify(state),
-            ),
+    await page.addInitScript(
+        (state) => {
+            if (!sessionStorage.getItem("inbox-seeded")) {
+                localStorage.setItem(
+                    "budget_bubby_mock_inbox_v1",
+                    JSON.stringify(state),
+                );
+                sessionStorage.setItem("inbox-seeded", "1");
+            }
+        },
         { items, rules: [], tokens: [] },
     );
     await page.goto("/inbox");

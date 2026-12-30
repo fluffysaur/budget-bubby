@@ -11,7 +11,7 @@
 import type { FinanceService } from "./financeService";
 import { setHouseholdLocale } from "../lib/householdLocale";
 import { MockInboxStore } from "./inbox/mockInboxStore";
-import { MockContext } from "./mock/context";
+import { MockContext, loadInitialData, STORAGE_KEY } from "./mock/context";
 import { HouseholdStore } from "./mock/household";
 import { AccountsStore } from "./mock/accounts";
 import { CategoriesStore } from "./mock/categories";
@@ -314,3 +314,21 @@ class MockFinanceServiceImpl implements FinanceService {
 }
 
 export const mockFinanceService = new MockFinanceServiceImpl();
+
+// Expose the demo store for Playwright specs running against `vite preview`
+// (where raw `/src/...` dynamic imports don't exist).
+if (typeof window !== "undefined") {
+    (
+        window as unknown as {
+            __bbMockFinanceService?: MockFinanceServiceImpl;
+        }
+    ).__bbMockFinanceService = mockFinanceService;
+    (
+        window as unknown as {
+            __bbMockStore?: {
+                loadInitialData: typeof loadInitialData;
+                STORAGE_KEY: string;
+            };
+        }
+    ).__bbMockStore = { loadInitialData, STORAGE_KEY };
+}
