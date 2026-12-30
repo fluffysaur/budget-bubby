@@ -37,7 +37,7 @@ export function DayGroupHeading({
                 />
             </DateButton>
             {subtotal && (
-                <span className="shrink-0 font-mono-num text-sm font-bold text-(--text-muted)">
+                <span className="shrink-0 font-num text-sm font-bold text-(--text-muted)">
                     {subtotal}
                 </span>
             )}

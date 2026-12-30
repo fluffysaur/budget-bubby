@@ -380,7 +380,8 @@ export function ExpenseFilterBar({
 
     return (
         <div className={`min-w-0 space-y-2.5 ${className}`.trim()}>
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Phones: one row that scrolls sideways, padded so shadows show */}
+            <div className="flex flex-wrap items-center gap-2 max-md:-mx-4 max-md:-my-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:no-scrollbar max-md:*:shrink-0">
                 <Button
                     variant="secondary"
                     aria-haspopup="dialog"

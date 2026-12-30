@@ -43,3 +43,28 @@ describe("CurrencyText", () => {
         expect(el.className).not.toContain("text-[10px]");
     });
 });
+
+describe("CurrencyText page figures", () => {
+    const widthInEm = (el: HTMLElement) =>
+        Number(el.style.getPropertyValue("--figure-em"));
+
+    it.each(["page", "home"] as const)(
+        "sizes the %s figure from its container",
+        (size) => {
+            render(<CurrencyText amount={-1234567.89} size={size} />);
+            const el = screen.getByText("-S$1,234,567.89");
+            expect(el.className).toContain("font-num");
+            expect(el.className).toContain("100cqw/var(--figure-em)");
+            // Measured width of this string in Bricolage 800
+            expect(widthInEm(el)).toBeGreaterThanOrEqual(6.95);
+            expect(widthInEm(el)).toBeLessThan(7.3);
+        },
+    );
+
+    it("leaves the in-sheet hero size alone", () => {
+        render(<CurrencyText amount={5} size="hero" />);
+        const el = screen.getByText("S$5.00");
+        expect(el.className).toContain("text-3xl sm:text-4xl");
+        expect(el.style.getPropertyValue("--figure-em")).toBe("");
+    });
+});

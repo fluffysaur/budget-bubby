@@ -127,7 +127,7 @@ function SheetRow({
                 <span className="min-w-0 flex-1 truncate text-sm font-bold">
                     {label}
                 </span>{" "}
-                <span className="shrink-0 font-mono-num text-sm font-bold text-(--text-muted)">
+                <span className="shrink-0 font-num text-sm font-bold text-(--text-muted)">
                     {count}
                 </span>
                 <ChevronRight
@@ -465,7 +465,7 @@ export function PiggyBankPage({
                     <Card className="flex flex-col items-center gap-3">
                         <Skeleton className="h-36 w-36 rounded-full" />
                         <Skeleton className="h-5 w-32" />
-                        <Skeleton className="h-9 w-40" />
+                        <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
                         <Skeleton className="h-2.5 w-full rounded-full" />
                         <Skeleton className="h-11 w-full rounded-full" />
                     </Card>
@@ -577,12 +577,12 @@ export function PiggyBankPage({
                                 <h3 className="flex w-full min-w-0 justify-center font-display text-lg font-black text-(--text-ink)">
                                     <TruncatedText text={stage.piggy.name} />
                                 </h3>
-                                <div className="text-(--text-ink)">
+                                <div className="@container w-full text-center text-(--text-ink)">
                                     <CurrencyText
                                         formatted={formatSGDTarget(
                                             stage.progress.total,
                                         )}
-                                        size="hero"
+                                        size="page"
                                         tone={
                                             stage.progress.isFull
                                                 ? "positive"

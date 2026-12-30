@@ -13,7 +13,12 @@ import { queryClient } from "../src/lib/queryClient";
 import { financeService } from "../src/services/financeService";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import * as supabaseClientModule from "../src/services/supabaseClient";
-import { addMonths, getCurrentMonth } from "../src/lib/dateUtils";
+import {
+    addMonths,
+    formatDisplayMonth,
+    getCurrentMonth,
+} from "../src/lib/dateUtils";
+import { DashboardPage } from "../src/pages/DashboardPage";
 
 function renderWithProviders(ui: React.ReactElement) {
     return render(<HouseholdProvider>{ui}</HouseholdProvider>);
@@ -85,7 +90,7 @@ describe("ExpensesPage pacing and summary", () => {
         });
     });
 
-    it("opens the Bank Surplus modal from the month-end banner", async () => {
+    it("banks last month's surplus from the Home alert", async () => {
         // Last month: stored budget row (Food cap 1500) and one logged spend of 1000
         const lastMonth = addMonths(getCurrentMonth(), -1);
         vi.spyOn(financeService, "getMonthlyBudgetHistory").mockImplementation(
@@ -135,17 +140,29 @@ describe("ExpensesPage pacing and summary", () => {
             },
         ]);
 
-        renderWithProviders(<ExpensesPage />);
+        renderWithProviders(<DashboardPage />);
 
-        const bankBannerBtn = await screen.findByRole("button", {
-            name: /Bank Surplus/i,
-        });
-        expect(
-            screen.queryByRole("button", { name: /Sweep to Goals/i }),
-        ).not.toBeInTheDocument();
-        fireEvent.click(bankBannerBtn);
+        const slide = await screen.findByTestId("home-alert-surplus:household");
+        expect(slide).toHaveTextContent("Month-End Surplus");
+        expect(slide).toHaveTextContent("unspent");
+        expect(slide).toHaveTextContent(formatDisplayMonth(lastMonth));
+        fireEvent.click(
+            within(slide).getByRole("button", { name: "Bank Surplus" }),
+        );
 
         expect(await screen.findByText(/Reserve S\$/i)).toBeInTheDocument();
+        fireEvent.click(
+            screen.getAllByRole("button", { name: "Bank Surplus" }).at(-1)!,
+        );
+
+        await waitFor(() =>
+            expect(
+                screen.queryByTestId("home-alert-surplus:household"),
+            ).not.toBeInTheDocument(),
+        );
+        expect(localStorage.getItem("budget_bubby_dismissed_sweep")).toBe(
+            lastMonth,
+        );
     });
 
     it("hides member picker in ExpenseFormModal in Supabase mode until real members load", () => {

@@ -77,7 +77,7 @@ export const DeltaBadge: React.FC<DeltaBadgeProps> = ({
             className={`inline-flex items-center font-bold rounded-full ${SIZE_STYLES[size]} ${toneClasses} ${className}`}
         >
             {icon}
-            <span className="font-mono-num">{display ?? formattedText}</span>
+            <span className="font-num">{display ?? formattedText}</span>
             {suffix && <span className="ml-0.5">{suffix}</span>}
         </span>
     );

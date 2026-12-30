@@ -1,13 +1,13 @@
 /**
  * BudgetHero: what's left to spend this month, then one bar showing how the
- * month's budget is split between spending, setting aside and savings.
+ * month's budget is split between spending, setting aside and savings. It sits
+ * straight on the page; `action` goes to the right of the figure.
  */
 
 import type { ReactNode } from "react";
 import { formatSGD, formatSGDEstimate } from "../../lib/currency";
 import { useMoneyMask } from "../../hooks/useMoneyMask";
 import { Badge } from "../ui/Badge";
-import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
 import { Skeleton } from "../ui/Skeleton";
 import { StackedBar, type StackedBarTone } from "../ui/StackedBar";
@@ -22,6 +22,8 @@ export interface BudgetHeroProps {
     /** Days in a row with something logged; shown when over budget. */
     logStreak?: number;
     loading?: boolean;
+    /** Shown at the right of the figure, e.g. the Edit button. */
+    action?: ReactNode;
 }
 
 const DOT_CLASS: Record<string, string> = {
@@ -38,15 +40,25 @@ export function BudgetHero({
     savings,
     logStreak = 0,
     loading = false,
+    action,
 }: BudgetHeroProps) {
     const mask = useMoneyMask();
     const isOver = remaining < 0;
     const label = isOver ? "Over by" : "Left to Spend";
 
     let status: ReactNode = null;
-    if (!isOver) status = <Badge variant="ok">On Track</Badge>;
-    else if (logStreak > 0) {
-        status = <Badge variant="slate">{logStreak}-day log streak</Badge>;
+    if (!isOver) {
+        status = (
+            <Badge variant="ok" size="sm">
+                On Track
+            </Badge>
+        );
+    } else if (logStreak > 0) {
+        status = (
+            <Badge variant="slate" size="sm">
+                {logStreak}-day log streak
+            </Badge>
+        );
     }
 
     const parts: {
@@ -68,30 +80,30 @@ export function BudgetHero({
 
     if (loading) {
         return (
-            <Card data-testid="budget-hero">
+            <div data-testid="budget-hero" className="px-0.5 py-1">
                 <div aria-hidden="true">
-                    <Skeleton className="h-9 w-40 max-w-full" />
-                    <Skeleton className="mt-2 h-4 w-24" />
-                    <Skeleton className="mt-5 h-4 w-full rounded-full" />
+                    <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
+                    <Skeleton className="mt-0.5 h-5 w-24" />
+                    <Skeleton className="mt-4 h-4 w-full rounded-full" />
                 </div>
-            </Card>
+            </div>
         );
     }
 
     return (
-        <Card data-testid="budget-hero">
+        <div data-testid="budget-hero" className="px-0.5 py-1">
             <div role="region" aria-label="Left to Spend">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center justify-between gap-3">
                     <div
                         data-testid="budget-left-amount"
-                        className="min-w-0 flex-1 text-(--text-ink)"
+                        className="@container min-w-0 flex-1 text-(--text-ink)"
                     >
                         <CurrencyText
                             amount={Math.abs(remaining)}
-                            size="hero"
+                            size="page"
                         />
                     </div>
-                    {status && <span className="shrink-0">{status}</span>}
+                    {action && <div className="shrink-0">{action}</div>}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1">
                     <span className="text-sm font-bold text-(--text-muted)">
@@ -108,6 +120,7 @@ export function BudgetHero({
                                 : `Spend budget of ${formatSGD(allocated)} minus ${formatSGD(spent)} spent.`,
                         )}
                     </TooltipPopover>
+                    {status && <span className="ml-1 shrink-0">{status}</span>}
                 </div>
             </div>
 
@@ -146,7 +159,7 @@ export function BudgetHero({
                     </ul>
                 </div>
             )}
-        </Card>
+        </div>
     );
 }
 

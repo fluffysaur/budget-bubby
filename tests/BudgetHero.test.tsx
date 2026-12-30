@@ -53,6 +53,17 @@ describe("BudgetHero", () => {
         expect(screen.queryByText("On Track")).not.toBeInTheDocument();
     });
 
+    it("sits on the page with its action beside the figure", () => {
+        render(<BudgetHero {...base} action={<button>Edit Caps</button>} />);
+        expect(screen.getByTestId("budget-hero").className).not.toContain(
+            "shadow-slab",
+        );
+        expect(
+            screen.getByRole("button", { name: "Edit Caps" }).parentElement
+                ?.previousElementSibling,
+        ).toBe(screen.getByTestId("budget-left-amount"));
+    });
+
     it("shows no figures while loading", () => {
         render(<BudgetHero {...base} loading />);
         expect(

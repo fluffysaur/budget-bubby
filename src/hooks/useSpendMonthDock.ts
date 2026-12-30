@@ -1,14 +1,14 @@
 /**
- * Spend MonthPicker scroll handoff: when Spend's shared MonthPicker (on the
- * title row, used by both Expenses and Budget) scrolls under the sticky
- * header, it docks beside the perspective pill on desktop and into a solid
- * shelf joined to the header on mobile.
+ * Spend MonthPicker scroll handoff: when Spend's shared MonthPicker (used by
+ * both Expenses and Budget) scrolls under the sticky header, it docks beside
+ * the perspective pill on desktop, and on phones into the header row between
+ * the page name and the avatar.
  *
  * Uses a tiny external store (same pattern as useHomeBubbyDock) so scroll
  * transitions only re-render the header dock and inline picker slot.
  */
 
-import { useEffect, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 export interface SpendMonthDockState {
     active: boolean;
@@ -68,13 +68,8 @@ export function useSpendMonthDockState(): SpendMonthDockState {
  * Observe the active inline MonthPicker element against the area below the
  * sticky header. When it scrolls above the header edge, dock into AppHeader.
  */
-export function useObserveSpendMonthPicker(
-    ref: RefObject<Element | null>,
-    enabled: boolean,
-): void {
+export function useObserveSpendMonthPicker(el: Element | null): void {
     useEffect(() => {
-        if (!enabled) return;
-        const el = ref.current;
         if (!el || typeof IntersectionObserver === "undefined") {
             setSpendMonthDockRegistration({ docked: false });
             return;
@@ -100,5 +95,5 @@ export function useObserveSpendMonthPicker(
             io.disconnect();
             setSpendMonthDockRegistration({ docked: false });
         };
-    }, [ref, enabled]);
+    }, [el]);
 }

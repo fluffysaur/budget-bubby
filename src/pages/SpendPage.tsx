@@ -5,11 +5,11 @@
  * - Embeds ExpensesPage and BudgetPage seamlessly
  * - Eliminates duplicate navigation between desktop and mobile viewports
  * - Synchronizes active sub-tab with URL (/spend/expenses | /spend/budget)
- * - One month picker for both tabs, on the title row (above the tabs on
- *   mobile). It docks into the header once it scrolls under it.
+ * - One month picker for both tabs: on the title row, or on phones a pill on
+ *   the open tab's first row. It docks into the header once scrolled under it.
  * - The Sort alert sits above the tabs while captures are waiting
- * - Phones have no tabs: the page name and a back arrow to the Spend menu
- * - The open tab renders its actions into a slot beside the tabs
+ * - Phones have no tabs or title: the app header names the page
+ * - On desktop the open tab renders its actions into a slot beside the tabs
  */
 
 import {
@@ -102,8 +102,10 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
     }, [activeTab]);
 
     // Inline picker: observed so it can dock into the header once scrolled away
-    const monthPickerRef = useRef<HTMLDivElement>(null);
-    useObserveSpendMonthPicker(monthPickerRef, true);
+    const [monthPickerEl, setMonthPickerEl] = useState<HTMLDivElement | null>(
+        null,
+    );
+    useObserveSpendMonthPicker(monthPickerEl);
     const { docked } = useSpendMonthDockState();
 
     // Slot beside the tabs where the open tab renders its actions
@@ -157,44 +159,35 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
         [activeTab, navigate],
     );
 
+    // Desktop: on the title row. Phones: a pill on the open tab's first row
+    const monthPicker = (
+        <div
+            ref={setMonthPickerEl}
+            data-testid="spend-month-picker"
+            inert={docked}
+            className={`transition-opacity duration-150 motion-reduce:transition-none ${
+                isPhone ? "shrink-0" : "w-full sm:w-auto"
+            } ${docked ? "opacity-0" : "opacity-100"}`}
+        >
+            <MonthPicker
+                pill={isPhone}
+                selectedMonth={selectedMonth}
+                onChangeMonth={setSelectedMonth}
+            />
+        </div>
+    );
+
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
-            {/* Page Header: title + shared month picker (stacked on mobile) */}
-            <div>
-                <PageHeader
-                    title={
-                        isPhone
-                            ? SPEND_PAGES.find((p) => p.id === activeTab)?.label
-                            : "Spend"
-                    }
-                    onBack={
-                        isPhone
-                            ? () => navigate("/spend", { replace: true })
-                            : undefined
-                    }
-                    backLabel="Back to Spend"
-                    actions={
-                        <div
-                            ref={monthPickerRef}
-                            data-testid="spend-month-picker"
-                            inert={docked}
-                            className={`w-full sm:w-auto transition-opacity duration-150 motion-reduce:transition-none ${
-                                docked ? "opacity-0" : "opacity-100"
-                            }`}
-                        >
-                            <MonthPicker
-                                selectedMonth={selectedMonth}
-                                onChangeMonth={setSelectedMonth}
-                            />
-                        </div>
-                    }
-                />
-                <SortAlertCard />
+            {/* Phones take the page name and back link from the app header */}
+            <div className={isPhone ? "empty:hidden" : undefined}>
+                {!isPhone && <PageHeader title="Spend" actions={monthPicker} />}
+                <SortAlertCard className={isPhone ? "pb-1" : undefined} />
             </div>
 
-            {/* Sub-tabs, with the open tab's actions beside them (below on mobile) */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                {!isPhone && (
+            {/* Sub-tabs, with the open tab's actions beside them */}
+            {!isPhone && (
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <SegmentedTabs
                         tabs={SPEND_PAGES.map((tab) => {
                             const Icon = tab.icon;
@@ -208,16 +201,16 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                         accent="butter"
                         onChange={handleTabChange}
                     />
-                )}
-                <div
-                    ref={setActionsSlot}
-                    data-testid="spend-tab-actions"
-                    className="flex items-center gap-2 empty:hidden max-sm:*:flex-1 sm:justify-end"
-                />
-            </div>
+                    <div
+                        ref={setActionsSlot}
+                        data-testid="spend-tab-actions"
+                        className="flex items-center gap-2 empty:hidden max-sm:*:flex-1 sm:justify-end"
+                    />
+                </div>
+            )}
 
             {/* Embedded Sub-Tab Content: mounted once visited, animated cleanly on switch */}
-            <div className="pt-1">
+            <div className={isPhone ? undefined : "pt-1"}>
                 {(visitedTabs.expenses || activeTab === "expenses") && (
                     <m.div
                         initial={false}
@@ -237,6 +230,11 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                             onChangeMonth={setSelectedMonth}
                             isActive={activeTab === "expenses"}
                             link={expensesLink}
+                            monthControl={
+                                isPhone && activeTab === "expenses"
+                                    ? monthPicker
+                                    : null
+                            }
                             actionsSlot={actionsSlot}
                         />
                     </m.div>
@@ -259,6 +257,11 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                             onChangeMonth={setSelectedMonth}
                             isActive={activeTab === "budget"}
                             setAsideLink={setAsideLink}
+                            monthControl={
+                                isPhone && activeTab === "budget"
+                                    ? monthPicker
+                                    : null
+                            }
                             actionsSlot={actionsSlot}
                         />
                     </m.div>

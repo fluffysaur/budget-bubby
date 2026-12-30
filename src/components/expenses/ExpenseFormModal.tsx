@@ -750,7 +750,7 @@ export function ExpenseFormModal({
                                                     text={chip.merchant}
                                                     className="min-w-0 max-w-32"
                                                 />
-                                                <span className="shrink-0 font-mono-num text-(--text-muted)">
+                                                <span className="shrink-0 font-num text-(--text-muted)">
                                                     {formatForeignAmount(
                                                         chip.amount,
                                                         chip.currency,

@@ -58,7 +58,7 @@ export function AccountCard({
                 <CurrencyText amount={account.balance} size="lg" />
             </span>
             {account.currency && account.currency !== "SGD" && (
-                <span className="shrink-0 text-xs text-(--text-muted) font-mono-num font-bold">
+                <span className="shrink-0 text-xs text-(--text-muted) font-num font-bold">
                     {account.currency}
                 </span>
             )}
@@ -161,7 +161,7 @@ export function AccountCard({
             <div className="mt-3 pt-2.5 border-t border-(--border-subtle)">
                 <div
                     data-stale={stale}
-                    className={`flex items-center gap-1 text-2xs font-mono-num ${
+                    className={`flex items-center gap-1 text-2xs font-num ${
                         stale
                             ? "text-amber-700 dark:text-amber-400"
                             : "text-(--text-muted)"

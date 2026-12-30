@@ -490,7 +490,7 @@ export function BonusFormModal({
                                     Net
                                 </span>
                                 <span
-                                    className="shrink-0 font-mono-num text-sm font-black text-(--text-ink)"
+                                    className="shrink-0 font-num text-sm font-black text-(--text-ink)"
                                     data-testid="bonus-net"
                                 >
                                     <CurrencyText amount={net} />
@@ -589,7 +589,7 @@ export function BonusFormModal({
                                                     <Unlock className="h-3.5 w-3.5" />
                                                 )}
                                             </Button>
-                                            <span className="w-20 shrink-0 text-right font-mono-num text-sm font-bold text-(--text-ink)">
+                                            <span className="w-20 shrink-0 text-right font-num text-sm font-bold text-(--text-ink)">
                                                 <CurrencyText
                                                     amount={getSplitAmount(
                                                         computedSplit,

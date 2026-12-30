@@ -541,7 +541,7 @@ function AppLayoutInner() {
                             isSettingsRoute
                                 ? "max-md:[--main-inset:0px] md:px-6 md:pt-[calc(var(--main-inset)+1.5rem)]"
                                 : "px-4 pt-[calc(var(--main-inset)+1.5rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:px-6"
-                        }`}
+                        } ${menuPath ? "max-md:pt-[calc(var(--main-inset)+0.5rem)]" : ""}`}
                     >
                         <div
                             className={

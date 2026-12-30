@@ -94,7 +94,7 @@ function ChartTooltip({
                     </span>
                 )}
             </div>
-            <div className="font-mono-num text-(--chart-line)">
+            <div className="font-num text-(--chart-line)">
                 {mask(formatSGDEstimate(value))}
             </div>
             {row.milestones.map((m) => (
@@ -225,7 +225,7 @@ export function ProjectionCard({
                     <p className="text-sm font-bold text-(--text-ink)">
                         Update balances monthly to unlock
                     </p>
-                    <p className="font-mono-num text-xs text-(--text-muted)">
+                    <p className="font-num text-xs text-(--text-muted)">
                         {Math.min(updatedMonths, UNLOCK_MONTHS)} of{" "}
                         {UNLOCK_MONTHS} months
                     </p>
@@ -387,7 +387,7 @@ export function ProjectionCard({
                                     </span>
                                 </span>
                                 <span
-                                    className={`shrink-0 font-mono-num text-xs font-bold ${
+                                    className={`shrink-0 font-num text-xs font-bold ${
                                         c.monthlyDelta < 0
                                             ? "text-rose-600 dark:text-rose-400"
                                             : "text-emerald-700 dark:text-emerald-400"

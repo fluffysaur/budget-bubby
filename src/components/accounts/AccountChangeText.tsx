@@ -20,7 +20,7 @@ export function AccountChangeText({
         <span
             data-testid="account-trend-change"
             data-up={isUp}
-            className={`font-mono-num text-2xs font-bold whitespace-nowrap ${
+            className={`font-num text-2xs font-bold whitespace-nowrap ${
                 isUp
                     ? "text-emerald-700 dark:text-emerald-400"
                     : "text-(--text-muted)"

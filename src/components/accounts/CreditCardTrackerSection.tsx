@@ -428,7 +428,7 @@ export function CreditCardTrackerSection({
                     </button>
                     <div
                         data-testid="credit-card-period-label"
-                        className="min-w-0 truncate px-1 text-xs font-mono-num font-bold text-(--text-ink) sm:min-w-28 text-center"
+                        className="min-w-0 truncate px-1 text-xs font-num font-bold text-(--text-ink) sm:min-w-28 text-center"
                     >
                         {viewMode === "active"
                             ? "Current"

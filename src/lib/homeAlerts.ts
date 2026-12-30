@@ -12,7 +12,7 @@
 
 import type { CardCycle } from "./creditCardCycles";
 import { computeCategoryLimitAlerts } from "./categoryLimitAlerts";
-import { formatDisplayDate } from "./dateUtils";
+import { formatDisplayDate, formatDisplayMonth } from "./dateUtils";
 import type { RecapWeek } from "./bubby/recap";
 import { findFullCrossingCoin, piggyTotal } from "./piggyBank";
 import { readJson } from "./schemas/storage";
@@ -29,6 +29,7 @@ export type HomeAlertKind =
     | "cap-near"
     | "piggy-full"
     | "piggy-smashed"
+    | "surplus"
     | "recap";
 
 export interface HomeAlertFigure {
@@ -55,16 +56,19 @@ export interface HomeAlert {
     cycle?: CardCycle;
     week?: RecapWeek;
     piggyId?: string;
+    /** Month the surplus was left in, 'YYYY-MM'. */
+    month?: string;
 }
 
-/** Urgency: over-cap, card bills, near-cap, piggy updates, recap. */
+/** Urgency: over-cap, card bills, near-cap, piggy updates, surplus, recap. */
 export const KIND_RANK: Record<HomeAlertKind, number> = {
     "cap-over": 1,
     bill: 2,
     "cap-near": 3,
     "piggy-full": 4,
     "piggy-smashed": 5,
-    recap: 6,
+    surplus: 6,
+    recap: 7,
 };
 
 export const MAX_CATEGORY_ALERTS = 5;
@@ -92,6 +96,8 @@ export interface HomeAlertsInput {
     currentMemberId?: string | null;
     /** SGT date 'YYYY-MM-DD' for recency window on smashed piggy alerts. */
     today?: string;
+    /** Last month's unbanked surplus, when there is one. */
+    surplus?: { month: string; amount: number } | null;
 }
 
 export function buildCategoryAlerts(
@@ -183,6 +189,26 @@ export function buildRecapAlert(recap: HomeAlertsInput["recap"]): HomeAlert[] {
             caption: "spent",
             cta: "See Recap",
             week,
+        },
+    ];
+}
+
+export function buildSurplusAlert(
+    surplus: HomeAlertsInput["surplus"],
+    scope: string,
+): HomeAlert[] {
+    if (!surplus || surplus.amount <= 0) return [];
+    return [
+        {
+            id: `surplus:${scope}`,
+            kind: "surplus",
+            signature: `${surplus.month}|${surplus.amount}`,
+            title: "Month-End Surplus",
+            meta: `From ${formatDisplayMonth(surplus.month)}`,
+            figure: { kind: "money", amount: surplus.amount },
+            caption: "unspent",
+            cta: "Bank Surplus",
+            month: surplus.month,
         },
     ];
 }
@@ -284,6 +310,7 @@ export function buildHomeAlerts(input: HomeAlertsInput): HomeAlert[] {
             input.currentMemberId,
             input.today,
         ),
+        ...buildSurplusAlert(input.surplus, input.scope),
         ...buildRecapAlert(input.recap),
     ]);
 }

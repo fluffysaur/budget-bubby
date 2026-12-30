@@ -6,7 +6,7 @@
  * - Slim account lists by section, with a card view (AccountGroupList)
  * - Quick individual balance update modal (UpdateBalanceModal)
  * - Accounts, Credit Cards and Miles, synced with the URL (/accounts/miles)
- * - Phones have no tabs: the page name and a back arrow to the Accounts menu
+ * - Phones have no tabs or title: the app header names the page
  */
 
 import { useState, useMemo } from "react";
@@ -145,16 +145,8 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
 
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
-            {/* Page Header */}
-            <PageHeader
-                title={isPhone ? activePage.label : "Accounts"}
-                onBack={
-                    isPhone
-                        ? () => navigate("/accounts", { replace: true })
-                        : undefined
-                }
-                backLabel="Back to Accounts"
-            />
+            {/* Phones take the page name and back link from the app header */}
+            {!isPhone && <PageHeader title="Accounts" />}
 
             {/* Sub-Tab Navigation Bar */}
             {!isPhone && (
@@ -177,7 +169,11 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
             )}
 
             {/* Embedded Sub-Tab Content with fadeRise animation */}
-            <m.div key={activeTab} {...getFadeRise()} className="pt-1">
+            <m.div
+                key={activeTab}
+                {...getFadeRise()}
+                className={isPhone ? undefined : "pt-1"}
+            >
                 {activeTab === "credit_cards" ? (
                     <CreditCardTrackerSection
                         members={members}

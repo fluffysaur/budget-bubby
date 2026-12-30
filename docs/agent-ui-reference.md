@@ -54,7 +54,7 @@ Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Es
 - **Form fields**: `border-(--border-field)` (3:1 against the page and cards) via `fieldClass()`.
 - **Tones**: `--tone-ok` / `near` / `over` fills, each with `-bg`, `-text` and `-rim`. Tone and wash tokens carry their own dark values: never add `dark:bg-emerald-950/40`-style overrides on top.
 - **Washes and pills**: `--wash-food|groceries|transport|fun|bills` behind category icons, `--pill-home|spend|accounts|plan` for the active section. Both take `text-(--text-ink)`.
-- **Open hero**: on Home the greeting, Left to Spend and the category cards sit straight on the band, with no slab around them. Other pages lead with one hero `<Card>`.
+- **Open hero**: on Home the greeting, Left to Spend and the category cards sit straight on the band, with no slab around them. Other pages lead with their main figure, label and meter straight on the page too, with no slab (Piggy keeps its centred slab).
 - **Home band**: `--band-*` are gradients, so use `bg-(image:--band-bg)`. `--band-tint` is the matching solid colour (status bar, veil).
 - **White on white**: `--border-slab` is transparent in light, so a card inside a white sheet or modal uses `border-(--border-subtle)` and no shadow.
 - **Selected chips**: `rounded-full border border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)`; idle ones `border-(--border-subtle) bg-(--bg-card)`. Prefer `<FilterChip />`.
@@ -81,7 +81,8 @@ Never roll custom raw containers, ad-hoc dialogs, or handwritten alert boxes whe
 - **Inputs & Selects**: Always `<Input />` and `<Select />`.
 - **Sliders**: Always `<RangeSlider />`. It draws its own peony track and doesn't hijack scrolling; never set `accent-*` on it.
 - **Number fields**: Always `<CurrencyInput />` for money and `<NumberField />` for percentages, miles, days and counts; never `<Input type="number">`. `entry="cents"` (1250 becomes 12.50) for money that has moved: payments, statements, balances, bonuses. Leave it out for planned amounts: goals, budgets, salary, limits. `allowNegative` is for balances only. `onValueChange` gives a plain number string, so never store or parse the grouped text on screen (`parseFloat("1,250")` is 1). Use `sizeVariant="sm"` in dense rows. Add Expense keeps its own `<CentsFirstAmountInput />`.
-- **Currency & Numbers**: Use `<CurrencyText amount={...} />` or `formatSGD(...)`.
+- **Currency & Numbers**: Use `<CurrencyText amount={...} />` or `formatSGD(...)`. Amounts use the heading font with tabular figures (`font-num`); plain `font-mono` is only for card digits, the version string, tokens and code.
+- **Main figure**: one per page, `<CurrencyText size="page" />` (`home` on Home), inside an `@container` so long values shrink to one line. `hero` is the smaller headline inside sheets.
 - **Cents vs whole dollars**: actual amounts use `formatSGD` (cents). Plans, estimates, averages, limits and shortfalls use `formatSGDEstimate` (whole dollars; shortfalls via `ceilToDollar`). Goal targets use `formatSGDTarget`. `formatSGDCompact` only on chart axes.
 - **Tooltips & Popovers**: Always `<TooltipPopover />` for definitions or contextual calculations.
 - **Overflow Protection**: Always wrap dynamic labels with `<TruncatedText text={...} />`.
@@ -101,7 +102,7 @@ Never re-declare shared constants or calculations locally across feature modules
 
 - **Touch & Accessibility**: Minimum touch target height `min-h-11` (or `h-10` compact) with press feedback (`transition-press` and `active:scale-*`).
 - **Row & Card Action Icons**: Use a `›` chevron (`ChevronRight`) vertically centred on the right when tapping the whole row or card opens something; reserve the `✎` pencil (`Pencil`) for a separate edit button only.
-- **Clear Information Hierarchy**: Bold, primary figures in `text-2xl font-black font-display tracking-tight text-(--text-ink)` paired with uppercase tracked secondary labels in `text-xs font-bold uppercase tracking-wider text-(--text-muted)`.
+- **Clear Information Hierarchy**: Bold primary figures (the money sizes above) paired with uppercase tracked secondary labels in `text-xs font-bold uppercase tracking-wider text-(--text-muted)`.
 - **Sensory & Visual Feedback**: For positive financial milestones (e.g., month-end surplus sweep, reaching a savings goal), trigger celebratory feedback (confetti and soft chime sound effects via `playSuccessSound()`).
 - **Actionable Notification & Banner UX**:
     - **Scannable Copy**: Keep banner headlines short and metric-focused (e.g., `S$X,XXX unspent from [Month] budget`) paired with a single actionable subtitle.
@@ -132,7 +133,7 @@ Never re-declare shared constants or calculations locally across feature modules
     - Async content keeps its previous data visible (`placeholderData: keepPreviousData`) instead of falling back to a skeleton.
     - Numbers use `tabular-nums`.
 - **Viewport:** The document never scrolls. A full screen is `h-full` and scrolls its own container; a taller page leaves the header under the iOS status bar. Fixed overlays use `dvh`; never use `h-screen` or `min-h-screen`. Fixed elements near the screen edges add `env(safe-area-inset-*)`.
-- **App chrome:** The header floats over `main`, which pads itself by `--main-inset` (the header height, 0 on phone Settings). `HeaderVeil` fades in on scroll. Sticky elements inside `main` already sit below the header. The phone dock floats too: `main` keeps `7rem` plus the safe area clear below, and toasts sit at `bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))]`.
+- **App chrome:** The header floats over `main`, which pads itself by `--main-inset` (the header height, 0 on phone Settings). `HeaderVeil` fades in on scroll. Sticky elements inside `main` already sit below the header. On phones a section's inner page has one header row (back link with the page name as the only `h1`, docked month pill, perspective avatar), so it renders no `PageHeader`; the bell stays mounted but hidden there. The phone dock floats too: `main` keeps `7rem` plus the safe area clear below, and toasts sit at `bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))]`.
 - **Never slower:** Navigation never waits for an exit animation to finish. Keep enter animations at 220ms or less.
 
 ## 6. Microcopy, UX Writing & Brevity Guidelines (`conciseCopyRule`)

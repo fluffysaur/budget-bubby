@@ -54,7 +54,7 @@ export function SettingsAbout() {
             </nav>
             <div
                 data-testid="app-version-label"
-                className="text-center text-[11px] font-bold font-mono-num text-(--text-faint)"
+                className="text-center text-[11px] font-bold font-mono text-(--text-faint)"
             >
                 {formatAppVersion(APP_VERSION, GIT_SHA)}
             </div>

@@ -613,7 +613,7 @@ export function NotificationCenterPopover({
                 {unreadCount > 0 && (
                     <span
                         data-testid="notification-badge-count"
-                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--peony) px-1 text-2xs font-black text-(--text-on-pastel) ring-2 ring-(--bg-canvas) animate-pop font-mono-num"
+                        className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--peony) px-1 text-2xs font-black text-(--text-on-pastel) ring-2 ring-(--bg-canvas) animate-pop font-num"
                     >
                         {unreadCount}
                     </span>
@@ -645,7 +645,7 @@ export function NotificationCenterPopover({
                     title="Notifications"
                     badge={
                         count > 0 ? (
-                            <span className="rounded-full bg-(--pill-home) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-mono-num">
+                            <span className="rounded-full bg-(--pill-home) px-2 py-0.5 text-2xs font-black text-(--text-ink) font-num">
                                 {count}
                             </span>
                         ) : undefined

@@ -162,7 +162,7 @@ export function SplitDialog({
                         </Button>
                         <span
                             data-testid="split-people"
-                            className="min-w-9 text-center font-mono-num text-2xl font-black text-(--text-ink)"
+                            className="min-w-9 text-center font-num text-2xl font-black text-(--text-ink)"
                         >
                             {split.people}
                         </span>

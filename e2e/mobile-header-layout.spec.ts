@@ -1,47 +1,54 @@
-import { test, expect, type Locator } from "@playwright/test";
-
-/**
- * On mobile, the month picker takes a full row and the header action button
- * sits below it at full width with its label visible.
- */
-async function expectStackedBelow(
-    top: Locator,
-    bottom: Locator,
-    container: Locator,
-) {
-    const topBox = await top.boundingBox();
-    const bottomBox = await bottom.boundingBox();
-    const containerBox = await container.boundingBox();
-    expect(topBox).not.toBeNull();
-    expect(bottomBox).not.toBeNull();
-    expect(containerBox).not.toBeNull();
-
-    // Button starts below the picker
-    expect(bottomBox!.y).toBeGreaterThanOrEqual(topBox!.y + topBox!.height - 1);
-    // Both span the full row width
-    expect(topBox!.width).toBeGreaterThanOrEqual(containerBox!.width - 2);
-    expect(bottomBox!.width).toBeGreaterThanOrEqual(containerBox!.width - 2);
-}
+import { test, expect } from "@playwright/test";
 
 test.describe("Mobile header layout", () => {
     test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 812 });
     });
 
-    test("spend: month picker full width with Edit Budget below", async ({
+    test("budget: month pill on the right, Edit beside the figure", async ({
         page,
     }) => {
         await page.goto("/spend/budget");
 
         const picker = page.getByTestId("spend-month-picker");
-        const actions = page.getByTestId("spend-tab-actions");
+        const edit = page
+            .getByTestId("budget-hero")
+            .getByRole("button", { name: "Edit Budget" });
         await expect(picker).toBeVisible();
+        await expect(edit).toBeVisible();
 
-        const editButton = actions.getByRole("button", { name: "Edit Budget" });
-        await expect(editButton).toBeVisible();
-        await expect(editButton).toHaveText(/Edit Budget/);
+        const pickerBox = (await picker.boundingBox())!;
+        const editBox = (await edit.boundingBox())!;
+        expect(pickerBox.x).toBeGreaterThan(375 / 2);
+        expect(pickerBox.x + pickerBox.width).toBeLessThanOrEqual(375);
+        expect(editBox.y).toBeGreaterThanOrEqual(
+            pickerBox.y + pickerBox.height - 16,
+        );
+        expect(Math.round(editBox.height)).toBeGreaterThanOrEqual(44);
+    });
 
-        await expectStackedBelow(picker, editButton, actions);
+    test("expenses: actions share one row that scrolls sideways", async ({
+        page,
+    }) => {
+        await page.goto("/spend/expenses");
+
+        const filter = page.getByRole("button", { name: /^Filter/ });
+        const bulk = page.getByRole("button", { name: "+ Bulk Add" });
+        await expect(bulk).toBeVisible();
+        // Read together: the page is still settling under the two buttons
+        const row = await filter.evaluate((el) => {
+            const bulkAdd = el.parentElement!.querySelector(
+                '[aria-label="+ Bulk Add"]',
+            )!;
+            const [a, b] = [el, bulkAdd].map((n) => n.getBoundingClientRect());
+            return { offset: Math.abs(a.y - b.y), height: b.height };
+        });
+        expect(row.offset).toBeLessThanOrEqual(2);
+        expect(Math.round(row.height)).toBeGreaterThanOrEqual(44);
+        const widths = await page
+            .locator("main")
+            .evaluate((el) => [el.scrollWidth, el.clientWidth]);
+        expect(widths[0]).toBeLessThanOrEqual(widths[1]);
     });
 
     test("credit cards: month stepper and Add Card share one row", async ({

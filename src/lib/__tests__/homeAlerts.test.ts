@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     KIND_RANK,
+    buildHomeAlerts,
     buildPiggyAlerts,
     sortHomeAlerts,
     type HomeAlert,
@@ -132,5 +133,36 @@ describe("buildPiggyAlerts", () => {
             "2026-12-20",
         );
         expect(staleAlerts).toEqual([]);
+    });
+});
+
+describe("surplus alert", () => {
+    const input = {
+        categories: [],
+        month: "2026-12",
+        scope: "household",
+        cycles: [],
+        recap: { week: { start: "2026-11-02", end: "2026-11-08" }, spent: 5 },
+    };
+
+    it("ranks below piggy news and above the recap", () => {
+        const alerts = buildHomeAlerts({
+            ...input,
+            surplus: { month: "2026-11", amount: 120.5 },
+        });
+        expect(alerts.map((a) => a.kind)).toEqual(["surplus", "recap"]);
+        expect(alerts[0]).toMatchObject({
+            id: "surplus:household",
+            signature: "2026-11|120.5",
+            meta: "From November 2026",
+            caption: "unspent",
+            cta: "Bank Surplus",
+        });
+        expect(KIND_RANK.bill).toBeLessThan(KIND_RANK.surplus);
+        expect(KIND_RANK["cap-over"]).toBeLessThan(KIND_RANK.surplus);
+    });
+
+    it("is absent without a surplus", () => {
+        expect(buildHomeAlerts(input).map((a) => a.kind)).toEqual(["recap"]);
     });
 });

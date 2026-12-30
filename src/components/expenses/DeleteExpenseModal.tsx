@@ -130,7 +130,7 @@ export function DeleteExpenseModal({
                                     />
                                 </div>
                                 {hasForeignCurrency && (
-                                    <div className="text-[11px] font-mono-num font-semibold text-(--text-muted)">
+                                    <div className="text-[11px] font-num font-semibold text-(--text-muted)">
                                         {formatForeignAmount(
                                             expense.original_amount!,
                                             expense.original_currency!,
@@ -163,7 +163,7 @@ export function DeleteExpenseModal({
                             </span>
 
                             {/* Date */}
-                            <span className="text-(--text-muted) font-mono-num font-semibold text-xs ml-auto">
+                            <span className="text-(--text-muted) font-num font-semibold text-xs ml-auto">
                                 {formatDisplayDate(expense.date)}
                             </span>
                         </div>

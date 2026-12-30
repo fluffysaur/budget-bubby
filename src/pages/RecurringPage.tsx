@@ -16,7 +16,6 @@ import {
     PageHeader,
     Button,
     Badge,
-    Card,
     ConfirmModal,
     CurrencyText,
     DetailSheet,
@@ -251,11 +250,14 @@ export function RecurringPage({
                 ) : (
                     <>
                         {/* Totals as of today */}
-                        <Card data-testid="recurring-hero">
-                            <div className="text-(--text-ink)">
+                        <div
+                            data-testid="recurring-hero"
+                            className="px-0.5 py-1"
+                        >
+                            <div className="@container text-(--text-ink)">
                                 <CurrencyText
                                     amount={monthlyAmortizedOutflow}
-                                    size="hero"
+                                    size="page"
                                 />
                             </div>
                             <div className="mt-0.5 flex items-center gap-1">
@@ -270,14 +272,14 @@ export function RecurringPage({
                                     Insurance and tax active today.
                                 </TooltipPopover>
                             </div>
-                            <p className="mt-3 text-sm text-(--text-muted)">
+                            <p className="text-sm text-(--text-muted)">
                                 Annual Outflow{" "}
                                 <CurrencyText
                                     amount={totalAnnualOutflow}
                                     className="text-(--text-ink)"
                                 />
                             </p>
-                        </Card>
+                        </div>
 
                         {embedded && addButton}
 

@@ -49,14 +49,18 @@ export const LeftToSpendFigure = React.memo(function LeftToSpendFigure({
         : `Spend budget of ${formatSGD(summary.totalAllocated)} minus ${formatSGD(summary.totalSpent)} spent. The tick on the bar shows how much of the month has passed.`;
 
     return (
-        <div role="region" aria-label="Left to Spend" className="min-w-0">
+        <div
+            role="region"
+            aria-label="Left to Spend"
+            className="@container min-w-0"
+        >
             <div
                 data-testid="left-to-spend-amount"
                 className="text-(--text-ink)"
             >
                 <CurrencyText
                     amount={Math.abs(summary.totalRemaining)}
-                    size="hero"
+                    size="home"
                     animate
                 />
             </div>
@@ -166,9 +170,9 @@ export const LeftToSpendPulse = React.memo(function LeftToSpendPulse({
 
 export function LeftToSpendFigureSkeleton() {
     return (
-        <div aria-hidden="true" className="space-y-2">
-            <Skeleton className="h-9 w-40 max-w-full" />
-            <Skeleton className="h-4 w-24" />
+        <div aria-hidden="true" className="space-y-0.5">
+            <Skeleton className="h-10 w-48 max-w-full sm:h-12" />
+            <Skeleton className="h-5 w-24" />
         </div>
     );
 }

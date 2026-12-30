@@ -40,6 +40,8 @@ test.describe("Cold start cache & Demo Mode isolation", () => {
         await expect(summary).toContainText(/S\$[\d,.]+ spent/);
         await page.reload();
         await expect(summary).toContainText(/S\$[\d,.]+ spent/);
+        // A section menu: phones drop the header Bubby on inner pages
+        await page.goto("/spend");
         await expect(page.getByTestId("bubby-avatar")).toHaveAttribute(
             "data-hatched",
             "true",

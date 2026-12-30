@@ -73,7 +73,7 @@ export const UpcomingBillRow = React.memo(function UpcomingBillRow({
             <div className="shrink-0 text-right text-(--text-ink)">
                 <CurrencyText amount={item.amount} size="md" />
                 {item.frequency === "annually" && (
-                    <div className="text-2xs font-mono-num text-(--text-muted)">
+                    <div className="text-2xs font-num text-(--text-muted)">
                         ~
                         <CurrencyText amount={item.monthly_amortized_amount} />
                         /mo

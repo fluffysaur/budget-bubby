@@ -113,7 +113,7 @@ export function RenewalStrip({
                                             </span>
                                         )}
                                         {items.length > shown && (
-                                            <span className="font-mono-num text-xs font-bold text-(--text-ink)">
+                                            <span className="font-num text-xs font-bold text-(--text-ink)">
                                                 +{items.length - shown}
                                             </span>
                                         )}

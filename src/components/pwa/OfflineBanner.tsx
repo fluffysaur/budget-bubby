@@ -253,7 +253,7 @@ export const OfflineBanner: React.FC = () => {
                                 <Badge
                                     variant="slate"
                                     size="sm"
-                                    className="font-mono-num"
+                                    className="font-num"
                                 >
                                     {pendingCount} queued
                                 </Badge>

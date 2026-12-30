@@ -193,7 +193,7 @@ export function ExpenseRow({
             >
                 <CurrencyText amount={expense.amount} size="md" />
                 {foreignAmount && (
-                    <div className="font-mono-num text-2xs font-semibold text-(--text-muted)">
+                    <div className="font-num text-2xs font-semibold text-(--text-muted)">
                         {foreignAmount}
                     </div>
                 )}

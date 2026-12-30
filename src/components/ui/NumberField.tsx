@@ -380,7 +380,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             disabled={isLocked}
                             onMouseDown={keepFocus}
                             onClick={toggleSign}
-                            className={`${END_CLASS} border-r font-mono-num text-sm font-bold ${isNegative ? "bg-(--pastel-lilac) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
+                            className={`${END_CLASS} border-r font-num text-sm font-bold ${isNegative ? "bg-(--pastel-lilac) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
                         >
                             +/−
                         </button>
@@ -394,7 +394,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                         className={`relative flex h-full min-w-0 flex-1 items-center gap-1.5 ${quiet ? "justify-end" : "justify-center"} ${sizeVariant === "md" ? (hasClear ? "px-9" : "px-2") : "px-2"}`}
                     >
                         {prefix && (
-                            <span className={`${unitClass} font-mono-num`}>
+                            <span className={`${unitClass} font-num`}>
                                 {prefix}
                             </span>
                         )}
@@ -429,7 +429,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             style={{
                                 width: `${(display || shownPlaceholder).length + 0.5}ch`,
                             }}
-                            className={`h-full min-w-0 max-w-full bg-transparent p-0 font-mono-num outline-none placeholder:text-(--text-faint) disabled:cursor-not-allowed ${quiet ? "text-right" : "text-center"} ${TEXT_SIZE_CLASS[sizeVariant]}`}
+                            className={`h-full min-w-0 max-w-full bg-transparent p-0 font-num outline-none placeholder:text-(--text-faint) disabled:cursor-not-allowed ${quiet ? "text-right" : "text-center"} ${TEXT_SIZE_CLASS[sizeVariant]}`}
                         />
                         {suffix && <span className={unitClass}>{suffix}</span>}
                         {hasClear && display !== "" && (

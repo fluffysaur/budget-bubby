@@ -41,6 +41,7 @@ import { formatShortMonth, getCurrentMonth } from "../lib/dateUtils";
 import { toSgtDateString } from "../lib/bubby/dates";
 import { countConsecutiveLoggedDays } from "../lib/honestLog";
 import { useFollowCurrentMonth } from "../hooks/useCurrentMonth";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import { isValidUuid } from "../lib/uuid";
 import {
     isSavingsCategory,
@@ -79,6 +80,8 @@ export interface BudgetPageProps {
     actionsSlot?: HTMLElement | null;
     /** Brings Set aside into view; a new object does it again. */
     setAsideLink?: object | null;
+    /** Phones: the month pill, in a slim row above the hero. */
+    monthControl?: ReactNode;
 }
 
 export function BudgetPage({
@@ -90,7 +93,9 @@ export function BudgetPage({
     isActive = true,
     actionsSlot = null,
     setAsideLink = null,
+    monthControl = null,
 }: BudgetPageProps) {
+    const isPhone = usePhoneLayout();
     const {
         perspective,
         activeMember,
@@ -110,7 +115,6 @@ export function BudgetPage({
     );
     const selectedMonth = controlledMonth ?? uncontrolledMonth;
     const setSelectedMonth = onChangeMonth ?? setUncontrolledMonth;
-
 
     // Cached Metadata Queries
     const { data: categoriesData } = useCategoriesQuery();
@@ -419,6 +423,7 @@ export function BudgetPage({
                 />
             ) : (
                 isActive &&
+                !isPhone &&
                 renderEmbeddedActions(
                     <Button
                         variant="secondary"
@@ -462,7 +467,25 @@ export function BudgetPage({
                                 : "space-y-5 transition-opacity"
                         }
                     >
+                        {monthControl && (
+                            <div className="-mb-3 flex justify-end">
+                                {monthControl}
+                            </div>
+                        )}
                         <BudgetHero
+                            action={
+                                embedded && isPhone ? (
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        aria-label="Edit Budget"
+                                        className="min-h-11 px-4"
+                                        onClick={() => handleOpenEditor()}
+                                    >
+                                        Edit
+                                    </Button>
+                                ) : undefined
+                            }
                             loading={isLoading}
                             allocated={spendableAllocated}
                             spent={spendableSpent}

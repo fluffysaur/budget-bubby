@@ -51,7 +51,7 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
             <div className="font-bold text-(--text-ink) font-display">
                 {point.label}
             </div>
-            <div className="text-(--text-muted) font-mono-num">
+            <div className="text-(--text-muted) font-num">
                 <CurrencyText amount={point.total} />
             </div>
         </div>
@@ -81,7 +81,7 @@ function CategoryRow({ cat }: { cat: CategoryAverageMetric }) {
                 <span className="min-w-0 flex-1 font-bold text-(--text-ink)">
                     <TruncatedText text={cat.categoryName} />
                 </span>
-                <span className="shrink-0 font-mono-num font-bold text-(--text-ink)">
+                <span className="shrink-0 font-num font-bold text-(--text-ink)">
                     <CurrencyText amount={cat.currentMonth} />
                     <span className="font-normal text-(--text-muted)">
                         {" / "}
@@ -197,7 +197,7 @@ export function ExpenseTrendsCard({
                 {hasHistory && rolling3MonthAvg > 0 && (
                     <span
                         data-testid="trend-delta"
-                        className={`shrink-0 font-mono-num text-xs font-bold ${
+                        className={`shrink-0 font-num text-xs font-bold ${
                             deltaPct > 0
                                 ? "text-(--tone-over-text)"
                                 : deltaPct < 0

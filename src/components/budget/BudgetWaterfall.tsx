@@ -81,7 +81,7 @@ function FlowRow({
                 )}
             </div>
             <span
-                className={`shrink-0 font-mono-num ${bold ? "font-black" : "font-bold"} ${TONE_CLASS[tone]}`}
+                className={`shrink-0 font-num ${bold ? "font-black" : "font-bold"} ${TONE_CLASS[tone]}`}
             >
                 {sign}
                 <CurrencyText amount={amount} />
@@ -207,7 +207,7 @@ export function BudgetWaterfall({
                             limits. Split them in Plan › Bonus.
                         </TooltipPopover>
                     </div>
-                    <span className="shrink-0 font-mono-num text-sm font-black text-purple-700 dark:text-purple-300">
+                    <span className="shrink-0 font-num text-sm font-black text-purple-700 dark:text-purple-300">
                         <CurrencyText amount={bonusNet} /> net
                     </span>
                     <Badge variant="lilac" size="sm" className="shrink-0">
@@ -259,7 +259,7 @@ export function BudgetWaterfall({
                                     <span className="shrink-0 text-xs font-bold text-(--text-muted)">
                                         {percentDisplay}
                                     </span>
-                                    <span className="shrink-0 font-mono-num">
+                                    <span className="shrink-0 font-num">
                                         <CurrencyText
                                             amount={catDetail.allocated_amount}
                                         />

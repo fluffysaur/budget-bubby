@@ -559,7 +559,7 @@ function BillCard({
                         className="text-xs font-bold text-(--text-muted)"
                         items={[
                             last4 && (
-                                <span className="font-mono-num">••{last4}</span>
+                                <span className="font-mono">••{last4}</span>
                             ),
                             capturedLabel(item.captured_at, today),
                         ]}

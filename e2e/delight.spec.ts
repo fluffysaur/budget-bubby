@@ -41,7 +41,8 @@ test.describe("Bubby", () => {
             isMobile ? 0 : 1,
         );
 
-        await page.goto("/plan/goals");
+        // A section menu: phones drop the header Bubby on inner pages
+        await page.goto("/plan");
         const avatar = page.getByTestId("bubby-avatar");
         await expect(avatar).toBeVisible();
 
@@ -93,7 +94,7 @@ test.describe("Bubby", () => {
     test("tapping Bubby opens the sheet, and petting a penguin there ticks the quest", async ({
         page,
     }) => {
-        await page.goto("/plan/goals");
+        await page.goto("/plan");
         await (await readyAvatar(page)).click();
 
         const sheet = page.getByRole("dialog");
@@ -124,7 +125,7 @@ test.describe("Bubby with reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("runs no animations on Bubby", async ({ page }) => {
-        await page.goto("/plan/goals");
+        await page.goto("/plan");
         const avatar = await readyAvatar(page);
         await avatar.click();
         await page.keyboard.press("Escape");

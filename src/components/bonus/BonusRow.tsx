@@ -63,10 +63,10 @@ export function BonusRow({
             </div>
 
             <div className="shrink-0 text-right">
-                <div className="font-mono-num text-sm font-black text-(--text-ink)">
+                <div className="font-num text-sm font-black text-(--text-ink)">
                     <CurrencyText amount={event.net} />
                 </div>
-                <div className="font-mono-num text-xs text-(--text-muted)">
+                <div className="font-num text-xs text-(--text-muted)">
                     <CurrencyText amount={event.gross} /> gross
                 </div>
             </div>
