@@ -1,6 +1,7 @@
 /**
  * Phone landing menu for Spend, Accounts or Plan: one card with a row per
- * page (icon, name, one figure), under one figure for the whole section.
+ * page (icon, name, one figure, and a status pill only when something needs
+ * the user). Spend and Plan lead with one figure for the whole section.
  * Desktop keeps the tabs instead.
  */
 
@@ -11,20 +12,23 @@ import {
     usePlanFigures,
     useSpendFigures,
     type SectionFigure,
+    type SectionPill,
+    type SectionPills,
     type SpendLeft,
 } from "../../hooks/useSectionFigures";
 import { useToday } from "../../hooks/useCurrentMonth";
-import { useGoalsFunded } from "../../hooks/useGoalsFunded";
-import { useNetWorthSummary } from "../../hooks/useNetWorthSummary";
+import {
+    useGoalsFunded,
+    type GoalsFundedState,
+} from "../../hooks/useGoalsFunded";
 import { useRoadmap } from "../../hooks/useRoadmap";
-import { formatSGDEstimate } from "../../lib/currency";
+import { ceilToDollar, formatSGDEstimate } from "../../lib/currency";
 import { feedback } from "../../lib/delight/feedback";
 import { MONEY_BASE_CLASSES } from "../../lib/moneyStyles";
 import { SECTIONS } from "../../lib/sectionNav";
 import { sectionPagePath, type SectionId } from "../../lib/sectionPaths";
 import { getMonthPace } from "../../lib/spendPace";
-import { NetWorthHeader } from "../accounts/NetWorthHeader";
-import { SortAlertCard } from "../inbox/SortAlertCard";
+import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
 import { MeterBar } from "../ui/MeterBar";
@@ -44,7 +48,10 @@ function RowFigure({ figure }: { figure: SectionFigure }) {
         return <Skeleton className="h-4 w-16 shrink-0" />;
     }
     return (
-        <span className="shrink-0 text-sm font-bold tabular-nums text-(--text-ink)">
+        <span
+            data-testid="row-figure"
+            className="shrink-0 text-sm font-bold tabular-nums text-(--text-ink)"
+        >
             {"amount" in figure ? (
                 figure.isEstimate ? (
                     <CurrencyText
@@ -64,14 +71,46 @@ function RowFigure({ figure }: { figure: SectionFigure }) {
     );
 }
 
+function RowPill({ pill }: { pill: SectionPill }) {
+    return (
+        <Badge
+            variant={pill.variant}
+            size="sm"
+            icon={null}
+            className="max-w-full whitespace-nowrap"
+        >
+            {"text" in pill ? (
+                pill.text
+            ) : (
+                <>
+                    Short{" "}
+                    <CurrencyText
+                        formatted={formatSGDEstimate(
+                            ceilToDollar(pill.shortfall),
+                        )}
+                    />
+                    /mo
+                </>
+            )}
+        </Badge>
+    );
+}
+
 interface RowContentProps {
     label: string;
     icon: LucideIcon;
     tileClass: string;
     figure: SectionFigure;
+    pill?: SectionPill;
 }
 
-function RowContent({ label, icon: Icon, tileClass, figure }: RowContentProps) {
+function RowContent({
+    label,
+    icon: Icon,
+    tileClass,
+    figure,
+    pill,
+}: RowContentProps) {
     return (
         <>
             <span
@@ -80,8 +119,11 @@ function RowContent({ label, icon: Icon, tileClass, figure }: RowContentProps) {
             >
                 <Icon className="h-5 w-5" strokeWidth={2.5} />
             </span>
-            <span className="min-w-0 flex-1 truncate font-display text-base font-extrabold">
-                {label}
+            <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                <span className="w-full truncate font-display text-base font-extrabold">
+                    {label}
+                </span>
+                {pill && <RowPill pill={pill} />}
             </span>
             <RowFigure figure={figure} />
         </>
@@ -91,9 +133,10 @@ function RowContent({ label, icon: Icon, tileClass, figure }: RowContentProps) {
 interface MenuListProps {
     section: SectionId;
     figures: Record<string, SectionFigure>;
+    pills: SectionPills<string>;
 }
 
-function MenuList({ section, figures }: MenuListProps) {
+function MenuList({ section, figures, pills }: MenuListProps) {
     const { title, pages } = SECTIONS[section];
     return (
         <Card padding="none" className="px-3.5">
@@ -112,6 +155,7 @@ function MenuList({ section, figures }: MenuListProps) {
                                     icon={icon}
                                     tileClass={TILE_BG[section]}
                                     figure={figures[id]}
+                                    pill={pills[id]}
                                 />
                                 <ChevronRight
                                     aria-hidden="true"
@@ -166,18 +210,17 @@ function SpendLeftCard({ left }: { left: SpendLeft }) {
 }
 
 function SpendMenu() {
-    const { left, figures } = useSpendFigures();
+    const { left, figures, pills } = useSpendFigures();
     return (
         <>
             <SpendLeftCard left={left} />
-            <MenuList section="spend" figures={figures} />
+            <MenuList section="spend" figures={figures} pills={pills} />
         </>
     );
 }
 
 /** How much of the active goals is funded, over one bar. */
-function GoalsFundedCard() {
-    const funded = useGoalsFunded(useRoadmap());
+function GoalsFundedCard({ funded }: { funded: GoalsFundedState }) {
     if (funded.status === "none") return null;
     if (funded.status === "loading") {
         return (
@@ -212,19 +255,16 @@ function GoalsFundedCard() {
 }
 
 function AccountsMenu() {
-    return (
-        <>
-            <NetWorthHeader summary={useNetWorthSummary()} />
-            <MenuList section="accounts" figures={useAccountsFigures()} />
-        </>
-    );
+    return <MenuList section="accounts" {...useAccountsFigures()} />;
 }
 
 function PlanMenu() {
+    const roadmap = useRoadmap();
+    const funded = useGoalsFunded(roadmap);
     return (
         <>
-            <GoalsFundedCard />
-            <MenuList section="plan" figures={usePlanFigures()} />
+            <GoalsFundedCard funded={funded} />
+            <MenuList section="plan" {...usePlanFigures(roadmap, funded)} />
         </>
     );
 }
@@ -235,10 +275,7 @@ export function SectionMenu({ section }: { section: SectionId }) {
     const Menu = MENUS[section];
     return (
         <div data-testid="section-menu" className="space-y-5">
-            <div>
-                <PageHeader title={SECTIONS[section].title} />
-                {section === "spend" && <SortAlertCard />}
-            </div>
+            <PageHeader title={SECTIONS[section].title} />
             <Menu />
         </div>
     );

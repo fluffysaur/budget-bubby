@@ -64,7 +64,7 @@ describe("Section menus", () => {
 
     it.each([
         ["/spend", "Spend", ["Expenses", "Budget"]],
-        ["/accounts", "Accounts", ["Accounts", "Credit Cards", "Miles"]],
+        ["/accounts", "Accounts", ["Balances", "Credit Cards", "Miles"]],
         ["/plan", "Plan", ["Goals", "Piggy", "Recurring", "Bonus"]],
     ])("%s opens its menu on phones", async (path, title, pages) => {
         mockViewport(true);
@@ -157,22 +157,18 @@ describe("Section menus", () => {
         expect(screen.getAllByTestId("spend-left")).toHaveLength(1);
     });
 
-    it("Accounts leads with net worth over its 6-month curve", async () => {
+    it("Accounts shows its rows only, with net worth left to Balances", async () => {
         mockViewport(true);
         render(<App initialEntries={["/accounts"]} />);
+        await screen.findByTestId("section-menu");
 
-        const card = await screen.findByTestId("net-worth-header");
-        expect(card).toHaveTextContent(/S\$[\d,.]+\s*Net worth$/);
-        expect(
-            await within(card).findByRole("img", {
-                name: /^Net worth over the last \d months$/,
-            }),
-        ).toBeInTheDocument();
-        // The menu only links onwards; the full history lives on the page
-        expect(within(card).queryByRole("button")).not.toBeInTheDocument();
+        await waitFor(() =>
+            expect(row(/^Balances/)).toHaveAccessibleName(/S\$[\d,.]+/),
+        );
+        expect(screen.queryByTestId("net-worth-header")).toBeNull();
     });
 
-    it("leaves net worth out when accounts can't load", async () => {
+    it("leaves the Balances figure out when accounts can't load", async () => {
         mockViewport(true);
         vi.spyOn(financeService, "getAccounts").mockRejectedValue(
             new Error("offline"),
@@ -181,10 +177,9 @@ describe("Section menus", () => {
         await screen.findByTestId("section-menu");
 
         await waitFor(
-            () => expect(row(/^Accounts/)).toHaveAccessibleName("Accounts"),
+            () => expect(row(/^Balances/)).toHaveAccessibleName("Balances"),
             { timeout: 5000 },
         );
-        expect(screen.queryByTestId("net-worth-header")).toBeNull();
     });
 
     it("Plan leads with how much of the goals is funded", async () => {

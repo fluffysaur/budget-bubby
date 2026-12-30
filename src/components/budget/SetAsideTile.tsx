@@ -1,7 +1,7 @@
 /**
  * SetAsideTile Component
- * One set-aside item as a single button. Open: raised, amount so far and the
- * target. Done: flat and mint, target only.
+ * One set-aside item as a single button on a white slab. Open: amount so far
+ * and the target. Done: green ticked jar, target only.
  */
 
 import { createElement } from "react";
@@ -35,11 +35,7 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
             data-done={isDone}
             aria-label={isPrivacyMode ? maskSGDText(label) : label}
             onClick={onClick}
-            className={`flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border p-3 text-left transition-press active:scale-[0.97] ${
-                isDone
-                    ? "border-transparent bg-(--pastel-mint-light)"
-                    : "border-(--border-slab) bg-(--bg-card) shadow-slab hover:bg-(--bg-cream)"
-            }`}
+            className="flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border border-(--border-slab) bg-(--bg-card) p-3 text-left shadow-slab transition-press hover:bg-(--bg-cream) active:scale-[0.97]"
         >
             <span className="flex w-full min-w-0 items-center gap-1.5 text-(--text-ink)">
                 {createElement(getCategoryIconComponent(icon), {

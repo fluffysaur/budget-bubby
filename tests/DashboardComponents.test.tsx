@@ -566,7 +566,7 @@ describe("DashboardPage", () => {
             ],
         };
 
-        it("renders summary amounts and expands categories when +N More is clicked", () => {
+        it("renders summary amounts and every category, with no +N More", () => {
             const onBudget = vi.fn();
             render(
                 <>
@@ -584,19 +584,10 @@ describe("DashboardPage", () => {
             ).toHaveTextContent("S$600.00");
             expect(screen.getByText("Groceries")).toBeInTheDocument();
             expect(screen.getByText("Transport")).toBeInTheDocument();
-            expect(screen.queryByText("Entertainment")).not.toBeInTheDocument();
-            expect(screen.queryByText("Shopping")).not.toBeInTheDocument();
-
-            const expandBtn = screen.getByRole("button", { name: "+2 More" });
-            fireEvent.click(expandBtn);
-
             expect(screen.getByText("Shopping")).toBeInTheDocument();
             expect(
-                screen.getByRole("button", { name: "Show Less" }),
-            ).toBeInTheDocument();
-
-            fireEvent.click(screen.getByRole("button", { name: "Show Less" }));
-            expect(screen.queryByText("Shopping")).not.toBeInTheDocument();
+                screen.queryByRole("button", { name: /more|show less/i }),
+            ).not.toBeInTheDocument();
 
             fireEvent.click(
                 screen.getByRole("button", { name: "View Budget" }),
@@ -619,11 +610,11 @@ describe("DashboardPage", () => {
             ).toHaveTextContent("S$50.00");
         });
 
-        it("keeps three category cards in a row at every width", () => {
+        it("keeps the category cards in one swipeable row", () => {
             render(<LeftToSpendPulse summary={mockSummary} />);
-            const grid = screen.getByText("Groceries").closest(".grid");
-            expect(grid).toHaveClass("grid-cols-3");
-            expect(grid?.className).not.toMatch(/(sm|md|lg):grid-cols/);
+            const row = screen.getByTestId("category-row");
+            expect(row).toHaveClass("overflow-x-auto", "snap-x");
+            expect(row.children).toHaveLength(5);
         });
 
         const amountRow = () => screen.getByTestId("category-meter-amount");

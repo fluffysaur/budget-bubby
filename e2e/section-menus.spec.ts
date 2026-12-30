@@ -7,7 +7,7 @@ const SECTIONS = [
     {
         tab: "Accounts",
         path: "/accounts",
-        rows: ["Accounts", "Credit Cards", "Miles"],
+        rows: ["Balances", "Credit Cards", "Miles"],
     },
     {
         tab: "Plan",
@@ -108,19 +108,20 @@ test.describe("Section menus on phones", () => {
         await expect(title(page, "Budget")).toBeVisible();
         await bottomTab(page, "Spend").click();
         await expect(menu(page)).toBeVisible();
-        await expect(page.getByTestId("sort-alert")).toBeVisible();
+        await expect(page.getByTestId("sort-alert")).toHaveCount(0);
     });
 
     test("figures match the pages they open", async ({ page }) => {
         const figure = async (name: string) => {
-            await expect(row(page, name)).toContainText(/\d/);
-            const text = await row(page, name).innerText();
+            const rowFigure = row(page, name).getByTestId("row-figure");
+            await expect(rowFigure).toContainText(/\d/);
+            const text = await rowFigure.innerText();
             return text.match(/-?S\$[\d,.]+|[\d,]+/)![0];
         };
         const main = page.locator("main");
         const checks: [string, string, string, (f: string) => string][] = [
             ["Spend", "Expenses", "Expenses", (f) => `${f} spent`],
-            ["Accounts", "Accounts", "Accounts", (f) => f],
+            ["Accounts", "Balances", "Balances", (f) => f],
             ["Accounts", "Credit Cards", "Credit Cards", (f) => f],
             ["Accounts", "Miles", "Miles", (f) => f],
             ["Plan", "Recurring", "Recurring", (f) => f],

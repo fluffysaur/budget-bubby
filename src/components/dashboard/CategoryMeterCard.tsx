@@ -14,6 +14,8 @@ export interface CategoryMeterCardProps {
     ownerName?: string;
     /** Opens the category's detail, which also shows a cut-off name in full. */
     onSelect?: (id: string) => void;
+    /** Sizing from the row it sits in. */
+    className?: string;
 }
 
 const CARD_CLASS =
@@ -28,6 +30,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
     status = "normal",
     ownerName,
     onSelect,
+    className = "",
 }: CategoryMeterCardProps) {
     const isCovered = status === "covered";
     const showShield = isCovered || status === "partially_covered";
@@ -42,7 +45,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: color }}
                 />
-                <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-(--text-ink)">
+                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-(--text-muted)">
                     {name}
                 </span>
             </span>
@@ -86,12 +89,13 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
         </>
     );
 
-    if (!onSelect) return <div className={CARD_CLASS}>{content}</div>;
+    if (!onSelect)
+        return <div className={`${CARD_CLASS} ${className}`}>{content}</div>;
     return (
         <button
             type="button"
             onClick={() => onSelect(id)}
-            className={`${CARD_CLASS} cursor-pointer transition-press active:scale-[0.97]`}
+            className={`${CARD_CLASS} ${className} cursor-pointer transition-press active:scale-[0.97]`}
         >
             {content}
         </button>

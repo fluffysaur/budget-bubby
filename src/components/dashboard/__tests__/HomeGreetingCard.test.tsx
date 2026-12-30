@@ -79,65 +79,70 @@ describe("HomeGreetingCard", () => {
     });
 
     it.each([
-        [4 * 60 + 59, "Night, Sam 🥱"],
-        [5 * 60, "Morning, Sam!"],
-        [11 * 60 + 59, "Morning, Sam!"],
-        [12 * 60, "Afternoon, Sam!"],
-        [17 * 60 + 59, "Afternoon, Sam!"],
-        [18 * 60, "Evening, Sam!"],
-        [21 * 60 + 59, "Evening, Sam!"],
-        [22 * 60, "Night, Sam 🥱"],
+        [4 * 60 + 59, "Good night, Sam"],
+        [5 * 60, "Good morning, Sam"],
+        [11 * 60 + 59, "Good morning, Sam"],
+        [12 * 60, "Good afternoon, Sam"],
+        [17 * 60 + 59, "Good afternoon, Sam"],
+        [18 * 60, "Good evening, Sam"],
+        [21 * 60 + 59, "Good evening, Sam"],
+        [22 * 60, "Good night, Sam"],
     ])("greets by time band (%i min)", (minutes, text) => {
         setBubby({ minutes });
         renderCard();
-        expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
-            text,
-        );
+        expect(screen.getByTestId("home-greeting-text").textContent).toBe(text);
     });
 
-    it("keeps the punctuation outside the truncating name, on two lines", () => {
+    it("greets on one quiet line", () => {
         renderCard();
         const text = screen.getByTestId("home-greeting-text");
-        expect(text.children).toHaveLength(2);
-        expect(text.children[0]).toHaveTextContent("Morning,");
-        const second = text.children[1];
-        expect(second.lastElementChild).toHaveTextContent("!");
-        expect(second.lastElementChild).not.toContainElement(
-            screen.getByText("Sam"),
-        );
+        expect(text).toHaveClass("flex", "text-sm", "text-(--text-muted)");
+        expect(text).not.toHaveClass("font-display");
     });
 
-    it("truncates a very long name on its own line, punctuation beside it", () => {
+    it("truncates a very long name after the greeting", () => {
         const long = "Bartholomew-Maximilian Featherstone-Wellington";
         setBubby({ me: { id: "m1", display_name: long } as never });
         renderCard();
         const text = screen.getByTestId("home-greeting-text");
-        const nameLine = text.children[1];
-        expect(text.children[0]).toHaveTextContent("Morning,");
-        expect(nameLine).toHaveClass("flex", "min-w-0");
-        // Name sits inside the truncating child; "!" is a separate shrink-0 span
-        const name = screen.getByText(long);
-        expect(nameLine.firstElementChild).toContainElement(name);
-        expect(nameLine.lastElementChild).toHaveTextContent("!");
-        expect(nameLine.lastElementChild).toHaveClass("shrink-0");
-        expect(nameLine.lastElementChild).not.toContainElement(name);
+        expect(text.firstElementChild).toHaveClass("shrink-0");
+        expect(text.firstElementChild?.textContent).toBe("Good morning, ");
+        expect(text.firstElementChild).not.toContainElement(
+            screen.getByText(long),
+        );
+        expect(text).toContainElement(screen.getByText(long));
     });
 
-    it("renders one line when the name is empty", () => {
+    it("drops the comma when the name is empty", () => {
         setBubby({ me: { id: "m1", display_name: "" } as never });
         const { unmount } = renderCard();
-        const text = screen.getByTestId("home-greeting-text");
-        expect(text.children).toHaveLength(1);
-        expect(text).toHaveTextContent("Morning!");
+        expect(screen.getByTestId("home-greeting-text").textContent).toBe(
+            "Good morning",
+        );
         unmount();
         setBubby({
             me: { id: "m1", display_name: "" } as never,
             minutes: 23 * 60,
         });
         renderCard();
-        expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
-            "Night 🥱",
+        expect(screen.getByTestId("home-greeting-text").textContent).toBe(
+            "Good night",
         );
+    });
+
+    it("scatters decorative sparkles by day, and only stars at night", () => {
+        setBubby({ minutes: 9 * 60 });
+        const { unmount } = renderCard();
+        const sparkles = screen.getAllByTestId("home-greeting-sparkle");
+        expect(sparkles).toHaveLength(5);
+        sparkles.forEach((s) => {
+            expect(s).toHaveAttribute("aria-hidden", "true");
+            expect(s).toHaveClass("pointer-events-none", "animate-hero-sparkle");
+        });
+        unmount();
+        setBubby({ minutes: 23 * 60 });
+        renderCard();
+        expect(screen.queryByTestId("home-greeting-sparkle")).toBeNull();
     });
 
     it.each([
@@ -348,7 +353,7 @@ describe("HomeGreetingCard", () => {
             screen.getByLabelText("2 quests left! 1 of 3 starter quests done"),
         ).toBeInTheDocument();
         expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
-            "Morning, Sam!",
+            "Good morning, Sam",
         );
     });
 
