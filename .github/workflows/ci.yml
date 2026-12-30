@@ -70,7 +70,7 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
-  e2e:
+  e2e-projects:
     name: e2e (${{ matrix.project }})
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.e2e == 'true'
@@ -121,6 +121,23 @@ jobs:
           name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
+
+  # The main ruleset requires a check named exactly "e2e". Matrix jobs report
+  # as "e2e (<project>)", so this job sums them up under the required name.
+  e2e:
+    name: e2e
+    needs: [changes, e2e-projects]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check e2e results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          PROJECTS: ${{ needs.e2e-projects.result }}
+        run: |
+          echo "changes: $CHANGES, e2e projects: $PROJECTS"
+          [ "$CHANGES" = "success" ] && { [ "$PROJECTS" = "success" ] || [ "$PROJECTS" = "skipped" ]; }
 
   rls:
     name: rls
