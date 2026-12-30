@@ -3,6 +3,7 @@ import {
     getStatementDate,
     getLatestClosedMonth,
     getUnpaidCardCycles,
+    sumUnpaidCardBills,
 } from "../src/lib/creditCardCycles";
 import { checkPendingCreditCardDueReminders } from "../src/lib/reminders/rules";
 import type { CreditCard, CreditCardStatement } from "../src/types/finance";
@@ -176,5 +177,155 @@ describe("checkPendingCreditCardDueReminders", () => {
                 [5, 1, 0],
             ),
         ).toEqual([]);
+    });
+});
+
+describe("sumUnpaidCardBills", () => {
+    const mine = card({ id: "c1", owner_id: "m1", billing_day: 10, due_day: 28 });
+    const partner = card({ id: "c2", owner_id: "m2", billing_day: 15, due_day: 5 });
+    const joint = card({ id: "c3", owner_id: "", billing_day: 20, due_day: 10 });
+    const inactive = card({
+        id: "c4",
+        owner_id: "m1",
+        is_active: false,
+        billing_day: 10,
+        due_day: 28,
+    });
+
+    it("counts older unpaid statement when latest closed month is unlogged", () => {
+        const older = stmt({
+            id: "s-old",
+            card_id: "c1",
+            month: "2026-09",
+            statement_amount: 425.5,
+            due_date: "2026-09-28",
+            is_paid: false,
+        });
+
+        expect(sumUnpaidCardBills([mine], [older], "2026-11-12")).toBe(425.5);
+    });
+
+    it("counts both older unpaid and latest unpaid statements on the same card", () => {
+        const older = stmt({
+            id: "s-old",
+            card_id: "c1",
+            month: "2026-09",
+            statement_amount: 300.25,
+            due_date: "2026-09-28",
+            is_paid: false,
+        });
+        const latest = stmt({
+            id: "s-latest",
+            card_id: "c1",
+            month: "2026-11",
+            statement_amount: 510.75,
+            due_date: "2026-11-28",
+            is_paid: false,
+        });
+
+        expect(sumUnpaidCardBills([mine], [older, latest], "2026-11-12")).toBe(
+            811,
+        );
+    });
+
+    it("keeps older unpaid counted when latest statement is already paid", () => {
+        const older = stmt({
+            id: "s-old",
+            card_id: "c1",
+            month: "2026-09",
+            statement_amount: 200,
+            due_date: "2026-09-28",
+            is_paid: false,
+        });
+        const latestPaid = stmt({
+            id: "s-latest",
+            card_id: "c1",
+            month: "2026-11",
+            statement_amount: 500,
+            due_date: "2026-11-28",
+            is_paid: true,
+        });
+
+        expect(
+            sumUnpaidCardBills([mine], [older, latestPaid], "2026-11-12"),
+        ).toBe(200);
+    });
+
+    it("returns 0 unpaid when all statements are paid", () => {
+        const olderPaid = stmt({
+            id: "s-old",
+            card_id: "c1",
+            month: "2026-09",
+            statement_amount: 200,
+            due_date: "2026-09-28",
+            is_paid: true,
+        });
+        const latestPaid = stmt({
+            id: "s-latest",
+            card_id: "c1",
+            month: "2026-11",
+            statement_amount: 500,
+            due_date: "2026-11-28",
+            is_paid: true,
+        });
+
+        expect(
+            sumUnpaidCardBills([mine], [olderPaid, latestPaid], "2026-11-12"),
+        ).toBe(0);
+    });
+
+    it("agrees with getUnpaidCardCycles in Combined and personal views and ignores inactive cards", () => {
+        const allCards = [mine, partner, joint, inactive];
+        const allStmts = [
+            stmt({
+                id: "s-m1-old",
+                card_id: "c1",
+                month: "2026-09",
+                statement_amount: 120,
+                due_date: "2026-09-28",
+            }),
+            stmt({
+                id: "s-m2-old",
+                card_id: "c2",
+                month: "2026-09",
+                statement_amount: 250,
+                due_date: "2026-10-05",
+            }),
+            stmt({
+                id: "s-joint-old",
+                card_id: "c3",
+                month: "2026-08",
+                statement_amount: 80,
+                due_date: "2026-09-10",
+            }),
+            stmt({
+                id: "s-inactive",
+                card_id: "c4",
+                month: "2026-09",
+                statement_amount: 999,
+                due_date: "2026-09-28",
+            }),
+        ];
+
+        // Combined: mine (120) + partner (250) + joint (80) = 450 (inactive ignored)
+        const combinedHome = getUnpaidCardCycles(
+            allCards,
+            allStmts,
+            "2026-11-12",
+        ).reduce((acc, c) => acc + (c.amount ?? 0), 0);
+        expect(sumUnpaidCardBills(allCards, allStmts, "2026-11-12")).toBe(450);
+        expect(combinedHome).toBe(450);
+
+        // Personal m1: mine (120) + joint (80) = 200
+        const m1Home = getUnpaidCardCycles(
+            allCards,
+            allStmts,
+            "2026-11-12",
+            "m1",
+        ).reduce((acc, c) => acc + (c.amount ?? 0), 0);
+        expect(sumUnpaidCardBills(allCards, allStmts, "2026-11-12", "m1")).toBe(
+            200,
+        );
+        expect(m1Home).toBe(200);
     });
 });

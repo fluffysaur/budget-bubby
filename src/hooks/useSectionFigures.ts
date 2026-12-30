@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { useHousehold } from "../context/HouseholdContext";
 import { calculateFilteredNetWorth } from "../lib/accountTypeFilter";
 import { summarizeBonusesYtd } from "../lib/bonusFormulas";
-import { getLatestClosedMonth } from "../lib/creditCardCycles";
+import { sumUnpaidCardBills } from "../lib/creditCardCycles";
 import { getTodayDateString } from "../lib/dateUtils";
 import { isExpenseVisibleForPerspective } from "../lib/expenseFilter";
 import {
@@ -85,21 +85,13 @@ function sum(values: number[]): number {
     return Math.round(values.reduce((acc, v) => acc + v, 0) * 100) / 100;
 }
 
-/** Unpaid bills on each card's latest statement, as on Credit Cards. */
+/** Every logged unpaid bill on active cards, as on Credit Cards. */
 function unpaidOnCards(
     cards: CreditCard[],
     statements: CreditCardStatement[],
     today: string,
 ): number {
-    return sum(
-        cards.map((card) => {
-            const month = getLatestClosedMonth(card, today);
-            const stmt = statements.find(
-                (s) => s.card_id === card.id && s.month === month,
-            );
-            return stmt && !stmt.is_paid ? stmt.statement_amount : 0;
-        }),
-    );
+    return sumUnpaidCardBills(cards, statements, today);
 }
 
 /** What's left to spend this month, for the bar above the Spend menu. */
@@ -210,8 +202,10 @@ export function useAccountsFigures(): Record<AccountsSubTab, SectionFigure> {
     );
     const visibleCards = (cards.data ?? []).filter(
         (c) =>
-            perspective === "household" ||
-            (activeMember && (!c.owner_id || c.owner_id === activeMember.id)),
+            c.is_active &&
+            (perspective === "household" ||
+                (activeMember &&
+                    (!c.owner_id || c.owner_id === activeMember.id))),
     );
     const bestAirline = buildAirlineOverview(
         filterPoolsForPerspective(
