@@ -47,7 +47,7 @@ export function BonusAllocationCollapsible({
             <div className="space-y-4">
                 {/* Top Row: Gross Bonus Input -> CPF -> After CPF */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 shadow-cute-sm">
+                    <div className="rounded-xl bg-(--bg-canvas) p-3">
                         <CurrencyInput
                             id="bonus-gross-input"
                             label="Gross"
@@ -56,7 +56,7 @@ export function BonusAllocationCollapsible({
                         />
                     </div>
 
-                    <div className="rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 shadow-cute-sm flex flex-col justify-center">
+                    <div className="rounded-xl bg-(--bg-canvas) p-3 flex flex-col justify-center">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-(--text-muted)">
                             CPF {Math.round(cpfRate * 100)}%
                         </span>
@@ -65,11 +65,11 @@ export function BonusAllocationCollapsible({
                         </span>
                     </div>
 
-                    <div className="rounded-xl border-2 border-(--border-ink) bg-(--pastel-mint-light) p-3 shadow-cute-sm flex flex-col justify-center">
+                    <div className="rounded-xl bg-(--tone-ok-bg) p-3 flex flex-col justify-center">
                         <span className="text-[11px] font-black uppercase tracking-wider text-(--text-ink)">
                             Take-Home
                         </span>
-                        <span className="mt-1 text-emerald-950 dark:text-emerald-100">
+                        <span className="mt-1 text-(--tone-ok-text)">
                             <CurrencyText amount={result.afterCpf} size="md" />
                         </span>
                     </div>
@@ -80,14 +80,14 @@ export function BonusAllocationCollapsible({
                     {result.allocations.map((bucket) => (
                         <div
                             key={bucket.name}
-                            className="rounded-xl border-2 border-(--border-ink) bg-(--bg-card) p-3 flex flex-col justify-between shadow-cute-sm"
+                            className="rounded-xl bg-(--bg-canvas) p-3 flex flex-col justify-between"
                         >
                             <div className="flex items-center justify-between gap-1">
                                 <span className="text-xs font-bold text-(--text-ink)">
                                     {bucket.name}
                                 </span>
                                 <span
-                                    className="rounded-md px-1.5 py-0.5 text-2xs font-black text-white border border-black/20"
+                                    className="rounded-full px-1.5 py-0.5 text-2xs font-black text-white"
                                     style={{ backgroundColor: bucket.color }}
                                 >
                                     {Math.round(bucket.percentage * 100)}%

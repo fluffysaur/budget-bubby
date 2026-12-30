@@ -110,7 +110,7 @@ export function DeleteExpenseModal({
                     )}
 
                     {/* Expense Summary Card */}
-                    <Card elevation="sm" className="p-4 space-y-3 mb-3">
+                    <Card elevation="flat" className="p-4 space-y-3 mb-3">
                         <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
                                 <h3 className="font-bold text-(--text-ink) text-base truncate">
@@ -152,7 +152,7 @@ export function DeleteExpenseModal({
                             )}
 
                             {/* Payer */}
-                            <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-(--border-ink) bg-(--bg-canvas) px-2.5 py-0.5 font-semibold text-(--text-ink)">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-(--bg-canvas) px-2.5 py-0.5 font-semibold text-(--text-ink)">
                                 <MemberBubby
                                     member={payer}
                                     members={members}

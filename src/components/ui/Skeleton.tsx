@@ -129,7 +129,7 @@ export interface SkeletonListRowProps {
 export function SkeletonListRow({ className = "" }: SkeletonListRowProps) {
     return (
         <div
-            className={`flex items-center justify-between gap-3 rounded-xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3.5 ${className}`}
+            className={`flex items-center justify-between gap-3 rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-3.5 ${className}`}
         >
             <div className="flex items-center gap-3 min-w-0 flex-1">
                 <Skeleton className="h-8 w-8 rounded-xl shrink-0" />

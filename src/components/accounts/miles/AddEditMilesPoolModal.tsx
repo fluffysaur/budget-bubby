@@ -348,7 +348,7 @@ export function AddEditMilesPoolModal({
                                         error={errors.balance}
                                     />
 
-                                    <div className="rounded-xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3 space-y-3">
+                                    <div className="rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-3 space-y-3">
                                         <Switch
                                             checked={neverExpires}
                                             onChange={setNeverExpires}
@@ -388,6 +388,7 @@ export function AddEditMilesPoolModal({
 
                                     <CollapsibleSection
                                         title="Advanced"
+                                        className="border-(--border-subtle)! shadow-none!"
                                         defaultOpen={
                                             !poolToEdit &&
                                             presetKey === CUSTOM_PRESET_VALUE

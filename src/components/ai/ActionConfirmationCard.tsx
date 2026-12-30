@@ -76,13 +76,13 @@ export function ActionConfirmationCard({
         <Card
             elevation="sm"
             padding="sm"
-            className="bg-(--bg-cream) space-y-3"
+            className="space-y-3"
             data-testid={`action-card-${action.type}`}
         >
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) ${iconBg} text-(--text-ink)`}
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconBg} text-(--text-ink)`}
                     >
                         <IconComponent className="h-4 w-4" strokeWidth={2.5} />
                     </div>

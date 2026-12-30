@@ -601,7 +601,7 @@ export function BulkAddExpenseModal({
                         onChange={addRow}
                         disabled={!canAddRow}
                         aria-label="Another day"
-                        className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-dashed border-(--border-subtle) px-3 text-sm font-bold text-(--text-muted) hover:border-(--border-ink) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:opacity-50"
+                        className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-(--border-field) px-3 text-sm font-bold text-(--text-muted) hover:border-(--peony) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:opacity-50"
                     >
                         <CalendarPlus className="h-4 w-4" strokeWidth={2.5} />
                         Another day
@@ -610,7 +610,7 @@ export function BulkAddExpenseModal({
                     {state.removed && (
                         <div
                             role="status"
-                            className="flex items-center justify-between gap-2 rounded-xl border-2 border-(--border-ink) bg-(--pastel-butter-light) px-3 py-1.5 text-sm font-bold text-(--text-ink)"
+                            className="flex items-center justify-between gap-2 rounded-xl bg-(--tone-near-bg) px-3 py-1.5 text-sm font-bold text-(--text-ink)"
                         >
                             <span>Row removed</span>
                             <button

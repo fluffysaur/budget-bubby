@@ -135,8 +135,8 @@ export function RouteSkeletonLoader() {
                     data-testid="route-skeleton-bars"
                     className="w-full flex items-center justify-between"
                 >
-                    <div className="h-8 bg-(--border-subtle)/60 dark:bg-slate-800 rounded-xl w-36 motion-safe:animate-pulse" />
-                    <div className="h-8 bg-(--border-subtle)/60 dark:bg-slate-800 rounded-xl w-24 motion-safe:animate-pulse" />
+                    <div className="h-8 bg-(--border-subtle)/60 rounded-xl w-36 motion-safe:animate-pulse" />
+                    <div className="h-8 bg-(--border-subtle)/60 rounded-xl w-24 motion-safe:animate-pulse" />
                 </div>
             )}
         </div>

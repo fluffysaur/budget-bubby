@@ -105,7 +105,7 @@ export const BulkRowTableRow = memo(function BulkRowTableRow({
             {detailsOpen && (
                 <tr aria-label={`Details for row ${n}`}>
                     <td colSpan={4} className="pb-3 pt-1">
-                        <div className="rounded-2xl border-2 border-(--border-subtle) bg-(--bg-canvas) px-4 py-2">
+                        <div className="rounded-2xl border border-(--border-subtle) bg-(--bg-canvas) px-4 py-2">
                             <RowDetails
                                 row={row}
                                 index={index}

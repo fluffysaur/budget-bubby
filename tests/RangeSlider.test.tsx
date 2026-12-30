@@ -100,4 +100,14 @@ describe("RangeSlider", () => {
         const { slider } = setup();
         expect(slider.className).toContain("touch-pan-y");
     });
+
+    it("fills the track up to the thumb, whatever the range", () => {
+        const ratio = () =>
+            screen.getByRole("slider").style.getPropertyValue("--range-ratio");
+        const props = { min: 1, max: 5, onValueChange: vi.fn() };
+        const { rerender } = render(<RangeSlider {...props} value={2} />);
+        expect(ratio()).toBe("0.25");
+        rerender(<RangeSlider {...props} value={9} />);
+        expect(ratio()).toBe("1");
+    });
 });

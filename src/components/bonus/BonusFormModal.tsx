@@ -15,6 +15,7 @@ import {
     Button,
     CurrencyInput,
     CurrencyText,
+    FilterChip,
     Input,
     memberToSelectOption,
     ModalBody,
@@ -383,20 +384,13 @@ export function BonusFormModal({
                                     aria-label="Type"
                                 >
                                     {BONUS_TYPES.map((t) => (
-                                        <Button
+                                        <FilterChip
                                             key={t}
-                                            type="button"
-                                            size="sm"
-                                            variant={
-                                                type === t
-                                                    ? "secondary"
-                                                    : "outline"
-                                            }
-                                            aria-pressed={type === t}
+                                            selected={type === t}
                                             onClick={() => setType(t)}
                                         >
                                             {BONUS_TYPE_LABELS[t]}
-                                        </Button>
+                                        </FilterChip>
                                     ))}
                                 </div>
                             </div>
@@ -491,7 +485,7 @@ export function BonusFormModal({
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-(--border-ink) bg-(--pastel-mint-light) px-3 py-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-xl bg-(--tone-ok-bg) px-3 py-2.5">
                                 <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                                     Net
                                 </span>

@@ -88,7 +88,7 @@ export function AllocationRow({
         >
             <div className="flex items-center gap-2">
                 <span
-                    className="h-2.5 w-2.5 rounded-full shrink-0 border border-(--border-ink)"
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: cat.color }}
                     aria-hidden="true"
                 />
@@ -222,7 +222,7 @@ export function AllocationRow({
                         data-testid={`slider-${cat.id}`}
                         value={percent}
                         onValueChange={(v) => onPercentChange(cat.id, v)}
-                        className="min-w-0 flex-1 h-1.5 bg-(--bg-cream) border border-(--border-ink) rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                        className="min-h-11 min-w-0 flex-1"
                     />
                 </div>
             )}
@@ -254,7 +254,7 @@ export function BufferRow({
             className="flex min-h-11 items-center gap-2 bg-(--bg-cream)/50 px-3 py-2"
         >
             <span
-                className="h-2.5 w-2.5 rounded-full shrink-0 border border-(--border-ink)"
+                className="h-2.5 w-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: cat.color }}
                 aria-hidden="true"
             />

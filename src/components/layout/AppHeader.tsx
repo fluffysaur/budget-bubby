@@ -572,7 +572,7 @@ export function AppHeader({
                                                         true,
                                                     );
                                                 }}
-                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-rose-800 dark:text-rose-300 hover:bg-(--pastel-coral-light) dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--accent-coral-ink) hover:bg-(--accent-coral-subtle) transition-colors cursor-pointer"
                                             >
                                                 <LogOut
                                                     className="h-4 w-4"

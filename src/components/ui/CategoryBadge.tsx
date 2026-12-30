@@ -12,7 +12,7 @@ export interface CategoryBadgeProps {
 
 export function CategoryBadge({
     name,
-    color = "#dfc2ff",
+    color = "var(--pastel-lilac)",
     icon,
     size = "sm",
     className = "",

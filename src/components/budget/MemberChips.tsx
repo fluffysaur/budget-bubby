@@ -32,9 +32,9 @@ export function MemberChips({
                         aria-pressed={isSelected}
                         data-testid={`member-chip-${m.id}`}
                         onClick={() => onSelect(m.id)}
-                        className={`relative after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                        className={`relative after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                             isSelected
-                                ? "border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel)"
+                                ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
                                 : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
                         }`}
                     >

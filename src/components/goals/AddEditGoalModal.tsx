@@ -79,11 +79,11 @@ const INLINE_FIELDS = ["title", "target", "targetDate"] as const;
 const EMPTY_MEMBERS: HouseholdMember[] = [];
 
 const CHIP_CLASS =
-    "inline-flex min-h-9 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-press cursor-pointer";
+    "inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer";
 const CHIP_ON =
-    "bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm";
+    "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)";
 const CHIP_OFF =
-    "bg-(--bg-canvas) text-(--text-ink) hover:bg-(--pastel-butter-light) border border-(--border-subtle)";
+    "border-(--border-subtle) bg-(--bg-card) text-(--text-ink) hover:border-(--border-field)";
 
 export function AddEditGoalModal({
     isOpen,
@@ -216,7 +216,7 @@ export function AddEditGoalModal({
                 <span className="flex items-center gap-1.5">
                     <span
                         aria-hidden="true"
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-(--border-ink) bg-(--bg-card) text-(--text-ink) sm:border-2"
+                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--wash-fun) text-(--text-ink)"
                     >
                         <Home className="h-3 w-3" strokeWidth={2.5} />
                     </span>
@@ -574,7 +574,7 @@ export function AddEditGoalModal({
                                     onValueChange={(v) =>
                                         setFirstPct(parseFloat(v))
                                     }
-                                    className="min-h-11 min-w-0 flex-1 cursor-pointer accent-(--pastel-lilac)"
+                                    className="min-h-11 min-w-0 flex-1"
                                 />
                                 <FilterChip
                                     selected={firstPct === 50}

@@ -36,8 +36,8 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({
                 />
 
                 <ModalBody className="p-4 sm:p-5 space-y-3">
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-(--bg-cream) border-2 border-(--border-ink)">
-                        <div className="p-1.5 rounded-lg bg-(--accent-lilac-subtle) text-(--text-ink) border border-(--border-ink) shrink-0">
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-(--bg-cream)">
+                        <div className="p-1.5 rounded-full bg-(--accent-lilac-subtle) text-(--text-ink) shrink-0">
                             <Share className="w-4 h-4" />
                         </div>
                         <p className="text-xs font-bold text-(--text-ink)">
@@ -45,8 +45,8 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-(--bg-cream) border-2 border-(--border-ink)">
-                        <div className="p-1.5 rounded-lg bg-(--accent-lilac-subtle) text-(--text-ink) border border-(--border-ink) shrink-0">
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-(--bg-cream)">
+                        <div className="p-1.5 rounded-full bg-(--accent-lilac-subtle) text-(--text-ink) shrink-0">
                             <PlusSquare className="w-4 h-4" />
                         </div>
                         <p className="text-xs font-bold text-(--text-ink)">
@@ -54,8 +54,8 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-(--bg-cream) border-2 border-(--border-ink)">
-                        <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-(--pastel-lilac) text-(--text-on-pastel) border border-(--border-ink) text-xs font-bold shrink-0">
+                    <div className="flex items-center gap-3 p-3 rounded-xl bg-(--bg-cream)">
+                        <div className="flex items-center justify-center w-7 h-7 rounded-full bg-(--accent-lilac-subtle) text-(--text-ink) text-xs font-bold shrink-0">
                             3
                         </div>
                         <p className="text-xs font-bold text-(--text-ink)">

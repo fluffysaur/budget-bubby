@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Pencil, AlertCircle, Check, Trash2 } from "lucide-react";
+import { Pencil, Check, Trash2 } from "lucide-react";
 import {
     AnimatedModal,
     ModalHeader,
@@ -17,6 +17,7 @@ import {
     memberToSelectOption,
     type SelectOption,
 } from "../ui/dropdown";
+import { Alert } from "../ui/Alert";
 import { Input } from "../ui/Input";
 import { Switch } from "../ui/Switch";
 import { Button } from "../ui/Button";
@@ -171,10 +172,9 @@ export function EditAccountModal({
 
                 <ModalBody>
                     {(error ?? fieldErrors.formError) && (
-                        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 flex items-center gap-3 text-xs text-rose-700 dark:text-rose-300 font-medium">
-                            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                            <span>{error ?? fieldErrors.formError}</span>
-                        </div>
+                        <Alert variant="danger">
+                            {error ?? fieldErrors.formError}
+                        </Alert>
                     )}
 
                     {/* Account Name & Institution */}

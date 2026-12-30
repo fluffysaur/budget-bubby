@@ -9,14 +9,11 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
 - **CSS Variables**: Always use the canonical shorthand `(--variable)` instead of `[var(--variable)]`:
     - `hover:text-(--text-ink)` (NOT `hover:text-[var(--text-ink)]`)
     - `bg-(--bg-card)` (NOT `bg-[var(--bg-card)]`)
-    - `border-(--border-ink)` (NOT `border-[var(--border-ink)]`)
+    - `border-(--border-subtle)` (NOT `border-[var(--border-subtle)]`)
     - Use theme pastel tokens: `bg-(--pastel-lilac-light)`, `bg-(--pastel-butter-light)`, `bg-(--pastel-mint-light)`, `bg-(--pastel-coral-light)`, `bg-(--pastel-pink-light)`.
     - Never use hardcoded arbitrary hex color values (e.g. `bg-[#dfc2ff]` or `bg-[#ffe999]`) when theme CSS variables exist.
 - **Theme Shadow Utilities**: Theme shadows defined in `@theme` must be written directly as utility classes rather than wrapped in variable parens:
     - `shadow-slab`, `shadow-dock`, `shadow-satin` (NOT `shadow-(--shadow-slab)`)
-    - `shadow-cute` (NOT `shadow-(--shadow-cute)` or `shadow-[var(--shadow-cute)]`)
-    - `shadow-cute-sm` (NOT `shadow-(--shadow-cute-sm)`)
-    - `shadow-cute-lg` (NOT `shadow-(--shadow-cute-lg)`)
 - **Borders**: Use standard border width tokens:
     - `border` for soft hairlines; `border-2` (NOT `border-[2px]` or `border-[1.5px]`)
     - `border-t-2` (NOT `border-t-[2px]`)
@@ -24,7 +21,6 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
     - Use unbracketed integers directly: `z-9999` (NOT `z-[9999]`), `z-50` (NOT `z-[50]`).
 - **Transforms & Press**:
     - `transition-press active:scale-[0.97]` on pills and buttons, `active:scale-[0.94]` on round icon buttons, `active:scale-[0.99]` on rows and cards.
-    - Surfaces not yet refreshed keep `active:translate-x-0.5 active:translate-y-0.5` with their `shadow-cute`.
 - **Grid Spacing & Dimensions**:
     - `min-w-40` (160px), `min-w-24` (96px), `max-w-25` (100px), `max-w-65` (260px) instead of arbitrary pixel brackets (`max-w-[260px]`).
 - **Text Wrapping**:
@@ -60,7 +56,9 @@ Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Es
 - **Washes and pills**: `--wash-food|groceries|transport|fun|bills` behind category icons, `--pill-home|spend|accounts|plan` for the active section. Both take `text-(--text-ink)`.
 - **Open hero**: on Home the greeting, Left to Spend and the category cards sit straight on the band, with no slab around them. Other pages lead with one hero `<Card>`.
 - **Home band**: `--band-*` are gradients, so use `bg-(image:--band-bg)`. `--band-tint` is the matching solid colour (status bar, veil).
-- **Legacy**: `border-2 border-(--border-ink)` with `shadow-cute*` is the pre-0.15 look. Don't add new uses; replace it when you refresh a screen.
+- **White on white**: `--border-slab` is transparent in light, so a card inside a white sheet or modal uses `border-(--border-subtle)` and no shadow.
+- **Selected chips**: `rounded-full border border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)`; idle ones `border-(--border-subtle) bg-(--bg-card)`. Prefer `<FilterChip />`.
+- **Guard**: `tests/StyleGuard.test.ts` fails on the pre-0.15 look (ink outlines, hard offset shadows, press shifts), hex colours outside artwork and presets, grey dark overrides and `·`.
 - **Theme Tokens**: Always prefer project tokens:
     - Backgrounds: `bg-(--bg-canvas)`, `bg-(--bg-cream)`, `bg-(--bg-card)`.
     - Text: `text-(--text-ink)`, `text-(--text-muted)`, `text-(--text-faint)`.
@@ -73,7 +71,7 @@ Never roll custom raw containers, ad-hoc dialogs, or handwritten alert boxes whe
 - **Alert Banners**: Always use `<Alert variant="danger" | "warning" | "info" | "success" title={...}>{children}</Alert>` for form error messages, validation warnings, and feedback banners. Never write inline ad-hoc alert containers (e.g. `p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700`).
 - **Confirmation Dialogs**: Always use `<ConfirmModal isOpen={...} onClose={...} onConfirm={...} title="..." variant="danger" | "warning" | "primary" />` for deletion confirmations and destructive state transitions. Handlers passed to `onConfirm` must be `async`, must `await` the operation (or mutation), and must only invoke `onClose()` upon successful completion. This ensures `<ConfirmModal />` displays its internal loading state during the operation and catches rejections into an in-modal alert without closing prematurely.
 - **Category Badges**: Always use `<CategoryBadge name={...} color={...} icon={...} size="sm" | "md" />` for displaying category dots, icons, and labels.
-- **Cards & Stats**: Use `<Card variant="..." elevation="tactile" | "sm" | "flat" | "subtle" />` and `<StatCard />`. Use `elevation="sm"` for clean bordered cards with `shadow-cute-sm`. Use the `footer`, `subtitle`, and `badge` props of `StatCard` for pacing/limits rather than building custom cards from scratch.
+- **Cards & Stats**: Use `<Card variant="..." elevation="tactile" | "sm" | "flat" | "subtle" />` and `<StatCard />`. `tactile` and `sm` are raised slabs; use `flat` for a hairline card inside a sheet or modal. Use the `footer`, `subtitle`, and `badge` props of `StatCard` for pacing/limits rather than building custom cards from scratch.
 - **Buttons**: Always `<Button variant="primary" | "secondary" | "danger" | "butter" | "ghost" | "outline" size="sm" | "md" | "lg" | "icon-sm" | "icon-md" />` with `leftIcon` or `rightIcon`.
 - **Dialogs & Modals**: Always `<AnimatedModal />` with `<ModalHeader />`, `<ModalBody />`, and `<ModalFooter />`. For on-demand detail use `variant="side-sheet" isDrawerOnMobile`: a bottom sheet on phones, a 390px right-hand drawer on `md+`.
 - **Detail sheets**: Keep pages to the figures people check daily and put the rest behind a tap in `<DetailSheet title subtitle icon footer>` (it wraps the drawer above, and mounts its content only when open). Use `<DetailRows rows={[{ label, value }]} />` inside for label and value pairs. Examples: the category detail on Home, Filter, Trends and Settle on Expenses, and the `<BudgetInsights />` rows on Budget. Don't use it for forms: it never asks to discard changes.
@@ -81,6 +79,7 @@ Never roll custom raw containers, ad-hoc dialogs, or handwritten alert boxes whe
 - **Captures to sort**: `<SortAlertCard />` is the one bar for waiting captures, on Home, the Spend menu, Expenses and Budget. Don't add a second alert for them.
 - **Badges & Indicators**: Always `<Badge variant="..." />`. Static badges/chips are not live regions; never use `role="status"`. Use `<span aria-label={...}>` or `<Badge />`. Short labels must remain clear (e.g. `Insur.`, not cryptic `Ins`).
 - **Inputs & Selects**: Always `<Input />` and `<Select />`.
+- **Sliders**: Always `<RangeSlider />`. It draws its own peony track and doesn't hijack scrolling; never set `accent-*` on it.
 - **Number fields**: Always `<CurrencyInput />` for money and `<NumberField />` for percentages, miles, days and counts; never `<Input type="number">`. `entry="cents"` (1250 becomes 12.50) for money that has moved: payments, statements, balances, bonuses. Leave it out for planned amounts: goals, budgets, salary, limits. `allowNegative` is for balances only. `onValueChange` gives a plain number string, so never store or parse the grouped text on screen (`parseFloat("1,250")` is 1). Use `sizeVariant="sm"` in dense rows. Add Expense keeps its own `<CentsFirstAmountInput />`.
 - **Currency & Numbers**: Use `<CurrencyText amount={...} />` or `formatSGD(...)`.
 - **Cents vs whole dollars**: actual amounts use `formatSGD` (cents). Plans, estimates, averages, limits and shortfalls use `formatSGDEstimate` (whole dollars; shortfalls via `ceilToDollar`). Goal targets use `formatSGDTarget`. `formatSGDCompact` only on chart axes.
@@ -126,7 +125,7 @@ Never re-declare shared constants or calculations locally across feature modules
     - Never use `transition-all`. List the properties instead (`transition-colors`, `.transition-press`).
 - **Reduced motion:**
     - Every animation must respect `prefers-reduced-motion`.
-    - `MotionConfig reducedMotion="user"` covers `motion`. The global CSS rule covers CSS.
+    - `MotionConfig reducedMotion="user"` covers `motion`. The global CSS rule covers CSS, and plays endless animations once.
     - Any JS-driven motion (smooth scroll, drag, pull-to-refresh) must check `matchMedia("(prefers-reduced-motion: reduce)")`.
 - **No layout shift:**
     - Conditional banners and cards animate their height in and out through `collapse`. They never pop into the page flow.

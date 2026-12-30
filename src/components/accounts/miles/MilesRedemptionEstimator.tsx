@@ -128,7 +128,7 @@ export function MilesRedemptionEstimator({
             </div>
 
             <Card variant="white" elevation="sm" padding="none">
-                <ul className="divide-y-2 divide-(--border-subtle)">
+                <ul className="divide-y divide-(--border-subtle)">
                     {visibleTiers.map((tier) => {
                         const cabinLabel =
                             tier.cabin === "business" ? "Business" : "Economy";

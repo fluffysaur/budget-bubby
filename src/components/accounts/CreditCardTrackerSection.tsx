@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Alert } from "../ui/Alert";
+import { MetaList } from "../ui/MetaList";
 import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { CurrencyInput } from "../ui/CurrencyInput";
@@ -569,7 +570,14 @@ export function CreditCardTrackerSection({
                                 ? "Edit Statement"
                                 : "Log Monthly Statement"
                         }
-                        subtitle={`${statementCard?.name || ""} • ${formatDisplayMonth(statementMonth)}`}
+                        subtitle={
+                            <MetaList
+                                items={[
+                                    statementCard?.name,
+                                    formatDisplayMonth(statementMonth),
+                                ]}
+                            />
+                        }
                         icon={
                             <ReceiptText
                                 className="h-5 w-5"
@@ -582,9 +590,7 @@ export function CreditCardTrackerSection({
 
                     <ModalBody className="p-5 space-y-4">
                         {stmtError && (
-                            <div className="p-3 text-xs font-semibold rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
-                                {stmtError}
-                            </div>
+                            <Alert variant="danger">{stmtError}</Alert>
                         )}
 
                         <CurrencyInput

@@ -349,14 +349,14 @@ export function LogMilesTransferModal({
                             ]}
                         />
                     ) : (
-                        <label className="flex items-start gap-2.5 rounded-xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3 cursor-pointer">
+                        <label className="flex items-start gap-2.5 rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-3 cursor-pointer">
                             <input
                                 type="checkbox"
                                 checked={createTargetPool}
                                 onChange={(e) =>
                                     setCreateTargetPool(e.target.checked)
                                 }
-                                className="mt-0.5 h-4 w-4 rounded accent-(--pastel-lilac)"
+                                className="mt-0.5 h-4 w-4 rounded accent-(--peony)"
                             />
                             <span className="text-xs text-(--text-ink) leading-snug">
                                 Create{" "}

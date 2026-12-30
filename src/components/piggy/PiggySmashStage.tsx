@@ -124,7 +124,7 @@ export function PiggySmashStage({
                             disabled={isSmashing}
                             aria-label={prompt}
                             onClick={() => void handleTapPiggy()}
-                            className="relative flex h-48 w-48 items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--pastel-pink-light) shadow-cute-lg cursor-pointer transition-press active:scale-95 disabled:opacity-70"
+                            className="relative flex h-48 w-48 items-center justify-center rounded-full bg-(--pastel-pink-light) shadow-dock cursor-pointer transition-press active:scale-[0.97] disabled:opacity-70"
                         >
                             <PiggyArt
                                 mood={mode === "full" ? "full" : "idle"}
@@ -175,7 +175,7 @@ export function PiggySmashStage({
                     </>
                 ) : (
                     <>
-                        <div className="relative flex h-48 w-48 items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--pastel-pink-light) shadow-cute-lg">
+                        <div className="relative flex h-48 w-48 items-center justify-center rounded-full bg-(--pastel-pink-light) shadow-dock">
                             <PiggyArt
                                 mood={mode === "full" ? "smashed" : "cracked"}
                                 size="lg"
@@ -183,7 +183,7 @@ export function PiggySmashStage({
                         </div>
 
                         <div className="space-y-1.5">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-(--border-ink) bg-(--pastel-butter) px-3 py-1 text-xs font-black text-(--text-on-pastel) shadow-cute-sm">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-(--pastel-butter) px-3 py-1 text-xs font-black text-(--text-on-pastel)">
                                 <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
                                 {mode === "full" ? "Smashed!" : "Cracked open"}
                             </span>

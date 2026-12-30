@@ -51,7 +51,7 @@ export function CoinUndoToast({ toast, onUndo, onDismiss }: CoinUndoToastProps) 
                         {...fadeRise}
                         role="status"
                         data-testid="coin-undo-toast"
-                        className="pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) px-3.5 py-2.5 shadow-cute"
+                        className="pointer-events-auto flex w-full max-w-sm items-center gap-2.5 rounded-[22px] border border-(--border-slab) bg-(--bg-card) px-3.5 py-2.5 shadow-dock"
                     >
                         <div className="min-w-0 flex-1 text-xs">
                             <p className="font-bold text-(--text-ink)">
@@ -75,7 +75,7 @@ export function CoinUndoToast({ toast, onUndo, onDismiss }: CoinUndoToastProps) 
                             type="button"
                             aria-label="Dismiss"
                             onClick={onDismiss}
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-(--text-muted) hover:bg-(--bg-cream) hover:text-(--text-ink) cursor-pointer"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-(--text-muted) hover:bg-(--bg-cream) hover:text-(--text-ink) cursor-pointer"
                         >
                             <X className="h-4 w-4" />
                         </button>

@@ -35,17 +35,13 @@ export function CategoryLimitToastView({
                         className="fixed top-[calc(1.25rem+env(safe-area-inset-top))] left-4 right-4 sm:left-auto sm:right-5 z-50 max-w-sm sm:max-w-md sm:w-full pointer-events-auto"
                     >
                         <div
-                            className={`p-4 rounded-2xl border-2 border-(--border-ink) shadow-cute-lg flex items-start gap-3 backdrop-blur-md ${
-                                toast.type === "covered"
-                                    ? "bg-(--bg-cream) text-(--text-ink) dark:bg-(--bg-elevated) dark:text-(--text-ink)"
-                                    : "bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
-                            }`}
+                            className="p-4 rounded-[22px] border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-dock flex items-start gap-3"
                         >
                             <div
-                                className={`p-2 rounded-xl border border-(--border-ink) shadow-cute-sm shrink-0 ${
+                                className={`p-2 rounded-xl shrink-0 ${
                                     toast.type === "covered"
-                                        ? "bg-(--pastel-mint-light) text-emerald-900 dark:text-(--accent-mint-ink)"
-                                        : "bg-(--pastel-butter) text-(--text-on-pastel)"
+                                        ? "bg-(--tone-ok-bg) text-(--tone-ok-text)"
+                                        : "bg-(--tone-near-bg) text-(--tone-near-text)"
                                 }`}
                             >
                                 {toast.type === "covered" ? (
@@ -77,7 +73,7 @@ export function CategoryLimitToastView({
                                 type="button"
                                 onClick={onDismiss}
                                 aria-label="Dismiss notification"
-                                className="relative p-1 rounded-lg after:absolute after:-inset-2.5 after:content-[''] hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-(--text-faint) hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                className="relative p-1 rounded-full after:absolute after:-inset-2.5 after:content-[''] hover:bg-(--bg-cream) transition-colors text-(--text-faint) hover:text-(--text-ink) cursor-pointer"
                             >
                                 <X className="h-4 w-4" />
                             </button>

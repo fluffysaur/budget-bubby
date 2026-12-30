@@ -245,7 +245,7 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-butter) text-(--text-on-pastel) border-b-2 border-(--border-ink)"
+                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-butter) text-(--text-on-pastel)"
                         >
                             <WifiOff className="w-3.5 h-3.5 shrink-0" />
                             <span>Offline</span>
@@ -274,7 +274,7 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-lilac) text-(--text-on-pastel) border-b-2 border-(--border-ink)"
+                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-lilac) text-(--text-on-pastel)"
                         >
                             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                             <span>Syncing...</span>
@@ -285,7 +285,7 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-coral-light) text-(--text-ink) border-b-2 border-(--border-ink)"
+                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--accent-coral-subtle) text-(--accent-coral-ink)"
                         >
                             <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-(--accent-coral)" />
                             <button
@@ -302,9 +302,9 @@ export const OfflineBanner: React.FC = () => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-mint) text-(--accent-mint-ink) border-b-2 border-(--border-ink)"
+                            className="w-full py-1.5 px-4 text-xs font-bold flex items-center justify-center gap-2 transition-colors z-40 bg-(--pastel-mint) text-(--text-on-pastel)"
                         >
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-(--accent-mint-ink)" />
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>✓ All changes synced to Supabase</span>
                         </div>
                     </m.div>
@@ -327,7 +327,7 @@ export const OfflineBanner: React.FC = () => {
                     {failedMutations.map((mutation) => (
                         <Card
                             key={mutation.id}
-                            elevation="sm"
+                            elevation="flat"
                             className="p-3 flex items-center justify-between gap-3"
                         >
                             <div className="min-w-0 flex-1">

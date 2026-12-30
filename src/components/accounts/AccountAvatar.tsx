@@ -30,13 +30,13 @@ export function AccountAvatar({
                     alt={label}
                     width={28}
                     height={28}
-                    className="h-7 w-7 rounded-full border border-(--border-ink) bg-white"
+                    className="h-7 w-7 rounded-full border border-(--border-subtle) bg-white"
                 />
             ) : (
                 <span
                     role="img"
                     aria-label={label}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full border border-(--border-ink) font-display text-xs font-black text-(--border-ink) ${getInitialColour(label)}`}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full font-display text-xs font-black text-(--text-on-pastel) ${getInitialColour(label)}`}
                 >
                     {getInitial(label)}
                 </span>

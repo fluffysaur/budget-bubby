@@ -13,9 +13,9 @@ export interface MilesPoolLogoProps {
 
 const TONE: Record<MilesPoolKind, string> = {
     airline:
-        "bg-(--pastel-lilac-light) text-purple-900 dark:bg-purple-950/40 dark:text-(--pastel-lilac)",
+        "bg-(--pastel-lilac-light) text-purple-900 dark:text-(--pastel-lilac)",
     bank_points:
-        "bg-(--pastel-butter-light) text-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
+        "bg-(--pastel-butter-light) text-amber-900 dark:text-amber-200",
 };
 
 /** Bank or airline logo in a rounded tile, or coloured initials. */

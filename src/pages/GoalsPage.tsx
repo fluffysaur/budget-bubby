@@ -733,14 +733,14 @@ export function GoalsPage({
                             {doneGoal.emoji} {doneGoal.title} leaves the plan.
                         </p>
                         {canMatchDoneGoalSpend && (
-                            <label className="flex items-start gap-2.5 rounded-xl border-2 border-(--border-ink) bg-(--bg-canvas) p-3 min-h-11 cursor-pointer select-none">
+                            <label className="flex items-start gap-2.5 rounded-xl border border-(--border-subtle) bg-(--bg-canvas) p-3 min-h-11 cursor-pointer select-none">
                                 <input
                                     type="checkbox"
                                     checked={matchSpendOnDone}
                                     onChange={(e) =>
                                         setMatchSpendOnDone(e.target.checked)
                                     }
-                                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-(--border-ink) accent-(--pastel-lilac) cursor-pointer"
+                                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-(--peony) cursor-pointer"
                                 />
                                 <span className="min-w-0 flex-1 text-xs font-bold text-(--text-ink)">
                                     Match target to actual spend (

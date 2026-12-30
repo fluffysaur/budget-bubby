@@ -42,7 +42,7 @@ export const BulkRowLine = memo(function BulkRowLine({
                 disabled={disabled}
                 onClick={() => onActivate(row.id)}
                 aria-label={`Edit row ${index + 1}`}
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1.5 text-left hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50"
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1.5 text-left transition-press hover:bg-(--bg-cream) active:scale-[0.99] disabled:opacity-50"
             >
                 <RowCategoryIcon
                     row={row}

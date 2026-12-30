@@ -131,7 +131,7 @@ export function IncomeTab({
                     </button>
                 </div>
 
-                <div className="divide-y divide-(--border-subtle) overflow-hidden rounded-2xl border-2 border-(--border-ink) bg-(--bg-card)">
+                <div className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-subtle) bg-(--bg-card)">
                     <WaterfallRow label="Gross" amount={gross} />
                     <WaterfallRow
                         label="CPF"

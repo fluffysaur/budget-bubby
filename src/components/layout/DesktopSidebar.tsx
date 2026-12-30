@@ -296,7 +296,7 @@ export function DesktopSidebar({
                                 aria-expanded={false}
                                 aria-controls="desktop-sidebar"
                                 data-testid="sidebar-toggle"
-                                className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-(--pill-home) text-(--text-ink) overflow-hidden shrink-0 cursor-pointer active:scale-[0.94] transition-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--border-ink)"
+                                className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-(--pill-home) text-(--text-ink) overflow-hidden shrink-0 cursor-pointer active:scale-[0.94] transition-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--peony)"
                             >
                                 <span
                                     aria-hidden="true"
