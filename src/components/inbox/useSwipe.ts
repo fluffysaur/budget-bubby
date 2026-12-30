@@ -191,6 +191,11 @@ export function useSwipe(options: UseSwipeOptions) {
         (e: React.PointerEvent<HTMLElement>) => finish(e, true),
         [finish],
     );
+    // Selected text under the press would become a drag and drop, which takes
+    // the rest of the moves. WebKit does this even where text can't be selected.
+    const onDragStart = useCallback((e: React.DragEvent<HTMLElement>) => {
+        if (drag.current) e.preventDefault();
+    }, []);
     const onClickCapture = useCallback((e: React.MouseEvent<HTMLElement>) => {
         if (e.timeStamp - lastDragEnd.current > CLICK_AFTER_DRAG_MS) return;
         e.preventDefault();
@@ -202,6 +207,7 @@ export function useSwipe(options: UseSwipeOptions) {
         onPointerMove,
         onPointerUp,
         onPointerCancel,
+        onDragStart,
         onClickCapture,
     };
 }

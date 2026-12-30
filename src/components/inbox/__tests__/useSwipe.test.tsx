@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { Input } from "../../ui/Input";
 import { useSwipe, type SwipeRelease } from "../useSwipe";
 
 // jsdom's own drops the pointer details
@@ -23,7 +24,11 @@ function Swipeable({
     onRelease: (release: SwipeRelease) => void;
 }) {
     const swipe = useSwipe({ enabled: true, axis: "x", onDrag, onRelease });
-    return <div data-testid="target" {...swipe} />;
+    return (
+        <div data-testid="target" {...swipe}>
+            <Input aria-label="Name" />
+        </div>
+    );
 }
 
 function setup() {
@@ -43,6 +48,8 @@ function setup() {
     return {
         onDrag,
         onRelease,
+        target,
+        at,
         down: (x: number) => fireEvent.pointerDown(target, at(x, 1)),
         move: (x: number, buttons = 1) =>
             fireEvent.pointerMove(target, at(x, buttons)),
@@ -85,5 +92,22 @@ describe("useSwipe with a mouse", () => {
         up(160);
         expect(onDrag).not.toHaveBeenCalled();
         expect(onRelease).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops the browser dragging selected text during a swipe", () => {
+        const { target, down, move, up } = setup();
+        down(300);
+        move(270);
+        // False when cancelled
+        expect(fireEvent.dragStart(target)).toBe(false);
+        up(100);
+        expect(fireEvent.dragStart(target)).toBe(true);
+    });
+
+    it("leaves text in a field draggable", () => {
+        const { at } = setup();
+        const field = screen.getByLabelText("Name");
+        fireEvent.pointerDown(field, at(300, 1));
+        expect(fireEvent.dragStart(field)).toBe(true);
     });
 });
