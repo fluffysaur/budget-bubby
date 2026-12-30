@@ -53,15 +53,30 @@ describe("BudgetHero", () => {
         expect(screen.queryByText("On Track")).not.toBeInTheDocument();
     });
 
-    it("sits on the page with its action beside the figure", () => {
-        render(<BudgetHero {...base} action={<button>Edit Caps</button>} />);
+    it("sits on the page, month beside the figure and action by the label", () => {
+        render(
+            <BudgetHero
+                {...base}
+                aside={<button>Month</button>}
+                action={<button>Edit Caps</button>}
+            />,
+        );
         expect(screen.getByTestId("budget-hero").className).not.toContain(
             "shadow-slab",
         );
-        expect(
-            screen.getByRole("button", { name: "Edit Caps" }).parentElement
-                ?.previousElementSibling,
-        ).toBe(screen.getByTestId("budget-left-amount"));
+        const month = screen.getByRole("button", { name: "Month" });
+        expect(month.previousElementSibling).toBe(
+            screen.getByTestId("budget-left-amount"),
+        );
+        const labelRow = screen.getByText("Left to Spend").parentElement;
+        expect(labelRow).toContainElement(
+            screen.getByRole("button", { name: "Edit Caps" }),
+        );
+    });
+
+    it("keeps the month within reach while loading", () => {
+        render(<BudgetHero {...base} loading aside={<button>Month</button>} />);
+        expect(screen.getByRole("button", { name: "Month" })).toBeVisible();
     });
 
     it("shows no figures while loading", () => {

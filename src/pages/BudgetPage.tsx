@@ -80,7 +80,7 @@ export interface BudgetPageProps {
     actionsSlot?: HTMLElement | null;
     /** Brings Set aside into view; a new object does it again. */
     setAsideLink?: object | null;
-    /** Phones: the month pill, in a slim row above the hero. */
+    /** Phones: the month pill, shown beside the hero's figure. */
     monthControl?: ReactNode;
 }
 
@@ -467,12 +467,8 @@ export function BudgetPage({
                                 : "space-y-5 transition-opacity"
                         }
                     >
-                        {monthControl && (
-                            <div className="-mb-3 flex justify-end">
-                                {monthControl}
-                            </div>
-                        )}
                         <BudgetHero
+                            aside={monthControl}
                             action={
                                 embedded && isPhone ? (
                                     <Button

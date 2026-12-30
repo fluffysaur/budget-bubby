@@ -1,7 +1,8 @@
 /**
  * BudgetHero: what's left to spend this month, then one bar showing how the
  * month's budget is split between spending, setting aside and savings. It sits
- * straight on the page; `action` goes to the right of the figure.
+ * straight on the page, with `aside` right of the figure and `action` at the
+ * end of the label row.
  */
 
 import type { ReactNode } from "react";
@@ -22,7 +23,9 @@ export interface BudgetHeroProps {
     /** Days in a row with something logged; shown when over budget. */
     logStreak?: number;
     loading?: boolean;
-    /** Shown at the right of the figure, e.g. the Edit button. */
+    /** Right of the figure, also while loading: the phone month pill. */
+    aside?: ReactNode;
+    /** End of the label row, e.g. the Edit button. */
     action?: ReactNode;
 }
 
@@ -40,6 +43,7 @@ export function BudgetHero({
     savings,
     logStreak = 0,
     loading = false,
+    aside,
     action,
 }: BudgetHeroProps) {
     const mask = useMoneyMask();
@@ -81,8 +85,11 @@ export function BudgetHero({
     if (loading) {
         return (
             <div data-testid="budget-hero" className="px-0.5 py-1">
+                <div className="flex items-center justify-between gap-3">
+                    <Skeleton className="h-[38px] w-48 min-w-0 sm:h-[46px]" />
+                    {aside}
+                </div>
                 <div aria-hidden="true">
-                    <Skeleton className="h-[38px] w-48 max-w-full sm:h-[46px]" />
                     <Skeleton className="mt-0.5 h-5 w-24" />
                     <Skeleton className="mt-4 h-4 w-full rounded-full" />
                 </div>
@@ -103,7 +110,7 @@ export function BudgetHero({
                             size="page"
                         />
                     </div>
-                    {action && <div className="shrink-0">{action}</div>}
+                    {aside}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1">
                     <span className="text-sm font-bold text-(--text-muted)">
@@ -121,6 +128,9 @@ export function BudgetHero({
                         )}
                     </TooltipPopover>
                     {status && <span className="ml-1 shrink-0">{status}</span>}
+                    {action && (
+                        <div className="ml-auto shrink-0 pl-2">{action}</div>
+                    )}
                 </div>
             </div>
 
