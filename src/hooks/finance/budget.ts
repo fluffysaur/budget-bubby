@@ -21,6 +21,7 @@ import type {
     BaseBudgetProfile,
     BaseProfileAllocation,
     MonthlyBudgetHistoryRow,
+    Expense,
 } from "../../types/finance";
 import { useSafeQueryClient, useInvalidateFinance } from "./shared";
 
@@ -95,6 +96,26 @@ export function useMonthlyBudgetQuery(month: string, memberId?: string) {
 }
 
 /**
+ * The month's spends for the Combined budget, fetched again when stale. With
+ * cached spends, a failed fetch returns them without retrying, as a retry
+ * pauses while offline and would hold the budget until reconnect.
+ */
+async function latestMonthExpenses(queryClient: QueryClient, month: string) {
+    const queryKey = keys.expenses.list({ month });
+    const cached = queryClient.getQueryData<Expense[]>(queryKey);
+    try {
+        return await queryClient.fetchQuery({
+            queryKey,
+            queryFn: () => financeService.getExpenses({ month }),
+            ...(cached && { retry: false }),
+        });
+    } catch (error) {
+        if (cached) return cached;
+        throw error;
+    }
+}
+
+/**
  * Budget for the active perspective: the combined household budget in the
  * Combined view, otherwise the active member's budget (falling back to the
  * first member). Shared by Home and Budget so both show the same figures.
@@ -119,12 +140,7 @@ export function useBudgetDetailQuery(
             if (isCombined) {
                 const monthExpenses =
                     memberIds.length > 1
-                        ? await queryClient.ensureQueryData({
-                              queryKey: keys.expenses.list({ month }),
-                              queryFn: () =>
-                                  financeService.getExpenses({ month }),
-                              revalidateIfStale: true,
-                          })
+                        ? await latestMonthExpenses(queryClient, month)
                         : undefined;
                 const memberBudgets = await Promise.all(
                     memberIds.map((id) =>

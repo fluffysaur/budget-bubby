@@ -73,6 +73,12 @@ export function getCardCycle(
 /**
  * Every unpaid cycle, sorted by due date: the latest closed cycle of each
  * active card (computed when unlogged) plus any older logged unpaid statements.
+ *
+ * Policy: every logged unpaid statement counts until marked paid, even when a
+ * newer statement is logged on the same card. Statements are tracked as
+ * independent bills with no carry-over modelling (matching `calculateCardDebt`
+ * for net worth), so keeping older unpaid bills visible across Home, Accounts
+ * menu and Credit Cards ensures none are silently dropped or forgotten.
  */
 export function getUnpaidCardCycles(
     cards: CreditCard[],
@@ -103,4 +109,23 @@ export function getUnpaidCardCycles(
         (a, b) =>
             a.dueDate.localeCompare(b.dueDate) || a.key.localeCompare(b.key),
     );
+}
+
+/**
+ * Total amount owed across every logged unpaid statement on active cards.
+ * Built on `getUnpaidCardCycles` so Home, Accounts menu and Credit Cards
+ * always agree on which logged statements are unpaid.
+ */
+export function sumUnpaidCardBills(
+    cards: CreditCard[],
+    statements: CreditCardStatement[],
+    today: string,
+    memberId?: string,
+): number {
+    const total = getUnpaidCardCycles(cards, statements, today, memberId).reduce(
+        (acc, cycle) =>
+            acc + (cycle.statement ? cycle.statement.statement_amount : 0),
+        0,
+    );
+    return Math.round(total * 100) / 100;
 }

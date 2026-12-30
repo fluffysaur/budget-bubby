@@ -45,6 +45,8 @@ import {
     getDefaultStatementDueDate,
 } from "../../lib/dateUtils";
 import { useFollowCurrentMonth } from "../../hooks/useCurrentMonth";
+import { useOlderUnpaidBills } from "./useOlderUnpaidBills";
+import { OlderUnpaidStatements } from "./OlderUnpaidStatements";
 import {
     useCreditCardsQuery,
     useCreditCardStatementsQuery,
@@ -182,13 +184,26 @@ export function CreditCardTrackerSection({
         });
     }, [filteredCards, viewMode, todayStr, selectedMonth, statementByKey]);
 
+    // Unpaid bills from before the latest statement; month view has its own
+    const allOlderUnpaid = useOlderUnpaidBills(
+        filteredCards,
+        statements,
+        todayStr,
+    );
+    const isActiveView = viewMode === "active";
+
     // Financial Summaries for the active/selected view
     const { totalBillDue, totalPaid, totalUnpaid } = useMemo(() => {
         let dueSum = 0;
         let paidSum = 0;
         let unpaidSum = 0;
 
-        for (const { stmt } of cardEntries) {
+        for (const { statement } of isActiveView ? allOlderUnpaid : []) {
+            dueSum += statement.statement_amount;
+            unpaidSum += statement.statement_amount;
+        }
+        for (const { card, stmt } of cardEntries) {
+            if (isActiveView && !card.is_active) continue;
             if (stmt) {
                 dueSum += stmt.statement_amount;
                 if (stmt.is_paid) {
@@ -204,7 +219,7 @@ export function CreditCardTrackerSection({
             totalPaid: Math.round(paidSum * 100) / 100,
             totalUnpaid: Math.round(unpaidSum * 100) / 100,
         };
-    }, [cardEntries]);
+    }, [cardEntries, isActiveView, allOlderUnpaid]);
 
     // Looked up so a save updates the open sheet, and a delete closes it
     const openEntry =
@@ -343,6 +358,14 @@ export function CreditCardTrackerSection({
                         if (cardsError) void refetchCards();
                         if (statementsError) void refetchStatements();
                     }}
+                />
+            )}
+
+            {isActiveView && (
+                <OlderUnpaidStatements
+                    bills={allOlderUnpaid}
+                    onPay={(stmt) => void handleTogglePaid(stmt)}
+                    onEdit={handleOpenLogStatement}
                 />
             )}
 
