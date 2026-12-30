@@ -7,8 +7,10 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { Plus, Hash, Target, ChevronDown, ChevronUp } from "lucide-react";
+import { m, useReducedMotion } from "motion/react";
 import { useSgtClock } from "../../hooks/useBubby";
 import { useOptionalBubby } from "../../context/BubbyContext";
+import { feedback } from "../../lib/delight/feedback";
 import { BubbyPair, MemberBubby } from "../bubby/MemberBubby";
 import { addDays } from "../../lib/bubby/dates";
 import {
@@ -70,6 +72,8 @@ export interface ExpenseFormFieldsProps {
     activeMemberId?: string | null;
     hideGoalFunding?: boolean;
     hideSharedSplit?: boolean;
+    showKeypad?: boolean;
+    onToggleKeypad?: () => void;
     /** Inline messages keyed by draft field ("item", "date"). */
     errors?: Record<string, string>;
 }
@@ -89,8 +93,11 @@ export function ExpenseFormFields({
     activeMemberId = null,
     hideGoalFunding = false,
     hideSharedSplit = false,
+    showKeypad = false,
+    onToggleKeypad,
     errors,
 }: ExpenseFormFieldsProps) {
+    const reduceMotion = useReducedMotion();
     const bubby = useOptionalBubby();
     const personalMember = useMemo(
         () =>
@@ -322,6 +329,12 @@ export function ExpenseFormFields({
     const remarksId = `${idPrefix}-remarks`;
     const tagInputId = `${idPrefix}-tag-input`;
 
+    const bubbyHopMotion = {
+        initial: reduceMotion ? false : { y: -4, scale: 0.96 },
+        animate: { y: 0, scale: 1 },
+        transition: { type: "spring" as const, stiffness: 460, damping: 24 },
+    };
+
     return (
         <div className="space-y-4">
             {/* Amount Input */}
@@ -333,6 +346,20 @@ export function ExpenseFormFields({
                     >
                         Amount
                     </label>
+                    {onToggleKeypad && (
+                        <button
+                            type="button"
+                            aria-expanded={Boolean(showKeypad)}
+                            data-testid="toggle-keypad-btn"
+                            onClick={() => {
+                                feedback.routine("chip");
+                                onToggleKeypad();
+                            }}
+                            className="text-2xs font-semibold text-(--text-muted) hover:text-(--text-ink) min-h-7 px-2 rounded-full border border-(--border-subtle) bg-(--bg-card) cursor-pointer transition-press active:scale-[0.96]"
+                        >
+                            {showKeypad ? "Hide keypad" : "Keypad"}
+                        </button>
+                    )}
                 </div>
 
                 <CentsFirstAmountInput
@@ -342,6 +369,7 @@ export function ExpenseFormFields({
                     currencySymbol={selectedCurrency.symbol}
                     currencyCode={draft.currencyCode}
                     autoFocus={autoFocusAmount}
+                    showKeypad={showKeypad}
                     error={errors?.amount}
                 />
             </div>
@@ -452,9 +480,10 @@ export function ExpenseFormFields({
                                         key={g.id}
                                         type="button"
                                         aria-pressed={isSelected}
-                                        onClick={() =>
-                                            onChange({ selectedGoalId: g.id })
-                                        }
+                                        onClick={() => {
+                                            feedback.routine("chip");
+                                            onChange({ selectedGoalId: g.id });
+                                        }}
                                         className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-press active:scale-[0.97] ${
                                             isSelected
                                                 ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
@@ -486,12 +515,13 @@ export function ExpenseFormFields({
                                     key={cat.id}
                                     type="button"
                                     aria-pressed={isSelected}
-                                    onClick={() =>
+                                    onClick={() => {
+                                        feedback.routine("chip");
                                         onChange({
                                             categoryId: cat.id,
                                             categoryManuallySelected: true,
-                                        })
-                                    }
+                                        });
+                                    }}
                                     className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-press active:scale-[0.97] ${
                                         isSelected
                                             ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
@@ -568,37 +598,73 @@ export function ExpenseFormFields({
                         <button
                             type="button"
                             aria-pressed={!draft.isShared}
-                            onClick={() => onChange({ isShared: false })}
+                            onClick={() => {
+                                feedback.routine("chip");
+                                onChange({ isShared: false });
+                            }}
                             className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-colors ${
                                 !draft.isShared
                                     ? "bg-(--pastel-butter) text-(--text-on-pastel) shadow-slab"
                                     : "text-(--text-muted) hover:text-(--text-ink)"
                             }`}
                         >
-                            <MemberBubby
-                                member={personalMember}
-                                memberId={personalMember?.id}
-                                members={members}
-                                className="h-4.5 w-4.5"
-                                decorative
-                            />
+                            {!draft.isShared ? (
+                                <m.div
+                                    key="personal"
+                                    {...bubbyHopMotion}
+                                    className="flex items-center"
+                                >
+                                    <MemberBubby
+                                        member={personalMember}
+                                        memberId={personalMember?.id}
+                                        members={members}
+                                        className="h-4.5 w-4.5"
+                                        decorative
+                                    />
+                                </m.div>
+                            ) : (
+                                <MemberBubby
+                                    member={personalMember}
+                                    memberId={personalMember?.id}
+                                    members={members}
+                                    className="h-4.5 w-4.5"
+                                    decorative
+                                />
+                            )}
                             <span>Personal</span>
                         </button>
                         <button
                             type="button"
                             aria-pressed={draft.isShared}
-                            onClick={() => onChange({ isShared: true })}
+                            onClick={() => {
+                                feedback.routine("chip");
+                                onChange({ isShared: true });
+                            }}
                             className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-colors ${
                                 draft.isShared
                                     ? "bg-(--pastel-lilac) text-(--text-on-pastel) shadow-slab"
                                     : "text-(--text-muted) hover:text-(--text-ink)"
                             }`}
                         >
-                            <BubbyPair
-                                members={members}
-                                penguinClassName="h-4 w-4"
-                                decorative
-                            />
+                            {draft.isShared ? (
+                                <m.div
+                                    key="shared"
+                                    {...bubbyHopMotion}
+                                    className="flex items-center"
+                                >
+                                    <BubbyPair
+                                        members={members}
+                                        penguinClassName="h-4 w-4"
+                                        decorative
+                                    />
+                                </m.div>
+                            ) : (
+                                <BubbyPair
+                                    members={members}
+                                    penguinClassName="h-4 w-4"
+                                    decorative
+                                />
+                            )}
                             <span>Shared</span>
                         </button>
                     </div>

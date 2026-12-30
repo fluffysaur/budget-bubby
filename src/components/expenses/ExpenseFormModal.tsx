@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
+import { usePhoneLayout } from "../../hooks/usePhoneLayout";
 import {
     financeService,
     isMockModeActive,
@@ -166,8 +167,18 @@ export function ExpenseFormModal({
     const activeMember = household?.activeMember ?? null;
     const perspective = household?.perspective ?? "household";
     const isMockMode = household?.isMockMode ?? isMockModeActive();
+    const isPhone = usePhoneLayout();
     const isEditMode = Boolean(expense);
     const isPiggyMode = Boolean(piggyTarget && !isEditMode);
+    const [showKeypad, setShowKeypad] = useState<boolean>(
+        () => isPhone && !expense,
+    );
+
+    useEffect(() => {
+        if (isOpen) {
+            setShowKeypad(isPhone && !isEditMode);
+        }
+    }, [isOpen, isPhone, isEditMode]);
     const needsMockFallback =
         isMockMode &&
         ((!(propMembers && propMembers.length > 0) &&
@@ -778,6 +789,8 @@ export function ExpenseFormModal({
                         activeMemberId={activeMember?.id ?? null}
                         hideGoalFunding={isPiggyMode}
                         hideSharedSplit={isPiggyMode}
+                        showKeypad={showKeypad}
+                        onToggleKeypad={() => setShowKeypad((prev) => !prev)}
                         errors={errors}
                     />
                 </ModalBody>

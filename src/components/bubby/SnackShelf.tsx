@@ -171,7 +171,7 @@ function SnackChip({
                         aria-expanded={isOpen}
                         {...props}
                         ref={triggerRef}
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl cursor-pointer active:scale-[0.94] transition-press ${
+                        className={`flex h-12 w-12 items-center justify-center rounded-2xl border border-(--border-subtle) shadow-slab cursor-pointer active:scale-[0.94] transition-press ${
                             isOpen
                                 ? "bg-(--pastel-butter)"
                                 : "bg-(--pastel-butter-light)"
@@ -276,6 +276,7 @@ export function SnackShelf({
             const key = hopKeyRef.current;
             window.clearTimeout(clearTimerRef.current);
             stopWaitingRef.current?.();
+            feedback.routine("snack-hop");
             setHop({ key, snackId: snack.id, from: start, to: null });
             stopWaitingRef.current = whenStill(target, () => {
                 setHop((prev) =>
@@ -297,7 +298,7 @@ export function SnackShelf({
 
     return (
         <>
-            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            <ul className="mt-2 flex flex-wrap gap-2">
                 {snacks.map((s) => (
                     <SnackChip
                         key={s.week}

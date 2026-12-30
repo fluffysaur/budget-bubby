@@ -20,6 +20,8 @@ import { Delete } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { isZeroDecimalCurrency } from "../../lib/currencyConverter";
 import { collapse } from "../../lib/motion";
+import { playKeypadTap, playKeypadBackspace } from "../../lib/soundEffects";
+import { haptics } from "../../lib/haptics";
 import { FIELD_ERROR_TEXT_CLASS, fieldErrorId } from "../ui/fieldStyles";
 
 export interface CentsFirstAmountInputProps {
@@ -144,6 +146,30 @@ export function CentsFirstAmountInput({
             updateUnits(nextUnits);
         }
     }, [disabled, internalUnits, updateUnits]);
+
+    const handleKeypadDigit = useCallback(
+        (digit: number) => {
+            if (disabled) return;
+            haptics.tick();
+            playKeypadTap(digit);
+            pushDigit(digit);
+        },
+        [disabled, pushDigit],
+    );
+
+    const handleKeypadDoubleZero = useCallback(() => {
+        if (disabled) return;
+        haptics.tick();
+        playKeypadTap(0);
+        pushDoubleZero();
+    }, [disabled, pushDoubleZero]);
+
+    const handleKeypadBackspace = useCallback(() => {
+        if (disabled) return;
+        haptics.tick();
+        playKeypadBackspace();
+        popDigit();
+    }, [disabled, popDigit]);
 
     const handleClear = useCallback(() => {
         if (disabled) return;
@@ -299,39 +325,44 @@ export function CentsFirstAmountInput({
 
             {/* Optional Integrated Virtual Keypad */}
             {showKeypad && (
-                <div className="grid grid-cols-3 gap-2 select-none">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
+                <div
+                    data-testid="tactile-keypad-pocket"
+                    className="rounded-2xl border border-(--border-subtle) bg-(--bg-cream) p-2 select-none"
+                >
+                    <div className="grid grid-cols-3 gap-1.5">
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
+                            <button
+                                key={digit}
+                                type="button"
+                                onClick={() => handleKeypadDigit(digit)}
+                                className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--bg-card) text-lg font-bold font-num text-(--text-ink) shadow-slab transition-press active:scale-[0.94] hover:bg-(--bg-canvas) cursor-pointer"
+                            >
+                                {digit}
+                            </button>
+                        ))}
                         <button
-                            key={digit}
                             type="button"
-                            onClick={() => pushDigit(digit)}
-                            className="flex h-12 items-center justify-center rounded-xl bg-(--bg-card) border border-(--border-slab) text-xl font-bold font-num text-(--text-ink) shadow-slab active:scale-[0.97] hover:bg-(--bg-cream) cursor-pointer transition-press"
+                            onClick={handleKeypadDoubleZero}
+                            className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--bg-card) text-base font-bold font-num text-(--text-muted) shadow-slab transition-press active:scale-[0.94] hover:bg-(--bg-canvas) cursor-pointer"
                         >
-                            {digit}
+                            00
                         </button>
-                    ))}
-                    <button
-                        type="button"
-                        onClick={pushDoubleZero}
-                        className="flex h-12 items-center justify-center rounded-xl bg-(--bg-card) border border-(--border-slab) text-lg font-bold font-num text-(--text-muted) shadow-slab active:scale-[0.97] hover:bg-(--bg-cream) cursor-pointer transition-press"
-                    >
-                        00
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => pushDigit(0)}
-                        className="flex h-12 items-center justify-center rounded-xl bg-(--bg-card) border border-(--border-slab) text-xl font-bold font-num text-(--text-ink) shadow-slab active:scale-[0.97] hover:bg-(--bg-cream) cursor-pointer transition-press"
-                    >
-                        0
-                    </button>
-                    <button
-                        type="button"
-                        onClick={popDigit}
-                        aria-label="Backspace"
-                        className="flex h-12 items-center justify-center rounded-xl bg-(--pastel-coral-light) border border-(--border-slab) text-(--accent-coral-ink) shadow-slab active:scale-[0.97] cursor-pointer transition-press"
-                    >
-                        <Delete className="h-5 w-5" />
-                    </button>
+                        <button
+                            type="button"
+                            onClick={() => handleKeypadDigit(0)}
+                            className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--bg-card) text-lg font-bold font-num text-(--text-ink) shadow-slab transition-press active:scale-[0.94] hover:bg-(--bg-canvas) cursor-pointer"
+                        >
+                            0
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleKeypadBackspace}
+                            aria-label="Backspace"
+                            className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--pastel-coral-light) text-(--accent-coral-ink) shadow-slab transition-press active:scale-[0.94] cursor-pointer"
+                        >
+                            <Delete className="h-5 w-5" />
+                        </button>
+                    </div>
                 </div>
             )}
         </div>
