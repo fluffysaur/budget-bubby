@@ -62,4 +62,32 @@ describe("LeftToSpendPulse", () => {
         fireEvent.click(screen.getByRole("button", { name: /Category 2/ }));
         expect(onSelectCategory).toHaveBeenCalledWith("c2");
     });
+
+    const many = { ...summary, categories: [1, 2, 3, 4, 5].map(category) };
+
+    it("shows every category in one swipeable row, with no More toggle", () => {
+        render(<LeftToSpendPulse summary={many} />);
+        const row = screen.getByTestId("category-row");
+        expect(row).toHaveClass("flex", "overflow-x-auto", "snap-x");
+        expect(row.children).toHaveLength(5);
+        expect(screen.queryByText(/More|Show Less/)).toBeNull();
+    });
+
+    it("narrows the cards to peek at a fourth only when there is one", () => {
+        const peek = "basis-[calc((100%-1.75rem)/3)]";
+        const { rerender } = render(<LeftToSpendPulse summary={many} />);
+        const first = () =>
+            screen.getByTestId("category-row").firstElementChild;
+        expect(first()).toHaveClass(peek);
+        rerender(<LeftToSpendPulse summary={summary} />);
+        expect(first()).not.toHaveClass(peek);
+        expect(first()).toHaveClass("basis-[calc((100%-1rem)/3)]");
+    });
+
+    it("keeps only the amount loud on a category card", () => {
+        render(<LeftToSpendPulse summary={summary} />);
+        const name = screen.getByText("Category 1");
+        expect(name).toHaveClass("font-semibold", "text-(--text-muted)");
+        expect(name).not.toHaveClass("font-display");
+    });
 });

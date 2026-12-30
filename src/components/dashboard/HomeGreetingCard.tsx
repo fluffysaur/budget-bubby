@@ -1,7 +1,7 @@
 /**
  * HomeGreetingCard: the open band at the top of Home (runs up behind the app
  * header; its gradient follows the SGT time of day and fades into the page).
- * Two-line greeting with your name, then whatever Home passes in: a `figure`
+ * A quiet one-line greeting with your name, then whatever Home passes in: a `figure`
  * beside your own penguin (never the partner's) and `children` below it.
  * The speech bubble counts the quests left and opens the Bubby sheet; once
  * they are done it shows Bubby's own line. Tapping the penguin pets it.
@@ -154,6 +154,51 @@ function NightStars() {
     );
 }
 
+/* Placed in the band's empty spots (around the greeting line, the right edge
+   and beside "View Budget"), so none sits on text at 360px. */
+const SPARKLES = [
+    {
+        cls: "left-[44%] top-[calc(var(--header-h)-0.5rem)] text-(--tone-near)",
+        glyph: "✦",
+        delay: "0s",
+    },
+    {
+        cls: "right-[30%] top-[calc(var(--header-h)-0.75rem)] text-(--peony)",
+        glyph: "•",
+        delay: "1.1s",
+    },
+    {
+        cls: "right-1 top-[calc(var(--header-h)+1.5rem)] text-(--tone-near)",
+        glyph: "•",
+        delay: "1.6s",
+    },
+    {
+        cls: "left-[20%] bottom-7 text-(--peony)",
+        glyph: "✦",
+        delay: "0.6s",
+    },
+    { cls: "left-[50%] bottom-5 text-(--tone-ok)", glyph: "•", delay: "2s" },
+];
+
+/** A few twinkling sparkles by day. Decorative, behind the content. */
+function Sparkles() {
+    return (
+        <>
+            {SPARKLES.map(({ cls, glyph, delay }) => (
+                <span
+                    key={cls}
+                    aria-hidden="true"
+                    data-testid="home-greeting-sparkle"
+                    className={`animate-hero-sparkle pointer-events-none absolute text-2xs leading-none opacity-60 ${cls}`}
+                    style={{ animationDelay: delay }}
+                >
+                    {glyph}
+                </span>
+            ))}
+        </>
+    );
+}
+
 export interface HomeGreetingCardProps {
     /** Sits under the greeting, beside Bubby. */
     figure?: ReactNode;
@@ -211,7 +256,7 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
 
     const doneCount = onboardingQuests.filter((q) => q.done).length;
     const quests = hatched ? (dailyQuests ?? EMPTY_QUESTS) : onboardingQuests;
-    const punct = night ? " 🥱" : "!";
+    const greeting = `Good ${timeOfDay.toLowerCase()}`;
     const band = timeBandKey(minutes);
     const reduce = useReducedMotion();
 
@@ -225,34 +270,27 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
             className="relative -mx-4 -mt-[calc(var(--header-h)+1.5rem)] overflow-hidden rounded-b-[28px] bg-(image:--band-bg) px-4 pb-4 pt-[calc(var(--header-h)+0.75rem)] text-(--text-ink) sm:-mx-6 sm:px-6"
         >
             <h1 className="sr-only">Home</h1>
-            {night && <NightStars />}
+            {night ? <NightStars /> : <Sparkles />}
             <div className="relative mx-auto flex w-full max-w-5xl items-end gap-3">
-                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div
                         data-testid="home-greeting-text"
-                        className="min-w-0 font-display text-2xl font-extrabold leading-[1.1] tracking-tight"
+                        className="flex min-w-0 text-sm font-bold text-(--text-muted)"
                     >
                         {isMemberLoading ? (
                             <Skeleton
                                 data-testid="home-greeting-text-skeleton"
-                                className="h-8 w-40 max-w-full"
+                                className="h-5 w-40 max-w-full"
                             />
                         ) : name ? (
                             <>
-                                <span className="block whitespace-pre">
-                                    {`${timeOfDay}, `}
+                                <span className="shrink-0 whitespace-pre">
+                                    {`${greeting}, `}
                                 </span>
-                                <span className="flex min-w-0">
-                                    <TruncatedText text={name} />
-                                    <span className="shrink-0 whitespace-pre">
-                                        {punct}
-                                    </span>
-                                </span>
+                                <TruncatedText text={name} />
                             </>
                         ) : (
-                            <span className="block whitespace-pre">
-                                {`${timeOfDay}${punct}`}
-                            </span>
+                            greeting
                         )}
                     </div>
                     {figure}

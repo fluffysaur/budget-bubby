@@ -131,7 +131,9 @@ test.describe("Inbox triage", () => {
         ).toBeVisible();
     });
 
-    test("Enter finishes a rename without saving the card", async ({ page }) => {
+    test("Enter finishes a rename without saving the card", async ({
+        page,
+    }) => {
         await openWith(page, [capture("z", "Zenith Trading", 12.6, 40)]);
         await page
             .getByRole("button", { name: "Edit name: Zenith Trading" })
@@ -175,16 +177,18 @@ test.describe("Inbox triage", () => {
         await expect(page.getByTestId("spend-inbox-badge")).toHaveText("2");
     });
 
-    test("Spend shows the Sort alert on both tabs until everything is sorted", async ({
+    test("Expenses shows the Sort alert until everything is sorted", async ({
         page,
     }) => {
         await freshInbox(page);
-        for (const tab of ["expenses", "budget"]) {
-            await page.goto(`/spend/${tab}`);
-            await expect(
-                page.getByRole("group", { name: "3 to sort" }),
-            ).toBeInViewport();
-        }
+        const bar = page.getByRole("group", { name: "3 to sort" });
+        await page.goto("/spend/budget");
+        await expect(
+            page.getByRole("heading", { name: "Set aside" }),
+        ).toBeVisible();
+        await expect(page.getByTestId("sort-alert")).toHaveCount(0);
+        await page.goto("/spend/expenses");
+        await expect(bar).toBeInViewport();
 
         await page
             .getByTestId("sort-alert")

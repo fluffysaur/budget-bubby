@@ -7,7 +7,8 @@
  * - Synchronizes active sub-tab with URL (/spend/expenses | /spend/budget)
  * - One month picker for both tabs, on the title row (above the tabs on
  *   mobile). It docks into the header once it scrolls under it.
- * - The Sort alert sits above the tabs while captures are waiting
+ * - The Sort alert shows on Expenses only while captures are waiting: under
+ *   the header on phones, under the tabs on desktop so they never move
  * - Phones have no tabs: the page name and a back arrow to the Spend menu
  * - The open tab renders its actions into a slot beside the tabs
  */
@@ -189,7 +190,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                         </div>
                     }
                 />
-                <SortAlertCard />
+                {isPhone && activeTab === "expenses" && <SortAlertCard />}
             </div>
 
             {/* Sub-tabs, with the open tab's actions beside them (below on mobile) */}
@@ -231,6 +232,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                         }
                         aria-hidden={activeTab !== "expenses"}
                     >
+                        {!isPhone && <SortAlertCard className="pb-4" />}
                         <ExpensesPage
                             embedded={true}
                             selectedMonth={selectedMonth}

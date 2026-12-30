@@ -6,11 +6,11 @@
  * listed here.
  */
 
-import { useMemo, useState } from "react";
-import { ChevronRight, Plus } from "lucide-react";
+import { createElement, useMemo, useState } from "react";
+import { ChevronRight, Plus, Tag } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
-import { CategoryBadge } from "../ui/CategoryBadge";
+import { MetaList } from "../ui/MetaList";
 import { CurrencyText } from "../ui/CurrencyText";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { SkeletonGroup, SkeletonListRow } from "../ui/Skeleton";
@@ -20,7 +20,8 @@ import { useExpensesQuery } from "../../hooks/finance/expenses";
 import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useInvalidateFinance } from "../../hooks/finance/shared";
 import { useCurrentMonth } from "../../hooks/useCurrentMonth";
-import { formatDisplayDate } from "../../lib/dateUtils";
+import { MONTH_NAMES_SHORT } from "../../lib/dateUtils";
+import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import { toSgtDateString } from "../../lib/bubby/dates";
 import type { Category, Expense, ExpenseFilter } from "../../types/finance";
@@ -31,6 +32,40 @@ const EMPTY_CATEGORIES: Category[] = [];
 
 function recency(e: Expense): string {
     return `${e.date}|${e.time ?? ""}|${e.created_at ?? ""}`;
+}
+
+/** 'YYYY-MM-DD' as '24 Oct'. Rows are all from the current month. */
+function shortDate(date: string): string {
+    const [, month, day] = date.slice(0, 10).split("-").map(Number);
+    return `${day} ${MONTH_NAMES_SHORT[month - 1]}`;
+}
+
+/** The category's icon on its tint, as on the Expenses ledger. */
+function RowTile({ expense, cat }: { expense: Expense; cat?: Category }) {
+    const tint = expense.goal_id ? "var(--pastel-lilac)" : cat?.color;
+    return (
+        <span
+            aria-hidden="true"
+            data-testid="recent-tile"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--bg-cream)"
+            style={
+                tint
+                    ? {
+                          backgroundColor: `color-mix(in srgb, ${tint} 28%, var(--bg-card))`,
+                      }
+                    : undefined
+            }
+        >
+            {expense.goal_id ? (
+                <span className="text-base">🎯</span>
+            ) : (
+                createElement(
+                    cat ? getCategoryIconComponent(cat.icon) : Tag,
+                    { className: "h-4 w-4 text-(--text-ink)" },
+                )
+            )}
+        </span>
+    );
 }
 
 export interface RecentTransactionsCardProps {
@@ -150,6 +185,7 @@ export function RecentTransactionsCard({
                                     onClick={() => setEditing(e)}
                                     className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left cursor-pointer"
                                 >
+                                    <RowTile expense={e} cat={cat} />
                                     <div className="min-w-0 flex-1">
                                         <span className="block truncate text-sm font-bold text-(--text-ink)">
                                             <span className="sr-only">
@@ -157,24 +193,14 @@ export function RecentTransactionsCard({
                                             </span>
                                             {e.item}
                                         </span>
-                                        <div className="mt-0.5 flex min-w-0 items-center gap-2">
-                                            {(cat || e.goal_id) && (
-                                                <CategoryBadge
-                                                    name={
-                                                        e.goal_id
-                                                            ? "Goal"
-                                                            : (cat?.name ??
-                                                              "Category")
-                                                    }
-                                                    color={cat?.color}
-                                                    icon={cat?.icon}
-                                                    size="sm"
-                                                />
-                                            )}
-                                            <span className="shrink-0 text-2xs font-semibold text-(--text-muted)">
-                                                {formatDisplayDate(e.date)}
-                                            </span>
-                                        </div>
+                                        <MetaList
+                                            nowrap
+                                            className="mt-0.5 text-xs font-semibold text-(--text-muted)"
+                                            items={[
+                                                e.goal_id ? "Goal" : cat?.name,
+                                                shortDate(e.date),
+                                            ]}
+                                        />
                                     </div>
                                     <div className="shrink-0 text-(--text-ink)">
                                         <CurrencyText
