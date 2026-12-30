@@ -22,7 +22,7 @@ export interface CategoryMeterCardProps {
 }
 
 const CARD_CLASS =
-    "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[20px] border border-(--border-slab) bg-(--bg-card) p-3.5 text-left shadow-slab";
+    "flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-[20px] border border-(--border-slab) bg-(--bg-card) p-2.5 text-left shadow-slab sm:gap-2 sm:p-3.5";
 
 export const CategoryMeterCard = React.memo(function CategoryMeterCard({
     id,
@@ -43,11 +43,11 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
 
     const content = (
         <>
-            <span className="flex w-full min-w-0 items-center gap-2">
+            <span className="flex w-full min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
                 {icon ? (
                     <span
                         aria-hidden="true"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl sm:h-8 sm:w-8"
                         style={{
                             backgroundColor: `color-mix(in srgb, ${color} 16%, var(--bg-card))`,
                         }}
@@ -55,7 +55,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                         <StickerIcon
                             icon={getCategoryIconComponent(icon)}
                             tint={color}
-                            className="h-5 w-5"
+                            className="h-4.5 w-4.5 sm:h-5 sm:w-5"
                         />
                     </span>
                 ) : (
@@ -65,7 +65,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                         style={{ backgroundColor: color }}
                     />
                 )}
-                <span className="min-w-0 flex-1 truncate text-xs font-medium text-(--text-muted)">
+                <span className="w-full min-w-0 truncate text-xs font-medium text-(--text-muted) sm:flex-1">
                     {name}
                 </span>
             </span>

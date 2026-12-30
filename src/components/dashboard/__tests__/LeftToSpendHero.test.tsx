@@ -74,7 +74,7 @@ describe("LeftToSpendPulse", () => {
     });
 
     it("narrows the cards to peek at a fourth only when there is one", () => {
-        const peek = "basis-[calc((100%-1.5rem)/2.5)]";
+        const peek = "basis-[calc((100%-2.5rem)/3)]";
         const { rerender } = render(<LeftToSpendPulse summary={many} />);
         const first = () =>
             screen.getByTestId("category-row").firstElementChild;

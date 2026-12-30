@@ -108,7 +108,7 @@ export const LeftToSpendPulse = React.memo(function LeftToSpendPulse({
     const { categories } = summary;
     const cardClass =
         categories.length > ROW_FIT
-            ? "shrink-0 snap-start basis-[calc((100%-1.5rem)/2.5)] sm:basis-44 sm:grow"
+            ? "shrink-0 snap-start basis-[calc((100%-2.5rem)/3)] sm:basis-44 sm:grow"
             : "shrink-0 snap-start basis-[calc((100%-1.25rem)/3)] sm:basis-[calc((100%-1.75rem)/3)]";
 
     return (
