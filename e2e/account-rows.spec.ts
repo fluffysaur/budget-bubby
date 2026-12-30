@@ -37,7 +37,7 @@ test.describe("Account rows", () => {
         // Phone emulation: no desktop scrollbar eating 15px of a 360px screen
         test.use({ isMobile: true, hasTouch: true });
 
-        test("aligns columns and keeps the sparkline visible at 360px", async ({
+        test("runs the trend under the name and amount at 360px", async ({
             page,
         }) => {
             await page.setViewportSize({ width: 360, height: 780 });
@@ -57,14 +57,18 @@ test.describe("Account rows", () => {
                         name: name.width,
                         sparkX: spark.x,
                         sparkWidth: spark.width,
+                        // Clear space between the text and the trend below it
+                        sparkGap:
+                            spark.top - Math.max(name.bottom, amount.bottom),
                         amountRight: amount.right,
                         overflow: row.scrollWidth - row.clientWidth,
                     };
                 }),
             );
             for (const row of layout) {
-                expect(row.name).toBeGreaterThanOrEqual(78);
-                expect(row.sparkWidth).toBeGreaterThanOrEqual(63);
+                expect(row.name).toBeGreaterThanOrEqual(150);
+                expect(row.sparkWidth).toBeGreaterThanOrEqual(240);
+                expect(row.sparkGap).toBeGreaterThanOrEqual(0);
                 expect(row.sparkX).toBeCloseTo(layout[0].sparkX, 0);
                 expect(row.amountRight).toBeCloseTo(layout[0].amountRight, 0);
                 expect(row.overflow).toBeLessThanOrEqual(0);
@@ -77,6 +81,25 @@ test.describe("Account rows", () => {
                 ),
             ).toBeLessThanOrEqual(0);
         });
+    });
+
+    test("puts the trend between the name and amount on a wide screen", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto("/accounts/balances");
+        const row = page.getByTestId("account-row").first();
+        await expect(row).toBeVisible();
+        const [name, spark, amount] = await row.evaluate((el) =>
+            Array.from(el.children)
+                .slice(1)
+                .map((cell) => {
+                    const { left, right } = cell.getBoundingClientRect();
+                    return { left, right };
+                }),
+        );
+        expect(spark.left).toBeGreaterThanOrEqual(name.right);
+        expect(amount.left).toBeGreaterThanOrEqual(spark.right);
     });
 
     test("reorders with the keyboard and keeps the order", async ({ page }) => {
@@ -152,13 +175,24 @@ test.describe("Account rows", () => {
     }) => {
         await page.setViewportSize({ width: 320, height: 780 });
         await page.goto("/accounts/balances");
+        await expect(page.getByTestId("account-row").first()).toBeVisible();
+        // The demo names all fit
+        const longName = "Demo Bank Joint Household Savings Account";
+        await page.evaluate(async (name) => {
+            const path = "/src/services/mock/context.ts";
+            const { loadInitialData, STORAGE_KEY } = await import(path);
+            const data = loadInitialData();
+            data.accounts[0].name = name;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }, longName);
+        await page.reload();
         const info = page
             .getByRole("button", { name: /^show full name:/i })
             .first();
         if (isMobile) await info.tap();
         else await info.click();
 
-        await expect(page.getByRole("tooltip")).toBeVisible();
+        await expect(page.getByRole("tooltip")).toHaveText(longName);
         await expect(page.getByRole("dialog")).toHaveCount(0);
     });
 
@@ -185,5 +219,83 @@ test.describe("Account rows", () => {
         await expect(
             page.getByRole("heading", { name: "Edit Account" }),
         ).toBeVisible();
+    });
+});
+
+test.describe("Net worth sheet", () => {
+    test.use({ isMobile: true, hasTouch: true });
+
+    test("opens from the header at 360px and Back closes it", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 360, height: 780 });
+        await page.goto("/accounts/balances");
+        await page
+            .getByRole("button", { name: "Net worth history" })
+            .click();
+
+        const sheet = page.getByRole("dialog", { name: "Net Worth" });
+        await expect(sheet.getByTestId("net-worth-figure")).toBeVisible();
+        await expect(sheet.locator(".recharts-area")).toBeVisible();
+        await sheet.getByRole("button", { name: "Cash", exact: true }).click();
+        await expect(
+            sheet.getByTestId("net-worth-breakdown"),
+        ).not.toContainText("CPF");
+        expect(
+            await sheet.evaluate(
+                (el) =>
+                    Math.max(
+                        ...Array.from(el.querySelectorAll("*"), (node) =>
+                            node.getBoundingClientRect().right,
+                        ),
+                    ) - window.innerWidth,
+            ),
+        ).toBeLessThanOrEqual(0);
+
+        await page.goBack();
+        await expect(sheet).toBeHidden();
+        await expect(page).toHaveURL(/\/accounts\/balances$/);
+    });
+
+    test("Update Balances stacks on the empty chart, Back closes one at a time", async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 360, height: 780 });
+        await page.goto("/accounts/balances");
+        await expect(page.getByTestId("account-row").first()).toBeVisible();
+        // No history for any real account, so the chart offers Update
+        // Balances. The mock reseeds 18 or fewer snapshots, hence 19 strays.
+        await page.evaluate(async () => {
+            const path = "/src/services/mock/context.ts";
+            const { loadInitialData, STORAGE_KEY } = await import(path);
+            const accountSnapshots = Array.from({ length: 19 }, (_, i) => ({
+                id: `stray-${i}`,
+                account_id: "stray",
+                household_id: "stray",
+                balance: 0,
+                snapshot_date: "2020-01-01",
+            }));
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({ ...loadInitialData(), accountSnapshots }),
+            );
+        });
+        await page.reload();
+
+        await page.getByRole("button", { name: "Net worth history" }).click();
+        const sheet = page.getByRole("dialog", { name: "Net Worth" });
+        await sheet.getByRole("button", { name: "Update Balances" }).click();
+
+        const search = page.getByPlaceholder(/search accounts/i);
+        await expect(search).toBeVisible();
+        // On top, not behind the sheet
+        await search.click();
+
+        await page.goBack();
+        await expect(search).toBeHidden();
+        await expect(sheet).toBeVisible();
+        await page.goBack();
+        await expect(sheet).toBeHidden();
+        await expect(page).toHaveURL(/\/accounts\/balances$/);
     });
 });

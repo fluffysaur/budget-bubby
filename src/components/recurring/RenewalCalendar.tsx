@@ -116,17 +116,8 @@ export function RenewalCalendar({
 
     return (
         <div className={`space-y-4 ${className}`}>
-            {/* Header: title + year stepper */}
-            <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-(--pastel-lilac) text-(--text-on-pastel) border-2 border-(--border-ink) shadow-cute-sm">
-                        <Calendar className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-base font-bold text-(--text-ink) font-display">
-                        Calendar
-                    </h3>
-                </div>
-
+            {/* Year stepper */}
+            <div className="flex items-center justify-center">
                 <div className="flex items-center gap-1">
                     <Button
                         variant="ghost"
@@ -183,10 +174,10 @@ export function RenewalCalendar({
                             aria-label={mask(
                                 `${MONTH_NAMES_FULL[m.month - 1]} ${year}, ${formatSGD(m.total)}`,
                             )}
-                            className={`relative overflow-hidden flex flex-col items-center justify-between gap-1.5 min-h-16 px-1 py-2 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) transition-press cursor-pointer ${
+                            className={`relative overflow-hidden flex flex-col items-center justify-between gap-1.5 min-h-16 px-1 py-2 rounded-xl border border-(--border-subtle) bg-(--bg-card) transition-press cursor-pointer active:scale-[0.97] ${
                                 isSelected
-                                    ? "ring-2 ring-(--border-ink) translate-x-0.5 translate-y-0.5"
-                                    : "shadow-cute-sm hover:bg-(--bg-cream) active:translate-x-0.5 active:translate-y-0.5"
+                                    ? "ring-2 ring-(--text-ink)"
+                                    : "hover:bg-(--bg-cream)"
                             }`}
                         >
                             <span
@@ -198,7 +189,7 @@ export function RenewalCalendar({
                             <span
                                 className={`relative text-[11px] font-bold uppercase tracking-wider ${
                                     isCurrent
-                                        ? "px-1.5 rounded-full bg-(--pastel-mint) border-2 border-(--border-ink) text-(--text-on-pastel)"
+                                        ? "px-1.5 rounded-full bg-(--pastel-mint) text-(--text-on-pastel)"
                                         : "text-(--text-muted)"
                                 }`}
                             >
@@ -222,8 +213,8 @@ export function RenewalCalendar({
             </div>
 
             {/* Selected month detail */}
-            <div className="rounded-xl border-2 border-(--border-ink) bg-(--bg-cream) p-3">
-                <div className="flex items-baseline justify-between gap-2 pb-2 border-b-2 border-(--border-ink)/15">
+            <div>
+                <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-(--border-subtle)">
                     <p className="text-sm font-bold text-(--text-ink) font-display">
                         {MONTH_NAMES_FULL[selectedMonth - 1]} {year}
                     </p>

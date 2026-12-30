@@ -2,9 +2,8 @@
  * AccountsPage Component
  * Full page coordinating:
  * - Active perspective (Combined Household vs each member)
- * - Net worth summary card (total of all account balances)
- * - Net Worth progression chart (NetWorthChart)
- * - Grouped account listings with Notion-style table/card view (AccountGroupList)
+ * - Net worth header (NetWorthHeader); tapping it opens NetWorthSheet
+ * - Slim account lists by section, with a card view (AccountGroupList)
  * - Quick individual balance update modal (UpdateBalanceModal)
  * - Accounts, Credit Cards and Miles, synced with the URL (/accounts/miles)
  * - Phones have no tabs: the page name and a back arrow to the Accounts menu
@@ -12,14 +11,13 @@
 
 import { useState, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { TrendingUp, CalendarCheck, Plus } from "lucide-react";
+import { CalendarCheck, Plus } from "lucide-react";
 import { m } from "motion/react";
 import { getFadeRise } from "../lib/motion";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
     Button,
-    StatCard,
     SegmentedTabs,
     AccountsContentSkeleton,
     QueryErrorAlert,
@@ -33,7 +31,6 @@ import { useCreditCardStatementsQuery } from "../hooks/finance/cards";
 import { useInvalidateFinance } from "../hooks/finance/shared";
 import { useCurrentMonth } from "../hooks/useCurrentMonth";
 import { usePhoneLayout } from "../hooks/usePhoneLayout";
-import { formatSGD } from "../lib/currency";
 import {
     calculateCardDebt,
     filterStatementsForPerspective,
@@ -47,20 +44,14 @@ import { Alert } from "../components/ui/Alert";
 import { TruncatedText } from "../components/ui/TruncatedText";
 import { useEnsureCpfAccounts } from "../hooks/useEnsureCpfAccounts";
 import { unmatchedCpfAccounts } from "../lib/cpfAccounts";
-import { NetWorthChart } from "../components/accounts/NetWorthChart";
+import { NetWorthHeader } from "../components/accounts/NetWorthHeader";
+import { NetWorthSheet } from "../components/accounts/NetWorthSheet";
+import { useNetWorthSummary } from "../hooks/useNetWorthSummary";
 import { CreditCardTrackerSection } from "../components/accounts/CreditCardTrackerSection";
 import { MilesTabSection } from "../components/accounts/miles/MilesTabSection";
-import { AccountTypeFilterBar } from "../components/accounts/AccountTypeFilterBar";
-import {
-    calculateFilteredNetWorth,
-    filterAccountsByTypes,
-    getAccountFilterLabel,
-    includesCardDebt,
-    toggleAccountType,
-} from "../lib/accountTypeFilter";
 import { ACCOUNTS_PAGES } from "../lib/sectionNav";
 import { resolveSection, sectionPagePath } from "../lib/sectionPaths";
-import type { Account, AccountType } from "../types/finance";
+import type { Account } from "../types/finance";
 
 export interface AccountsPageProps {
     className?: string;
@@ -89,7 +80,13 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
         refetch: refetchAccounts,
     } = useAccountsQuery(perspective);
     const { data: snapshots } = useAccountSnapshotsQuery(perspective);
-    const { data: statementsData } = useCreditCardStatementsQuery();
+    const {
+        data: statementsData,
+        isError: statementsError,
+        error: statementsErrorObj,
+        refetch: refetchStatements,
+    } = useCreditCardStatementsQuery();
+    const netWorthSummary = useNetWorthSummary();
     const { mutateAsync: reorderAccounts } = useReorderAccountsMutation();
 
     const accounts = useMemo(() => accountsData || [], [accountsData]);
@@ -109,6 +106,7 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
     );
 
     // Modal States
+    const [isNetWorthOpen, setIsNetWorthOpen] = useState<boolean>(false);
     const [isUpdateModalOpen, setIsUpdateModalOpen] = useState<boolean>(false);
     const [selectedAccount, setSelectedAccount] = useState<Account | null>(
         null,
@@ -135,42 +133,15 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
         invalidateAccounts();
     };
 
-    // Account type filter (empty = All)
-    const [typeFilter, setTypeFilter] = useState<AccountType[]>([]);
-    const availableTypes = useMemo(
-        () => Array.from(new Set(accounts.map((a) => a.type))),
-        [accounts],
-    );
-    // Drop stale selections (e.g. the last Other account was deleted)
-    const activeTypes = useMemo(
-        () => typeFilter.filter((t) => availableTypes.includes(t)),
-        [typeFilter, availableTypes],
-    );
-    const filterLabel = useMemo(
-        () => getAccountFilterLabel(activeTypes),
-        [activeTypes],
-    );
-    const filteredAccounts = useMemo(
-        () => filterAccountsByTypes(accounts, activeTypes),
-        [accounts, activeTypes],
-    );
-    const debtApplies = includesCardDebt(activeTypes);
-
-    // Metrics Calculations
     const cardDebt = useMemo(
         () => calculateCardDebt(statements, currentMonth),
         [statements, currentMonth],
     );
 
-    const netWorth = useMemo(
-        () => calculateFilteredNetWorth(accounts, activeTypes, cardDebt),
-        [accounts, activeTypes, cardDebt],
-    );
-
-    const chartStatements = useMemo(
-        () => (debtApplies ? statements : []),
-        [debtApplies, statements],
-    );
+    const handleOpenBulkUpdate = () => {
+        setSelectedAccount(null);
+        setIsUpdateModalOpen(true);
+    };
 
     return (
         <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
@@ -227,6 +198,13 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                                 onRetry={() => void refetchAccounts()}
                             />
                         )}
+                        {/* Net worth needs statements for the card debt */}
+                        {!accountsError && statementsError && !statementsData && (
+                            <QueryErrorAlert
+                                error={statementsErrorObj}
+                                onRetry={() => void refetchStatements()}
+                            />
+                        )}
                         {unmatchedCpf.length > 0 && (
                             <Alert variant="warning" title="Match CPF">
                                 <p>
@@ -260,12 +238,14 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                                 </ul>
                             </Alert>
                         )}
-                        {/* Action Buttons Row */}
+                        <NetWorthHeader
+                            summary={netWorthSummary}
+                            onOpen={() => setIsNetWorthOpen(true)}
+                        />
                         <div className="flex items-center justify-end gap-2">
                             <Button
                                 variant="secondary"
-                                aria-label="Add Account"
-                                className="flex-1 sm:flex-initial"
+                                className="min-h-11"
                                 leftIcon={
                                     <Plus
                                         className="h-4 w-4"
@@ -278,98 +258,47 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                             </Button>
                             <Button
                                 variant="primary"
-                                aria-label="Update Balances"
-                                className="flex-1 sm:flex-initial"
+                                className="min-h-11"
                                 leftIcon={
                                     <CalendarCheck
                                         className="h-4 w-4"
                                         strokeWidth={2.5}
                                     />
                                 }
-                                onClick={() => {
-                                    setSelectedAccount(null);
-                                    setIsUpdateModalOpen(true);
-                                }}
+                                onClick={handleOpenBulkUpdate}
                             >
                                 Update Balances
                             </Button>
                         </div>
-                        {(!accountsError || Boolean(accountsData)) && (
-                            <>
-                                {/* Shared account type filter */}
-                                <AccountTypeFilterBar
-                                    selected={activeTypes}
-                                    availableTypes={availableTypes}
-                                    onToggle={(type) =>
-                                        setTypeFilter(
-                                            toggleAccountType(
-                                                activeTypes,
-                                                type,
-                                            ),
-                                        )
-                                    }
-                                    onClear={() => setTypeFilter([])}
+                        {(!accountsError || Boolean(accountsData)) &&
+                            (isLoading ? (
+                                <AccountsContentSkeleton />
+                            ) : (
+                                <AccountGroupList
+                                    accounts={accounts}
+                                    snapshots={snapshots}
+                                    onUpdateBalance={handleOpenUpdateModal}
+                                    onEditAccount={(acc) => {
+                                        setAccountToEdit(acc);
+                                        setIsEditModalOpen(true);
+                                    }}
+                                    onAddAccount={() => setIsAddModalOpen(true)}
+                                    onReorderAccounts={reorderAccounts}
                                 />
-
-                                {/* Net Worth */}
-                                <StatCard
-                                    title={<TruncatedText text={filterLabel} />}
-                                    loading={isLoading}
-                                    value={formatSGD(netWorth)}
-                                    subtitle={
-                                        debtApplies && cardDebt > 0
-                                            ? `${formatSGD(cardDebt)} card debt`
-                                            : `${filteredAccounts.length} account${filteredAccounts.length === 1 ? "" : "s"}`
-                                    }
-                                    tooltip={
-                                        debtApplies
-                                            ? "Account balances minus unpaid card statements."
-                                            : "Account balances for the selected types."
-                                    }
-                                    icon={<TrendingUp className="h-4 w-4" />}
-                                    iconBg="bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400"
-                                />
-
-                                {/* Loading Indicator */}
-                                {isLoading ? (
-                                    <AccountsContentSkeleton />
-                                ) : (
-                                    <>
-                                        {/* Net Worth Progression Area Chart */}
-                                        <NetWorthChart
-                                            accounts={filteredAccounts}
-                                            snapshots={snapshots}
-                                            statements={chartStatements}
-                                            title={filterLabel}
-                                            onUpdateBalances={() => {
-                                                setSelectedAccount(null);
-                                                setIsUpdateModalOpen(true);
-                                            }}
-                                        />
-
-                                        {/* Grouped Accounts Listing with Table / Card view */}
-                                        <AccountGroupList
-                                            accounts={filteredAccounts}
-                                            snapshots={snapshots}
-                                            onUpdateBalance={
-                                                handleOpenUpdateModal
-                                            }
-                                            onEditAccount={(acc) => {
-                                                setAccountToEdit(acc);
-                                                setIsEditModalOpen(true);
-                                            }}
-                                            onAddAccount={() =>
-                                                setIsAddModalOpen(true)
-                                            }
-                                            onReorderAccounts={reorderAccounts}
-                                        />
-                                    </>
-                                )}
-                            </>
-                        )}
+                            ))}
                     </div>
                 )}
             </m.div>
+
+            <NetWorthSheet
+                isOpen={isNetWorthOpen && activeTab === ACCOUNTS_PAGES[0].id}
+                onClose={() => setIsNetWorthOpen(false)}
+                accounts={accounts}
+                snapshots={snapshots}
+                statements={statements}
+                cardDebt={cardDebt}
+                onUpdateBalances={handleOpenBulkUpdate}
+            />
 
             {/* Individual & Multi Account Balance Modal */}
             <UpdateBalanceModal

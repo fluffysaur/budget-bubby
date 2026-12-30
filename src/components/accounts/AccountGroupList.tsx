@@ -1,23 +1,16 @@
 /**
  * AccountGroupList Component
- * Groups accounts by type:
- * - Cash Accounts
- * - Investment Portfolio
- * - CPF (OA, SA, MA)
- * - Other Assets
+ * Slim lists in sections: Cash, Investments & CPF, and Other when such
+ * accounts exist. Each heading shows its total.
  * Supports:
  * - Compact brokerage-style row view (default) or Card view
  * - $ / % toggle for the 6-month change
  * - Edit mode: reorder within a group and open account settings
- * - Tap balance (or pencil) opens the Update Balance modal
+ * - Tapping a row opens the Update Balance modal
  */
 
 import { useState, useMemo, type ReactNode } from "react";
 import {
-    Wallet,
-    TrendingUp,
-    Landmark,
-    Layers,
     PiggyBank,
     Pencil,
     LayoutGrid,
@@ -28,7 +21,7 @@ import {
 import type { Account, AccountType } from "../../types/finance";
 import { m, AnimatePresence } from "motion/react";
 import { listItem } from "../../lib/motion";
-import { EmptyStateCard, Button } from "../ui";
+import { EmptyStateCard, Button, Card } from "../ui";
 import { AccountCard } from "./AccountCard";
 import { AccountRow } from "./AccountRow";
 import { ReorderableAccounts } from "./ReorderableAccounts";
@@ -52,46 +45,11 @@ export interface AccountGroupListProps {
     className?: string;
 }
 
-interface GroupConfig {
-    type: AccountType;
-    title: string;
-    description: string;
-    icon: typeof Wallet;
-    headerColor: string;
-}
-
-const GROUP_CONFIGS: GroupConfig[] = [
-    {
-        type: "Cash",
-        title: "Cash",
-        description:
-            "Everyday checking, high-yield savings, and liquid emergency reserves",
-        icon: Wallet,
-        headerColor: "text-emerald-600 dark:text-emerald-400",
-    },
-    {
-        type: "Investment",
-        title: "Investments",
-        description:
-            "Equities, ETFs, brokerages (SGX CDP, IBKR, Webull, Moomoo)",
-        icon: TrendingUp,
-        headerColor: "text-blue-600 dark:text-blue-400",
-    },
-    {
-        type: "CPF",
-        title: "CPF",
-        description: "Ordinary Account, Special Account, and MediSave balances",
-        icon: Landmark,
-        headerColor: "text-purple-600 dark:text-purple-400",
-    },
-    {
-        type: "Other",
-        title: "Other Assets",
-        description:
-            "Miscellaneous stores of value, precious metals, and alternative assets",
-        icon: Layers,
-        headerColor: "text-amber-600 dark:text-amber-400",
-    },
+/** Stored order is per type, so a section's types reorder separately. */
+const SECTIONS: { title: string; types: AccountType[] }[] = [
+    { title: "Cash", types: ["Cash"] },
+    { title: "Investments & CPF", types: ["Investment", "CPF"] },
+    { title: "Other", types: ["Other"] },
 ];
 
 export function AccountGroupList({
@@ -119,39 +77,25 @@ export function AccountGroupList({
         [accounts, trends, isPrivacyMode],
     );
 
-    // Accounts arrive already filtered by the shared account type filter
-    const filteredAccounts = accounts;
-
-    // Total assets across all visible accounts
-    const totalAssets = useMemo(() => {
-        return (
-            Math.round(
-                filteredAccounts.reduce((sum, a) => sum + a.balance, 0) * 100,
-            ) / 100
-        );
-    }, [filteredAccounts]);
-
-    // Group accounts by type
-    const groupedData = useMemo(() => {
-        return GROUP_CONFIGS.map((config) => {
-            const groupAccounts = filteredAccounts.filter(
-                (a) => a.type === config.type,
-            );
-            const subtotal =
-                Math.round(
-                    groupAccounts.reduce((sum, a) => sum + a.balance, 0) * 100,
-                ) / 100;
-            const sharePercentage =
-                totalAssets > 0 ? (subtotal / totalAssets) * 100 : 0;
-
-            return {
-                ...config,
-                accounts: groupAccounts,
-                subtotal,
-                sharePercentage,
-            };
-        }).filter((g) => g.accounts.length > 0);
-    }, [filteredAccounts, totalAssets]);
+    const sections = useMemo(
+        () =>
+            SECTIONS.map(({ title, types }) => {
+                const groups = types
+                    .map((type) => ({
+                        type,
+                        accounts: accounts.filter((a) => a.type === type),
+                    }))
+                    .filter((g) => g.accounts.length > 0);
+                const total =
+                    Math.round(
+                        groups
+                            .flatMap((g) => g.accounts)
+                            .reduce((sum, a) => sum + a.balance, 0) * 100,
+                    ) / 100;
+                return { title, groups, total };
+            }).filter((section) => section.groups.length > 0),
+        [accounts],
+    );
 
     const renderCard = (account: Account, dragHandle?: ReactNode) => (
         <AccountCard
@@ -178,50 +122,65 @@ export function AccountGroupList({
         />
     );
 
-    const renderAccounts = (groupAccounts: Account[]) => {
+    const renderSection = (groups: { type: AccountType; accounts: Account[] }[]) => {
         const isCards = viewMode === "cards";
         const render = isCards ? renderCard : renderRow;
-        const listClass = isCards
-            ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-            : "rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) divide-y-2 divide-(--border-ink) shadow-cute";
+        const gridClass = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4";
+        const rowsClass = "divide-y divide-(--border-subtle)";
+        const rowClass = "transition-press active:scale-[0.99]";
 
+        let content: ReactNode;
         if (editing && onReorderAccounts) {
-            return (
+            content = groups.map((group) => (
                 <ReorderableAccounts
-                    accounts={groupAccounts}
+                    key={group.type}
+                    accounts={group.accounts}
                     onReorder={onReorderAccounts}
                     onAnnounce={setAnnouncement}
                     // One column while editing: dragging sorts along one axis
-                    className={isCards ? "flex flex-col gap-4" : listClass}
+                    className={isCards ? "flex flex-col gap-4" : rowsClass}
                     itemClassName={
-                        isCards
-                            ? "rounded-2xl"
-                            : "bg-(--bg-card) first:rounded-t-xl last:rounded-b-xl"
+                        isCards ? "rounded-[22px]" : "bg-(--bg-card)"
                     }
                 >
                     {render}
                 </ReorderableAccounts>
+            ));
+        } else {
+            content = (
+                <AnimatePresence initial={false}>
+                    {groups
+                        .flatMap((g) => g.accounts)
+                        .map((account) => (
+                            <m.div
+                                key={account.id}
+                                {...listItem}
+                                className={isCards ? undefined : rowClass}
+                            >
+                                {render(account)}
+                            </m.div>
+                        ))}
+                </AnimatePresence>
             );
         }
 
+        if (isCards) {
+            return (
+                <div
+                    className={
+                        editing && onReorderAccounts
+                            ? "flex flex-col gap-4"
+                            : gridClass
+                    }
+                >
+                    {content}
+                </div>
+            );
+        }
         return (
-            <div className={`${listClass} ${isCards ? "" : "overflow-hidden"}`}>
-                <AnimatePresence initial={false}>
-                    {groupAccounts.map((account) => (
-                        <m.div
-                            key={account.id}
-                            {...listItem}
-                            className={
-                                isCards
-                                    ? undefined
-                                    : "transition-colors hover:bg-(--bg-cream)"
-                            }
-                        >
-                            {render(account)}
-                        </m.div>
-                    ))}
-                </AnimatePresence>
-            </div>
+            <Card padding="none" className={`px-3.5 ${rowsClass}`}>
+                {content}
+            </Card>
         );
     };
 
@@ -352,80 +311,19 @@ export function AccountGroupList({
                 {announcement}
             </p>
 
-            {/* Grouped Account Sections */}
-            {filteredAccounts.length === 0 ? (
-                <EmptyStateCard
-                    icon={<Landmark className="h-6 w-6" />}
-                    title="No Accounts"
-                    description="Add an account to start tracking balances."
-                    action={
-                        onAddAccount && (
-                            <Button
-                                variant="primary"
-                                onClick={onAddAccount}
-                                leftIcon={
-                                    <Plus
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
-                            >
-                                Add Account
-                            </Button>
-                        )
-                    }
-                />
-            ) : (
-                groupedData.map((group) => {
-                    const Icon = group.icon;
-                    return (
-                        <section key={group.type} className="space-y-3">
-                            {/* Group Header & Subtotals */}
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-2 border-b-2 border-(--border-ink) gap-2">
-                                <div className="flex items-center gap-2.5">
-                                    <div
-                                        className={`p-2 rounded-xl bg-(--bg-card) border-2 border-(--border-ink) shadow-cute-sm ${group.headerColor}`}
-                                    >
-                                        <Icon className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <h2 className="text-base sm:text-lg font-bold text-(--text-ink) font-display tracking-tight">
-                                                {group.title}
-                                            </h2>
-                                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-(--bg-cream) text-(--text-ink) border border-(--border-ink) shadow-cute-sm">
-                                                {group.accounts.length} account
-                                                {group.accounts.length === 1
-                                                    ? ""
-                                                    : "s"}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-(--text-muted) hidden sm:block">
-                                            {group.description}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Subtotal and Asset Share Percentage */}
-                                <div className="flex items-baseline gap-2 sm:text-right">
-                                    <span className="text-(--text-ink) font-display">
-                                        <CurrencyText
-                                            amount={group.subtotal}
-                                            size="md"
-                                        />
-                                    </span>
-                                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 font-mono-num">
-                                        {group.sharePercentage.toFixed(1)}% of
-                                        assets
-                                    </span>
-                                </div>
-                            </div>
-
-                            {renderAccounts(group.accounts)}
-                        </section>
-                    );
-                })
-            )}
+            {sections.map((section) => (
+                <section key={section.title} className="space-y-2">
+                    <div className="flex items-baseline justify-between gap-3 px-1">
+                        <h2 className="min-w-0 truncate font-display text-base font-black tracking-tight text-(--text-ink)">
+                            {section.title}
+                        </h2>
+                        <span className="shrink-0 text-(--text-ink)">
+                            <CurrencyText amount={section.total} size="md" />
+                        </span>
+                    </div>
+                    {renderSection(section.groups)}
+                </section>
+            ))}
         </div>
     );
 }

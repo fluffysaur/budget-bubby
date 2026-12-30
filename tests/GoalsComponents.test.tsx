@@ -1,7 +1,7 @@
 /**
  * Comprehensive Unit & Integration Tests for Task 10:
  * Savings Goals & Milestone Tracker
- * - GoalCard
+ * - GoalCard (row) and GoalSheet (detail)
  * - AddEditGoalModal
  * - GoalsPage
  */
@@ -17,12 +17,17 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { GoalCard } from "../src/components/goals/GoalCard";
+import {
+    GoalSheet,
+    type GoalSheetProps,
+} from "../src/components/goals/GoalSheet";
 import { AddEditGoalModal } from "../src/components/goals/AddEditGoalModal";
 import { GoalsPage } from "../src/pages/GoalsPage";
 import { financeService } from "../src/services/financeService";
 import { formatSGD } from "../src/lib/currency";
 import type { Expense, SavingsGoal } from "../src/types/finance";
 import { makePlan } from "./helpers/roadmapFixtures";
+import { closeSheet, openSheet } from "./helpers/sheet";
 
 const WEDDING_CARD = "goal-card-goal-wedding-01";
 const HDB_CARD = "goal-card-goal-hdb-02";
@@ -74,9 +79,14 @@ const sampleBehindGoal: SavingsGoal = {
     created_at: "2026-01-01T00:00:00.000Z",
 };
 
-/** Opens a goal's row to reach its details. */
+/** Opens a goal's row to reach its sheet. */
 const openGoal = (name: string) =>
-    fireEvent.click(screen.getByRole("button", { name, expanded: false }));
+    fireEvent.click(screen.getByRole("button", { name }));
+
+/** A goal's sheet, already open. */
+const sheet = (props: Omit<GoalSheetProps, "isOpen" | "onClose">) => (
+    <GoalSheet isOpen onClose={() => {}} {...props} />
+);
 
 describe("GoalCard Component", () => {
     const hdbPlan = makePlan(
@@ -116,8 +126,15 @@ describe("GoalCard Component", () => {
         goal_id: sampleOnTrackGoal.id,
     });
 
-    it("shows only the emoji, title and one figure until tapped", () => {
-        render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
+    it("shows only the emoji, title and one figure on the row", () => {
+        const onOpen = vi.fn();
+        render(
+            <GoalCard
+                goal={sampleOnTrackGoal}
+                plan={hdbPlan}
+                onOpen={onOpen}
+            />,
+        );
 
         expect(screen.getByText("🏠")).toBeInTheDocument();
         expect(figure()).toHaveTextContent("S$90,000.00 left to fill");
@@ -127,31 +144,24 @@ describe("GoalCard Component", () => {
         ).not.toBeInTheDocument();
 
         openGoal("HDB Down Payment");
-        expect(screen.getByText("Target Amount")).toBeInTheDocument();
-        expect(screen.getByText("Covered Today")).toBeInTheDocument();
-        expect(screen.getByText(formatSGD(100000))).toBeInTheDocument();
-        expect(screen.getByText("Goal Spend")).toBeInTheDocument();
-        expect(screen.getByText("Pace")).toBeInTheDocument();
-        expect(screen.getByText("Fills May 2027")).toBeInTheDocument();
+        expect(onOpen).toHaveBeenCalledWith(sampleOnTrackGoal);
     });
 
-    it("closes again on a second tap", async () => {
-        render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
-        openGoal("HDB Down Payment");
-        fireEvent.click(
-            screen.getByRole("button", {
-                name: "HDB Down Payment",
-                expanded: true,
-            }),
-        );
-        await waitFor(() =>
-            expect(screen.queryByText("Target Amount")).not.toBeInTheDocument(),
-        );
+    it("holds the breakdown in the goal's sheet", () => {
+        render(sheet({ goal: sampleOnTrackGoal, plan: hdbPlan }));
+
+        const dialog = screen.getByRole("dialog", { name: "HDB Down Payment" });
+        const inSheet = within(dialog);
+        expect(inSheet.getByText("Target Amount")).toBeInTheDocument();
+        expect(inSheet.getByText("Covered Today")).toBeInTheDocument();
+        expect(inSheet.getByText(formatSGD(100000))).toBeInTheDocument();
+        expect(inSheet.getByText("Goal Spend")).toBeInTheDocument();
+        expect(inSheet.getByText("Pace")).toBeInTheDocument();
+        expect(inSheet.getByText("Fills May 2027")).toBeInTheDocument();
     });
 
     it("shows the date without a countdown", () => {
-        render(<GoalCard goal={sampleOnTrackGoal} plan={hdbPlan} />);
-        openGoal("HDB Down Payment");
+        render(sheet({ goal: sampleOnTrackGoal, plan: hdbPlan }));
         expect(screen.getByText("July 2027")).toBeInTheDocument();
         expect(screen.queryByText(/left$/)).not.toBeInTheDocument();
         expect(screen.queryByText("•")).not.toBeInTheDocument();
@@ -265,9 +275,8 @@ describe("GoalCard Component", () => {
         expect(screen.getByText("Paid for?")).toBeInTheDocument();
     });
 
-    it("shows the monthly shortfall in whole dollars in the Pace cell", () => {
-        render(<GoalCard goal={sampleBehindGoal} plan={renoPlan} />);
-        openGoal("Renovation Fund");
+    it("shows the monthly shortfall in whole dollars in the Pace row", () => {
+        render(sheet({ goal: sampleBehindGoal, plan: renoPlan }));
 
         expect(screen.getByText("Short S$920/mo")).toBeInTheDocument();
     });
@@ -275,13 +284,12 @@ describe("GoalCard Component", () => {
     it("prompts to mark an overdue goal done", () => {
         const onMarkDone = vi.fn();
         render(
-            <GoalCard
-                goal={sampleBehindGoal}
-                plan={makePlan({ status: "overdue", monthsLeft: 0 })}
-                onMarkDone={onMarkDone}
-            />,
+            sheet({
+                goal: sampleBehindGoal,
+                plan: makePlan({ status: "overdue", monthsLeft: 0 }),
+                onMarkDone,
+            }),
         );
-        openGoal("Renovation Fund");
 
         expect(
             screen.getByText(/Paid for\? Mark it done\./),
@@ -290,7 +298,7 @@ describe("GoalCard Component", () => {
         expect(onMarkDone).toHaveBeenCalledWith(sampleBehindGoal);
     });
 
-    it("opens when highlighted, and stays open after the highlight fades", () => {
+    it("rings the row when highlighted", () => {
         const card = (isHighlighted: boolean) => (
             <GoalCard
                 goal={sampleOnTrackGoal}
@@ -299,11 +307,11 @@ describe("GoalCard Component", () => {
             />
         );
         const { rerender } = render(card(false));
-        expect(screen.queryByText("Target Amount")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("goal-card-highlight-ring")).toBeNull();
         rerender(card(true));
-        expect(screen.getByText("Target Amount")).toBeInTheDocument();
-        rerender(card(false));
-        expect(screen.getByText("Target Amount")).toBeInTheDocument();
+        expect(
+            screen.getByTestId("goal-card-highlight-ring"),
+        ).toBeInTheDocument();
     });
 
     it("fires onEdit, onSpendFromGoal and onMarkDone callbacks", () => {
@@ -312,15 +320,14 @@ describe("GoalCard Component", () => {
         const onMarkDone = vi.fn();
 
         render(
-            <GoalCard
-                goal={sampleOnTrackGoal}
-                plan={hdbPlan}
-                onEdit={onEdit}
-                onSpendFromGoal={onSpend}
-                onMarkDone={onMarkDone}
-            />,
+            sheet({
+                goal: sampleOnTrackGoal,
+                plan: hdbPlan,
+                onEdit,
+                onSpendFromGoal: onSpend,
+                onMarkDone,
+            }),
         );
-        openGoal("HDB Down Payment");
 
         fireEvent.click(
             screen.getByRole("button", { name: /edit hdb down payment/i }),
@@ -347,8 +354,7 @@ describe("GoalCard Component", () => {
 
     it("offers Reopen instead of Done for a done goal", () => {
         const onReopen = vi.fn();
-        render(<GoalCard goal={sampleAchievedGoal} onReopen={onReopen} />);
-        openGoal("Wedding Fund");
+        render(sheet({ goal: sampleAchievedGoal, onReopen }));
 
         expect(
             screen.queryByRole("button", { name: /Mark Wedding Fund done/ }),
@@ -629,18 +635,48 @@ describe("GoalsPage Integration", () => {
         vi.spyOn(financeService, "getGoals").mockResolvedValue(mockGoals);
     });
 
-    it("loads goals and renders the roadmap card instead of summary stat cards", async () => {
+    it("leads with the total saved, a roadmap verdict and goal rows", async () => {
         renderGoalsPage();
 
-        await waitFor(() => {
-            expect(screen.getByTestId("roadmap-card")).toBeInTheDocument();
-        });
-        expect(screen.getByTestId("roadmap-verdict")).toBeInTheDocument();
+        // Waits on every query the total counts, which is slow on a busy machine
+        const hero = await screen.findByTestId(
+            "goals-hero",
+            {},
+            { timeout: 5000 },
+        );
+        expect(hero).toHaveTextContent("Saved of S$280,000");
+        expect(
+            within(hero).getByRole("progressbar", { name: "Goals saved" }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByTestId("roadmap-summary-verdict"),
+        ).toHaveTextContent(/On track|Short/);
         expect(
             screen.getByTestId(`goal-card-${sampleOnTrackGoal.id}`),
         ).toBeInTheDocument();
+        expect(screen.queryByTestId("roadmap-card")).not.toBeInTheDocument();
+        expect(
+            screen.queryByTestId("projection-card"),
+        ).not.toBeInTheDocument();
         expect(screen.queryByText("Monthly Pace")).not.toBeInTheDocument();
-        expect(screen.queryByText("Total Saved")).not.toBeInTheDocument();
+    });
+
+    it("opens the full roadmap and the projection in their own sheets", async () => {
+        renderGoalsPage();
+
+        const roadmap = await openSheet(/^Roadmap/, "Roadmap");
+        expect(
+            within(roadmap).getByTestId("roadmap-verdict"),
+        ).toBeInTheDocument();
+        expect(
+            within(roadmap).getByRole("list", { name: "Goals by date" }),
+        ).toBeInTheDocument();
+        await closeSheet("Roadmap");
+
+        const projection = await openSheet("Projection", "Projection");
+        expect(
+            within(projection).getByTestId("projection-card"),
+        ).toBeInTheDocument();
     });
 
     it("filters goals using Active, Done and All tabs with Active as default", async () => {

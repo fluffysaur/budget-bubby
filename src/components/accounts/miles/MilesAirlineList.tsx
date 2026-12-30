@@ -49,7 +49,7 @@ export function MilesAirlineList({
 
     return (
         <div className="space-y-1" data-testid="miles-airline-list">
-            <div className="space-y-1">
+            <div className="divide-y divide-(--border-subtle)">
                 {rows.map((row) => {
                     const label = getAirlineLabel(row.airlineCode);
                     const segments: StackedBarSegment[] = splitByOwner
@@ -79,7 +79,7 @@ export function MilesAirlineList({
                             onClick={() => onSelect(row.airlineCode)}
                             aria-label={`${label}, ${formatMilesCount(row.totalMiles)} miles`}
                             data-testid={`miles-airline-row-${row.airlineCode}`}
-                            className="w-full min-h-11 rounded-xl px-2 py-2 text-left space-y-1.5 cursor-pointer transition-colors hover:bg-(--bg-cream)"
+                            className="w-full min-h-14 py-3 text-left space-y-1.5 cursor-pointer transition-press active:scale-[0.99]"
                         >
                             <div className="flex items-center gap-2">
                                 <div className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export function MilesAirlineList({
                 })}
             </div>
 
-            <p className="px-2 pt-1 text-xs text-(--text-muted)">
+            <p className="pt-1 text-xs text-(--text-muted)">
                 Estimate if every eligible point is transferred.
             </p>
         </div>

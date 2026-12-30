@@ -8,10 +8,11 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         await page.goto("/accounts/miles");
 
         // Seeded goals, hero, and expiry alert are visible
+        // The card shows the first goal by date; the rest are in its sheet
         await expect(
-            page.getByRole("heading", { name: "Goals", exact: true }),
+            page.getByRole("button", { name: /^Goals, Bali Weekend/ }),
         ).toBeVisible();
-        await expect(page.getByText("Tokyo Business for 2")).toBeVisible();
+        await expect(page.getByText("Tokyo Business for 2")).toBeHidden();
         await expect(page.getByTestId("miles-hero-figure")).toHaveText(
             "117,500",
         );
@@ -23,7 +24,8 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
             .getByTestId("miles-hero")
             .getByRole("button", { name: "All airlines" })
             .click();
-        await page
+        const airlines = page.getByRole("dialog", { name: "All Airlines" });
+        await airlines
             .getByRole("button", { name: /^KrisFlyer, 117,500 miles/ })
             .click();
         const sheet = page.getByTestId("miles-airline-sheet");
@@ -49,6 +51,7 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
             .getByRole("button", { name: "Set Goal" })
             .click();
         await expect(sheet).toBeHidden();
+        await expect(airlines).toBeHidden();
         const goalDialog = page.getByRole("dialog");
         await expect(goalDialog).toBeVisible();
         await expect(goalDialog.getByLabel("Goal Title")).toHaveValue(
@@ -56,9 +59,25 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         );
         await goalDialog.getByRole("button", { name: "Create Goal" }).click();
         await expect(goalDialog).toBeHidden();
+        // The new goal joins the others behind the top goal's card
+        await page.getByRole("button", { name: /^Goals, / }).click();
+        const goalsSheet = page.getByRole("dialog", { name: "Goals" });
         await expect(
-            page.getByText("Southeast Asia Economy for 2"),
+            goalsSheet.getByText("Southeast Asia Economy for 2"),
         ).toBeVisible();
+
+        // Back from the goal form returns to the sheet, then to the page
+        await goalsSheet.getByRole("button", { name: "Add Goal" }).click();
+        const addGoalDialog = page.getByRole("dialog").filter({
+            has: page.getByRole("button", { name: "Create Goal" }),
+        });
+        await expect(addGoalDialog).toBeVisible();
+        await page.goBack();
+        await expect(addGoalDialog).toBeHidden();
+        await expect(goalsSheet).toBeVisible();
+        await page.goBack();
+        await expect(goalsSheet).toBeHidden();
+        await expect(page).toHaveURL(/\/accounts\/miles$/);
 
         // Pools split into airlines and points, stalest first
         await expect(
@@ -85,12 +104,10 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         await expect(addPoolDialog).toBeHidden();
         await expect(poolList.getByText("52,000")).toBeVisible();
 
-        // Transfer from the row menu on Citi Miles (10,000 pts -> 10,000 KF)
-        await page
-            .getByRole("button", { name: "More actions for Citi Miles" })
-            .click();
-        await page.getByRole("option", { name: "Transfer" }).click();
-        // The mobile menu sheet animates out while the next dialog opens.
+        // Transfer from the Citi Miles sheet (10,000 pts -> 10,000 KF)
+        await page.getByRole("button", { name: /^Citi Miles/ }).click();
+        const citiSheet = page.getByRole("dialog", { name: "Citi Miles" });
+        await citiSheet.getByRole("button", { name: "Transfer" }).click();
         const transferDialog = page
             .getByRole("dialog")
             .filter({ hasText: "Log Transfer" });
@@ -99,6 +116,14 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
             .getByRole("button", { name: "Confirm Transfer" })
             .click();
         await expect(transferDialog).toBeHidden();
+        // The sheet underneath follows the new balance
+        await expect(
+            citiSheet.getByText("14,000", { exact: true }),
+        ).toBeVisible();
+        await citiSheet
+            .getByRole("button", { name: "Close Citi Miles" })
+            .click();
+        await expect(citiSheet).toBeHidden();
 
         // Citi Miles balance drops from 24,000 to 14,000; Alex KrisFlyer rises to 52,500
         await expect(
@@ -112,17 +137,20 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
                 .getByText("52,500", { exact: true }),
         ).toBeVisible();
 
-        // Edit from the row menu
+        // Edit from the pool sheet
+        await page.getByRole("button", { name: /^HeyMax Max Miles/ }).click();
         await page
-            .getByRole("button", { name: "More actions for HeyMax Max Miles" })
+            .getByRole("button", { name: "Edit HeyMax Max Miles" })
             .click();
-        await page.getByRole("option", { name: "Edit" }).click();
         const editDialog = page
             .getByRole("dialog")
             .filter({ hasText: "Edit Pool" });
         await expect(editDialog).toBeVisible();
         await editDialog.getByRole("button", { name: "Close modal" }).click();
         await expect(editDialog).toBeHidden();
+        await page
+            .getByRole("button", { name: "Close HeyMax Max Miles" })
+            .click();
 
         // Hero Update Balances: partner pools start collapsed
         await page
@@ -149,16 +177,21 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
         ).toBeVisible();
         await expect(page.getByText("Updated today")).toBeVisible();
 
-        // Pool row opens the sheet focused on that pool
-        await page.getByRole("button", { name: /^Update Citi Miles/ }).click();
+        // The pool sheet's update opens the form focused on that pool
+        await page.getByRole("button", { name: /^Citi Miles/ }).click();
+        await citiSheet
+            .getByRole("button", { name: "Update Balance" })
+            .click();
         await expect(page.getByLabel("Citi Miles balance")).toBeFocused();
         await page.getByRole("button", { name: "Close modal" }).click();
-
-        // Delete from the row menu, with confirmation
-        await page
-            .getByRole("button", { name: "More actions for UOB UNI$" })
+        await citiSheet
+            .getByRole("button", { name: "Close Citi Miles" })
             .click();
-        await page.getByRole("option", { name: "Delete" }).click();
+        await expect(citiSheet).toBeHidden();
+
+        // Delete from the pool sheet, with confirmation
+        await page.getByRole("button", { name: /^UOB UNI\$/ }).click();
+        await page.getByRole("button", { name: "Delete UOB UNI$" }).click();
         await page
             .getByRole("dialog")
             .filter({ has: page.getByRole("button", { name: /Delete/ }) })
@@ -180,6 +213,7 @@ test.describe("Miles Tab, Redemption Estimator & Miles Goals", () => {
             .click();
         await page.getByRole("option", { name: /Alex/i }).click();
         await expect(page.getByText("HSBC Reward Points")).toBeHidden();
+        await page.getByRole("button", { name: /^Goals, / }).click();
         await expect(page.getByText("Tokyo Business for 2")).toBeVisible();
     });
 });

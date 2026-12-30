@@ -84,7 +84,7 @@ function ChartTooltip({
     if (!active || !row) return null;
     const value = row.projection ?? row.history ?? 0;
     return (
-        <div className="min-w-36 space-y-1 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) p-2.5 text-xs shadow-cute">
+        <div className="min-w-36 space-y-1 rounded-xl border border-(--border-subtle) bg-(--bg-card) p-2.5 text-xs shadow-dock">
             <div className="font-bold text-(--text-ink)">
                 {formatShortMonth(row.month)}
                 {row.history === undefined && (
@@ -162,11 +162,11 @@ export function ProjectionCard({
         <section
             aria-label="Net worth projection"
             data-testid="projection-card"
-            className={`space-y-3 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 shadow-cute sm:p-5 ${className}`}
+            className={`space-y-3 ${className}`}
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) bg-(--pastel-lilac-light) text-(--text-ink)">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-(--pastel-lilac-light) text-(--text-ink)">
                         <ChartLine
                             aria-hidden="true"
                             className="h-4 w-4"
@@ -351,7 +351,7 @@ export function ProjectionCard({
             )}
 
             {/* Upcoming goal costs */}
-            <div className="space-y-1.5 border-t-2 border-(--border-subtle) pt-3">
+            <div className="space-y-1.5 border-t border-(--border-subtle) pt-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                     Upcoming Goal Costs
                 </span>
@@ -408,6 +408,9 @@ export function ProjectionCard({
                 {otherLabel && (
                     <Link
                         to={sectionPagePath("plan", "recurring")}
+                        // Takes over the sheet's history entry, so Back
+                        // returns to Goals in one step
+                        replace
                         className="flex min-h-11 items-center gap-1 text-xs font-bold text-(--text-muted) hover:text-(--text-ink)"
                     >
                         <MetaList

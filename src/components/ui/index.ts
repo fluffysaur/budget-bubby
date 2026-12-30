@@ -33,6 +33,7 @@ export * from "./ConfettiBurst";
 export * from "./MeterBar";
 export * from "./ProgressRing";
 export * from "./Sparkline";
+export * from "./TrendCurve";
 export * from "./DeltaBadge";
 export * from "./AvatarDot";
 export * from "./CalendarStrip";

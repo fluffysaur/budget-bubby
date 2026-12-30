@@ -1,5 +1,5 @@
 /**
- * Horizontal shelf of active piggies. Tapping one puts it on the stage below.
+ * Horizontal shelf of active piggies. Tapping one puts it on the stage above.
  * Swipes sideways with no visible scrollbar; round left/right chevron buttons
  * appear while piggies are off-screen in that direction, and tapping them scrolls.
  */
@@ -97,7 +97,7 @@ export function PiggyShelf({
                                     <span
                                         aria-label="Pinned to Home"
                                         data-testid={`piggy-shelf-pin-${piggy.id}`}
-                                        className="absolute -top-0.5 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--pastel-butter) text-(--text-on-pastel) shadow-cute-sm"
+                                        className="absolute -top-0.5 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-(--pastel-butter) text-(--text-on-pastel) shadow-slab"
                                     >
                                         <Pin
                                             className="h-2.5 w-2.5"
@@ -125,7 +125,7 @@ export function PiggyShelf({
                         data-testid="piggy-shelf-new"
                         className="flex w-20 shrink-0 snap-start cursor-pointer flex-col items-center gap-0.5 pb-1.5 text-(--text-muted) hover:text-(--text-ink)"
                     >
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-(--border-ink)">
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-(--border-field)">
                             <Plus className="h-5 w-5" strokeWidth={2.5} />
                         </span>
                         <span className="text-xs font-bold">New</span>
@@ -138,7 +138,7 @@ export function PiggyShelf({
                     onClick={() => scrollByDirection(-1)}
                     aria-label="Previous piggies"
                     data-testid="piggy-shelf-prev"
-                    className="absolute top-6 left-0 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-transform duration-150 active:scale-95"
+                    className="absolute top-6 left-0 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-(--border-subtle) bg-(--bg-card) text-(--text-ink) shadow-dock transition-press active:scale-[0.94]"
                 >
                     <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
                 </button>
@@ -149,14 +149,14 @@ export function PiggyShelf({
                     onClick={() => scrollByDirection(1)}
                     aria-label="More piggies"
                     data-testid="piggy-shelf-more"
-                    className="absolute top-6 right-0 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-(--border-ink) bg-(--bg-card) text-(--text-ink) shadow-cute-sm transition-transform duration-150 active:scale-95"
+                    className="absolute top-6 right-0 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-(--border-subtle) bg-(--bg-card) text-(--text-ink) shadow-dock transition-press active:scale-[0.94]"
                 >
                     <ChevronRight className="h-5 w-5" strokeWidth={2.5} />
                 </button>
             )}
             <div
                 aria-hidden="true"
-                className="-mt-1 h-3 rounded-md border-2 border-(--border-ink) bg-(--pastel-butter) shadow-cute-sm"
+                className="-mt-1 h-2 rounded-full bg-(--pastel-butter) shadow-slab"
             />
         </div>
     );

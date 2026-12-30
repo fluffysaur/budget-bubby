@@ -1,4 +1,10 @@
-import { Pencil, Plus, Target, Trash2 } from "lucide-react";
+/**
+ * The top goal's progress as one card; every goal, with add, edit and delete,
+ * is in its sheet.
+ */
+
+import { useState } from "react";
+import { ChevronRight, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import type {
     HouseholdMember,
     MilesGoal,
@@ -7,6 +13,7 @@ import type {
 import {
     calculateMilesGoalProgress,
     formatMilesCount,
+    type MilesGoalProgress,
 } from "../../../lib/milesMath";
 import { formatMilesCompact } from "../../../lib/milesFormat";
 import { getAirlineLabel } from "../../../lib/milesPresets";
@@ -14,6 +21,7 @@ import {
     Badge,
     Button,
     Card,
+    DetailSheet,
     EmptyStateCard,
     StackedBar,
     TooltipPopover,
@@ -29,6 +37,54 @@ export interface MilesGoalsSectionProps {
     onDeleteGoal: (goal: MilesGoal) => void;
 }
 
+function GoalBar({
+    name,
+    progress,
+}: {
+    name: string;
+    progress: MilesGoalProgress;
+}) {
+    const direct = Math.min(progress.directMiles, progress.targetMiles);
+    const bank = Math.min(
+        progress.bankConvertibleMiles,
+        progress.targetMiles - direct,
+    );
+    return (
+        <StackedBar
+            size="md"
+            total={progress.targetMiles}
+            ariaLabel={`${name} miles progress`}
+            segments={[
+                { id: "direct", label: "Direct", value: direct, tone: "lilac" },
+                {
+                    id: "bank",
+                    label: "From transfers",
+                    value: bank,
+                    tone: "butter",
+                },
+            ]}
+        />
+    );
+}
+
+function toGoText(progress: MilesGoalProgress): string {
+    return progress.isAchieved
+        ? "Ready"
+        : `${formatMilesCompact(progress.remainingMiles)} to go`;
+}
+
+function ToGo({ progress }: { progress: MilesGoalProgress }) {
+    return progress.isAchieved ? (
+        <Badge variant="ok" size="sm">
+            Ready
+        </Badge>
+    ) : (
+        <span className="text-sm font-black font-display tabular-nums text-(--text-ink)">
+            {toGoText(progress)}
+        </span>
+    );
+}
+
 export function MilesGoalsSection({
     goals,
     allPools,
@@ -37,30 +93,66 @@ export function MilesGoalsSection({
     onEditGoal,
     onDeleteGoal,
 }: MilesGoalsSectionProps) {
-    return (
-        <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="text-base font-bold font-display text-(--text-ink)">
-                        Goals
-                    </h2>
-                    <Badge variant="lilac" size="sm">
-                        {goals.length}
-                    </Badge>
-                </div>
-                {goals.length > 0 && (
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        leftIcon={<Plus className="h-3.5 w-3.5" />}
-                        onClick={onAddGoal}
-                    >
-                        Add Goal
-                    </Button>
-                )}
-            </div>
+    const [isOpen, setIsOpen] = useState(false);
+    const ownerLabel = (goal: MilesGoal) =>
+        (goal.owner_id
+            ? members.find((m) => m.id === goal.owner_id)?.display_name
+            : null) ?? "Household";
+    const badges = (goal: MilesGoal) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="lilac" size="sm">
+                {getAirlineLabel(goal.target_airline)}
+            </Badge>
+            <Badge variant="slate" size="sm">
+                {ownerLabel(goal)}
+            </Badge>
+        </span>
+    );
 
-            {goals.length === 0 ? (
+    const top = goals[0];
+    const topProgress = top
+        ? calculateMilesGoalProgress(top, allPools)
+        : null;
+
+    return (
+        <>
+            {top && topProgress ? (
+                <Card padding="none">
+                    <button
+                        type="button"
+                        onClick={() => setIsOpen(true)}
+                        aria-label={`Goals, ${top.name}, ${toGoText(topProgress)}`}
+                        data-testid="miles-top-goal"
+                        className="block w-full cursor-pointer space-y-2.5 p-4 text-left transition-press active:scale-[0.99] sm:p-5"
+                    >
+                        <span className="flex items-center gap-2">
+                            <span className="min-w-0 flex-1">
+                                <TruncatedText
+                                    text={top.name}
+                                    clickThrough
+                                    className="font-display text-sm font-bold text-(--text-ink)"
+                                />
+                            </span>
+                            {goals.length > 1 && (
+                                <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                                    +{goals.length - 1} more
+                                </span>
+                            )}
+                            <ChevronRight
+                                aria-hidden="true"
+                                className="h-4 w-4 shrink-0 text-(--text-muted)"
+                            />
+                        </span>
+                        {badges(top)}
+                        <span className="block">
+                            <GoalBar name={top.name} progress={topProgress} />
+                        </span>
+                        <span className="block">
+                            <ToGo progress={topProgress} />
+                        </span>
+                    </button>
+                </Card>
+            ) : (
                 <EmptyStateCard
                     compact
                     icon={<Target className="h-5 w-5" />}
@@ -77,34 +169,35 @@ export function MilesGoalsSection({
                         </Button>
                     }
                 />
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            )}
+
+            <DetailSheet
+                isOpen={isOpen && goals.length > 0}
+                onClose={() => setIsOpen(false)}
+                title="Goals"
+                icon={<Target className="h-5 w-5" strokeWidth={2.5} />}
+                footer={
+                    <Button
+                        variant="primary"
+                        className="min-h-11 w-full"
+                        leftIcon={<Plus className="h-4 w-4" />}
+                        onClick={onAddGoal}
+                    >
+                        Add Goal
+                    </Button>
+                }
+            >
+                <ul className="divide-y divide-(--border-subtle)">
                     {goals.map((goal) => {
                         const progress = calculateMilesGoalProgress(
                             goal,
                             allPools,
                         );
-                        const ownerName = goal.owner_id
-                            ? members.find((m) => m.id === goal.owner_id)
-                                  ?.display_name
-                            : null;
-                        const direct = Math.min(
-                            progress.directMiles,
-                            progress.targetMiles,
-                        );
-                        const bank = Math.min(
-                            progress.bankConvertibleMiles,
-                            progress.targetMiles - direct,
-                        );
-
                         return (
-                            <Card
+                            <li
                                 key={goal.id}
-                                variant="white"
-                                elevation="sm"
-                                padding="md"
                                 data-testid={`miles-goal-card-${goal.id}`}
-                                className="space-y-2.5"
+                                className="space-y-2.5 py-3"
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0 flex-1 space-y-1">
@@ -112,16 +205,7 @@ export function MilesGoalsSection({
                                             text={goal.name}
                                             className="font-bold text-sm text-(--text-ink) font-display"
                                         />
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <Badge variant="lilac" size="sm">
-                                                {getAirlineLabel(
-                                                    goal.target_airline,
-                                                )}
-                                            </Badge>
-                                            <Badge variant="slate" size="sm">
-                                                {ownerName ?? "Household"}
-                                            </Badge>
-                                        </div>
+                                        {badges(goal)}
                                     </div>
 
                                     <div className="flex items-center gap-1 shrink-0">
@@ -166,7 +250,7 @@ export function MilesGoalsSection({
                                         </TooltipPopover>
                                         <Button
                                             variant="ghost"
-                                            size="icon-sm"
+                                            size="icon-md"
                                             aria-label={`Edit ${goal.name}`}
                                             onClick={() => onEditGoal(goal)}
                                         >
@@ -174,54 +258,22 @@ export function MilesGoalsSection({
                                         </Button>
                                         <Button
                                             variant="ghost"
-                                            size="icon-sm"
+                                            size="icon-md"
                                             aria-label={`Delete ${goal.name}`}
                                             onClick={() => onDeleteGoal(goal)}
                                         >
-                                            <Trash2 className="h-3.5 w-3.5 text-rose-600" />
+                                            <Trash2 className="h-3.5 w-3.5" />
                                         </Button>
                                     </div>
                                 </div>
 
-                                <StackedBar
-                                    size="md"
-                                    total={progress.targetMiles}
-                                    ariaLabel={`${goal.name} miles progress`}
-                                    segments={[
-                                        {
-                                            id: "direct",
-                                            label: "Direct",
-                                            value: direct,
-                                            tone: "lilac",
-                                        },
-                                        {
-                                            id: "bank",
-                                            label: "From transfers",
-                                            value: bank,
-                                            tone: "butter",
-                                        },
-                                    ]}
-                                />
-
-                                <div className="flex items-center justify-between gap-2 text-sm">
-                                    {progress.isAchieved ? (
-                                        <Badge variant="ok" size="sm">
-                                            Ready
-                                        </Badge>
-                                    ) : (
-                                        <span className="font-black font-display tabular-nums text-(--text-ink)">
-                                            {formatMilesCompact(
-                                                progress.remainingMiles,
-                                            )}{" "}
-                                            to go
-                                        </span>
-                                    )}
-                                </div>
-                            </Card>
+                                <GoalBar name={goal.name} progress={progress} />
+                                <ToGo progress={progress} />
+                            </li>
                         );
                     })}
-                </div>
-            )}
-        </section>
+                </ul>
+            </DetailSheet>
+        </>
     );
 }

@@ -141,7 +141,7 @@ describe("App Integration & Routing", () => {
             "/goals",
             (main) => {
                 expect(
-                    within(main).getByTestId("roadmap-card"),
+                    within(main).getByTestId("roadmap-summary"),
                 ).toBeInTheDocument();
                 expect(
                     within(main).getByRole("tab", { name: /Active/i }),

@@ -1,5 +1,5 @@
 /**
- * RoadmapCard: "Are we on track?" at the top of Plan -> Goals.
+ * RoadmapCard: "Are we on track?", in the Roadmap sheet of Plan -> Goals.
  * Verdict, pool bar, a date-ordered timeline (also the bar's legend) and
  * trade-offs. Always the household plan.
  */
@@ -233,21 +233,14 @@ export function RoadmapCard({
         <section
             aria-label="Roadmap"
             data-testid="roadmap-card"
-            className={`rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 sm:p-5 shadow-cute space-y-4 ${className}`}
+            className={`space-y-4 ${className}`}
         >
             {/* Header and verdict */}
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                            Roadmap
-                        </span>
-                        <Badge variant="lilac" size="sm">
-                            {isMemberView
-                                ? "Your money only"
-                                : "Household plan"}
-                        </Badge>
-                    </div>
+                    <Badge variant="lilac" size="sm">
+                        {isMemberView ? "Your money only" : "Household plan"}
+                    </Badge>
                     <p
                         data-testid="roadmap-verdict"
                         className={`mt-1 font-display text-2xl font-black tracking-tight ${
@@ -436,7 +429,10 @@ export function RoadmapCard({
                     </p>
                 </div>
 
-                <ol aria-label="Goals by date" className="space-y-1.5">
+                <ol
+                    aria-label="Goals by date"
+                    className="divide-y divide-(--border-subtle)"
+                >
                     {result.goals.map((g) => {
                         const badge = STATUS_BADGE[g.status];
                         const isSelected = g.goal.id === selectedId;
@@ -450,10 +446,10 @@ export function RoadmapCard({
                                             isSelected ? null : g.goal.id,
                                         )
                                     }
-                                    className={`flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left transition-colors ${
+                                    className={`flex min-h-14 w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-2 text-left transition-press active:scale-[0.99] ${
                                         isSelected
-                                            ? "border-(--border-ink) bg-(--pastel-butter-light)"
-                                            : "border-(--border-subtle) bg-(--bg-canvas) hover:border-(--border-ink)"
+                                            ? "bg-(--pastel-butter-light)"
+                                            : ""
                                     }`}
                                 >
                                     <span className="w-16 shrink-0 font-mono-num text-[11px] font-bold text-(--text-muted)">
@@ -495,7 +491,7 @@ export function RoadmapCard({
 
             {/* Trade-offs */}
             {isShort && tradeOffs.length > 0 && (
-                <div className="space-y-2 border-t-2 border-(--border-subtle) pt-3">
+                <div className="space-y-2 border-t border-(--border-subtle) pt-3">
                     <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                         Trade-offs
                     </span>

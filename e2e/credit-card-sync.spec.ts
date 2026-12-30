@@ -32,6 +32,31 @@ test.describe("Credit Card Paid Cycle Sync", () => {
             }),
         ).toBeVisible();
 
+        // The card opens its sheet; the statement form stacks on it and Back
+        // closes the form, then the sheet
+        await page
+            .getByRole("button", { name: /^OCBC 365 Dining & Groceries/ })
+            .click();
+        const sheet = page.getByRole("dialog", {
+            name: "OCBC 365 Dining & Groceries",
+        });
+        await sheet
+            .getByRole("button", {
+                name: "Edit OCBC 365 Dining & Groceries statement",
+            })
+            .click();
+        const form = page
+            .getByRole("dialog")
+            .filter({ hasText: "Edit Statement" })
+            .filter({ has: page.getByRole("button", { name: "Save Statement" }) });
+        await expect(form).toBeVisible();
+        await page.goBack();
+        await expect(form).toBeHidden();
+        await expect(sheet).toBeVisible();
+        await page.goBack();
+        await expect(sheet).toBeHidden();
+        await expect(page).toHaveURL(/\/accounts\/cards$/);
+
         // Navigate Home and verify OCBC 365 is no longer a bill alert
         await page.goto("/");
         const alerts = page.getByRole("region", { name: "Alerts" });

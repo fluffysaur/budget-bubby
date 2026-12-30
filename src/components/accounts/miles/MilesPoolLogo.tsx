@@ -43,14 +43,14 @@ export function MilesPoolLogo({
                 width={36}
                 height={36}
                 onError={() => setFailed(true)}
-                className="h-9 w-9 shrink-0 rounded-xl border-2 border-(--border-ink) bg-white object-cover"
+                className="h-9 w-9 shrink-0 rounded-xl border border-(--border-subtle) bg-white object-cover"
             />
         );
     }
     return (
         <span
             aria-hidden="true"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-[11px] font-black ${TONE[kind]}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--border-subtle) text-[11px] font-black ${TONE[kind]}`}
         >
             {initials}
         </span>

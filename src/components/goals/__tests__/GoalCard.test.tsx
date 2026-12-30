@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { LazyMotion, domAnimation } from "motion/react";
-import { GoalCard } from "../GoalCard";
+import { GoalSheet, type GoalSheetProps } from "../GoalSheet";
 import type { SavingsGoal, Expense } from "../../../types/finance";
 import type { RoadmapGoalResult } from "../../../lib/roadmap";
 
@@ -62,19 +62,16 @@ const activePlan: RoadmapGoalResult = {
     status: "funded",
 };
 
-function renderCard(ui: React.ReactElement) {
+/** Renders a goal's sheet, already open. */
+function renderSheet(props: Omit<GoalSheetProps, "isOpen" | "onClose">) {
     return render(
         <LazyMotion features={domAnimation} strict>
-            {ui}
+            <GoalSheet isOpen onClose={() => {}} {...props} />
         </LazyMotion>,
     );
 }
 
-/** Opens a goal's row to reach its details. */
-const openGoal = (name: string) =>
-    fireEvent.click(screen.getByRole("button", { name, expanded: false }));
-
-describe("GoalCard Match Spend", () => {
+describe("GoalSheet Match Spend", () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
@@ -82,17 +79,14 @@ describe("GoalCard Match Spend", () => {
     it("shows Match Spend alert on a done goal when spend is above $0 and below target", async () => {
         const onMatchTargetToSpend = vi.fn().mockResolvedValue(undefined);
 
-        renderCard(
-            <GoalCard
-                goal={baseGoal}
-                linkedExpenses={[
-                    makeExpense("exp-1", 2000),
-                    makeExpense("exp-2", 1250.5),
-                ]}
-                onMatchTargetToSpend={onMatchTargetToSpend}
-            />,
-        );
-        openGoal("Tokyo Trip");
+        renderSheet({
+            goal: baseGoal,
+            linkedExpenses: [
+                makeExpense("exp-1", 2000),
+                makeExpense("exp-2", 1250.5),
+            ],
+            onMatchTargetToSpend: onMatchTargetToSpend,
+        });
 
         expect(screen.getByText(/^Spent/)).toBeInTheDocument();
         const button = screen.getByRole("button", { name: "Match Spend" });
@@ -104,15 +98,12 @@ describe("GoalCard Match Spend", () => {
     });
 
     it("does not show Match Spend alert when goal is active", () => {
-        renderCard(
-            <GoalCard
-                goal={{ ...baseGoal, status: "on_track" }}
-                plan={activePlan}
-                linkedExpenses={[makeExpense("exp-1", 3200)]}
-                onMatchTargetToSpend={vi.fn()}
-            />,
-        );
-        openGoal("Tokyo Trip");
+        renderSheet({
+            goal: { ...baseGoal, status: "on_track" },
+            plan: activePlan,
+            linkedExpenses: [makeExpense("exp-1", 3200)],
+            onMatchTargetToSpend: vi.fn(),
+        });
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
@@ -120,14 +111,11 @@ describe("GoalCard Match Spend", () => {
     });
 
     it("does not show Match Spend alert when goal spend is $0", () => {
-        renderCard(
-            <GoalCard
-                goal={baseGoal}
-                linkedExpenses={[]}
-                onMatchTargetToSpend={vi.fn()}
-            />,
-        );
-        openGoal("Tokyo Trip");
+        renderSheet({
+            goal: baseGoal,
+            linkedExpenses: [],
+            onMatchTargetToSpend: vi.fn(),
+        });
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
@@ -135,27 +123,21 @@ describe("GoalCard Match Spend", () => {
     });
 
     it("does not show Match Spend alert when goal spend meets or exceeds target", () => {
-        renderCard(
-            <GoalCard
-                goal={baseGoal}
-                linkedExpenses={[makeExpense("exp-1", 5000)]}
-                onMatchTargetToSpend={vi.fn()}
-            />,
-        );
-        openGoal("Tokyo Trip");
+        renderSheet({
+            goal: baseGoal,
+            linkedExpenses: [makeExpense("exp-1", 5000)],
+            onMatchTargetToSpend: vi.fn(),
+        });
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
         ).not.toBeInTheDocument();
 
-        renderCard(
-            <GoalCard
-                goal={{ ...baseGoal, id: "goal-2" }}
-                linkedExpenses={[makeExpense("exp-2", 5500)]}
-                onMatchTargetToSpend={vi.fn()}
-            />,
-        );
-        openGoal("Tokyo Trip");
+        renderSheet({
+            goal: { ...baseGoal, id: "goal-2" },
+            linkedExpenses: [makeExpense("exp-2", 5500)],
+            onMatchTargetToSpend: vi.fn(),
+        });
 
         expect(
             screen.queryByRole("button", { name: "Match Spend" }),
@@ -163,18 +145,15 @@ describe("GoalCard Match Spend", () => {
     });
 });
 
-describe("GoalCard Spends list", () => {
+describe("GoalSheet Spends list", () => {
     it("opens a spend for editing when its row is tapped (Done goal)", () => {
         const onEditSpend = vi.fn();
         const exp = makeExpense("exp-1", 3200);
-        renderCard(
-            <GoalCard
-                goal={baseGoal}
-                linkedExpenses={[exp]}
-                onEditSpend={onEditSpend}
-            />,
-        );
-        openGoal("Tokyo Trip");
+        renderSheet({
+            goal: baseGoal,
+            linkedExpenses: [exp],
+            onEditSpend: onEditSpend,
+        });
 
         fireEvent.click(
             screen.getByRole("button", { name: "Edit Booking exp-1" }),
@@ -183,13 +162,10 @@ describe("GoalCard Spends list", () => {
     });
 
     it("keeps rows read-only without an edit handler", () => {
-        renderCard(
-            <GoalCard
-                goal={baseGoal}
-                linkedExpenses={[makeExpense("exp-1", 3200)]}
-            />,
-        );
-        openGoal("Tokyo Trip");
+        renderSheet({
+            goal: baseGoal,
+            linkedExpenses: [makeExpense("exp-1", 3200)],
+        });
 
         expect(
             screen.queryByRole("button", { name: "Edit Booking exp-1" }),
