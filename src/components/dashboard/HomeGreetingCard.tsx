@@ -8,14 +8,7 @@
  * Before hatching it shows the egg.
  */
 
-import {
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-    type ReactNode,
-    type RefObject,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { m, useReducedMotion } from "motion/react";
 import { TruncatedText } from "../ui/TruncatedText";
 import { Skeleton } from "../ui/Skeleton";
@@ -58,73 +51,6 @@ function NightZzz() {
             zzz
         </m.span>
     );
-}
-
-/** Max distance (px) from the top edge where items start fading out. */
-const FADE_ZONE = 44;
-/** Fraction of the remaining travel over which an item completes its fade. */
-const FADE_SPEED = 0.45;
-
-/** Greeting items that fade independently (headline lines count separately). */
-function getFadeItems(content: HTMLElement): HTMLElement[] {
-    const items: HTMLElement[] = [];
-    content.querySelectorAll<HTMLElement>(":scope > div > *").forEach((el) => {
-        if (el.hasAttribute("data-fade-group")) {
-            items.push(
-                ...Array.from(el.children as HTMLCollectionOf<HTMLElement>),
-            );
-        } else {
-            items.push(el);
-        }
-    });
-    return items;
-}
-
-/**
- * Fades each greeting item out progressively as it approaches the top of the
- * scroller (under the header), instead of letting the header edge slice
- * through it. Every item stays fully visible at rest and starts fading at
- * the same point as its centre nears FADE_ZONE, then completes the fade
- * faster over FADE_SPEED of that span so it finishes before overlapping the
- * header bar.
- */
-function useFadeOnScroll(
-    bandRef: RefObject<HTMLElement | null>,
-    contentRef: RefObject<HTMLElement | null>,
-) {
-    useEffect(() => {
-        const scroller = bandRef.current?.closest("main");
-        const content = contentRef.current;
-        if (!scroller || !content) return;
-        const update = () => {
-            // The header floats over the scroller
-            const edge =
-                document.querySelector("header")?.getBoundingClientRect()
-                    .bottom ?? scroller.getBoundingClientRect().top;
-            getFadeItems(content).forEach((item) => {
-                const rect = item.getBoundingClientRect();
-                const distance = rect.top + rect.height / 2 - edge;
-                const restDistance = distance + scroller.scrollTop;
-                const start = Math.max(1, Math.min(FADE_ZONE, restDistance));
-                const fadeSpan = Math.max(1, start * FADE_SPEED);
-                const traveled = Math.max(0, start - distance);
-                const opacity = Math.min(
-                    Math.max(1 - traveled / fadeSpan, 0),
-                    1,
-                );
-                item.style.opacity = opacity < 1 ? String(opacity) : "";
-            });
-        };
-        update();
-        scroller.addEventListener("scroll", update, { passive: true });
-        const resizeObserver = new ResizeObserver(update);
-        resizeObserver.observe(content);
-        return () => {
-            scroller.removeEventListener("scroll", update);
-            resizeObserver.disconnect();
-            getFadeItems(content).forEach((item) => (item.style.opacity = ""));
-        };
-    }, [bandRef, contentRef]);
 }
 
 interface SpeechBubbleProps {
@@ -268,8 +194,6 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
     useObserveHomePenguin(penguinSlotRef);
     const bandRef = useRef<HTMLElement>(null);
     useObserveHomeBand(bandRef);
-    const contentRef = useRef<HTMLDivElement>(null);
-    useFadeOnScroll(bandRef, contentRef);
     const docked = useHomeBubbyDocked();
     const myPenguin = penguins.find((p) => p.isMe);
     const name = me?.display_name ?? "";
@@ -302,14 +226,10 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
         >
             <h1 className="sr-only">Home</h1>
             {night && <NightStars />}
-            <div
-                ref={contentRef}
-                className="relative mx-auto flex w-full max-w-5xl items-end gap-3"
-            >
+            <div className="relative mx-auto flex w-full max-w-5xl items-end gap-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
                     <div
                         data-testid="home-greeting-text"
-                        data-fade-group=""
                         className="min-w-0 font-display text-2xl font-extrabold leading-[1.1] tracking-tight"
                     >
                         {isMemberLoading ? (
