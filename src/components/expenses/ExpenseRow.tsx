@@ -119,6 +119,7 @@ export function ExpenseRow({
                     ) : (
                         <StickerIcon
                             icon={getCategoryIconComponent(category?.icon)}
+                            tint={category?.color}
                         />
                     )}
                     <AvatarDot

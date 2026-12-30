@@ -29,6 +29,7 @@ export function RowCategoryIcon({
     ) : category ? (
         <StickerIcon
             icon={getCategoryIconComponent(category.icon)}
+            tint={category.color}
             className={bare ? "h-5 w-5" : "h-7 w-7"}
         />
     ) : (

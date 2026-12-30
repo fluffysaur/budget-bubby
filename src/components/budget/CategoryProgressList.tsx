@@ -118,6 +118,7 @@ export function CategoryProgressList({
                             >
                                 <StickerIcon
                                     icon={getCategoryIconComponent(icon)}
+                                    tint={detail.category?.color}
                                 />
                             </span>
                             <div className="min-w-0 flex-1">

@@ -50,7 +50,7 @@ import {
 
 export const STICKER_PAINT = {
     pink: "#f9a8d4",
-    blush: "#fcd3ea",
+    blush: "#fbbfe0",
     butter: "#fbe58a",
     mint: "#a7f0c2",
     sky: "#a9d3f5",
@@ -75,6 +75,8 @@ export type StickerShape = {
     | { rect: [x: number, y: number, w: number, h: number, rx: number] }
     /** A solid ink dot, such as an eye. */
     | { dot: [cx: number, cy: number, r: number] }
+    /** A rosy cheek, with no outline. Left out of the plain outline. */
+    | { cheek: [cx: number, cy: number, rx: number, ry: number] }
 );
 
 export const STICKER_ART: ReadonlyMap<LucideIcon, readonly StickerShape[]> =
@@ -137,13 +139,15 @@ export const STICKER_ART: ReadonlyMap<LucideIcon, readonly StickerShape[]> =
         [
             PiggyBank,
             [
-                { d: "M14 20l-2-11 12 5", fill: "pink" },
-                { d: "M18 48v8h7v-6M39 50v6h7v-8", fill: "pink" },
-                { circle: [32, 33, 21], fill: "pink" },
-                { d: "M52 28c5 0 7-4 5-8" },
-                { ellipse: [26, 37, 7, 5], fill: "blush" },
-                { d: "M34 13h9" },
-                { dot: [22, 27, 2.6] },
+                { d: "M56 34c5.5.5 6.5-5.5 2.5-6.5" },
+                { circle: [37, 11, 7], fill: "butter" },
+                {
+                    d: "M27.5 20.2C30.5 18.8 34 18 37.5 18 49 18 57 25.5 57 36c0 6-2.5 10.5-7 13.5V55c0 1.7-1 2.7-2.7 2.7h-3.6c-1.7 0-2.7-1-2.7-2.7v-2h-9v2c0 1.7-1 2.7-2.7 2.7h-3.6c-1.7 0-2.7-1-2.7-2.7v-5.5c-3-1.8-5.2-4-6.5-7H12c-2.7 0-4.5-1.5-4.5-4v-5c0-2.5 1.5-4 4-4h3.2c.8-1.7 1.8-3.2 3.1-4.5L14.8 14.5c-.3-2.8 1.3-3.8 3.7-2.8 4 1.6 7 4.5 9 8.5Z",
+                    fill: "blush",
+                },
+                { dot: [23.5, 33, 2.3] },
+                { cheek: [26, 39.5, 3.2, 2.1] },
+                { d: "M34 24.5c3-.7 6-.5 8.5.6", width: 3 },
             ],
         ],
         [
@@ -456,3 +460,24 @@ export const STICKER_ART: ReadonlyMap<LucideIcon, readonly StickerShape[]> =
             ],
         ],
     ]);
+
+/** The part of each category drawing that takes the category's own colour. */
+export const STICKER_TINT_PART: ReadonlyMap<LucideIcon, StickerPaint> = new Map<
+    LucideIcon,
+    StickerPaint
+>([
+    [Utensils, "butter"],
+    [Sparkles, "pink"],
+    [Car, "sky"],
+    [ShoppingBag, "pink"],
+    [Coffee, "brown"],
+    [Plane, "sky"],
+    [House, "coral"],
+    [Wifi, "sky"],
+    [TrendingUp, "coral"],
+    [PiggyBank, "blush"],
+    [Heart, "coral"],
+    [Shield, "mint"],
+    [Gift, "lilac"],
+    [Tag, "lilac"],
+]);

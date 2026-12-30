@@ -12,6 +12,7 @@ export function categoryToSelectOption(category: Category): SelectOption {
         icon: (
             <StickerIcon
                 icon={getCategoryIconComponent(category.icon)}
+                tint={category.color}
                 className="h-6 w-6"
             />
         ),

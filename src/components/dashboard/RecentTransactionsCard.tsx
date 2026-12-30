@@ -50,7 +50,10 @@ function RowTile({ expense, cat }: { expense: Expense; cat?: Category }) {
             data-testid="recent-tile"
             className="flex h-9 w-9 shrink-0 items-center justify-center"
         >
-            <StickerIcon icon={icon} />
+            <StickerIcon
+                icon={icon}
+                tint={expense.goal_id ? undefined : cat?.color}
+            />
         </span>
     );
 }

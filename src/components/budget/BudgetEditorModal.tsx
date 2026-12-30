@@ -1177,6 +1177,7 @@ export function BudgetEditorModal({
                                                         >
                                                             <StickerIcon
                                                                 icon={item.Icon}
+                                                                tint={catColor}
                                                                 className="h-6 w-6"
                                                             />
                                                         </button>

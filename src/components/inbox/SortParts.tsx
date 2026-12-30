@@ -62,7 +62,10 @@ export function CategoryTile({
             } ${className}`}
         >
             {icon ? (
-                <StickerIcon icon={icon} />
+                <StickerIcon
+                    icon={icon}
+                    tint={isBill || isGoal ? undefined : category?.color}
+                />
             ) : (
                 <span className="font-display text-lg leading-none font-semibold">
                     ?

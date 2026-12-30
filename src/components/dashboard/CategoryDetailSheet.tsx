@@ -169,7 +169,10 @@ export function CategoryDetailSheet({
             title={category.name}
             subtitle={category.ownerName}
             icon={
-                <StickerIcon icon={getCategoryIconComponent(category.icon)} />
+                <StickerIcon
+                    icon={getCategoryIconComponent(category.icon)}
+                    tint={category.color}
+                />
             }
             iconBgColor="bg-transparent"
             data-testid="category-detail"

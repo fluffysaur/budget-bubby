@@ -22,7 +22,7 @@ export interface SetAsideTileProps {
 
 export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
     const { isPrivacyMode } = usePrivacy();
-    const { name, icon, target, saved, isDone } = item;
+    const { name, icon, color, target, saved, isDone } = item;
     const progress = isDone
         ? `done, ${formatSGDTarget(target)} set aside`
         : `${formatSGDTarget(saved)} of ${formatSGDTarget(target)} set aside`;
@@ -40,6 +40,7 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
             <span className="flex w-full min-w-0 items-center gap-1.5 text-(--text-ink)">
                 <StickerIcon
                     icon={getCategoryIconComponent(icon)}
+                    tint={color}
                     className="h-5.5 w-5.5"
                 />
                 <span className="flex min-w-0 flex-1">
