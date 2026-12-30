@@ -101,6 +101,7 @@ test.describe("Onboarding guide & Bubby egg hatching", () => {
         await expect(
             sheetAfter.getByRole("list", { name: "Today's quests" }),
         ).toBeVisible();
+        await sheetAfter.getByRole("tab", { name: /Snacks/i }).click();
         await expect(
             sheetAfter
                 .getByRole("region", { name: "Snacks" })

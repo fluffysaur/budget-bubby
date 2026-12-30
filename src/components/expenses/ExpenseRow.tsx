@@ -13,6 +13,7 @@ import { TruncatedText } from "../ui/TruncatedText";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatForeignAmount } from "../../lib/currencyConverter";
 import { extractTimeFromISO, formatTime12h } from "../../lib/dateUtils";
+import { feedback } from "../../lib/delight/feedback";
 import { normalizeExpenseTags } from "../../lib/expenseFormDraft";
 import { listItem } from "../../lib/motion";
 import { isSameTag } from "../../lib/spendTags";
@@ -93,8 +94,11 @@ export function ExpenseRow({
             {...listItem}
             role="row"
             data-testid="expense-row"
-            onClick={() => onOpen(expense)}
-            className={`group grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 border-t border-(--border-subtle) px-3 py-2.5 transition-colors hover:bg-(--pastel-butter-light)/40 active:bg-(--pastel-lilac-light) sm:px-4 ${LEDGER_COLUMNS}`}
+            onClick={() => {
+                feedback.routine("chip");
+                onOpen(expense);
+            }}
+            className={`group grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 border-t border-(--border-subtle) px-3 py-2.5 transition-press hover:bg-(--pastel-butter-light)/40 active:scale-[0.99] active:bg-(--pastel-lilac-light) sm:px-4 ${LEDGER_COLUMNS}`}
         >
             <div role="cell" className="col-start-1 row-span-2 row-start-1">
                 <span
@@ -105,7 +109,11 @@ export function ExpenseRow({
                                   backgroundColor:
                                       "color-mix(in srgb, var(--pastel-lilac) 28%, var(--bg-card))",
                               }
-                            : undefined
+                            : !isGoalSpend && category?.color
+                              ? {
+                                    backgroundColor: `color-mix(in srgb, ${category.color} 16%, var(--bg-card))`,
+                                }
+                              : undefined
                     }
                 >
                     {isGoalSpend ? (

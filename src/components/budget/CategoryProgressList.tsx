@@ -16,6 +16,7 @@ import {
 } from "../../lib/financialFormulas";
 import { formatSGDEstimate } from "../../lib/currency";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { feedback } from "../../lib/delight/feedback";
 import { TruncatedText } from "../ui/TruncatedText";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { MeterBar } from "../ui/MeterBar";
@@ -105,7 +106,7 @@ export function CategoryProgressList({
                         <li
                             key={detail.id || id}
                             data-testid={`budget-row-${id}`}
-                            className={`relative flex min-h-16 items-center gap-3 px-3.5 py-2.5 transition-colors ${
+                            className={`relative flex min-h-16 items-center gap-3 px-4 py-3 transition-colors ${
                                 onCategoryClick
                                     ? "hover:bg-(--bg-cream)/60"
                                     : ""
@@ -114,7 +115,14 @@ export function CategoryProgressList({
                             <span
                                 aria-hidden="true"
                                 data-testid="category-tile"
-                                className="flex w-10 shrink-0 items-center justify-center"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                                style={
+                                    detail.category?.color
+                                        ? {
+                                              backgroundColor: `color-mix(in srgb, ${detail.category.color} 16%, var(--bg-card))`,
+                                          }
+                                        : undefined
+                                }
                             >
                                 <StickerIcon
                                     icon={getCategoryIconComponent(icon)}
@@ -127,7 +135,10 @@ export function CategoryProgressList({
                                         <button
                                             type="button"
                                             aria-haspopup="dialog"
-                                            onClick={() => onCategoryClick(id)}
+                                            onClick={() => {
+                                                feedback.routine("chip");
+                                                onCategoryClick(id);
+                                            }}
                                             // Covers the row, so all of it is tappable
                                             className="min-w-0 cursor-pointer truncate text-left text-sm font-semibold text-(--text-ink) after:absolute after:inset-0 after:z-10 after:content-['']"
                                         >
