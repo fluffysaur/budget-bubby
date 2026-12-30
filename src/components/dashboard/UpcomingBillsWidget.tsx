@@ -55,7 +55,7 @@ export const UpcomingBillRow = React.memo(function UpcomingBillRow({
                     <div className="min-w-0 flex-1">
                         <TruncatedText
                             text={item.name}
-                            className="text-sm font-bold text-(--text-ink)"
+                            className="text-sm font-semibold text-(--text-ink)"
                         />
                     </div>
                     <RecurringTypeBadge type={item.type} compactOnMobile />
@@ -75,7 +75,10 @@ export const UpcomingBillRow = React.memo(function UpcomingBillRow({
                 {item.frequency === "annually" && (
                     <div className="text-2xs font-num text-(--text-muted)">
                         ~
-                        <CurrencyText amount={item.monthly_amortized_amount} />
+                        <CurrencyText
+                            className="font-semibold"
+                            amount={item.monthly_amortized_amount}
+                        />
                         /mo
                     </div>
                 )}
@@ -126,14 +129,14 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
             className={`px-4 py-2 ${className}`}
         >
             <div className="flex min-h-11 items-center justify-between gap-3">
-                <h2 className="min-w-0 truncate font-display text-sm font-black text-(--text-ink)">
+                <h2 className="section-title min-w-0 truncate">
                     Upcoming Bills
                 </h2>
                 {onViewAll && displayItems.length > 0 && (
                     <button
                         type="button"
                         onClick={onViewAll}
-                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 px-1 text-xs font-bold text-(--text-muted) transition-colors hover:text-(--text-ink)"
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 px-1 text-xs font-semibold text-(--text-muted) transition-colors hover:text-(--text-ink)"
                     >
                         <span>View All</span>
                         <ChevronRight

@@ -62,9 +62,7 @@ export function RenewalStrip({
             <div className="divide-y divide-(--border-subtle)">
                 <div className="relative py-3">
                     <div className="flex items-center justify-between gap-3">
-                        <h2 className="text-sm font-bold text-(--text-ink)">
-                            Renewals
-                        </h2>
+                        <h2 className="section-title">Renewals</h2>
                         <ChevronRight
                             aria-hidden="true"
                             className="h-4 w-4 shrink-0 text-(--text-muted)"
@@ -90,8 +88,8 @@ export function RenewalStrip({
                                         aria-hidden="true"
                                         className={`block text-xs uppercase tracking-wider ${
                                             i === 0
-                                                ? "font-black text-(--text-ink) underline underline-offset-4"
-                                                : "font-bold text-(--text-muted)"
+                                                ? "font-bold text-(--text-ink) underline underline-offset-4"
+                                                : "font-medium text-(--text-muted)"
                                         }`}
                                     >
                                         {MONTH_NAMES_SHORT[month - 1]}

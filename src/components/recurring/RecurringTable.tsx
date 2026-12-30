@@ -96,11 +96,7 @@ function formatStartsLabel(startDate: string): string {
 }
 
 /** "12 Sep", or "Sep" without a due day; the year only when it differs. */
-function formatNextDate(
-    item: RecurringItem,
-    date: Date,
-    today: Date,
-): string {
+function formatNextDate(item: RecurringItem, date: Date, today: Date): string {
     const day =
         item.frequency === "monthly" || item.due_day
             ? `${date.getDate()} `
@@ -298,13 +294,13 @@ export function RecurringTable({
             },
             {
                 label: "Per Month",
-                value: (
-                    <CurrencyText amount={item.monthly_amortized_amount} />
-                ),
+                value: <CurrencyText amount={item.monthly_amortized_amount} />,
             },
             { label: "Renewal", value: renewal },
             ...(next ? [{ label: "Next Date", value: next }] : []),
-            ...(start ? [{ label: "Starts", value: formatShortMonth(start) }] : []),
+            ...(start
+                ? [{ label: "Starts", value: formatShortMonth(start) }]
+                : []),
             ...(item.end_date
                 ? [{ label: "Ends", value: formatShortMonth(item.end_date) }]
                 : []),
@@ -330,10 +326,8 @@ export function RecurringTable({
         <div className={`space-y-3 ${className}`}>
             {title && (
                 <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg font-bold text-(--text-ink) font-display">
-                        {title}
-                    </h2>
-                    <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                    <h2 className="section-title">{title}</h2>
+                    <span className="shrink-0 text-xs font-medium text-(--text-muted)">
                         {countLabel}
                     </span>
                 </div>
@@ -355,7 +349,7 @@ export function RecurringTable({
                             <button
                                 type="button"
                                 onClick={() => setSearchTerm("")}
-                                className="text-xs font-bold text-(--text-muted) hover:text-(--text-ink)"
+                                className="text-xs font-semibold text-(--text-muted) hover:text-(--text-ink)"
                             >
                                 Clear
                             </button>
@@ -392,7 +386,7 @@ export function RecurringTable({
                 {filteredItems.length === 0 ? (
                     <div className="py-12 text-center text-(--text-muted)">
                         <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-60" />
-                        <p className="font-bold text-base text-(--text-ink) font-display">
+                        <p className="font-semibold text-base text-(--text-ink) font-display">
                             {hasNoItems ? "Nothing Recurring" : "No Matches"}
                         </p>
                         <p className="text-xs text-(--text-muted) mt-1">
@@ -457,17 +451,17 @@ export function RecurringTable({
                                                     <span className="min-w-0 flex-1">
                                                         <TruncatedText
                                                             text={item.name}
-                                                            className="text-sm font-bold"
+                                                            className="text-sm font-semibold"
                                                             clickThrough
                                                         />
                                                     </span>
                                                 </span>
-                                                <span className="flex flex-wrap items-center gap-1.5">
+                                                <span className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
                                                     <RecurringTypeBadge
                                                         type={item.type}
                                                     />
                                                     {next && (
-                                                        <span className="text-xs text-(--text-muted)">
+                                                        <span className="text-xs tracking-tight text-(--text-muted)">
                                                             Next {next}
                                                         </span>
                                                     )}

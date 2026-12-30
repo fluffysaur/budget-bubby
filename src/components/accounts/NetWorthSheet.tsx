@@ -126,7 +126,7 @@ export function NetWorthSheet({
                         className="flex min-h-14 items-center justify-between gap-3 py-2"
                     >
                         <dt className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-(--text-ink)">
+                            <p className="truncate text-sm font-semibold text-(--text-ink)">
                                 {ACCOUNT_TYPE_FILTER_LABELS[row.type]}
                             </p>
                             <p className="text-xs text-(--text-muted)">
@@ -148,7 +148,7 @@ export function NetWorthSheet({
                 {debtApplies && cardDebt > 0 && (
                     <div className="flex min-h-14 items-center justify-between gap-3 py-2">
                         <dt className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-(--text-ink)">
+                            <p className="truncate text-sm font-semibold text-(--text-ink)">
                                 Card debt
                             </p>
                             <p className="text-xs text-(--text-muted)">

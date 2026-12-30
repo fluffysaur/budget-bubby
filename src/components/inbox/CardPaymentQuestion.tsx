@@ -68,12 +68,12 @@ export function CardPaymentQuestion({
             className="space-y-2 rounded-2xl bg-(--wash-food) p-3 text-(--text-ink)"
         >
             <div>
-                <h4 className="text-base font-extrabold">Paying a card?</h4>
+                <h4 className="text-base font-bold">Paying a card?</h4>
                 <p className="text-sm font-medium wrap-break-word">
                     {cardPaymentReason(hint)}
                 </p>
                 {asking && (
-                    <p role="status" className="text-sm font-black">
+                    <p role="status" className="text-sm font-semibold">
                         Pick one to save
                     </p>
                 )}

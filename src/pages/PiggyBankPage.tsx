@@ -46,10 +46,7 @@ import {
 } from "../lib/piggyBank";
 import { emitAppEvent } from "../lib/appEvents";
 import { formatSGDTarget } from "../lib/currency";
-import {
-    playCoinClinkSound,
-    playSuccessSound,
-} from "../lib/soundEffects";
+import { playCoinClinkSound, playSuccessSound } from "../lib/soundEffects";
 import { useDeleteExpenseMutation } from "../hooks/finance/expenses";
 import type {
     Expense,
@@ -124,10 +121,10 @@ function SheetRow({
                 >
                     <Icon className="h-4 w-4" strokeWidth={2.5} />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                     {label}
                 </span>{" "}
-                <span className="shrink-0 font-num text-sm font-bold text-(--text-muted)">
+                <span className="shrink-0 font-num text-sm font-semibold text-(--text-muted)">
                     {count}
                 </span>
                 <ChevronRight
@@ -210,11 +207,7 @@ export function PiggyBankPage({
 
     const visiblePiggies = useMemo(
         () =>
-            filterPiggiesForPerspective(
-                piggies,
-                perspective,
-                activeMember?.id,
-            ),
+            filterPiggiesForPerspective(piggies, perspective, activeMember?.id),
         [piggies, perspective, activeMember?.id],
     );
 
@@ -413,18 +406,19 @@ export function PiggyBankPage({
         setModalOpen(true);
     }, []);
 
-    const handleConfirmSmash = useCallback(async (): Promise<SavingsGoal | null> => {
-        if (!smashTarget) return null;
-        const res = await smashMutation.mutateAsync({
-            id: smashTarget.piggy.id,
-            smashedBy: currentMemberId,
-        });
-        if (pinnedId === smashTarget.piggy.id) {
-            setPinnedId(null);
-            writePinnedPiggyId(null);
-        }
-        return res.goal;
-    }, [smashTarget, smashMutation, currentMemberId, pinnedId]);
+    const handleConfirmSmash =
+        useCallback(async (): Promise<SavingsGoal | null> => {
+            if (!smashTarget) return null;
+            const res = await smashMutation.mutateAsync({
+                id: smashTarget.piggy.id,
+                smashedBy: currentMemberId,
+            });
+            if (pinnedId === smashTarget.piggy.id) {
+                setPinnedId(null);
+                writePinnedPiggyId(null);
+            }
+            return res.goal;
+        }, [smashTarget, smashMutation, currentMemberId, pinnedId]);
 
     const handleConfirmDelete = useCallback(async () => {
         if (!deletingPiggy) return;
@@ -480,7 +474,8 @@ export function PiggyBankPage({
                 </div>
             ) : (
                 <div className="mx-auto w-full max-w-md space-y-4">
-                    {activePiggies.length === 0 && smashedPiggies.length === 0 ? (
+                    {activePiggies.length === 0 &&
+                    smashedPiggies.length === 0 ? (
                         <EmptyStateCard
                             variant="blush"
                             icon={
@@ -574,7 +569,7 @@ export function PiggyBankPage({
                                     bouncing={bouncingId === stage.piggy.id}
                                 />
 
-                                <h3 className="flex w-full min-w-0 justify-center font-display text-lg font-black text-(--text-ink)">
+                                <h3 className="flex w-full min-w-0 justify-center font-display text-lg font-bold text-(--text-ink)">
                                     <TruncatedText text={stage.piggy.name} />
                                 </h3>
                                 <div className="@container w-full text-center text-(--text-ink)">
@@ -590,9 +585,10 @@ export function PiggyBankPage({
                                         }
                                     />
                                 </div>
-                                <p className="text-sm font-bold text-(--text-muted)">
+                                <p className="text-sm font-medium text-(--text-muted)">
                                     of{" "}
                                     <CurrencyText
+                                        className="font-semibold"
                                         formatted={formatSGDTarget(
                                             stage.progress.target,
                                         )}
@@ -763,7 +759,7 @@ export function PiggyBankPage({
                 {deletingPiggy && (
                     <p className="text-sm text-(--text-muted)">
                         Remove{" "}
-                        <span className="font-bold text-(--text-ink)">
+                        <span className="font-semibold text-(--text-ink)">
                             {deletingPiggy.name}
                         </span>{" "}
                         and its coin history?
@@ -791,7 +787,7 @@ export function PiggyBankPage({
             >
                 {earlyConfirmPiggy && (
                     <p className="text-sm text-(--text-muted)">
-                        <span className="font-bold text-(--text-ink)">
+                        <span className="font-semibold text-(--text-ink)">
                             {earlyConfirmPiggy.name}
                         </span>{" "}
                         isn&apos;t full yet. Crack it open anyway?

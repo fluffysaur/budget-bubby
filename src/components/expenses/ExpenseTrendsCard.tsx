@@ -48,7 +48,7 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
     const point = payload[0].payload;
     return (
         <div className="rounded-xl border border-(--border-slab) bg-(--bg-card) px-3 py-2 text-xs shadow-dock">
-            <div className="font-bold text-(--text-ink) font-display">
+            <div className="font-semibold text-(--text-ink) font-display">
                 {point.label}
             </div>
             <div className="text-(--text-muted) font-num">
@@ -78,7 +78,7 @@ function CategoryRow({ cat }: { cat: CategoryAverageMetric }) {
                     style={{ backgroundColor: cat.color }}
                     aria-hidden="true"
                 />
-                <span className="min-w-0 flex-1 font-bold text-(--text-ink)">
+                <span className="min-w-0 flex-1 font-semibold text-(--text-ink)">
                     <TruncatedText text={cat.categoryName} />
                 </span>
                 <span className="shrink-0 font-num font-bold text-(--text-ink)">
@@ -86,6 +86,7 @@ function CategoryRow({ cat }: { cat: CategoryAverageMetric }) {
                     <span className="font-normal text-(--text-muted)">
                         {" / "}
                         <CurrencyText
+                            className="font-semibold"
                             formatted={formatSGDEstimate(cat.averageMonthly)}
                         />{" "}
                         avg
@@ -164,9 +165,7 @@ export function ExpenseTrendsCard({
         >
             <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-1.5">
-                    <h3 className="text-sm font-black font-display text-(--text-ink)">
-                        Trend
-                    </h3>
+                    <h3 className="section-title">Trend</h3>
                     <TooltipPopover
                         ariaLabel="How to read the trend"
                         title="Reading the Trend"
@@ -208,6 +207,7 @@ export function ExpenseTrendsCard({
                         {deltaPct > 0 ? "+" : deltaPct < 0 ? "−" : ""}
                         {Math.abs(deltaPct)}% vs avg{" "}
                         <CurrencyText
+                            className="font-semibold"
                             formatted={formatSGDEstimate(rolling3MonthAvg)}
                         />
                     </span>
@@ -217,7 +217,7 @@ export function ExpenseTrendsCard({
             <div>
                 {!hasHistory ? (
                     <div className="py-4 text-center">
-                        <p className="text-sm font-bold font-display text-(--text-ink)">
+                        <p className="text-sm font-semibold font-display text-(--text-ink)">
                             No History
                         </p>
                         <p className="text-xs text-(--text-muted)">
@@ -286,7 +286,7 @@ export function ExpenseTrendsCard({
                 {rows.length > 0 && (
                     <div className="mt-4 border-t border-(--border-subtle) pt-3">
                         <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className="text-sm font-bold text-(--text-ink)">
+                            <span className="text-sm font-semibold text-(--text-ink)">
                                 {heading}
                             </span>
                             {rows.length > COLLAPSED_ROWS && (
@@ -294,7 +294,7 @@ export function ExpenseTrendsCard({
                                     type="button"
                                     onClick={() => setExpanded((prev) => !prev)}
                                     aria-expanded={expanded}
-                                    className="min-h-11 cursor-pointer px-2 text-xs font-bold text-(--text-muted) transition-colors hover:text-(--text-ink)"
+                                    className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-(--text-muted) transition-colors hover:text-(--text-ink)"
                                 >
                                     {expanded ? "Show less" : "See all"}
                                 </button>

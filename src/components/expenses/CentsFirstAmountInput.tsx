@@ -267,7 +267,7 @@ export function CentsFirstAmountInput({
                     onKeyDown={handleKeyDown}
                     onChange={handleChange}
                     onPaste={handlePaste}
-                    className="w-full text-center text-4xl sm:text-5xl font-num font-black tracking-tight text-(--text-ink) bg-transparent outline-none"
+                    className="w-full text-center text-4xl sm:text-5xl font-num font-extrabold tracking-tight text-(--text-ink) bg-transparent outline-none"
                     placeholder={isZeroDecimal ? "0" : "0.00"}
                 />
                 {internalUnits > 0 && !disabled && (

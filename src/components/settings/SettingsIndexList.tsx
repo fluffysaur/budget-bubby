@@ -52,7 +52,7 @@ function StatusLabel({ id, status }: { id: SettingsSection; status: string }) {
     return (
         <span
             data-testid={testId}
-            className="shrink-0 text-xs font-bold text-(--text-muted)"
+            className="shrink-0 text-xs font-medium text-(--text-muted)"
         >
             {status}
         </span>
@@ -91,7 +91,7 @@ export function SettingsIndexList({
                             <SettingsIcon wash={SECTION_WASHES[id]}>
                                 {SECTION_ICONS[id]}
                             </SettingsIcon>
-                            <span className="min-w-0 flex-1 truncate text-sm font-bold text-(--text-ink)">
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-ink)">
                                 {title}
                             </span>
                             <StatusLabel id={id} status={statuses[id]} />

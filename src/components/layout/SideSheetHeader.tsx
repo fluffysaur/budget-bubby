@@ -34,13 +34,13 @@ export function SideSheetHeader({
                 </div>
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                        <h2 className="truncate font-display text-sm font-black text-(--text-ink)">
+                        <h2 className="truncate font-display text-sm font-bold text-(--text-ink)">
                             {title}
                         </h2>
                         {badge}
                     </div>
                     {subtitle && (
-                        <p className="truncate text-[11px] font-semibold text-(--text-muted)">
+                        <p className="truncate text-[11px] font-medium text-(--text-muted)">
                             {subtitle}
                         </p>
                     )}

@@ -132,7 +132,7 @@ export function WeeklyRecapCard({
                         )}
                     </div>
                     {recap.topCategory && (
-                        <div className="mt-2 flex min-w-0 items-center gap-2 text-xs font-semibold text-(--text-muted)">
+                        <div className="mt-2 flex min-w-0 items-center gap-2 text-xs font-medium text-(--text-muted)">
                             <span className="min-w-0">
                                 <CategoryBadge
                                     name={topCategory?.name ?? "Top category"}
@@ -148,7 +148,7 @@ export function WeeklyRecapCard({
                             </span>
                         </div>
                     )}
-                    <p className="mt-2 flex items-center gap-1 text-sm font-black text-(--text-ink) font-display">
+                    <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-(--text-ink) font-display">
                         <Sparkles
                             className="h-4 w-4 shrink-0 text-amber-500"
                             strokeWidth={2.5}
@@ -172,7 +172,7 @@ export function WeeklyRecapCard({
                                         fedToday={new Set(d.fed)}
                                         size="xs"
                                     />
-                                    <span className="text-2xs font-bold text-(--text-faint)">
+                                    <span className="text-2xs font-medium text-(--text-faint)">
                                         {
                                             DAY_LETTERS[
                                                 new Date(

@@ -76,7 +76,11 @@ export function AllocationRow({
 }: AllocationRowProps) {
     const altLabel =
         unit === "percent" ? (
-            <CurrencyText amount={dollarEquivalent} size="inline" />
+            <CurrencyText
+                className="font-semibold"
+                amount={dollarEquivalent}
+                size="inline"
+            />
         ) : (
             <span>{parseFloat(percent.toFixed(2))}%</span>
         );
@@ -93,10 +97,10 @@ export function AllocationRow({
                     aria-hidden="true"
                 />
                 <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="text-xs font-black text-(--text-ink)">
+                    <span className="text-xs font-semibold text-(--text-ink)">
                         <TruncatedText text={cat.name} clickThrough />
                     </span>
-                    <span className="text-2xs font-bold text-(--text-muted) tabular-nums">
+                    <span className="text-2xs font-semibold text-(--text-muted) tabular-nums">
                         {altLabel}
                     </span>
                 </div>
@@ -139,9 +143,7 @@ export function AllocationRow({
                                       ? "0"
                                       : String(dollarEquivalent)
                             }
-                            onValueChange={(v) =>
-                                onDollarChange(cat.id, v)
-                            }
+                            onValueChange={(v) => onDollarChange(cat.id, v)}
                             aria-label="Monthly dollar amount"
                             title={`Monthly dollar amount for ${cat.name}`}
                         />
@@ -172,7 +174,7 @@ export function AllocationRow({
 
             {isDeleting ? (
                 <div className="flex items-center justify-end gap-2 pb-1">
-                    <span className="min-w-0 flex-1 text-xs font-bold text-(--text-muted)">
+                    <span className="min-w-0 flex-1 text-xs font-medium text-(--text-muted)">
                         <TruncatedText text={`Delete ${cat.name}?`} />
                     </span>
                     <Button
@@ -246,7 +248,11 @@ export function BufferRow({
 }: BufferRowProps) {
     const pctLabel = <span>{parseFloat(percent.toFixed(2))}%</span>;
     const dollarLabel = (
-        <CurrencyText amount={dollarEquivalent} size="inline" />
+        <CurrencyText
+            className="font-semibold"
+            amount={dollarEquivalent}
+            size="inline"
+        />
     );
     return (
         <div
@@ -259,14 +265,14 @@ export function BufferRow({
                 aria-hidden="true"
             />
             <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="text-xs font-bold text-(--text-muted)">
+                <span className="text-xs font-medium text-(--text-muted)">
                     <TruncatedText text={cat.name} />
                 </span>
-                <span className="text-2xs font-bold text-(--text-faint) tabular-nums">
+                <span className="text-2xs font-semibold text-(--text-faint) tabular-nums">
                     {unit === "percent" ? dollarLabel : pctLabel}
                 </span>
             </div>
-            <span className="shrink-0 text-2xs font-bold text-(--text-faint)">
+            <span className="shrink-0 text-2xs font-medium text-(--text-faint)">
                 Remainder
             </span>
             <span

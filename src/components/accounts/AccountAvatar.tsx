@@ -36,7 +36,7 @@ export function AccountAvatar({
                 <span
                     role="img"
                     aria-label={label}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full font-display text-xs font-black text-(--text-on-pastel) ${getInitialColour(label)}`}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full font-display text-xs font-bold text-(--text-on-pastel) ${getInitialColour(label)}`}
                 >
                     {getInitial(label)}
                 </span>

@@ -32,7 +32,7 @@ export function FedTodayDots({
                         role="img"
                         aria-label={`${m.display_name}${fed ? ", fed Bubby today" : ""}`}
                         data-fed={fed ? "true" : "false"}
-                        className={`flex ${dot} shrink-0 items-center justify-center rounded-full font-black leading-none transition-colors ${
+                        className={`flex ${dot} shrink-0 items-center justify-center rounded-full font-bold leading-none transition-colors ${
                             fed
                                 ? "bg-(--tone-ok) text-(--text-on-pastel)"
                                 : "bg-(--border-subtle) text-(--text-muted)"

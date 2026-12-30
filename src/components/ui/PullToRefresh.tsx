@@ -326,7 +326,7 @@ export function PullToRefresh({
                                     />
                                 )}
 
-                                <span className="text-xs font-bold text-(--text-ink)">
+                                <span className="text-xs font-semibold text-(--text-ink)">
                                     {isRefreshing
                                         ? "Refreshing..."
                                         : isPastThreshold

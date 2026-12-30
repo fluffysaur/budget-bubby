@@ -98,10 +98,10 @@ export function RenewalCalendar({
                     <Icon
                         className={`w-3.5 h-3.5 shrink-0 ${TYPE_ICON_COLORS[item.type] ?? "text-(--text-faint)"}`}
                     />
-                    <div className="font-bold text-(--text-ink) min-w-0 flex-1">
+                    <div className="font-semibold text-(--text-ink) min-w-0 flex-1">
                         <TruncatedText text={item.name} />
                         {dueLabel && (
-                            <span className="block text-2xs font-semibold text-(--text-muted)">
+                            <span className="block text-2xs font-medium text-(--text-muted)">
                                 {dueLabel}
                             </span>
                         )}
@@ -138,7 +138,7 @@ export function RenewalCalendar({
                         title={
                             isCurrentYear ? undefined : `Back to ${thisYear}`
                         }
-                        className={`min-w-14 px-2 py-1 rounded-lg font-num text-sm font-black text-(--text-ink) ${
+                        className={`min-w-14 px-2 py-1 rounded-lg font-num text-sm font-bold text-(--text-ink) ${
                             isCurrentYear
                                 ? "cursor-default"
                                 : "underline decoration-dotted underline-offset-4 hover:bg-(--bg-cream) cursor-pointer"
@@ -203,7 +203,7 @@ export function RenewalCalendar({
                                     className="relative"
                                 />
                             ) : (
-                                <span className="relative font-num text-xs font-extrabold text-(--text-faint)">
+                                <span className="relative font-num text-xs font-semibold text-(--text-faint)">
                                     -
                                 </span>
                             )}
@@ -215,7 +215,7 @@ export function RenewalCalendar({
             {/* Selected month detail */}
             <div>
                 <div className="flex items-baseline justify-between gap-2 pb-2 border-b border-(--border-subtle)">
-                    <p className="text-sm font-bold text-(--text-ink) font-display">
+                    <p className="text-sm font-semibold text-(--text-ink) font-display">
                         {MONTH_NAMES_FULL[selectedMonth - 1]} {year}
                     </p>
                     <span className="text-(--text-ink) shrink-0">

@@ -30,10 +30,10 @@ export function SortAlertCard({
                             data-testid="sort-alert"
                             className="flex items-center gap-2.5 rounded-[22px] bg-(--wash-food) p-1.5 pl-3 text-(--text-ink)"
                         >
-                            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-(--pastel-butter) px-1.5 text-sm font-extrabold tabular-nums text-(--text-on-pastel)">
+                            <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-(--pastel-butter) px-1.5 text-sm font-bold tabular-nums text-(--text-on-pastel)">
                                 {formatBadgeCount(count)}
                             </span>
-                            <h2 className="min-w-0 flex-1 font-display text-sm font-extrabold">
+                            <h2 className="min-w-0 flex-1 font-display text-sm font-bold">
                                 To sort
                             </h2>
                             <Button

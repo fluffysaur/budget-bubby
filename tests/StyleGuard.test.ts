@@ -85,6 +85,18 @@ describe("Style guard", () => {
         ).toEqual([]);
     });
 
+    it("stops at extra bold, the heaviest weight the fonts have", () => {
+        expect(findMatches(/\bfont-black\b/)).toEqual([]);
+    });
+
+    it("keeps small grey text light, except capitals", () => {
+        expect(
+            findMatches(
+                /^(?!.*uppercase)(?=.*[" ]text-\(--text-muted\))(?=.*[" ]text-(?:2xs|xs|sm)[" ])(?=.*[" ]font-bold[" ])<(?:p|span|div|dt|dd)\b/,
+            ),
+        ).toEqual([]);
+    });
+
     it("has no dot separators between facts", () => {
         expect(
             findMatches(/\u00b7|&middot;|&bull;|(?:^|\s)\u2022(?:\s|$)/),

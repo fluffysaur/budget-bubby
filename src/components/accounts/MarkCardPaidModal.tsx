@@ -159,7 +159,7 @@ function MarkCardPaidForm({
                         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-3 text-left transition-press cursor-pointer active:scale-[0.99]"
                     >
                         <span className="min-w-0 flex-1">
-                            <span className="block text-xs font-bold text-(--text-ink)">
+                            <span className="block text-xs font-semibold text-(--text-ink)">
                                 Check statement in {bankConfig.bankName}
                             </span>
                             <span className="block truncate text-[11px] font-medium text-(--text-muted)">
@@ -188,7 +188,7 @@ function MarkCardPaidForm({
                         autoFocus
                     />
                     <div className="flex items-center justify-between pt-1">
-                        <span className="text-xs font-bold text-(--text-muted)">
+                        <span className="text-xs font-medium text-(--text-muted)">
                             Card had no activity?
                         </span>
                         <Button

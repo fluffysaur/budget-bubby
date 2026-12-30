@@ -428,7 +428,7 @@ export function AppHeader({
                     >
                         <div
                             id={perspectivesLabelId}
-                            className="px-2.5 py-1 text-2xs font-black uppercase tracking-wider text-(--text-muted)"
+                            className="px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-(--text-muted)"
                         >
                             Perspectives
                         </div>
@@ -449,7 +449,7 @@ export function AppHeader({
                                         onClick={() =>
                                             handleSelectPerspective(opt.key)
                                         }
-                                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                                             isSelected
                                                 ? `${opt.activeBg} text-(--text-on-pastel)`
                                                 : "text-(--text-ink) hover:bg-(--bg-cream)"
@@ -475,7 +475,7 @@ export function AppHeader({
                             aria-label="Settings & Tools"
                             className="mt-2 pt-2 border-t border-(--border-subtle) space-y-1 lg:hidden"
                         >
-                            <div className="px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-(--text-muted)">
+                            <div className="px-2.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-(--text-muted)">
                                 Settings &amp; Tools
                             </div>
                             <button
@@ -485,7 +485,7 @@ export function AppHeader({
                                     setIsDropdownOpen(false);
                                     openSettings();
                                 }}
-                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
                             >
                                 <Settings
                                     className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
@@ -502,7 +502,7 @@ export function AppHeader({
                                     togglePrivacy();
                                     setIsDropdownOpen(false);
                                 }}
-                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
                             >
                                 {isPrivacyMode ? (
                                     <EyeOff
@@ -529,7 +529,7 @@ export function AppHeader({
                                     setIsDropdownOpen(false);
                                     handleManualRefresh();
                                 }}
-                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
                             >
                                 <div className="flex items-center gap-2">
                                     <RotateCw
@@ -555,7 +555,7 @@ export function AppHeader({
                                     toggleTheme();
                                     setIsDropdownOpen(false);
                                 }}
-                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
+                                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
                             >
                                 <div className="flex items-center gap-2">
                                     {theme === "dark" ? (
@@ -584,7 +584,7 @@ export function AppHeader({
                                         promptInstall();
                                         setIsDropdownOpen(false);
                                     }}
-                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-300 hover:bg-(--pastel-mint)/30 transition-colors cursor-pointer"
+                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-300 hover:bg-(--pastel-mint)/30 transition-colors cursor-pointer"
                                 >
                                     <Download
                                         className="h-4 w-4"
@@ -601,7 +601,7 @@ export function AppHeader({
                                         setIsDropdownOpen(false);
                                         setIsLogoutConfirmOpen(true);
                                     }}
-                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-(--accent-coral-ink) hover:bg-(--accent-coral-subtle) transition-colors cursor-pointer"
+                                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-(--accent-coral-ink) hover:bg-(--accent-coral-subtle) transition-colors cursor-pointer"
                                 >
                                     <LogOut
                                         className="h-4 w-4"
@@ -769,7 +769,7 @@ export function AppHeader({
                         <m.div
                             layout={glide}
                             title="Demo Mode"
-                            className="flex items-center gap-1.5 rounded-full bg-(--pill-spend) px-2.5 py-1 text-xs font-bold text-(--text-ink)"
+                            className="flex items-center gap-1.5 rounded-full bg-(--pill-spend) px-2.5 py-1 text-xs font-semibold text-(--text-ink)"
                         >
                             <span className="h-2 w-2 rounded-full bg-(--tone-near) animate-pulse" />
                             <span className="hidden xs:inline">Demo Mode</span>

@@ -192,8 +192,7 @@ export function RecurringPage({
         }
     };
 
-    const showsContent =
-        !recurringItemsIsError || Boolean(recurringItemsData);
+    const showsContent = !recurringItemsIsError || Boolean(recurringItemsData);
     // The figure leads; without it the button stays at the top
     const hasHero = showsContent && !isLoading;
     const addButton = (
@@ -201,9 +200,7 @@ export function RecurringPage({
             <Button
                 variant="primary"
                 className="min-h-11"
-                leftIcon={
-                    <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
-                }
+                leftIcon={<Plus className="w-3.5 h-3.5" strokeWidth={2.5} />}
                 onClick={handleOpenAddModal}
             >
                 Add Recurring
@@ -261,7 +258,7 @@ export function RecurringPage({
                                 />
                             </div>
                             <div className="mt-0.5 flex items-center gap-1">
-                                <span className="text-sm font-bold text-(--text-muted)">
+                                <span className="text-sm font-medium text-(--text-muted)">
                                     a month
                                 </span>
                                 <TooltipPopover
@@ -295,7 +292,7 @@ export function RecurringPage({
                                     </span>
                                     <TruncatedText
                                         text={nextRenewal?.item.name ?? "None"}
-                                        className="font-bold text-(--text-ink)"
+                                        className="font-semibold text-(--text-ink)"
                                     />
                                 </span>
                                 {nextRenewal && (
@@ -319,7 +316,7 @@ export function RecurringPage({
                                     onClick={() => setOpenSheet("upcoming")}
                                     className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-(--text-ink) transition-press active:scale-[0.99]"
                                 >
-                                    <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                                         Upcoming Changes
                                     </span>
                                     <Badge variant="slate" className="shrink-0">

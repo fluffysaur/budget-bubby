@@ -175,7 +175,7 @@ export function AddAccountModal({
                             <div className="p-3 rounded-2xl bg-(--tone-near-bg) flex items-start gap-2.5">
                                 <Sparkles className="h-4 w-4 stroke-3 text-(--text-ink) shrink-0 mt-0.5" />
                                 <div className="text-xs text-(--text-ink) leading-relaxed">
-                                    <span className="font-bold">
+                                    <span className="font-semibold">
                                         No accounts found yet.
                                     </span>{" "}
                                     Add your bank or investment account to track

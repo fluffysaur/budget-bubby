@@ -607,10 +607,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                 title="Clear chat"
                                 data-testid="bubby-clear-chat-btn"
                             >
-                                <Trash2
-                                    className="h-4 w-4"
-                                    strokeWidth={2.5}
-                                />
+                                <Trash2 className="h-4 w-4" strokeWidth={2.5} />
                             </Button>
                         )}
                         <Button
@@ -657,7 +654,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                 strokeWidth={2.5}
                             />
                         </div>
-                        <h3 className="text-base font-black font-display text-(--text-ink)">
+                        <h3 className="text-base font-bold font-display text-(--text-ink)">
                             Connect AI
                         </h3>
                         <p className="text-xs font-medium text-(--text-muted) max-w-65">
@@ -710,7 +707,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                             />
                         </div>
                         <div className="space-y-1">
-                            <h3 className="text-base font-black font-display text-(--text-ink)">
+                            <h3 className="text-base font-bold font-display text-(--text-ink)">
                                 Ask Bubby
                             </h3>
                             <p className="text-xs font-medium text-(--text-muted) max-w-65">
@@ -748,7 +745,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                 <div
                                     className={`${msg.role === "user" ? "max-w-[88%]" : "max-w-full"} rounded-[22px] border px-3.5 py-2.5 text-sm leading-relaxed wrap-break-word ${
                                         msg.role === "user"
-                                            ? "whitespace-pre-wrap border-transparent bg-(--pastel-lilac) text-(--text-on-pastel) font-semibold"
+                                            ? "whitespace-pre-wrap border-transparent bg-(--pastel-lilac) text-(--text-on-pastel) font-medium"
                                             : "border-(--border-slab) bg-(--bg-card) text-(--text-ink) font-medium shadow-slab"
                                     }`}
                                 >
@@ -760,7 +757,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                         </MarkdownText>
                                     )}
                                     {msg.isStreaming && !msg.content && (
-                                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-(--text-muted)">
+                                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-(--text-muted)">
                                             <Loader2
                                                 className="h-3.5 w-3.5 animate-spin"
                                                 strokeWidth={2.5}
@@ -772,7 +769,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                     {msg.isStreaming &&
                                         msg.content &&
                                         msg.activeToolLabel && (
-                                            <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-(--text-muted)">
+                                            <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-(--text-muted)">
                                                 <Loader2
                                                     className="h-3 w-3 animate-spin"
                                                     strokeWidth={2.5}

@@ -20,53 +20,53 @@ export function UpcomingChanges({ changes }: { changes: UpcomingChange[] }) {
             aria-label="Upcoming changes"
             className="divide-y divide-(--border-subtle)"
         >
-                {changes.map((c) => {
-                    const Icon = RECURRING_TYPE_ICONS[c.type];
-                    return (
-                        <li
-                            key={c.id}
-                            className="flex min-h-14 items-center gap-2 py-2"
-                        >
-                            <Icon
-                                aria-hidden="true"
-                                className="h-4 w-4 shrink-0 text-(--text-muted)"
-                                strokeWidth={2.5}
+            {changes.map((c) => {
+                const Icon = RECURRING_TYPE_ICONS[c.type];
+                return (
+                    <li
+                        key={c.id}
+                        className="flex min-h-14 items-center gap-2 py-2"
+                    >
+                        <Icon
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 text-(--text-muted)"
+                            strokeWidth={2.5}
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                            <TruncatedText
+                                text={c.name}
+                                className="text-xs font-semibold text-(--text-ink)"
                             />
-                            <span className="flex min-w-0 flex-1 flex-col">
-                                <TruncatedText
-                                    text={c.name}
-                                    className="text-xs font-bold text-(--text-ink)"
-                                />
-                                <MetaList
-                                    className="text-[11px] text-(--text-muted)"
-                                    items={[
-                                        `${c.kind === "starts" ? "starts" : "ends"} ${formatShortMonth(c.month)}`,
-                                        isDeductionType(c.type) && "deduction",
-                                    ]}
-                                />
-                            </span>
-                            {/* A tax year ending is replaced by the next one,
+                            <MetaList
+                                className="text-[11px] text-(--text-muted)"
+                                items={[
+                                    `${c.kind === "starts" ? "starts" : "ends"} ${formatShortMonth(c.month)}`,
+                                    isDeductionType(c.type) && "deduction",
+                                ]}
+                            />
+                        </span>
+                        {/* A tax year ending is replaced by the next one,
                                 so it isn't shown as a saving. */}
-                            {!(c.type === "tax" && c.kind === "ends") && (
-                                <span
-                                    className={`shrink-0 font-num text-xs font-bold ${
-                                        c.monthlyDelta < 0
-                                            ? "text-rose-600 dark:text-rose-400"
-                                            : "text-emerald-700 dark:text-emerald-400"
-                                    }`}
-                                >
-                                    {c.monthlyDelta < 0 ? "−" : "+"}
-                                    <CurrencyText
-                                        formatted={formatSGD(
-                                            Math.abs(c.monthlyDelta),
-                                        )}
-                                    />
-                                    /mo
-                                </span>
-                            )}
-                        </li>
-                    );
-                })}
+                        {!(c.type === "tax" && c.kind === "ends") && (
+                            <span
+                                className={`shrink-0 font-num text-xs font-bold ${
+                                    c.monthlyDelta < 0
+                                        ? "text-rose-600 dark:text-rose-400"
+                                        : "text-emerald-700 dark:text-emerald-400"
+                                }`}
+                            >
+                                {c.monthlyDelta < 0 ? "−" : "+"}
+                                <CurrencyText
+                                    formatted={formatSGD(
+                                        Math.abs(c.monthlyDelta),
+                                    )}
+                                />
+                                /mo
+                            </span>
+                        )}
+                    </li>
+                );
+            })}
         </ul>
     );
 }

@@ -67,9 +67,7 @@ export function MilesRedemptionEstimator({
     return (
         <section className="space-y-3" data-testid="miles-redemption-estimator">
             <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold font-display text-(--text-ink)">
-                    Flight Estimates
-                </h3>
+                <h3 className="section-title">Flight Estimates</h3>
                 <Badge variant="mint" size="sm" className="whitespace-nowrap">
                     {unlockedCount} unlocked
                 </Badge>
@@ -81,7 +79,7 @@ export function MilesRedemptionEstimator({
                         <p className="text-xs leading-relaxed">
                             {AWARD_CHART_DISCLAIMER}
                         </p>
-                        <p className="mt-1 text-xs font-bold">
+                        <p className="mt-1 text-xs font-semibold">
                             Chart {AWARD_CHART_LAST_UPDATED}
                         </p>
                     </TooltipPopover>
@@ -145,11 +143,11 @@ export function MilesRedemptionEstimator({
                                 <span className="min-w-0 flex-1">
                                     <TruncatedText
                                         text={tier.region}
-                                        className="text-sm font-bold text-(--text-ink)"
+                                        className="text-sm font-semibold text-(--text-ink)"
                                     />
                                     {/* Cabin stays whole; only the routes truncate. */}
                                     <span className="flex min-w-0 items-center text-xs text-(--text-muted)">
-                                        <span className="shrink-0 font-bold">
+                                        <span className="shrink-0 font-semibold">
                                             {cabinLabel}
                                         </span>
                                         <span className="ml-2 min-w-0 truncate border-l border-(--border-subtle) pl-2">
@@ -158,7 +156,7 @@ export function MilesRedemptionEstimator({
                                     </span>
                                 </span>
                                 <span className="flex shrink-0 flex-col items-end">
-                                    <span className="font-display text-sm font-black tabular-nums text-(--text-ink)">
+                                    <span className="font-display text-sm font-bold tabular-nums text-(--text-ink)">
                                         {formatMilesCount(tier.requiredMiles)}
                                     </span>
                                     <span className="text-[11px] font-bold tabular-nums">

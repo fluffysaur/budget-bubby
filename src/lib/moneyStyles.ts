@@ -37,14 +37,14 @@ export const MONEY_SIZE_CLASSES: Record<MoneySize, string> = {
     /** Home's main figure, beside Bubby */
     home: "block text-[length:min(2.375rem,calc(100cqw/var(--figure-em)))] sm:text-[length:min(2.875rem,calc(100cqw/var(--figure-em)))] leading-[1.05] font-extrabold",
     /** Headline figure inside a sheet */
-    hero: "text-3xl sm:text-4xl font-black",
+    hero: "text-3xl sm:text-4xl font-extrabold",
     /** Stat card and summary figures */
-    lg: "text-xl sm:text-2xl font-black",
+    lg: "text-xl sm:text-2xl font-extrabold",
     /** List rows and table cells */
-    md: "text-sm sm:text-base font-extrabold",
-    /** Secondary amounts: "of S$X", limits, meta lines */
+    md: "text-sm sm:text-base font-bold",
+    /** Small main amounts. Add `font-semibold` to a supporting one ("of S$X") */
     sm: "text-xs font-bold",
-    /** Inside a sentence: inherits the surrounding size */
+    /** Inherits the surrounding size. Same `font-semibold` rule as `sm` */
     inline: "font-bold",
 };
 
@@ -53,16 +53,16 @@ const MONEY_SHRINK_TIERS: Record<
     { medium: string; compact: string }
 > = {
     hero: {
-        medium: "text-2xl sm:text-3xl font-black",
-        compact: "text-xl sm:text-2xl font-black",
+        medium: "text-2xl sm:text-3xl font-extrabold",
+        compact: "text-xl sm:text-2xl font-extrabold",
     },
     lg: {
-        medium: "text-lg sm:text-xl font-black",
-        compact: "text-base sm:text-lg font-black",
+        medium: "text-lg sm:text-xl font-extrabold",
+        compact: "text-base sm:text-lg font-extrabold",
     },
     md: {
-        medium: "text-xs sm:text-sm font-extrabold",
-        compact: "text-xs font-extrabold",
+        medium: "text-xs sm:text-sm font-bold",
+        compact: "text-xs font-bold",
     },
     sm: {
         medium: "text-[11px] font-bold",

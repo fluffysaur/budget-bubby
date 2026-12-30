@@ -78,12 +78,12 @@ export function RoadmapSummary(props: RoadmapSummaryProps) {
                                 )}
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className="block text-xs font-bold text-(--text-muted)">
+                                <span className="block text-xs font-medium text-(--text-muted)">
                                     Roadmap
                                 </span>
                                 <span
                                     data-testid="roadmap-summary-verdict"
-                                    className={`block font-display text-lg font-black tracking-tight ${
+                                    className={`block font-display text-lg font-bold tracking-tight ${
                                         isShort
                                             ? "text-(--tone-over-text)"
                                             : "text-(--text-ink)"
@@ -134,7 +134,7 @@ export function RoadmapSummary(props: RoadmapSummaryProps) {
                                     strokeWidth={2.5}
                                 />
                             </span>
-                            <span className="min-w-0 flex-1 truncate text-sm font-bold text-(--text-ink)">
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-ink)">
                                 Projection
                             </span>
                             {chevron}

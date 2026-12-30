@@ -133,6 +133,7 @@ export function ExpenseFilterBar({
                 label: `#${item.tag}`,
                 badge: (
                     <CurrencyText
+                        className="font-semibold"
                         amount={item.totalAmount}
                         size="sm"
                         tone="muted"
@@ -399,7 +400,7 @@ export function ExpenseFilterBar({
                     }
                     rightIcon={
                         activeFilterCount > 0 ? (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-(--pastel-lilac) px-1 text-xs font-bold tabular-nums text-(--text-on-pastel)">
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-(--pastel-lilac) px-1 text-xs font-semibold tabular-nums text-(--text-on-pastel)">
                                 {activeFilterCount}
                             </span>
                         ) : undefined
@@ -416,7 +417,7 @@ export function ExpenseFilterBar({
                     {activeChips.map((chip) => (
                         <span
                             key={chip.id}
-                            className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--pastel-lilac-light) py-1 pr-1.5 pl-3 text-xs font-bold text-(--text-ink)"
+                            className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--pastel-lilac-light) py-1 pr-1.5 pl-3 text-xs font-semibold text-(--text-ink)"
                         >
                             <span className="min-w-0 truncate">
                                 {chip.label}

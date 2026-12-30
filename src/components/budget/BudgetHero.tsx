@@ -113,7 +113,7 @@ export function BudgetHero({
                     {aside}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1">
-                    <span className="text-sm font-bold text-(--text-muted)">
+                    <span className="text-sm font-medium text-(--text-muted)">
                         {label}
                     </span>
                     <TooltipPopover
@@ -149,7 +149,7 @@ export function BudgetHero({
                         {shown.map((p) => (
                             <li
                                 key={p.id}
-                                className="flex items-start gap-1.5 text-xs font-bold"
+                                className="flex items-start gap-1.5 text-xs font-semibold"
                             >
                                 <span
                                     aria-hidden="true"

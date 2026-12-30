@@ -248,7 +248,7 @@ export function AddEditMilesGoalModal({
                                 <h3 className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                                     Suggested
                                 </h3>
-                                <span className="shrink-0 text-xs font-bold text-(--text-muted)">
+                                <span className="shrink-0 text-xs font-medium text-(--text-muted)">
                                     {suggestionPassengers === 2
                                         ? "Return for 2"
                                         : "Return"}
@@ -280,10 +280,10 @@ export function AddEditMilesGoalModal({
                                             <span className="min-w-0 flex-1">
                                                 <TruncatedText
                                                     text={`${tier.region} ${getCabinLabel(tier)}`}
-                                                    className="text-sm font-bold text-(--text-ink)"
+                                                    className="text-sm font-semibold text-(--text-ink)"
                                                 />
                                             </span>
-                                            <span className="shrink-0 font-display text-sm font-black tabular-nums text-(--text-ink)">
+                                            <span className="shrink-0 font-display text-sm font-bold tabular-nums text-(--text-ink)">
                                                 {formatMilesCount(
                                                     tier.requiredMiles,
                                                 )}

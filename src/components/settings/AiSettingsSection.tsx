@@ -342,7 +342,7 @@ export function AiSettingsSection({
                                         strokeWidth={2.5}
                                     />
                                     <MetaList
-                                        className="text-xs font-bold text-(--text-ink)"
+                                        className="text-xs font-semibold text-(--text-ink)"
                                         items={[
                                             "OpenRouter connected",
                                             <span
@@ -403,7 +403,7 @@ export function AiSettingsSection({
                                 setShowManualOpenRouterKey((prev) => !prev)
                             }
                             data-testid="toggle-manual-openrouter-key"
-                            className="text-xs font-bold text-(--text-muted) hover:text-(--text-ink) underline underline-offset-2 transition-colors cursor-pointer"
+                            className="text-xs font-semibold text-(--text-muted) hover:text-(--text-ink) underline underline-offset-2 transition-colors cursor-pointer"
                         >
                             {showManualOpenRouterKey
                                 ? "Hide manual key"

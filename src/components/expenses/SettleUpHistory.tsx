@@ -18,7 +18,7 @@ export function SettleUpHistory({ settleUps, members }: SettleUpHistoryProps) {
 
     return (
         <section aria-label="History">
-            <h3 className="text-sm font-bold text-(--text-ink)">History</h3>
+            <h3 className="section-title">History</h3>
             <ul className="mt-1 divide-y divide-(--border-subtle)">
                 {settleUps.map((s) => (
                     <li

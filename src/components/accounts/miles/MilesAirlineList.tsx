@@ -85,10 +85,10 @@ export function MilesAirlineList({
                                 <div className="min-w-0 flex-1">
                                     <TruncatedText
                                         text={label}
-                                        className="font-bold text-sm text-(--text-ink)"
+                                        className="font-semibold text-sm text-(--text-ink)"
                                     />
                                 </div>
-                                <span className="shrink-0 font-black font-display text-base tabular-nums text-(--text-ink)">
+                                <span className="shrink-0 font-bold font-display text-base tabular-nums text-(--text-ink)">
                                     {formatMilesCount(row.totalMiles)}
                                 </span>
                                 <ChevronRight

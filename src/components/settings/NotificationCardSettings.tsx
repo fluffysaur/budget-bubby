@@ -44,7 +44,7 @@ const FUNDING_OFFSET_OPTIONS: SelectOption[] = Array.from(
     }),
 );
 
-const LABEL_CLASS = "mb-1 block text-xs font-bold text-(--text-muted)";
+const LABEL_CLASS = "mb-1 block text-xs font-medium text-(--text-muted)";
 
 interface CardSettingsProps {
     notif: NotificationPrefsState;
@@ -208,7 +208,7 @@ export function BudgetWarningSetting({ notif }: CardSettingsProps) {
                         }}
                     />
                 </div>
-                <span className="text-[11px] font-bold text-(--text-muted)">
+                <span className="text-[11px] font-medium text-(--text-muted)">
                     of cap
                 </span>
             </div>

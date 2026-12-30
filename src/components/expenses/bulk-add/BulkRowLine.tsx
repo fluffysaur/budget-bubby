@@ -51,7 +51,7 @@ export const BulkRowLine = memo(function BulkRowLine({
                 />
                 {/* Plain truncation: TruncatedText would swallow the tap. */}
                 <span
-                    className={`min-w-0 flex-1 truncate text-sm font-bold ${
+                    className={`min-w-0 flex-1 truncate text-sm font-semibold ${
                         row.item.trim()
                             ? "text-(--text-ink)"
                             : "text-(--text-faint)"
@@ -61,12 +61,12 @@ export const BulkRowLine = memo(function BulkRowLine({
                         (blank ? "Empty row" : "No description")}
                 </span>
                 {issue ? (
-                    <span className="shrink-0 text-xs font-bold text-(--accent-coral)">
+                    <span className="shrink-0 text-xs font-semibold text-(--accent-coral)">
                         {issue}
                     </span>
                 ) : (
                     amount && (
-                        <span className="shrink-0 font-num text-sm font-black text-(--text-ink)">
+                        <span className="shrink-0 font-num text-sm font-bold text-(--text-ink)">
                             {amount}
                         </span>
                     )

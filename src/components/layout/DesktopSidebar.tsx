@@ -181,9 +181,7 @@ export function DesktopSidebar({
             );
         }
         if (itemId === "plan") {
-            return ["plan", "goals", "piggy", "recurring"].includes(
-                activeTab,
-            );
+            return ["plan", "goals", "piggy", "recurring"].includes(activeTab);
         }
         return activeTab === itemId;
     };
@@ -217,13 +215,13 @@ export function DesktopSidebar({
                             }
                             onSelectTab?.(item.id);
                         }}
-                        className={`relative flex items-center rounded-full text-sm font-bold transition-press cursor-pointer ${
+                        className={`relative flex items-center rounded-full text-sm font-semibold transition-press cursor-pointer ${
                             collapsed
                                 ? "h-11 w-11 justify-center"
                                 : "min-h-11 w-full gap-3 px-4"
                         } ${
                             isActive
-                                ? `${item.pill} text-(--text-ink) font-extrabold`
+                                ? `${item.pill} text-(--text-ink) font-bold`
                                 : "text-(--text-muted) hover:bg-(--bg-cream) hover:text-(--text-ink)"
                         }`}
                     >
@@ -324,10 +322,10 @@ export function DesktopSidebar({
                 {!collapsed && (
                     <>
                         <div className="flex min-w-0 flex-1 flex-col">
-                            <span className="font-black text-(--text-ink) tracking-tight text-sm font-display whitespace-nowrap truncate">
+                            <span className="font-bold text-(--text-ink) tracking-tight text-sm font-display whitespace-nowrap truncate">
                                 Budget Bubbies
                             </span>
-                            <span className="text-xs font-semibold text-(--text-muted) truncate">
+                            <span className="text-xs font-medium text-(--text-muted) truncate">
                                 {subtitleText}
                             </span>
                         </div>

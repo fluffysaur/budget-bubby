@@ -80,8 +80,7 @@ const EMPTY_MEMBERS: HouseholdMember[] = [];
 
 const CHIP_CLASS =
     "inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer";
-const CHIP_ON =
-    "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)";
+const CHIP_ON = "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)";
 const CHIP_OFF =
     "border-(--border-subtle) bg-(--bg-card) text-(--text-ink) hover:border-(--border-field)";
 
@@ -439,6 +438,7 @@ export function AddEditGoalModal({
                                 <span className="min-w-0 flex-1 text-xs text-(--text-muted)">
                                     ×{" "}
                                     <CurrencyText
+                                        className="font-semibold"
                                         formatted={formatSGDEstimate(
                                             averageMonthlySpend,
                                         )}
@@ -546,10 +546,10 @@ export function AddEditGoalModal({
                                     <div key={member.id} className="min-w-0">
                                         <TruncatedText
                                             text={member.display_name}
-                                            className="font-bold"
+                                            className="font-semibold"
                                         />
                                         <div className="font-num">
-                                            <span className="font-black text-(--text-ink)">
+                                            <span className="font-semibold text-(--text-ink)">
                                                 {pct}%
                                             </span>{" "}
                                             <CurrencyText
@@ -609,7 +609,7 @@ export function AddEditGoalModal({
                                         href="https://www.cpf.gov.sg/member/tools-and-services/calculators"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-1.5 inline-flex min-h-11 items-center text-xs font-bold text-(--text-muted) underline hover:text-(--text-ink)"
+                                        className="mt-1.5 inline-flex min-h-11 items-center text-xs font-semibold text-(--text-muted) underline hover:text-(--text-ink)"
                                     >
                                         Check CPF limits
                                     </a>

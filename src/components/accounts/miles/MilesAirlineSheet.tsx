@@ -132,7 +132,7 @@ export function MilesAirlineSheet({
                 {row && airlineCode && (
                     <>
                         <section className="space-y-2.5">
-                            <div className="text-4xl font-black font-display tracking-tight text-(--text-ink) tabular-nums">
+                            <div className="text-4xl font-extrabold font-display tracking-tight text-(--text-ink) tabular-nums">
                                 {formatMilesCount(row.totalMiles)}
                             </div>
                             <StackedBar
@@ -194,83 +194,78 @@ export function MilesAirlineSheet({
 
                         <section className="space-y-3">
                             <div className="flex items-center gap-2">
-                                <h3 className="text-base font-bold font-display text-(--text-ink)">
-                                    Miles Pools
-                                </h3>
+                                <h3 className="section-title">Miles Pools</h3>
                                 <Badge variant="slate" size="sm">
                                     {contributingPools.length}
                                 </Badge>
                             </div>
-                                <ul className="divide-y divide-(--border-subtle)">
-                                    {contributingPools.map(
-                                        ({ pool, conversion }) => {
-                                            return (
-                                                <li
-                                                    key={pool.id}
-                                                    data-testid={`miles-sheet-pool-${pool.id}`}
-                                                    className="flex min-h-15 items-center gap-3 py-2.5"
-                                                >
-                                                    <MilesPoolLogo
-                                                        name={pool.name}
-                                                        kind={pool.kind}
-                                                        airlineCode={
-                                                            pool.airline_code
-                                                        }
-                                                        presetKey={
-                                                            pool.preset_key
-                                                        }
-                                                        initials={getPresetInitials(
-                                                            pool.name,
-                                                        )}
-                                                    />
-                                                    <span className="min-w-0 flex-1">
-                                                        <TruncatedText
-                                                            text={pool.name}
-                                                            className="text-sm font-bold text-(--text-ink)"
-                                                        />
-                                                        {showOwnerBadge && (
-                                                            <span className="block text-xs text-(--text-muted)">
-                                                                {memberName(
-                                                                    pool.owner_id,
-                                                                )}
-                                                            </span>
-                                                        )}
-                                                    </span>
-                                                    <span className="shrink-0 font-display text-[15px] font-black tabular-nums text-(--text-ink)">
-                                                        {formatMilesCount(
-                                                            conversion.convertibleMiles,
-                                                        )}
-                                                    </span>
-                                                    {pool.kind ===
-                                                    "bank_points" ? (
-                                                        <Button
-                                                            variant="secondary"
-                                                            size="icon-sm"
-                                                            className="shrink-0"
-                                                            onClick={() =>
-                                                                onTransferPool(
-                                                                    pool,
-                                                                    airlineCode,
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                !conversion.canTransfer
-                                                            }
-                                                            aria-label={`Transfer ${pool.name}`}
-                                                        >
-                                                            <ArrowRightLeft className="h-4 w-4" />
-                                                        </Button>
-                                                    ) : (
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className="w-8 shrink-0"
-                                                        />
+                            <ul className="divide-y divide-(--border-subtle)">
+                                {contributingPools.map(
+                                    ({ pool, conversion }) => {
+                                        return (
+                                            <li
+                                                key={pool.id}
+                                                data-testid={`miles-sheet-pool-${pool.id}`}
+                                                className="flex min-h-15 items-center gap-3 py-2.5"
+                                            >
+                                                <MilesPoolLogo
+                                                    name={pool.name}
+                                                    kind={pool.kind}
+                                                    airlineCode={
+                                                        pool.airline_code
+                                                    }
+                                                    presetKey={pool.preset_key}
+                                                    initials={getPresetInitials(
+                                                        pool.name,
                                                     )}
-                                                </li>
-                                            );
-                                        },
-                                    )}
-                                </ul>
+                                                />
+                                                <span className="min-w-0 flex-1">
+                                                    <TruncatedText
+                                                        text={pool.name}
+                                                        className="text-sm font-semibold text-(--text-ink)"
+                                                    />
+                                                    {showOwnerBadge && (
+                                                        <span className="block text-xs text-(--text-muted)">
+                                                            {memberName(
+                                                                pool.owner_id,
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <span className="shrink-0 font-display text-[15px] font-bold tabular-nums text-(--text-ink)">
+                                                    {formatMilesCount(
+                                                        conversion.convertibleMiles,
+                                                    )}
+                                                </span>
+                                                {pool.kind === "bank_points" ? (
+                                                    <Button
+                                                        variant="secondary"
+                                                        size="icon-sm"
+                                                        className="shrink-0"
+                                                        onClick={() =>
+                                                            onTransferPool(
+                                                                pool,
+                                                                airlineCode,
+                                                            )
+                                                        }
+                                                        disabled={
+                                                            !conversion.canTransfer
+                                                        }
+                                                        aria-label={`Transfer ${pool.name}`}
+                                                    >
+                                                        <ArrowRightLeft className="h-4 w-4" />
+                                                    </Button>
+                                                ) : (
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="w-8 shrink-0"
+                                                    />
+                                                )}
+                                            </li>
+                                        );
+                                    },
+                                )}
+                            </ul>
                         </section>
 
                         <MilesRedemptionEstimator
@@ -350,7 +345,7 @@ export function MilesAirlineSheet({
                                                                             text={
                                                                                 sourceName
                                                                             }
-                                                                            className="text-sm font-bold text-(--text-ink)"
+                                                                            className="text-sm font-semibold text-(--text-ink)"
                                                                         />
                                                                         <MetaList
                                                                             nowrap
@@ -373,7 +368,7 @@ export function MilesAirlineSheet({
                                                                             ]}
                                                                         />
                                                                     </span>
-                                                                    <span className="shrink-0 font-display text-sm font-black tabular-nums text-(--text-ink)">
+                                                                    <span className="shrink-0 font-display text-sm font-bold tabular-nums text-(--text-ink)">
                                                                         +
                                                                         {formatMilesCount(
                                                                             transfer.miles_received,

@@ -106,13 +106,13 @@ export function MobileBottomNav({
                     <span
                         aria-hidden="true"
                         data-testid="spend-inbox-badge"
-                        className="absolute top-1.5 right-[calc(50%-1.5rem)] min-w-4 rounded-full bg-(--peony) px-1 text-center text-2xs font-extrabold leading-4 text-(--text-on-pastel) ring-2 ring-(--bg-card)"
+                        className="absolute top-1.5 right-[calc(50%-1.5rem)] min-w-4 rounded-full bg-(--peony) px-1 text-center text-2xs font-bold leading-4 text-(--text-on-pastel) ring-2 ring-(--bg-card)"
                     >
                         {formatBadgeCount(badgeCount)}
                     </span>
                 )}
                 <span
-                    className={`text-2xs leading-tight ${isActive ? "font-extrabold" : "font-bold"}`}
+                    className={`text-2xs leading-tight ${isActive ? "font-bold" : "font-semibold"}`}
                 >
                     {label}
                 </span>

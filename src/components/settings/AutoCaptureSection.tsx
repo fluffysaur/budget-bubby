@@ -191,7 +191,7 @@ export function AutoCaptureSection({
     return (
         <div data-testid="auto-capture-section">
             {!hideHeading && (
-                <h4 className="mb-3 font-display text-xs font-black uppercase tracking-wider text-(--text-muted)">
+                <h4 className="mb-3 font-display text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                     Auto Capture
                 </h4>
             )}
@@ -248,7 +248,7 @@ export function AutoCaptureSection({
                                             strokeWidth={2.5}
                                         />
                                         <div className="min-w-0 flex-1">
-                                            <div className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-(--text-ink)">
+                                            <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-(--text-ink)">
                                                 <TruncatedText
                                                     text={t.label}
                                                     className="min-w-0"
@@ -296,7 +296,7 @@ export function AutoCaptureSection({
                         <BookOpen className="h-4 w-4" strokeWidth={2.5} />
                     </SettingsIcon>
                     <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-(--text-ink)">
+                        <span className="block text-sm font-semibold text-(--text-ink)">
                             Setup Guide
                         </span>
                         <span className="block text-xs font-medium text-(--text-muted)">

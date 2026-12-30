@@ -55,7 +55,7 @@ export function PiggyTrophyList({
                         <h3 className="text-sm font-bold text-(--text-ink)">
                             <TruncatedText text={piggy.name} />
                         </h3>
-                        <p className="text-sm font-black text-(--text-ink)">
+                        <p className="text-sm font-bold text-(--text-ink)">
                             <CurrencyText
                                 amount={piggyTotal(coins, piggy.id)}
                             />

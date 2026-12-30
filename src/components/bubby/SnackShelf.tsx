@@ -184,7 +184,7 @@ function SnackChip({
                 {(close) => (
                     <div className="space-y-3 text-left">
                         <div className="space-y-1">
-                            <p className="text-xs font-bold text-(--text-ink)">
+                            <p className="text-xs font-semibold text-(--text-ink)">
                                 {when}
                             </p>
                             <ul className="space-y-0.5">

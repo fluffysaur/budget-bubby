@@ -117,7 +117,7 @@ function StatementPaidForm({
                 {error && <Alert variant="danger">{error}</Alert>}
 
                 <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-bold text-(--text-muted)">
+                    <span className="text-xs font-medium text-(--text-muted)">
                         Statement
                     </span>
                     <CurrencyText

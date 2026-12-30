@@ -48,7 +48,7 @@ export function QuestList({
                             (isSelectable ? !isSelectable(q) : false)
                         }
                         onClick={() => onSelect?.(q)}
-                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-bold ${
+                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-semibold ${
                             q.done
                                 ? "text-(--text-muted)"
                                 : "cursor-pointer text-(--text-ink) transition-press active:scale-[0.99]"

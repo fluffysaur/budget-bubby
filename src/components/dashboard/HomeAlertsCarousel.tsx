@@ -275,12 +275,12 @@ function AlertSlide({
                         <TruncatedText
                             as="p"
                             text={alert.title}
-                            className="font-display text-base font-extrabold text-(--text-ink)"
+                            className="font-display text-base font-semibold text-(--text-ink)"
                         />
                         <TruncatedText
                             as="p"
                             text={alert.meta}
-                            className="text-xs font-semibold text-(--text-muted)"
+                            className="text-xs font-medium text-(--text-muted)"
                         />
                     </div>
                 </div>
@@ -292,7 +292,7 @@ function AlertSlide({
                                 size="lg"
                             />
                         ) : (
-                            <span className="text-lg font-black font-display">
+                            <span className="text-lg font-bold font-display">
                                 Pending
                             </span>
                         )}
@@ -640,12 +640,12 @@ export function HomeAlertsCarousel({
                         {...collapse}
                     >
                         <div className="mx-auto mb-1 flex min-h-11 w-full max-w-5xl items-center justify-between pl-1">
-                            <h2 className="font-display text-base font-extrabold text-(--text-ink)">
+                            <h2 className="section-title">
                                 Alerts
                                 {visible.length > 1 && !fits && (
                                     <span
                                         data-testid="home-alerts-count"
-                                        className="ml-1.5 font-num text-xs font-bold text-(--text-muted)"
+                                        className="ml-1.5 font-num text-xs font-semibold text-(--text-muted)"
                                     >
                                         {perView > 1
                                             ? `${index + 1}-${Math.min(index + perView, visible.length)}`

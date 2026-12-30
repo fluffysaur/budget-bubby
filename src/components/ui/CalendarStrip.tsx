@@ -127,7 +127,7 @@ export function CalendarStrip({
                 })}
             </div>
             {label && (
-                <span className="text-xs font-semibold text-(--text-muted) truncate">
+                <span className="text-xs font-medium text-(--text-muted) truncate">
                     {label}
                 </span>
             )}

@@ -71,7 +71,7 @@ export function CategoryTile({
                     { className: "h-5 w-5", strokeWidth: 2.25 },
                 )
             ) : (
-                <span className="font-display text-lg leading-none font-black">
+                <span className="font-display text-lg leading-none font-semibold">
                     ?
                 </span>
             )}

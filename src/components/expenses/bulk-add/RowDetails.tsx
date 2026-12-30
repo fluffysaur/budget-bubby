@@ -47,7 +47,7 @@ function DetailLine({
         >
             <label
                 htmlFor={htmlFor}
-                className="shrink-0 text-sm font-bold text-(--text-muted)"
+                className="shrink-0 text-sm font-medium text-(--text-muted)"
             >
                 {label}
             </label>

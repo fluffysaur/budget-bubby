@@ -28,7 +28,7 @@ export function SettingsAbout() {
             <nav
                 aria-label="Legal"
                 data-testid="settings-legal-links"
-                className="flex items-center justify-center gap-2 text-xs font-bold text-(--text-muted)"
+                className="flex items-center justify-center gap-2 text-xs font-semibold text-(--text-muted)"
             >
                 <button
                     type="button"
@@ -54,7 +54,7 @@ export function SettingsAbout() {
             </nav>
             <div
                 data-testid="app-version-label"
-                className="text-center text-[11px] font-bold font-mono text-(--text-faint)"
+                className="text-center text-[11px] font-medium font-mono text-(--text-faint)"
             >
                 {formatAppVersion(APP_VERSION, GIT_SHA)}
             </div>

@@ -67,9 +67,7 @@ export function BudgetInsights({
 
     return (
         <section aria-label="Insights" className="space-y-3">
-            <h2 className="text-base font-bold tracking-tight text-(--text-ink) sm:text-lg">
-                Insights
-            </h2>
+            <h2 className="section-title">Insights</h2>
             <Card padding="none" className="px-3.5">
                 <ul className="divide-y divide-(--border-subtle)">
                     {insights.map(({ id, label, icon: Icon, tile }) => (
@@ -89,7 +87,7 @@ export function BudgetInsights({
                                         strokeWidth={2.5}
                                     />
                                 </span>
-                                <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                                <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                                     {label}
                                 </span>
                                 <ChevronRight

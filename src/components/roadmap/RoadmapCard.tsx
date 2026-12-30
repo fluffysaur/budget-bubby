@@ -106,9 +106,9 @@ function RealityLine({ reality }: { reality: RealityCheck }) {
             data-testid="roadmap-reality"
             className={`inline-flex basis-full items-center gap-1 font-num ${
                 isBelow
-                    ? "font-bold text-amber-700 dark:text-amber-400"
+                    ? "font-semibold text-amber-700 dark:text-amber-400"
                     : isAbove
-                      ? "font-bold text-emerald-700 dark:text-emerald-400"
+                      ? "font-semibold text-emerald-700 dark:text-emerald-400"
                       : ""
             }`}
         >
@@ -243,7 +243,7 @@ export function RoadmapCard({
                     </Badge>
                     <p
                         data-testid="roadmap-verdict"
-                        className={`mt-1 font-display text-2xl font-black tracking-tight ${
+                        className={`mt-1 font-display text-2xl font-extrabold tracking-tight ${
                             isShort
                                 ? "text-rose-600 dark:text-rose-400"
                                 : "text-(--text-ink)"
@@ -269,6 +269,7 @@ export function RoadmapCard({
                                 ? "Saving"
                                 : "Estimated saving"}{" "}
                             <CurrencyText
+                                className="font-semibold"
                                 formatted={formatSGDEstimate(
                                     result.monthlySavings,
                                 )}
@@ -279,6 +280,7 @@ export function RoadmapCard({
                             <span className="font-num">
                                 CPF OA{" "}
                                 <CurrencyText
+                                    className="font-semibold"
                                     formatted={formatSGDEstimate(
                                         result.cpfOa.used,
                                     )}
@@ -316,7 +318,7 @@ export function RoadmapCard({
                     {(close) => (
                         <dl className="space-y-1.5 text-xs">
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Pool
                                 </dt>
                                 <dd>
@@ -332,13 +334,13 @@ export function RoadmapCard({
                                         close();
                                         setHaircutOpen(true);
                                     }}
-                                    className="flex min-h-11 items-center font-bold text-(--text-ink) underline"
+                                    className="flex min-h-11 items-center font-semibold text-(--text-ink) underline"
                                 >
                                     Edit haircut
                                 </button>
                             </div>
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Saving
                                 </dt>
                                 <dd>
@@ -348,7 +350,7 @@ export function RoadmapCard({
                                 </dd>
                             </div>
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Order
                                 </dt>
                                 <dd>
@@ -359,7 +361,7 @@ export function RoadmapCard({
                             </div>
                             {result.cpfOa && result.cpfOa.used > 0 && (
                                 <div>
-                                    <dt className="font-bold text-(--text-ink)">
+                                    <dt className="font-semibold text-(--text-ink)">
                                         CPF OA
                                     </dt>
                                     <dd>
@@ -373,7 +375,7 @@ export function RoadmapCard({
                                 </div>
                             )}
                             <div>
-                                <dt className="font-bold text-(--text-ink)">
+                                <dt className="font-semibold text-(--text-ink)">
                                     Life events
                                 </dt>
                                 <dd>
@@ -383,7 +385,7 @@ export function RoadmapCard({
                             </div>
                             {reality.status === "ok" && (
                                 <div>
-                                    <dt className="font-bold text-(--text-ink)">
+                                    <dt className="font-semibold text-(--text-ink)">
                                         Balances grew
                                     </dt>
                                     <dd>
@@ -412,7 +414,7 @@ export function RoadmapCard({
                     />
                     <p
                         aria-live="polite"
-                        className="min-h-5 text-xs font-bold text-(--text-ink)"
+                        className="min-h-5 text-xs font-semibold text-(--text-ink)"
                     >
                         {selectedId === SPARE_ID ? (
                             mask(`${formatSGDEstimate(spareToday)} spare today`)
@@ -452,7 +454,7 @@ export function RoadmapCard({
                                             : ""
                                     }`}
                                 >
-                                    <span className="w-16 shrink-0 font-num text-[11px] font-bold text-(--text-muted)">
+                                    <span className="w-16 shrink-0 font-num text-[11px] font-semibold text-(--text-muted)">
                                         {formatShortMonth(g.goal.targetDate)}
                                     </span>
                                     <span
@@ -464,10 +466,11 @@ export function RoadmapCard({
                                     <span className="flex min-w-0 flex-1 flex-col">
                                         <TruncatedText
                                             text={g.goal.title}
-                                            className="text-xs font-bold text-(--text-ink)"
+                                            className="text-xs font-semibold text-(--text-ink)"
                                         />
                                         <span className="font-num text-[11px] text-(--text-muted)">
                                             <CurrencyText
+                                                className="font-semibold"
                                                 formatted={formatSGDTarget(
                                                     g.goal.targetAmount,
                                                 )}
@@ -504,7 +507,7 @@ export function RoadmapCard({
                                     key={key}
                                     className="flex min-h-11 items-center gap-2 rounded-xl bg-(--bg-cream) px-3 py-1.5"
                                 >
-                                    <span className="min-w-0 flex-1 wrap-break-word text-xs font-bold text-(--text-ink)">
+                                    <span className="min-w-0 flex-1 wrap-break-word text-xs font-semibold text-(--text-ink)">
                                         {tradeOffLabel(t)}
                                     </span>
                                     <Badge

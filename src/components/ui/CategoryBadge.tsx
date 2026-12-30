@@ -43,7 +43,7 @@ export function CategoryBadge({
 
     return (
         <span
-            className={`inline-flex items-center font-bold rounded-full bg-(--bg-canvas) text-(--text-ink) border border-(--border-subtle) max-w-full ${sizeStyles} ${className}`}
+            className={`inline-flex items-center font-semibold rounded-full bg-(--bg-canvas) text-(--text-ink) border border-(--border-subtle) max-w-full ${sizeStyles} ${className}`}
         >
             {renderIcon()}
             <span className="min-w-0 truncate">

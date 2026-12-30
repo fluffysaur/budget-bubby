@@ -360,11 +360,13 @@ export function LogMilesTransferModal({
                             />
                             <span className="text-xs text-(--text-ink) leading-snug">
                                 Create{" "}
-                                <span className="font-bold">
+                                <span className="font-semibold">
                                     {getAirlineLabel(targetAirline)}
                                 </span>{" "}
                                 pool for{" "}
-                                <span className="font-bold">{ownerName}</span>{" "}
+                                <span className="font-semibold">
+                                    {ownerName}
+                                </span>{" "}
                                 and credit {formatMilesCount(milesReceived)}{" "}
                                 miles
                             </span>

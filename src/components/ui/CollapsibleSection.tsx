@@ -39,7 +39,7 @@ export function CollapsibleSection({
                 <Badge
                     variant={badgeVariant}
                     size="sm"
-                    className="shrink-0 font-bold"
+                    className="shrink-0 font-semibold"
                 >
                     {badge}
                 </Badge>
@@ -65,7 +65,7 @@ export function CollapsibleSection({
                         </div>
                     )}
                     <div className="min-w-0 flex-1">
-                        <span className="block text-sm sm:text-base font-bold text-(--text-ink) truncate font-display">
+                        <span className="block text-sm sm:text-base font-semibold text-(--text-ink) truncate font-display">
                             {title}
                         </span>
                         {subtitle && (
@@ -79,7 +79,7 @@ export function CollapsibleSection({
                 <div className="shrink-0 flex items-center gap-2 sm:gap-2.5">
                     {renderBadge()}
                     {summaryRight && (
-                        <div className="text-xs font-bold text-(--text-muted) hidden sm:block">
+                        <div className="text-xs font-medium text-(--text-muted) hidden sm:block">
                             {maskMoneyNode(summaryRight, isPrivacyMode)}
                         </div>
                     )}

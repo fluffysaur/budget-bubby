@@ -76,7 +76,7 @@ const ROUND_BUTTON =
     "flex shrink-0 items-center justify-center rounded-full border border-(--border-slab) shadow-dock cursor-pointer transition-press active:scale-[0.94] disabled:pointer-events-none disabled:border-(--border-subtle) disabled:text-(--border-subtle) disabled:shadow-none";
 
 const STAMP =
-    "pointer-events-none absolute top-20 z-20 rounded-xl border-4 bg-(--bg-card) px-3 py-1.5 font-display text-3xl leading-none font-black tracking-wide whitespace-nowrap opacity-0";
+    "pointer-events-none absolute top-20 z-20 rounded-xl border-4 bg-(--bg-card) px-3 py-1.5 font-display text-3xl leading-none font-extrabold tracking-wide whitespace-nowrap opacity-0";
 
 export function SortDeck({
     ref,

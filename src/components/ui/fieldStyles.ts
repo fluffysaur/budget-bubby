@@ -12,7 +12,8 @@ export type FieldSize = "sm" | "md";
 export const FIELD_LABEL_CLASS =
     "block text-xs font-bold uppercase tracking-wider text-(--text-muted)";
 
-export const FIELD_ERROR_TEXT_CLASS = "text-xs font-bold text-(--accent-coral)";
+export const FIELD_ERROR_TEXT_CLASS =
+    "text-xs font-semibold text-(--accent-coral)";
 
 const FIELD_BASE_CLASS =
     "w-full min-w-0 rounded-xl border bg-(--bg-canvas) font-semibold text-(--text-ink) placeholder:text-(--text-faint) transition-colors outline-none focus:bg-(--bg-card) focus:ring-2 focus:ring-(--peony)/35 disabled:opacity-50 disabled:bg-(--bg-cream) disabled:cursor-not-allowed";

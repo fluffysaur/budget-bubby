@@ -69,5 +69,5 @@ export function MetaRule({ className = "" }: { className?: string }) {
 
 /** Bold ink-coloured figure inside a MetaList fact: <MetaFigure>9</MetaFigure> expenses. */
 export function MetaFigure({ children }: { children: React.ReactNode }) {
-    return <span className="font-bold text-(--text-ink)">{children}</span>;
+    return <span className="font-semibold text-(--text-ink)">{children}</span>;
 }

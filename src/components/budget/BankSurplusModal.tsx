@@ -53,12 +53,16 @@ export function BankSurplusModal({
                         <Shield className="h-5 w-5" strokeWidth={2.5} />
                     </div>
                     <div>
-                        <div className="font-bold text-sm text-(--text-ink)">
+                        <div className="font-semibold text-sm text-(--text-ink)">
                             Reserve Cushion
                         </div>
                         <p className="text-xs text-(--text-muted) leading-relaxed mt-0.5">
-                            Bank <CurrencyText amount={surplusAmount} /> to
-                            cushion future overages.
+                            Bank{" "}
+                            <CurrencyText
+                                className="font-semibold"
+                                amount={surplusAmount}
+                            />{" "}
+                            to cushion future overages.
                         </p>
                     </div>
                 </div>
@@ -66,7 +70,7 @@ export function BankSurplusModal({
                 {/* Destination */}
                 <div className="rounded-xl bg-(--bg-cream) p-3 flex items-center justify-between text-xs">
                     <span className="text-(--text-muted)">Destination:</span>
-                    <span className="font-bold text-(--text-ink) flex items-center gap-1">
+                    <span className="font-semibold text-(--text-ink) flex items-center gap-1">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
                         Banked Surplus
                     </span>

@@ -50,7 +50,7 @@ export function MilesPoolLogo({
     return (
         <span
             aria-hidden="true"
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--border-subtle) text-[11px] font-black ${TONE[kind]}`}
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--border-subtle) text-[11px] font-bold ${TONE[kind]}`}
         >
             {initials}
         </span>

@@ -172,7 +172,7 @@ function PenguinCard({
                 <span
                     aria-hidden="true"
                     data-fed={fed ? "true" : "false"}
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-black leading-none ${
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-bold leading-none ${
                         fed
                             ? "bg-(--tone-ok) text-(--text-on-pastel)"
                             : "bg-(--border-subtle) text-(--text-muted)"
@@ -182,7 +182,7 @@ function PenguinCard({
                 </span>
                 <TruncatedText
                     text={name}
-                    className="min-w-0 text-xs font-black text-(--text-ink)"
+                    className="min-w-0 text-xs font-semibold text-(--text-ink)"
                     aria-label={`${name}${fed ? ", fed Bubby today" : ""}`}
                 />
             </div>
@@ -241,7 +241,7 @@ function EggCard({
             </button>
             <TruncatedText
                 text={name}
-                className="min-w-0 text-xs font-black text-(--text-ink)"
+                className="min-w-0 text-xs font-semibold text-(--text-ink)"
             />
         </li>
     );
@@ -418,7 +418,7 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
 
                                 <div className="w-full space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                        <p className="text-xs font-bold text-(--text-muted)">
+                                        <p className="text-xs font-medium text-(--text-muted)">
                                             {readyToHatch
                                                 ? "All starter quests done! Tap to hatch."
                                                 : "Complete starter quests to hatch Bubby."}
@@ -495,7 +495,7 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                                                         task.id,
                                                     )
                                                 }
-                                                className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-bold ${
+                                                className={`flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm font-semibold ${
                                                     task.done
                                                         ? "text-(--text-muted)"
                                                         : "cursor-pointer text-(--text-ink) transition-press active:scale-[0.99]"
@@ -679,7 +679,7 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                                 </h3>
                                 {snacks.length === 0 ? (
                                     <div className="mt-1.5 space-y-0.5">
-                                        <p className="text-xs font-bold text-(--text-ink)">
+                                        <p className="text-xs font-semibold text-(--text-ink)">
                                             No Snacks
                                         </p>
                                         <p className="text-xs font-medium text-(--text-muted)">
