@@ -27,7 +27,8 @@ const bottomTab = (page: Page, name: string) =>
         .getByRole("button", { name: new RegExp(`^${name}`) });
 
 test.describe("Section menus on phones", () => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, isMobile }) => {
+        test.skip(!isMobile, "Phone-only section menu tests");
         await page.setViewportSize({ width: 360, height: 800 });
     });
 
@@ -157,7 +158,9 @@ test.describe("Section menus on phones", () => {
 
 test("desktop keeps the tabs, with a URL per Accounts tab", async ({
     page,
+    isMobile,
 }) => {
+    test.skip(isMobile, "Desktop-only tab tests");
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/accounts");
     await expect(menu(page)).toBeHidden();
@@ -195,7 +198,9 @@ test("old links redirect and keep their other params", async ({ page }) => {
 
 test("phone back from an old link opens the menu, then Home", async ({
     page,
+    isMobile,
 }) => {
+    test.skip(!isMobile, "Phone-only section menu tests");
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/goals");
     await expect(page).toHaveURL(/\/plan\/goals$/);
@@ -208,7 +213,9 @@ test("phone back from an old link opens the menu, then Home", async ({
 
 test("desktop keeps filters and scroll between Expenses and Budget", async ({
     page,
+    isMobile,
 }) => {
+    test.skip(isMobile, "Desktop-only tab tests");
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/spend");
     const search = page.getByPlaceholder(/Search merchant/i);
@@ -241,7 +248,11 @@ test("desktop keeps filters and scroll between Expenses and Budget", async ({
     expect(await main.evaluate((el) => el.scrollTop)).toBe(60);
 });
 
-test("desktop switches back on a quick second tab click", async ({ page }) => {
+test("desktop switches back on a quick second tab click", async ({
+    page,
+    isMobile,
+}) => {
+    test.skip(isMobile, "Desktop-only tab tests");
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/spend");
     const centre = async (name: string) => {

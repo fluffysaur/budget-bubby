@@ -13,7 +13,9 @@ test.describe("Settings page", () => {
 
     test("mobile: own header, no app chrome, drill into a group and back", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(!isMobile, "Mobile-only settings layout");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/settings");
 
@@ -33,7 +35,11 @@ test.describe("Settings page", () => {
         await expect(page.getByTestId("settings-row-ai")).toBeVisible();
     });
 
-    test("desktop: two panes with General selected", async ({ page }) => {
+    test("desktop: two panes with General selected", async ({
+        page,
+        isMobile,
+    }) => {
+        test.skip(isMobile, "Desktop-only settings layout");
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.goto("/settings");
 
@@ -51,7 +57,9 @@ test.describe("Settings page", () => {
 
     test("desktop: group list stays put while the detail pane scrolls", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(isMobile, "Desktop-only settings layout");
         await page.setViewportSize({ width: 1280, height: 600 });
         // No 4px page entrance rise, so rows can be measured right away.
         await page.emulateMedia({ reducedMotion: "reduce" });
@@ -73,7 +81,9 @@ test.describe("Settings page", () => {
 
     test("notifications: funding nudge toggle and payday persist", async ({
         page,
+        isMobile,
     }) => {
+        test.skip(!isMobile, "Mobile-only viewport test");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/settings/notifications");
         const toggle = page.getByTestId("toggle-allocation-funding");

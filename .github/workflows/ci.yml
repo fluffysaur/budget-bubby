@@ -71,11 +71,17 @@ jobs:
         run: pnpm test
 
   e2e:
-    name: e2e
+    name: e2e (${{ matrix.project }})
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - chromium
+          - Mobile Safari
     # Official image ships Chromium, WebKit and their system libraries, so
     # there is no apt download at job time. Keep the tag in step with the
     # @playwright/test version in pnpm-lock.yaml (checked below).
@@ -106,13 +112,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run Playwright e2e tests
-        run: pnpm run test:e2e
+        run: pnpm run test:e2e -- --project="${{ matrix.project }}"
 
       - name: Upload Playwright report
         if: ${{ !cancelled() && failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 7
 

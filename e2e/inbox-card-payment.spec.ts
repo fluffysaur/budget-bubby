@@ -37,13 +37,16 @@ function payment(
 }
 
 async function openInboxWith(page: Page, items: unknown[]) {
-    await page.goto("/");
-    await page.evaluate(
-        (state) =>
-            localStorage.setItem(
-                "budget_bubby_mock_inbox_v1",
-                JSON.stringify(state),
-            ),
+    await page.addInitScript(
+        (state) => {
+            if (!sessionStorage.getItem("inbox-seeded")) {
+                localStorage.setItem(
+                    "budget_bubby_mock_inbox_v1",
+                    JSON.stringify(state),
+                );
+                sessionStorage.setItem("inbox-seeded", "1");
+            }
+        },
         { items, rules: [], tokens: [] },
     );
     await page.goto("/inbox");

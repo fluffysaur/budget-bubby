@@ -314,3 +314,13 @@ class MockFinanceServiceImpl implements FinanceService {
 }
 
 export const mockFinanceService = new MockFinanceServiceImpl();
+
+// Expose the demo store for Playwright specs running against `vite preview`
+// (where raw `/src/...` dynamic imports don't exist).
+if (typeof window !== "undefined") {
+    (
+        window as unknown as {
+            __bbMockFinanceService?: MockFinanceServiceImpl;
+        }
+    ).__bbMockFinanceService = mockFinanceService;
+}
