@@ -180,6 +180,128 @@ const SPARKLES = [
     { cls: "left-[50%] bottom-5 text-(--tone-ok)", glyph: "•", delay: "2s" },
 ];
 
+const CLOUD_PUFF_MS = 240;
+const HOLD_PAT_MS = 420;
+const BURST_LIFETIME_MS = 850;
+
+interface BurstParticle {
+    id: number;
+    glyph: string;
+    colorClass: string;
+    posClass: string;
+    delay: string;
+}
+
+const TAP_PARTICLES: Omit<BurstParticle, "id">[] = [
+    {
+        glyph: "♥",
+        colorClass: "text-(--peony)",
+        posClass: "left-1 -top-1",
+        delay: "0ms",
+    },
+    {
+        glyph: "✦",
+        colorClass: "text-(--tone-near)",
+        posClass: "left-1/2 -translate-x-1/2 -top-3",
+        delay: "60ms",
+    },
+    {
+        glyph: "♪",
+        colorClass: "text-(--pastel-lilac-dark)",
+        posClass: "right-1 -top-1",
+        delay: "120ms",
+    },
+];
+
+const PAT_PARTICLES: Omit<BurstParticle, "id">[] = [
+    {
+        glyph: "♥",
+        colorClass: "text-(--peony)",
+        posClass: "left-1 -top-1",
+        delay: "0ms",
+    },
+    {
+        glyph: "♥",
+        colorClass: "text-(--pastel-lilac-dark)",
+        posClass: "left-1/2 -translate-x-1/2 -top-3",
+        delay: "70ms",
+    },
+    {
+        glyph: "♥",
+        colorClass: "text-(--tone-near)",
+        posClass: "right-1 -top-1",
+        delay: "140ms",
+    },
+];
+
+const SKY_CLOUDS = [
+    {
+        id: "left",
+        posClass: "left-[8%] top-[calc(var(--header-h)-0.25rem)] h-8 w-20",
+        delay: "0s",
+    },
+    {
+        id: "right",
+        posClass: "right-[14%] top-[calc(var(--header-h)+0.5rem)] h-7 w-16",
+        delay: "-5s",
+    },
+] as const;
+
+function SkyClouds() {
+    const [puffedId, setPuffedId] = useState<string | null>(null);
+    const puffTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (puffTimerRef.current !== null) {
+                clearTimeout(puffTimerRef.current);
+            }
+        };
+    }, []);
+
+    return (
+        <>
+            {SKY_CLOUDS.map((cloud) => {
+                const isPuffed = puffedId === cloud.id;
+                return (
+                    <button
+                        key={cloud.id}
+                        type="button"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        data-testid="home-sky-cloud"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            feedback.routine("cloud");
+                            setPuffedId(cloud.id);
+                            if (puffTimerRef.current !== null) {
+                                clearTimeout(puffTimerRef.current);
+                            }
+                            puffTimerRef.current = setTimeout(() => {
+                                setPuffedId((cur) =>
+                                    cur === cloud.id ? null : cur,
+                                );
+                                puffTimerRef.current = null;
+                            }, CLOUD_PUFF_MS);
+                        }}
+                        className={`animate-cloud-drift absolute cursor-pointer focus:outline-none ${cloud.posClass}`}
+                        style={{ animationDelay: cloud.delay }}
+                    >
+                        <svg
+                            viewBox="0 0 80 34"
+                            className={`h-full w-full fill-(--sky-cloud) transition-transform duration-150 ${
+                                isPuffed ? "scale-110" : "scale-100"
+                            }`}
+                        >
+                            <path d="M18 30h44a11 11 0 0 0 2-21.8A15 15 0 0 0 36 4a13 13 0 0 0-12.5 9.2A9 9 0 0 0 18 30Z" />
+                        </svg>
+                    </button>
+                );
+            })}
+        </>
+    );
+}
+
 /** A few twinkling sparkles by day. Decorative, behind the content. */
 function Sparkles() {
     return (
@@ -259,6 +381,47 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
     const greeting = `Good ${timeOfDay.toLowerCase()}`;
     const band = timeBandKey(minutes);
     const reduce = useReducedMotion();
+    const [bursts, setBursts] = useState<BurstParticle[]>([]);
+    const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const holdFiredRef = useRef(false);
+    const burstIdRef = useRef(0);
+    const burstTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(
+        new Set(),
+    );
+
+    useEffect(() => {
+        const timers = burstTimersRef.current;
+        return () => {
+            if (holdTimerRef.current !== null) {
+                clearTimeout(holdTimerRef.current);
+            }
+            timers.forEach((t) => clearTimeout(t));
+            timers.clear();
+        };
+    }, []);
+
+    const spawnBurst = (kind: "tap" | "pat") => {
+        if (reduce) return;
+        const specs = kind === "pat" ? PAT_PARTICLES : TAP_PARTICLES;
+        const created = specs.map((spec) => ({
+            ...spec,
+            id: ++burstIdRef.current,
+        }));
+        const ids = new Set(created.map((p) => p.id));
+        setBursts((prev) => [...prev.slice(-3), ...created]);
+        const timer = setTimeout(() => {
+            setBursts((prev) => prev.filter((p) => !ids.has(p.id)));
+            burstTimersRef.current.delete(timer);
+        }, BURST_LIFETIME_MS);
+        burstTimersRef.current.add(timer);
+    };
+
+    const clearHoldTimer = () => {
+        if (holdTimerRef.current !== null) {
+            clearTimeout(holdTimerRef.current);
+            holdTimerRef.current = null;
+        }
+    };
 
     return (
         <section
@@ -267,9 +430,10 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
             data-hatched={hatched ? "true" : "false"}
             data-band={band}
             ref={bandRef}
-            className="relative -mx-4 -mt-[calc(var(--header-h)+1.5rem)] overflow-hidden rounded-b-[28px] bg-(image:--band-bg) px-4 pb-4 pt-[calc(var(--header-h)+0.75rem)] text-(--text-ink) sm:-mx-6 sm:px-6"
+            className="relative -mx-4 -mt-[calc(var(--header-h)+1.5rem)] overflow-hidden rounded-b-[28px] bg-(image:--band-bg) px-4 pb-8 pt-[calc(var(--header-h)+1rem)] text-(--text-ink) sm:-mx-6 sm:px-6"
         >
             <h1 className="sr-only">Home</h1>
+            <SkyClouds />
             {night ? <NightStars /> : <Sparkles />}
             <div className="relative mx-auto flex w-full max-w-5xl items-end gap-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -313,6 +477,17 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
                         data-testid="home-greeting-slot"
                         className="relative h-18 w-18"
                     >
+                        {bursts.map((particle) => (
+                            <span
+                                key={particle.id}
+                                aria-hidden="true"
+                                data-testid="home-pet-burst"
+                                className={`animate-float-burst pointer-events-none absolute z-10 text-sm leading-none ${particle.colorClass} ${particle.posClass}`}
+                                style={{ animationDelay: particle.delay }}
+                            >
+                                {particle.glyph}
+                            </span>
+                        ))}
                         {isMemberLoading ? (
                             <div
                                 data-testid="home-greeting-avatar-skeleton"
@@ -325,8 +500,27 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
                                 type="button"
                                 aria-label="Pet your Bubby"
                                 data-testid="home-greeting-pet"
+                                onPointerDown={() => {
+                                    clearHoldTimer();
+                                    holdFiredRef.current = false;
+                                    holdTimerRef.current = setTimeout(() => {
+                                        holdFiredRef.current = true;
+                                        holdTimerRef.current = null;
+                                        feedback.routine("pat", me?.id);
+                                        spawnBurst("pat");
+                                    }, HOLD_PAT_MS);
+                                }}
+                                onPointerUp={clearHoldTimer}
+                                onPointerLeave={clearHoldTimer}
+                                onPointerCancel={clearHoldTimer}
                                 onClick={() => {
+                                    clearHoldTimer();
+                                    if (holdFiredRef.current) {
+                                        holdFiredRef.current = false;
+                                        return;
+                                    }
                                     if (me) pet([me.id]);
+                                    spawnBurst("tap");
                                 }}
                                 className="relative flex h-full w-full cursor-pointer items-end justify-center"
                             >
@@ -376,10 +570,18 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
                 </div>
             </div>
             {children && (
-                <div className="relative mx-auto mt-3 w-full max-w-5xl">
+                <div className="relative mx-auto mt-4 w-full max-w-5xl">
                     {children}
                 </div>
             )}
+            <svg
+                aria-hidden="true"
+                viewBox="0 0 360 20"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-5 w-full fill-(--bg-canvas)"
+            >
+                <path d="M0,12 Q30,2 60,10 Q90,18 120,9 Q150,1 180,10 Q210,18 240,8 Q270,0 300,10 Q330,18 360,9 L360,20 L0,20 Z" />
+            </svg>
         </section>
     );
 }

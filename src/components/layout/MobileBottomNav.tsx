@@ -12,8 +12,10 @@ import {
     Receipt,
     type LucideIcon,
 } from "lucide-react";
+import { m, useReducedMotion } from "motion/react";
 import { feedback } from "../../lib/delight/feedback";
 import { formatBadgeCount } from "../../hooks/useInboxBadge";
+import { springSnappy } from "../../lib/motion";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 export interface MobileBottomNavProps {
@@ -75,6 +77,8 @@ export function MobileBottomNav({
     spendBadgeCount = 0,
     className = "",
 }: MobileBottomNavProps) {
+    const reduce = useReducedMotion();
+
     const renderTab = ({ id, label, icon, pill, matches }: DockTab) => {
         const isActive = matches.includes(activeTab);
         const badgeCount = id === "spend" ? spendBadgeCount : 0;
@@ -96,15 +100,21 @@ export function MobileBottomNav({
                         : "text-(--text-muted) hover:text-(--text-ink)"
                 }`}
             >
-                <span
-                    className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                        isActive ? `${pill} animate-pill-pop` : ""
-                    }`}
-                >
+                <span className="relative flex h-7 w-12 items-center justify-center rounded-full">
+                    {isActive && (
+                        <m.span
+                            layoutId={
+                                reduce ? undefined : "mobile-dock-active-pill"
+                            }
+                            transition={springSnappy}
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-0 rounded-full ${pill}`}
+                        />
+                    )}
                     <StickerIcon
                         icon={icon}
                         variant={isActive ? "sticker" : "line"}
-                        className={isActive ? "h-6.5 w-6.5" : "h-6 w-6"}
+                        className={`relative z-10 ${isActive ? "h-6.5 w-6.5" : "h-6 w-6"}`}
                     />
                 </span>
                 {badgeCount > 0 && (
@@ -145,8 +155,16 @@ export function MobileBottomNav({
                 >
                     <span
                         aria-hidden="true"
-                        className="absolute -top-4 left-1/2 -ml-6.75 flex h-13.5 w-13.5 items-center justify-center rounded-full bg-(image:--satin-peony) text-(--text-on-pastel) shadow-satin ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.94] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
+                        className="absolute -top-4 left-1/2 -ml-6.75 flex h-13.5 w-13.5 items-center justify-center rounded-full bg-(image:--satin-peony) text-(--text-on-pastel) shadow-satin ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.92] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
                     >
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 12 12"
+                            fill="currentColor"
+                            className="pointer-events-none absolute top-2 right-2.5 h-2.5 w-2.5 text-white/75"
+                        >
+                            <path d="M6 0L7.4 4.6L12 6L7.4 7.4L6 12L4.6 7.4L0 6L4.6 4.6Z" />
+                        </svg>
                         <Plus className="h-6.5 w-6.5 stroke-3" />
                     </span>
                 </button>

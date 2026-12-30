@@ -74,14 +74,14 @@ describe("LeftToSpendPulse", () => {
     });
 
     it("narrows the cards to peek at a fourth only when there is one", () => {
-        const peek = "basis-[calc((100%-1.75rem)/3)]";
+        const peek = "basis-[calc((100%-1.5rem)/2.5)]";
         const { rerender } = render(<LeftToSpendPulse summary={many} />);
         const first = () =>
             screen.getByTestId("category-row").firstElementChild;
         expect(first()).toHaveClass(peek);
         rerender(<LeftToSpendPulse summary={summary} />);
         expect(first()).not.toHaveClass(peek);
-        expect(first()).toHaveClass("basis-[calc((100%-1rem)/3)]");
+        expect(first()).toHaveClass("basis-[calc((100%-1.25rem)/3)]");
     });
 
     it("keeps only the amount loud on a category card", () => {

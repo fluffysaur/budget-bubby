@@ -50,11 +50,11 @@ const TONE_CLASSES: Record<StackedBarTone, string> = {
     ok: "bg-(--tone-ok)",
     near: "bg-(--tone-near)",
     over: "bg-(--tone-over)",
-    mint: "bg-(--pastel-mint)",
+    mint: "bg-(--pastel-mint) bg-(image:--bar-grad-save)",
     lilac: "bg-(--pastel-lilac)",
-    butter: "bg-(--pastel-butter)",
+    butter: "bg-(--pastel-butter) bg-(image:--bar-grad-aside)",
     coral: "bg-(--pastel-coral)",
-    pink: "bg-(--pastel-pink)",
+    pink: "bg-(--pastel-pink) bg-(image:--bar-grad-spend)",
     neutral: "bg-(--bg-cream)",
     brand: "bg-(--pastel-lilac)",
 };
@@ -91,7 +91,7 @@ export function StackedBar({
             <div
                 role="img"
                 aria-label={defaultAriaLabel}
-                className={`flex w-full overflow-hidden rounded-full bg-(--meter-track) shadow-(--meter-track-inset) select-none ${heightCls}`}
+                className={`flex w-full overflow-hidden rounded-full bg-(--meter-track) select-none ${heightCls}`}
             >
                 {positiveSegments.map((seg, idx) => {
                     const pct =

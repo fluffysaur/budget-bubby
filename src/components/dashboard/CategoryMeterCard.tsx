@@ -2,12 +2,15 @@ import React from "react";
 import { Shield } from "lucide-react";
 import { MeterBar } from "../ui";
 import { CurrencyText } from "../ui/CurrencyText";
+import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import type { SpendableCategoryStatus } from "../../lib/financialFormulas";
 
 export interface CategoryMeterCardProps {
     id: string;
     name: string;
     color: string;
+    icon?: string;
     remaining: number;
     pct: number;
     status?: SpendableCategoryStatus;
@@ -19,12 +22,13 @@ export interface CategoryMeterCardProps {
 }
 
 const CARD_CLASS =
-    "flex min-w-0 flex-col overflow-hidden rounded-2xl border border-(--border-slab) bg-(--bg-card) p-2.5 text-left shadow-slab";
+    "flex min-w-0 flex-col gap-2 overflow-hidden rounded-[20px] border border-(--border-slab) bg-(--bg-card) p-3.5 text-left shadow-slab";
 
 export const CategoryMeterCard = React.memo(function CategoryMeterCard({
     id,
     name,
     color,
+    icon,
     remaining,
     pct,
     status = "normal",
@@ -39,12 +43,28 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
 
     const content = (
         <>
-            <span className="flex w-full min-w-0 items-center gap-1.5">
-                <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: color }}
-                />
+            <span className="flex w-full min-w-0 items-center gap-2">
+                {icon ? (
+                    <span
+                        aria-hidden="true"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                        style={{
+                            backgroundColor: `color-mix(in srgb, ${color} 16%, var(--bg-card))`,
+                        }}
+                    >
+                        <StickerIcon
+                            icon={getCategoryIconComponent(icon)}
+                            tint={color}
+                            className="h-5 w-5"
+                        />
+                    </span>
+                ) : (
+                    <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: color }}
+                    />
+                )}
                 <span className="min-w-0 flex-1 truncate text-xs font-medium text-(--text-muted)">
                     {name}
                 </span>
@@ -56,7 +76,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
             )}
             <span
                 data-testid="category-meter-amount"
-                className={`mt-auto flex w-full min-w-0 items-center gap-1 pt-1 ${
+                className={`mt-auto flex w-full min-w-0 items-center gap-1 ${
                     isWarning ? "text-(--tone-over-text)" : "text-(--text-ink)"
                 }`}
             >
@@ -78,7 +98,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                     />
                 )}
             </span>
-            <span className="mt-1.5 block w-full">
+            <span className="block w-full">
                 <MeterBar
                     value={pct}
                     max={100}
