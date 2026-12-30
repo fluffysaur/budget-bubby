@@ -14,6 +14,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { BudgetPage } from "../src/pages/BudgetPage";
+import { openFilters } from "./helpers/sheet";
 import { ExpensesPage } from "../src/pages/ExpensesPage";
 import { CreditCardTrackerSection } from "../src/components/accounts/CreditCardTrackerSection";
 import { mockFinanceService } from "../src/services/mockFinanceService";
@@ -162,6 +163,7 @@ describe("ExpensesPage month rollover", () => {
         });
 
         rollOverToNovember();
+        openFilters();
         fireEvent.change(screen.getByPlaceholderText(/search/i), {
             target: { value: "coffee" },
         });

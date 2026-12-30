@@ -1,15 +1,22 @@
 /**
- * HomeGreetingCard: the tinted band at the top of Home (runs up behind
- * the app header; tint follows the SGT time of day). Two-line headline with
- * your name, a tasks button that opens the Bubby sheet, and your own penguin
- * (never the partner's) under a small speech bubble with Bubby's nudge.
- * Tapping the penguin pets it. Before hatching it shows the egg and a
- * "Starter n of N" button.
+ * HomeGreetingCard: the open band at the top of Home (runs up behind the app
+ * header; its gradient follows the SGT time of day and fades into the page).
+ * Two-line greeting with your name, then whatever Home passes in: a `figure`
+ * beside your own penguin (never the partner's) and `children` below it.
+ * The speech bubble counts the quests left and opens the Bubby sheet; once
+ * they are done it shows Bubby's own line. Tapping the penguin pets it.
+ * Before hatching it shows the egg.
  */
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+    type RefObject,
+} from "react";
 import { m, useReducedMotion } from "motion/react";
-import { ChevronRight } from "lucide-react";
 import { TruncatedText } from "../ui/TruncatedText";
 import { Skeleton } from "../ui/Skeleton";
 import { Bubby } from "../bubby/Bubby";
@@ -120,55 +127,26 @@ function useFadeOnScroll(
     }, [bandRef, contentRef]);
 }
 
-const RING_R = 9;
-const RING_C = 2 * Math.PI * RING_R;
-
-/** Small progress ring: muted track, accent arc. */
-function ProgressRing({ done, total }: { done: number; total: number }) {
-    const frac = total > 0 ? done / total : 0;
-    return (
-        <svg
-            aria-hidden="true"
-            data-testid="home-greeting-pip"
-            width="22"
-            height="22"
-            viewBox="0 0 22 22"
-            className="shrink-0 -rotate-90"
-        >
-            <circle
-                cx="11"
-                cy="11"
-                r={RING_R}
-                fill="none"
-                strokeWidth="3"
-                stroke="var(--border-subtle)"
-            />
-            <circle
-                cx="11"
-                cy="11"
-                r={RING_R}
-                fill="none"
-                strokeWidth="3"
-                strokeLinecap="round"
-                stroke="var(--pastel-lilac-dark)"
-                strokeDasharray={RING_C}
-                strokeDashoffset={RING_C * (1 - frac)}
-            />
-        </svg>
-    );
-}
-
-interface TasksButtonProps {
+interface SpeechBubbleProps {
     hatched: boolean;
     quests: readonly { done: boolean }[];
+    /** Bubby's own line, shown when no quests are left. */
+    line: string | null;
 }
 
-/** "1 of 3 tasks" pill that opens the Bubby sheet; pops once on all-done. */
-function TasksButton({ hatched, quests }: TasksButtonProps) {
+const BUBBLE_CLASS =
+    "relative max-w-36 rounded-2xl border border-(--border-slab) bg-(--bg-card) px-3 text-center text-xs font-bold leading-snug text-(--text-ink) shadow-slab";
+
+/**
+ * "2 quests left!" opens the Bubby sheet, and so does "Ready to hatch!".
+ * Otherwise Bubby's own line, which pops in when the last quest is done.
+ */
+function SpeechBubble({ hatched, quests, line }: SpeechBubbleProps) {
     const reduce = useReducedMotion();
     const total = quests.length;
     const done = quests.filter((q) => q.done).length;
-    const allDone = total > 0 && done === total;
+    const left = total - done;
+    const allDone = total > 0 && left === 0;
     const prevAllDone = useRef<boolean | null>(null);
     const [popKey, setPopKey] = useState(0);
 
@@ -180,41 +158,49 @@ function TasksButton({ hatched, quests }: TasksButtonProps) {
         prevAllDone.current = allDone;
     }, [allDone, total]);
 
-    if (total === 0) return null;
-    const noun = hatched ? "Today's tasks" : "Starter tasks";
-    const aria = allDone
-        ? `${noun}, all ${total} done`
-        : `${noun}, ${done} of ${total} done`;
-    const label = allDone
-        ? "All done ✓"
-        : hatched
-          ? `${done} of ${total} tasks`
-          : `Starter ${done} of ${total}`;
+    const tail = (
+        <span
+            aria-hidden="true"
+            data-testid="home-greeting-tail"
+            className="absolute -bottom-1 right-7 h-2.5 w-2.5 rotate-45 bg-(--bg-card)"
+        />
+    );
+
+    // The sheet is the only way to hatch, so the egg keeps its button
+    const readyToHatch = allDone && !hatched;
+    if (left > 0 || readyToHatch) {
+        const label = readyToHatch
+            ? "Ready to hatch!"
+            : `${left} ${left === 1 ? "quest" : "quests"} left!`;
+        return (
+            <m.button
+                type="button"
+                data-testid="home-greeting-tasks"
+                aria-label={`${label} ${done} of ${total} ${hatched ? "done today" : "starter quests done"}`}
+                onClick={openSheet}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
+                className={`${BUBBLE_CLASS} min-h-11 cursor-pointer whitespace-nowrap`}
+            >
+                {label}
+                {tail}
+            </m.button>
+        );
+    }
+    if (!line) return null;
     return (
-        <m.button
+        <m.p
             key={popKey}
-            type="button"
-            data-testid="home-greeting-tasks"
-            aria-label={aria}
-            onClick={openSheet}
+            data-testid="home-greeting-line"
             initial={
                 popKey > 0 && !reduce ? { scale: 0.8, opacity: 0.4 } : false
             }
             animate={{ scale: 1, opacity: 1 }}
-            whileTap={reduce ? undefined : { y: 1 }}
             transition={{ type: "spring", stiffness: 420, damping: 16 }}
-            className="flex min-h-11 max-w-full cursor-pointer items-center gap-2 self-start rounded-full border-2 border-(--border-ink) bg-(--bg-card) py-1 pl-2.5 pr-2 text-sm font-bold text-(--text-ink) shadow-cute-sm"
+            className={`${BUBBLE_CLASS} min-w-20 py-2`}
         >
-            <ProgressRing done={done} total={total} />
-            <span aria-hidden="true" className="whitespace-nowrap">
-                {label}
-            </span>
-            <ChevronRight
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-(--text-muted)"
-                strokeWidth={2.5}
-            />
-        </m.button>
+            {line}
+            {tail}
+        </m.p>
     );
 }
 
@@ -242,7 +228,14 @@ function NightStars() {
     );
 }
 
-export function HomeGreetingCard() {
+export interface HomeGreetingCardProps {
+    /** Sits under the greeting, beside Bubby. */
+    figure?: ReactNode;
+    /** Sits full width under both. */
+    children?: ReactNode;
+}
+
+export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
     const {
         isReady,
         body,
@@ -313,11 +306,11 @@ export function HomeGreetingCard() {
                 ref={contentRef}
                 className="relative mx-auto flex w-full max-w-5xl items-end gap-3"
             >
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
                     <div
                         data-testid="home-greeting-text"
                         data-fade-group=""
-                        className="min-w-0 font-display text-[28px] font-extrabold leading-[1.05] tracking-tight"
+                        className="min-w-0 font-display text-2xl font-extrabold leading-[1.1] tracking-tight"
                     >
                         {isMemberLoading ? (
                             <Skeleton
@@ -342,28 +335,20 @@ export function HomeGreetingCard() {
                             </span>
                         )}
                     </div>
+                    {figure}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
                     {isMemberLoading ? (
                         <Skeleton
                             data-testid="home-greeting-tasks-skeleton"
-                            className="h-11 w-32 rounded-full"
+                            className="h-11 w-28 rounded-2xl"
                         />
                     ) : (
-                        <TasksButton hatched={hatched} quests={quests} />
-                    )}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    {!isMemberLoading && line && (
-                        <p
-                            data-testid="home-greeting-line"
-                            className="relative min-w-20 max-w-36 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-1.5 text-sm font-semibold leading-snug text-(--text-ink)"
-                        >
-                            {line.text}
-                            <span
-                                aria-hidden="true"
-                                data-testid="home-greeting-tail"
-                                className="absolute -bottom-1.5 right-7 h-3 w-3 rotate-45 border-b-2 border-r-2 border-(--border-ink) bg-(--bg-card)"
-                            />
-                        </p>
+                        <SpeechBubble
+                            hatched={hatched}
+                            quests={quests}
+                            line={line?.text ?? null}
+                        />
                     )}
                     <div
                         ref={penguinSlotRef}
@@ -432,6 +417,11 @@ export function HomeGreetingCard() {
                     </div>
                 </div>
             </div>
+            {children && (
+                <div className="relative mx-auto mt-3 w-full max-w-5xl">
+                    {children}
+                </div>
+            )}
         </section>
     );
 }

@@ -21,8 +21,8 @@ export function SetAsideJar({ value, max, className = "" }: SetAsideJarProps) {
             data-testid="set-aside-jar"
             className={`flex w-7 shrink-0 flex-col items-center ${className}`.trim()}
         >
-            <span className="h-1.5 w-5 rounded-t-md border-2 border-b-0 border-(--border-ink) bg-(--bg-cream)" />
-            <span className="relative h-9 w-full overflow-hidden rounded-lg border-2 border-(--border-ink) bg-(--bg-cream)">
+            <span className="h-1.5 w-5 rounded-t-md bg-(--meter-track)" />
+            <span className="relative h-9 w-full overflow-hidden rounded-lg bg-(--meter-track) shadow-(--meter-track-inset)">
                 <span
                     data-testid="set-aside-jar-fill"
                     className="absolute inset-0 origin-bottom bg-(--pastel-mint-dark) transition-transform duration-(--duration-slow) ease-out-soft"

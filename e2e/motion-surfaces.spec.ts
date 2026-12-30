@@ -46,10 +46,13 @@ test.describe("PR #7 Motion Surfaces & Scroll Restoration", () => {
         page,
         isMobile,
     }) => {
+        // A month with enough demo spends to scroll
+        await page.clock.setFixedTime(new Date("2026-10-28T12:00:00+08:00"));
         await page.goto("/spend/expenses");
         await expect(
             page.getByRole("heading", { level: 1, name: SPEND_TITLE }),
         ).toBeVisible();
+        await expect(page.getByTestId("expense-row").first()).toBeVisible();
 
         // Scroll main down
         const main = page.locator("main");

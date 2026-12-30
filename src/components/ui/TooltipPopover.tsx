@@ -153,8 +153,8 @@ export function TooltipPopover({
                             {...pop}
                             className={
                                 compact
-                                    ? "z-9999 w-max max-w-60 rounded-xl border-2 border-(--border-ink) bg-(--bg-card) px-3 py-1.5 text-xs font-bold text-(--text-ink) shadow-cute-sm"
-                                    : "z-9999 w-72 rounded-2xl border-2 border-(--border-ink) bg-(--bg-card) p-4 shadow-cute select-text"
+                                    ? "z-9999 w-max max-w-60 rounded-xl border border-(--border-subtle) bg-(--bg-card) px-3 py-1.5 text-xs font-bold text-(--text-ink) shadow-dock"
+                                    : "z-9999 w-72 rounded-[22px] border border-(--border-subtle) bg-(--bg-card) p-4 shadow-dock select-text"
                             }
                         >
                             {!compact && (

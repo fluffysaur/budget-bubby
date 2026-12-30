@@ -139,15 +139,15 @@ test.describe("Inbox triage", () => {
         ).toBeVisible();
     });
 
-    test("Home card and Spend badge follow the count", async ({ page }) => {
+    test("Home bar and Spend badge follow the count", async ({ page }) => {
         await freshInbox(page);
         await page.goto("/");
-        const homeCard = page.getByTestId("home-alert-inbox");
-        await expect(homeCard).toContainText("3");
-        await expect(homeCard).toContainText("to sort");
+        const homeBar = page.getByTestId("sort-alert");
+        await expect(homeBar).toContainText("3");
+        await expect(homeBar).toContainText("To sort");
         await expect(page.getByTestId("spend-inbox-badge")).toHaveText("3");
 
-        await homeCard.getByRole("button", { name: "Sort Now" }).click();
+        await homeBar.getByRole("button", { name: "Sort" }).click();
         await page.getByRole("button", { name: "Confirm" }).click();
         await expect(page.getByText("2 to sort")).toBeVisible();
 

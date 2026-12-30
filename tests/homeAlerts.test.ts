@@ -8,7 +8,6 @@ import {
     filterDismissed,
     hasNewAlert,
     pruneDismissed,
-    ratchetInboxDismissal,
     readDismissedAlerts,
     sortHomeAlerts,
     writeDismissedAlerts,
@@ -67,17 +66,15 @@ const base: HomeAlertsInput = {
     month: "2026-11",
     scope: "household",
     cycles: [],
-    inboxPending: 0,
     recap: null,
 };
 
 describe("buildHomeAlerts", () => {
-    it("orders inbox, over-cap, bills, near-cap, recap", () => {
+    it("orders over-cap, bills, near-cap, recap", () => {
         const alerts = buildHomeAlerts({
             ...base,
             categories: [cat("near", 100, 90), cat("over", 100, 150)],
             cycles: [cycle("c1:2026-11", "2026-11-20", 50)],
-            inboxPending: 2,
             recap: {
                 week: { start: "2026-11-16", end: "2026-11-22" },
                 spent: 120,
@@ -85,7 +82,6 @@ describe("buildHomeAlerts", () => {
             },
         });
         expect(alerts.map((a) => a.kind)).toEqual([
-            "inbox",
             "cap-over",
             "bill",
             "cap-near",
@@ -143,7 +139,6 @@ describe("buildHomeAlerts", () => {
                 cycle("c1:2026-11", "2026-11-20", 50),
                 cycle("c2:2026-11", "2026-11-05", 80, -3),
             ],
-            inboxPending: 2,
             recap: {
                 week: { start: "2026-11-16", end: "2026-11-22" },
                 spent: 120,
@@ -151,7 +146,6 @@ describe("buildHomeAlerts", () => {
             },
         });
         expect(alerts.map((a) => [a.title, a.meta])).toEqual([
-            ["Auto-logged", "Captures waiting in Inbox"],
             ["Cat over", "Over its monthly cap"],
             ["Card c1:2026-11", expect.stringMatching(/^Due \S/)],
             ["Card c2:2026-11", expect.stringMatching(/^Was due \S/)],
@@ -160,7 +154,7 @@ describe("buildHomeAlerts", () => {
         ]);
     });
 
-    it("skips inbox with nothing pending and recap when none is due", () => {
+    it("is empty with nothing to show, and skips recap when none is due", () => {
         expect(buildHomeAlerts(base)).toEqual([]);
     });
 
@@ -204,10 +198,6 @@ describe("buildHomeAlerts", () => {
         });
         expect(due.id).toBe(overdue.id);
         expect(due.signature).not.toBe(overdue.signature);
-
-        const [i2] = buildHomeAlerts({ ...base, inboxPending: 2 });
-        const [i3] = buildHomeAlerts({ ...base, inboxPending: 3 });
-        expect(i2.signature).not.toBe(i3.signature);
     });
 
     it("scopes category and bill ids by perspective", () => {
@@ -236,7 +226,7 @@ describe("sortHomeAlerts", () => {
             signature: id,
             title: id,
             meta: "",
-            figure: { kind: "count", value: 1 },
+            figure: { kind: "money", amount: 1 },
             caption: "",
             cta: "",
         });
@@ -253,49 +243,21 @@ describe("sortHomeAlerts", () => {
 describe("dismissal", () => {
     const alerts = buildHomeAlerts({
         ...base,
-        categories: [cat("x", 100, 150)],
-        inboxPending: 2,
+        categories: [cat("x", 100, 150), cat("y", 100, 120)],
     });
 
     it("hides alerts dismissed at their current signature only", () => {
         const capAlert = alerts.find((a) => a.id === "cap:household:x")!;
         const dismissed = {
             "cap:household:x": capAlert.signature,
-            inbox: "1",
+            "cap:household:y": "stale",
         };
         const visible = filterDismissed(alerts, dismissed);
-        expect(visible.map((a) => a.id)).toEqual(["inbox"]);
-    });
-
-    it("keeps the inbox hidden while pending is at or below the dismissed count, and shows it when it goes up", () => {
-        const at = (pending: number) =>
-            filterDismissed(
-                buildHomeAlerts({ ...base, inboxPending: pending }),
-                {
-                    inbox: "3",
-                },
-            );
-        expect(at(3)).toEqual([]);
-        expect(at(1)).toEqual([]);
-        expect(at(4).map((a) => a.id)).toEqual(["inbox"]);
-    });
-
-    it("ratchets the dismissed inbox count down so new captures reappear", () => {
-        const lowered = ratchetInboxDismissal({ inbox: "3" }, 1);
-        expect(lowered).toEqual({ inbox: "1" });
-        expect(
-            filterDismissed(
-                buildHomeAlerts({ ...base, inboxPending: 2 }),
-                lowered,
-            ).map((a) => a.id),
-        ).toEqual(["inbox"]);
-        const same = { inbox: "3" };
-        expect(ratchetInboxDismissal(same, 5)).toBe(same);
-        expect(ratchetInboxDismissal({}, 1)).toEqual({});
+        expect(visible.map((a) => a.id)).toEqual(["cap:household:y"]);
     });
 
     it("does not drop entries whose signature differs, only caps by last update", () => {
-        const stale = { "cap:household:x": "stale", inbox: "2" };
+        const stale = { "cap:household:x": "stale", recap: "2" };
         expect(pruneDismissed(stale)).toBe(stale);
 
         const many = Object.fromEntries(
@@ -353,7 +315,6 @@ describe("hasNewAlert", () => {
             month: "2026-11",
             scope: "household",
             cycles: [],
-            inboxPending: 0,
             recap: null,
             ...over,
         });
@@ -368,7 +329,9 @@ describe("hasNewAlert", () => {
         expect(
             hasNewAlert(
                 near,
-                base({ categories: [cat("food", 100, 90)], inboxPending: 1 }),
+                base({
+                    categories: [cat("food", 100, 90), cat("fun", 100, 95)],
+                }),
             ),
         ).toBe(true);
         expect(
@@ -376,16 +339,9 @@ describe("hasNewAlert", () => {
         ).toBe(true);
     });
 
-    it("counts more captures as new, but not fewer", () => {
-        const two = base({ inboxPending: 2 });
-        expect(hasNewAlert(two, base({ inboxPending: 3 }))).toBe(true);
-        expect(hasNewAlert(two, base({ inboxPending: 1 }))).toBe(false);
-    });
-
     it("is false when an alert leaves", () => {
         const both = base({
-            categories: [cat("food", 100, 90)],
-            inboxPending: 1,
+            categories: [cat("food", 100, 90), cat("fun", 100, 95)],
         });
         expect(hasNewAlert(both, near)).toBe(false);
     });

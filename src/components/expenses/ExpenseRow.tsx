@@ -102,7 +102,7 @@ export function ExpenseRow({
         >
             <div role="cell" className="col-start-1 row-span-2 row-start-1">
                 <span
-                    className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-(--border-ink) bg-(--bg-canvas)"
+                    className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-(--bg-cream)"
                     style={
                         tint
                             ? {

@@ -1,7 +1,7 @@
 /**
  * BudgetWaterfall Component
- * Flat list of the income flow for Singapore couple finances. The parent
- * CollapsibleSection is the only card:
+ * Flat list of the income flow for Singapore couple finances. Shown in
+ * the Income Flow sheet:
  * 1. Gross (Salary, Bonus)
  * 2. Employee CPF
  * 3. Deductions (Taxes, Insurance)
@@ -51,7 +51,7 @@ interface FlowRowProps {
 
 const TONE_CLASS: Record<FlowTone, string> = {
     default: "text-(--text-ink)",
-    negative: "text-rose-600 dark:text-rose-400",
+    negative: "text-(--tone-over-text)",
     purple: "text-purple-700 dark:text-purple-300",
 };
 
@@ -190,14 +190,14 @@ export function BudgetWaterfall({
                 </div>
             </div>
 
-            <div className="rounded-xl border-2 border-(--border-ink) bg-(--pastel-mint-light) p-3 shadow-cute-sm">
+            <div className="rounded-2xl bg-(--pastel-mint-light) p-3.5">
                 <FlowRow label="Take-home" amount={afterDeductions} bold />
             </div>
 
             {bonus > 0 && (
                 <div
                     data-testid="waterfall-bonus-strip"
-                    className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-(--border-ink) bg-(--pastel-lilac-light) px-3 py-2 dark:bg-purple-950/40"
+                    className="flex flex-wrap items-center gap-2 rounded-2xl bg-(--pastel-lilac-light) px-3.5 py-2"
                 >
                     <div className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-bold text-(--text-ink)">
                         <Sparkles className="h-3.5 w-3.5 shrink-0 text-purple-700 dark:text-purple-300" />
@@ -230,7 +230,7 @@ export function BudgetWaterfall({
             {categories.length > 0 && (
                 <div className="space-y-2">
                     <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                        <span className="text-sm font-bold text-(--text-ink)">
                             Categories
                         </span>
                         <span className="shrink-0 text-xs font-bold text-(--text-muted)">

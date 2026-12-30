@@ -18,10 +18,10 @@ test.describe("Multi-select category filter", () => {
             .click();
         await page.getByRole("button", { name: "Select Oct 2026" }).click();
 
-        // Phones keep the filter controls in a collapsible drawer.
-        if (isMobile) {
-            await page.getByRole("button", { name: "Toggle filters" }).click();
-        }
+        // The filter controls live in a sheet.
+        const filter = page.getByRole("button", { name: /^Filter/ });
+        const sheet = page.getByRole("dialog", { name: "Filter" });
+        await filter.click();
 
         const trigger = page.getByRole("combobox", {
             name: "Category",
@@ -32,6 +32,10 @@ test.describe("Multi-select category filter", () => {
         await toggleOptions(page, "Category", ["Food", "Transport"]);
         await expect(trigger).toContainText("Food");
         await expect(trigger).toContainText("+1");
+
+        await sheet.getByRole("button", { name: "Done" }).click();
+        await expect(sheet).toBeHidden();
+        await expect(filter).toHaveAccessibleName("Filter, 1 on");
 
         // One removable chip per picked category.
         await expect(
@@ -53,6 +57,7 @@ test.describe("Multi-select category filter", () => {
         await page
             .getByRole("button", { name: /remove filter Transport/i })
             .click();
+        await filter.click();
         await expect(trigger).toContainText("Food");
         await expect(trigger).not.toContainText("+1");
 

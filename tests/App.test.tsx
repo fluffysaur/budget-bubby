@@ -80,7 +80,9 @@ describe("App Integration & Routing", () => {
 
         await waitFor(() => {
             const main = screen.getByRole("main");
-            expect(within(main).getByText(/Unsettled/i)).toBeInTheDocument();
+            expect(
+                within(main).getByTestId("expenses-summary"),
+            ).toBeInTheDocument();
             expect(
                 within(main).getByRole("tab", { name: /Expenses/i }),
             ).toHaveAttribute("aria-selected", "true");
@@ -112,14 +114,16 @@ describe("App Integration & Routing", () => {
         });
     });
 
-    it("navigates to /expenses and renders expenses ledger and summary cards", async () => {
+    it("navigates to /expenses and renders expenses ledger and summary line", async () => {
         render(<App initialEntries={["/expenses"]} />);
 
         await waitFor(() => {
             const main = screen.getByRole("main");
-            expect(within(main).getByText(/Unsettled/i)).toBeInTheDocument();
             expect(
-                within(main).getByPlaceholderText(/Search merchant/i),
+                within(main).getByTestId("expenses-summary"),
+            ).toBeInTheDocument();
+            expect(
+                within(main).getByRole("button", { name: "Filter" }),
             ).toBeInTheDocument();
         });
     });
@@ -247,7 +251,9 @@ describe("App Integration & Routing", () => {
 
         await waitFor(() => {
             const main = screen.getByRole("main");
-            expect(within(main).getByText(/Unsettled/i)).toBeInTheDocument();
+            expect(
+                within(main).getByTestId("expenses-summary"),
+            ).toBeInTheDocument();
         });
 
         // Switch to Budget sub-tab

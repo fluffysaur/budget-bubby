@@ -1,6 +1,6 @@
 /**
  * HomeAlertsCarousel: one swipeable strip of compact alerts at the top of
- * Home (category caps, card bills, Inbox captures, weekly recap). Native CSS
+ * Home (category caps, card bills, piggy news, weekly recap). Native CSS
  * scroll-snap, no auto-advance. Desktop shows two slides inside the Home
  * column (controls hide when both fit); tablet and mobile show one with a
  * peek of the next. Each slide has one line, one figure, one action and a
@@ -34,7 +34,6 @@ import {
     ChevronLeft,
     ChevronRight,
     CreditCard,
-    Inbox,
     PiggyBank as PiggyBankIcon,
     Sparkles,
     X,
@@ -68,7 +67,6 @@ import {
     filterDismissed,
     hasNewAlert,
     pruneDismissed,
-    ratchetInboxDismissal,
     readDismissedAlerts,
     writeDismissedAlerts,
     type DismissedAlerts,
@@ -117,12 +115,6 @@ const KIND_STYLE: Record<
         tile: "bg-(--accent-lilac)",
         label: "Card bill",
     },
-    inbox: {
-        icon: Inbox,
-        variant: "butter",
-        tile: "bg-(--accent-butter)",
-        label: "Auto-logged",
-    },
     "piggy-full": {
         icon: PiggyBankIcon,
         variant: "blush",
@@ -155,19 +147,16 @@ export interface HomeAlertsCarouselProps {
     /** Perspective the data is for ("household" or a member id); scopes dismissals. */
     perspectiveKey: string;
     /**
-     * Every data source (budget, cards and statements, inbox summary,
+     * Every data source (budget, cards and statements,
      * notification prefs) has settled. Nothing renders or is pruned before.
      */
     ready: boolean;
     /** Budget-warning threshold from the member's notification prefs. */
     warningPct?: number;
-    /** Captures waiting in the Inbox. */
-    inboxPending: number;
     /** Weekly recap due today (Mon-Wed), if any. */
     recapWeek: RecapWeek | null;
     weeklyBudget?: number | null;
     onNavigateCategory?: (categoryId: string) => void;
-    onOpenInbox?: () => void;
     onOpenPiggy?: () => void;
     onSeeSpend?: () => void;
     /** Called after a card payment is saved, to refresh queries. */
@@ -263,7 +252,7 @@ function AlertSlide({
                     <div
                         role="img"
                         aria-label={label}
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-(--border-ink) text-(--text-on-pastel) ${tile}`}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-(--text-on-pastel) ${tile}`}
                     >
                         <Icon
                             className="h-5 w-5"
@@ -286,16 +275,11 @@ function AlertSlide({
                 </div>
                 <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div className="flex min-w-0 flex-wrap items-baseline gap-1.5 text-(--text-ink)">
-                        {alert.figure.kind === "money" &&
-                        alert.figure.amount !== null ? (
+                        {alert.figure.amount !== null ? (
                             <CurrencyText
                                 amount={alert.figure.amount}
                                 size="lg"
                             />
-                        ) : alert.figure.kind === "count" ? (
-                            <span className="text-2xl font-black font-display tracking-tight">
-                                {alert.figure.value}
-                            </span>
                         ) : (
                             <span className="text-lg font-black font-display">
                                 Pending
@@ -329,11 +313,9 @@ export function HomeAlertsCarousel({
     perspectiveKey,
     ready,
     warningPct,
-    inboxPending,
     recapWeek,
     weeklyBudget,
     onNavigateCategory,
-    onOpenInbox,
     onOpenPiggy,
     onSeeSpend,
     onPaid,
@@ -383,7 +365,6 @@ export function HomeAlertsCarousel({
                 month,
                 scope: perspectiveKey,
                 cycles,
-                inboxPending,
                 recap:
                     recapWeek && recapSpent !== null
                         ? {
@@ -403,7 +384,6 @@ export function HomeAlertsCarousel({
             month,
             perspectiveKey,
             cycles,
-            inboxPending,
             recapWeek,
             recapSpent,
             weeklyBudget,
@@ -419,18 +399,15 @@ export function HomeAlertsCarousel({
         [show, alerts, dismissed],
     );
 
-    // Housekeeping once every source is in: cap the stored dismissals and let
-    // a cleared Inbox bring the slide back when new captures arrive
+    // Housekeeping once every source is in: cap the stored dismissals
     useEffect(() => {
         if (!show) return;
-        const next = pruneDismissed(
-            ratchetInboxDismissal(dismissed, inboxPending),
-        );
+        const next = pruneDismissed(dismissed);
         if (next !== dismissed) {
             setDismissed(next);
             writeDismissedAlerts(next);
         }
-    }, [show, dismissed, inboxPending]);
+    }, [show, dismissed]);
 
     // The recap quest asks Home to open the sheet
     useEffect(() => {
@@ -599,9 +576,6 @@ export function HomeAlertsCarousel({
                 case "bill":
                     if (alert.cycle) setPayingCycle(alert.cycle);
                     break;
-                case "inbox":
-                    onOpenInbox?.();
-                    break;
                 case "recap":
                     setRecapOpen(true);
                     break;
@@ -611,7 +585,7 @@ export function HomeAlertsCarousel({
                     break;
             }
         },
-        [onNavigateCategory, onOpenInbox, onOpenPiggy],
+        [onNavigateCategory, onOpenPiggy],
     );
 
     const handleRecapDone = useCallback(() => {

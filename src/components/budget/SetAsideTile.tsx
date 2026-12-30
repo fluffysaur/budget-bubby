@@ -35,10 +35,10 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
             data-done={isDone}
             aria-label={isPrivacyMode ? maskSGDText(label) : label}
             onClick={onClick}
-            className={`flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border-2 p-3 text-left transition-press active:translate-x-0.5 active:translate-y-0.5 ${
+            className={`flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-2xl border p-3 text-left transition-press active:scale-[0.97] ${
                 isDone
-                    ? "border-(--border-subtle) bg-(--pastel-mint-light)"
-                    : "border-(--border-ink) bg-(--bg-card) shadow-cute-sm hover:bg-(--bg-cream)"
+                    ? "border-transparent bg-(--pastel-mint-light)"
+                    : "border-(--border-slab) bg-(--bg-card) shadow-slab hover:bg-(--bg-cream)"
             }`}
         >
             <span className="flex w-full min-w-0 items-center gap-1.5 text-(--text-ink)">
@@ -51,7 +51,7 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
                     <TruncatedText
                         text={name}
                         clickThrough
-                        className="font-display text-sm font-black"
+                        className="text-sm font-bold"
                     />
                 </span>
             </span>
@@ -59,7 +59,7 @@ export function SetAsideTile({ item, ownerName, onClick }: SetAsideTileProps) {
                 <span className="min-w-0 flex-1">
                     <CurrencyText
                         formatted={formatSGDTarget(isDone ? target : saved)}
-                        className={`block text-base font-black ${
+                        className={`block text-base font-bold ${
                             isDone || saved === 0
                                 ? "text-(--text-muted)"
                                 : "text-(--text-ink)"

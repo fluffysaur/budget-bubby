@@ -5,7 +5,13 @@
  * - The savings card shows base, excess and total
  */
 
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import {
+    render,
+    screen,
+    act,
+    fireEvent,
+    waitFor,
+} from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import { SavingsBreakdownCard } from "../src/components/budget/SavingsBreakdownCard";
@@ -65,12 +71,13 @@ describe("logging to Savings", () => {
                 </HouseholdProvider>,
             );
         });
-        expect(
-            screen.getByLabelText("Category Selection"),
-        ).toHaveTextContent("Savings");
-        expect(
-            screen.getByRole("button", { name: /Savings/ }),
-        ).toHaveAttribute("aria-pressed", "false");
+        expect(screen.getByLabelText("Category Selection")).toHaveTextContent(
+            "Savings",
+        );
+        expect(screen.getByRole("button", { name: /Savings/ })).toHaveAttribute(
+            "aria-pressed",
+            "false",
+        );
     });
 
     it.each([
@@ -126,7 +133,7 @@ describe("SavingsBreakdownCard", () => {
             />,
         );
         expect(screen.getByTestId("savings-breakdown")).toHaveTextContent(
-            /Base S\$500.*Excess \+S\$500/,
+            /Base\s*S\$500.*Excess\s*\+S\$500/,
         );
         expect(screen.getByText("On Track")).toBeInTheDocument();
     });
@@ -140,7 +147,7 @@ describe("SavingsBreakdownCard", () => {
             />,
         );
         expect(screen.getByTestId("savings-breakdown")).toHaveTextContent(
-            /Excess -S\$300/,
+            /Excess\s*-S\$300/,
         );
         expect(screen.getByText("Below Base")).toBeInTheDocument();
     });

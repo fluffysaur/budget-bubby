@@ -66,9 +66,9 @@ describe("SpendPage Component & Sub-Tab Navigation", () => {
 
         // Embedded ExpensesPage content is rendered
         await waitFor(() => {
-            expect(screen.getByText(/^Left to Spend$/i)).toBeInTheDocument();
+            expect(screen.getByTestId("expenses-summary")).toBeInTheDocument();
             expect(
-                screen.getByPlaceholderText(/Search merchant/i),
+                screen.getByRole("button", { name: "Filter" }),
             ).toBeInTheDocument();
         });
     });
@@ -139,7 +139,7 @@ describe("Sort alert on Spend", () => {
     it("is hidden when there is nothing to sort", async () => {
         mockFinanceService.inbox.setItems([]);
         renderWithProviders(<SpendPage />);
-        await screen.findByPlaceholderText(/Search merchant/i);
+        await screen.findByRole("button", { name: "Filter" });
         expect(screen.queryByTestId("sort-alert")).toBeNull();
     });
 });

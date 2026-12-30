@@ -87,7 +87,12 @@ export function ConfirmModal({
     const hasBody = Boolean(error) || Boolean(children);
 
     return (
-        <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth={maxWidth}>
+        <AnimatedModal
+            isOpen={isOpen}
+            onClose={onClose}
+            maxWidth={maxWidth}
+            ariaLabel={typeof title === "string" ? title : undefined}
+        >
             <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
                 <ModalHeader
                     title={title}

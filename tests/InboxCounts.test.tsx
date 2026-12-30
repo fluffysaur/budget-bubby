@@ -28,18 +28,14 @@ describe("Inbox counts", () => {
         mockFinanceService.resetData();
     });
 
-    it("shows the Home card and the Spend badges", async () => {
+    it("shows the Home bar and the Spend badges", async () => {
         render(<App initialEntries={["/"]} />);
         const card = await screen.findByTestId(
-            "home-alert-inbox",
+            "sort-alert",
             {},
             { timeout: 15000 },
         );
-        expect(card).toHaveTextContent("3");
-        expect(within(card).getByText("to sort")).toBeInTheDocument();
-        expect(
-            within(card).getByText("Captures waiting in Inbox"),
-        ).toBeInTheDocument();
+        expect(card).toHaveAccessibleName("3 to sort");
         expect(
             screen.getByRole("button", { name: "Spend, 3 to sort" }),
         ).toBeInTheDocument();
@@ -47,13 +43,13 @@ describe("Inbox counts", () => {
         const sidebar = screen.getByRole("navigation", { name: "Sidebar" });
         expect(within(sidebar).getByLabelText("3 to sort")).toBeInTheDocument();
 
-        fireEvent.click(within(card).getByRole("button", { name: "Sort Now" }));
+        fireEvent.click(within(card).getByRole("button", { name: "Sort" }));
         expect(
             await screen.findByTestId("inbox-card", {}, { timeout: 10000 }),
         ).toBeInTheDocument();
     }, 30000);
 
-    it("hides the Home card when nothing is pending", async () => {
+    it("hides the Home bar when nothing is pending", async () => {
         mockFinanceService.inbox.setItems([]);
         render(<App initialEntries={["/"]} />);
         await screen.findByRole(
@@ -62,7 +58,7 @@ describe("Inbox counts", () => {
             { timeout: 15000 },
         );
         expect(
-            screen.queryByTestId("home-alert-inbox"),
+            screen.queryByTestId("sort-alert"),
         ).not.toBeInTheDocument();
         expect(
             screen.queryByTestId("spend-inbox-badge"),

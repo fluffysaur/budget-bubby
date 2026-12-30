@@ -15,19 +15,7 @@ interface PageSkeletonProps {
     className?: string;
 }
 
-function SkeletonTile() {
-    return (
-        <div className="rounded-2xl border-2 border-(--border-subtle) bg-(--bg-cream) p-3">
-            <div className="flex items-center justify-between">
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="h-3 w-6" />
-            </div>
-            <Skeleton className="mt-2.5 h-3.5 w-20" />
-            <Skeleton className="mt-2.5 h-2 w-full rounded-full" />
-        </div>
-    );
-}
-
+/** Home below its greeting band, which stays mounted and loads by itself. */
 export function DashboardSkeleton({ className = "" }: PageSkeletonProps) {
     return (
         <SkeletonGroup
@@ -35,27 +23,6 @@ export function DashboardSkeleton({ className = "" }: PageSkeletonProps) {
             data-testid="dashboard-skeleton"
             className={`space-y-5 ${className}`}
         >
-            {/* Greeting band: headline, tasks button, penguin */}
-            <div className="-mx-4 -mt-6 flex items-end gap-3 rounded-b-[28px] bg-(--bg-cream) px-4 pb-4 pt-3 sm:-mx-6 sm:px-6">
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-                    <Skeleton className="h-8 w-40 max-w-full" />
-                    <Skeleton className="h-11 w-32 rounded-full" />
-                </div>
-                <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
-            </div>
-
-            {/* Left-to-spend hero */}
-            <Card>
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="mt-3 h-9 w-48" />
-                <Skeleton className="mt-3 h-2.5 w-full rounded-full" />
-                <div className="mt-3.5 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    {Array.from({ length: 4 }, (_, i) => (
-                        <SkeletonTile key={i} />
-                    ))}
-                </div>
-            </Card>
-
             {/* Recent expenses */}
             <SkeletonCard rows={3} />
 

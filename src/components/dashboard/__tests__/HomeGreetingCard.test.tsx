@@ -56,6 +56,9 @@ function setBubby(overrides: Partial<UseBubbyResult> = {}) {
     } as Partial<UseBubbyResult>;
 }
 
+/** No quests left, so the bubble shows Bubby's own line. */
+const DONE = { dailyQuests: [quest(true), quest(true)] };
+
 function ui() {
     return (
         <LazyMotion features={domAnimation} strict>
@@ -189,13 +192,13 @@ describe("HomeGreetingCard", () => {
     });
 
     it("at night nudges to log, or says sweet dreams once logged", () => {
-        setBubby({ minutes: 23 * 60, fedToday: new Set<string>() });
+        setBubby({ ...DONE, minutes: 23 * 60, fedToday: new Set<string>() });
         const { unmount } = renderCard();
         expect(screen.getByTestId("home-greeting-line")).toHaveTextContent(
             "Log today?",
         );
         unmount();
-        setBubby({ minutes: 23 * 60, fedToday: new Set(["m1"]) });
+        setBubby({ ...DONE, minutes: 23 * 60, fedToday: new Set(["m1"]) });
         renderCard();
         expect(screen.getByTestId("home-greeting-line")).toHaveTextContent(
             "Sweet dreams 💤",
@@ -209,27 +212,28 @@ describe("HomeGreetingCard", () => {
         ).toBeInTheDocument();
     });
 
-    it("shows only my penguin and a tasks button, no tier bars", () => {
+    it("shows only my penguin and the quests left, no tier bars", () => {
         renderCard();
         expect(screen.getAllByTestId("home-greeting-pet")).toHaveLength(1);
         expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
-            "1 of 2 tasks",
+            "1 quest left!",
         );
         expect(
-            screen.getByLabelText("Today's tasks, 1 of 2 done"),
+            screen.getByRole("button", {
+                name: "1 quest left! 1 of 2 done today",
+            }),
         ).toBeInTheDocument();
+        expect(screen.queryByTestId("home-greeting-line")).toBeNull();
         expect(screen.queryByLabelText(/Week:|Month:/)).toBeNull();
     });
 
-    it("shows All done when every daily quest is done", () => {
-        setBubby({ dailyQuests: [quest(true), quest(true)] });
+    it("shows Bubby's own line once every daily quest is done", () => {
+        setBubby(DONE);
         renderCard();
-        expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
-            "All done ✓",
+        expect(screen.queryByTestId("home-greeting-tasks")).toBeNull();
+        expect(screen.getByTestId("home-greeting-line")).toHaveTextContent(
+            "Fresh start",
         );
-        expect(
-            screen.getByLabelText("Today's tasks, all 2 done"),
-        ).toBeInTheDocument();
     });
 
     it("hides the tasks button when there are no quests", () => {
@@ -239,17 +243,16 @@ describe("HomeGreetingCard", () => {
     });
 
     it("pops only on the transition to done, not on mount", () => {
-        setBubby({ dailyQuests: [quest(true), quest(true)] });
+        setBubby(DONE);
         const { rerender } = renderCard();
-        const btn = screen.getByTestId("home-greeting-tasks");
-        expect(btn.style.transform).not.toMatch(/scale\(0\./);
-        setBubby({ dailyQuests: [quest(true), quest(false)] });
+        const line = () => screen.getByTestId("home-greeting-line");
+        expect(line().style.transform).not.toMatch(/scale\(0\./);
+        setBubby();
         rerender(ui());
-        setBubby({ dailyQuests: [quest(true), quest(true)] });
+        expect(screen.getByTestId("home-greeting-tasks")).toBeInTheDocument();
+        setBubby(DONE);
         rerender(ui());
-        expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
-            "All done ✓",
-        );
+        expect(line().style.transform).toMatch(/scale\(0\./);
     });
 
     it("pets only me when the penguin is tapped, without opening the sheet", () => {
@@ -262,13 +265,12 @@ describe("HomeGreetingCard", () => {
         off();
     });
 
-    it("opens the sheet from the tasks button only", () => {
+    it("opens the sheet from the speech bubble only", () => {
         const opened = vi.fn();
         const off = onAppEvent("bubby:open-sheet", opened);
         renderCard();
         fireEvent.click(screen.getByTestId("home-greeting-text"));
         fireEvent.click(screen.getByTestId("home-greeting-card"));
-        fireEvent.click(screen.getByTestId("home-greeting-line"));
         expect(opened).not.toHaveBeenCalled();
         fireEvent.click(screen.getByTestId("home-greeting-tasks"));
         expect(opened).toHaveBeenCalledTimes(1);
@@ -282,15 +284,32 @@ describe("HomeGreetingCard", () => {
     });
 
     it("hides the speech bubble when there is no line", () => {
-        setBubby({ isReady: false });
+        setBubby({ ...DONE, isReady: false });
         renderCard();
         expect(screen.queryByTestId("home-greeting-line")).toBeNull();
     });
 
-    it("renders a plain line when there is no action", () => {
+    it("doesn't open the sheet from Bubby's own line", () => {
+        const opened = vi.fn();
+        const off = onAppEvent("bubby:open-sheet", opened);
+        setBubby(DONE);
         renderCard();
-        const line = screen.getByTestId("home-greeting-line");
-        expect(line).toHaveTextContent("Fresh start");
+        fireEvent.click(screen.getByTestId("home-greeting-line"));
+        expect(opened).not.toHaveBeenCalled();
+        off();
+    });
+
+    it("shows what Home passes in beside Bubby and below", () => {
+        render(
+            <LazyMotion features={domAnimation} strict>
+                <HomeGreetingCard figure={<p>S$600</p>}>
+                    <p>Meter</p>
+                </HomeGreetingCard>
+            </LazyMotion>,
+        );
+        const band = screen.getByTestId("home-greeting-card");
+        expect(band).toContainElement(screen.getByText("S$600"));
+        expect(band).toContainElement(screen.getByText("Meter"));
     });
 
     it("shows skeletons, not the egg, while the member loads", () => {
@@ -323,14 +342,34 @@ describe("HomeGreetingCard", () => {
         expect(screen.queryByTestId("home-greeting-pet")).toBeNull();
         expect(screen.getByTestId("home-greeting-egg")).toBeInTheDocument();
         expect(screen.getByTestId("home-greeting-tasks")).toHaveTextContent(
-            "Starter 1 of 3",
+            "2 quests left!",
         );
         expect(
-            screen.getByLabelText("Starter tasks, 1 of 3 done"),
+            screen.getByLabelText("2 quests left! 1 of 3 starter quests done"),
         ).toBeInTheDocument();
         expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
             "Morning, Sam!",
         );
+    });
+
+    it("still opens the sheet to hatch once every starter quest is done", () => {
+        const opened = vi.fn();
+        const off = onAppEvent("bubby:open-sheet", opened);
+        setBubby({
+            hatched: false,
+            onboardingQuests: [
+                { id: "a", done: true },
+                { id: "b", done: true },
+            ] as never,
+        });
+        renderCard();
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Ready to hatch! 2 of 2 starter quests done",
+            }),
+        );
+        expect(opened).toHaveBeenCalledTimes(1);
+        off();
     });
 
     it("keeps items fully visible at rest and fades faster once past the fade start point", () => {

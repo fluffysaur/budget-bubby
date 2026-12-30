@@ -50,12 +50,11 @@ test.describe("Set aside on a phone", () => {
     test("logging what remains completes the tile without touching Left", async ({
         page,
     }) => {
-        const left = page.getByRole("progressbar", {
-            name: "Monthly budget spent",
-        });
-        const before = await left.getAttribute("aria-valuenow");
+        const left = page.getByTestId("budget-left-amount");
+        await expect(left).toContainText(/S\$\d/);
+        const before = await left.innerText();
         await complete(page, "Savings");
-        await expect(left).toHaveAttribute("aria-valuenow", before!);
+        await expect(left).toHaveText(before);
     });
 
     test("a done tile opens its expenses, filtered", async ({ page }) => {

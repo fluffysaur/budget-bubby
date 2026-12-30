@@ -18,6 +18,7 @@ export * from "./TooltipPopover";
 export * from "./EmojiPicker";
 export * from "./CollapsibleSection";
 export * from "./AnimatedModal";
+export * from "./DetailSheet";
 export * from "./TruncatedText";
 export * from "./Skeleton";
 export * from "./PageSkeletons";
