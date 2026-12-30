@@ -5,7 +5,7 @@ test.describe("Mobile header layout", () => {
         await page.setViewportSize({ width: 375, height: 812 });
     });
 
-    test("budget: month pill on the right, Edit beside the figure", async ({
+    test("budget: month pill beside the figure, Edit clear below it", async ({
         page,
     }) => {
         await page.goto("/spend/budget");
@@ -21,9 +21,14 @@ test.describe("Mobile header layout", () => {
         const editBox = (await edit.boundingBox())!;
         expect(pickerBox.x).toBeGreaterThan(375 / 2);
         expect(pickerBox.x + pickerBox.width).toBeLessThanOrEqual(375);
+        // The pill is drawn 4px inside its 44px tap area
         expect(editBox.y).toBeGreaterThanOrEqual(
-            pickerBox.y + pickerBox.height - 16,
+            pickerBox.y + pickerBox.height - 4,
         );
+        const figureBox = (await page
+            .getByTestId("budget-left-amount")
+            .boundingBox())!;
+        expect(figureBox.x + figureBox.width).toBeLessThanOrEqual(pickerBox.x);
         expect(Math.round(editBox.height)).toBeGreaterThanOrEqual(44);
     });
 
