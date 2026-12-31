@@ -3,7 +3,15 @@
  * tummy, tears, and a little "miss you" sign.
  */
 
-import { COIN, INK, PINK, SIGN, TEAR } from "../../../lib/bubby/anchors";
+import {
+    COIN,
+    EDGE,
+    INK,
+    PINK,
+    SIGN,
+    TEAR,
+    shade,
+} from "../../../lib/bubby/anchors";
 
 const STAR = "M 0 -22 L 6 -6 L 22 0 L 6 6 L 0 22 L -6 6 L -22 0 L -6 -6 Z";
 const HEART = "M 0 8 C -14 -10 -34 4 0 30 C 34 4 14 -10 0 8 Z";
@@ -33,9 +41,10 @@ export function Hearts() {
                     d={HEART}
                     transform={`translate(${x} ${y}) scale(${s})`}
                     fill={PINK}
-                    stroke={INK}
-                    strokeWidth="5"
+                    stroke={EDGE}
+                    strokeWidth="14"
                     strokeLinejoin="round"
+                    paintOrder="stroke"
                 />
             ))}
         </g>
@@ -55,9 +64,10 @@ export function Sparkles() {
                     d={STAR}
                     transform={`translate(${x} ${y}) scale(${s})`}
                     fill={String(fill)}
-                    stroke={INK}
-                    strokeWidth="4"
+                    stroke={EDGE}
+                    strokeWidth="12"
                     strokeLinejoin="round"
+                    paintOrder="stroke"
                 />
             ))}
         </g>
@@ -66,7 +76,7 @@ export function Sparkles() {
 
 export function Dust() {
     return (
-        <g className="bubby-dust" fill="#d8d0c7" stroke={INK} strokeWidth="4">
+        <g className="bubby-dust" fill="#d8d0c7">
             <circle cx="164" cy="446" r="22" />
             <circle cx="346" cy="448" r="20" />
             <circle cx="256" cy="474" r="16" />
@@ -81,10 +91,9 @@ export function Rumble() {
         <g
             data-overlay="rumble"
             fill="none"
-            stroke={INK}
-            strokeWidth="6"
+            stroke="#9b8790"
+            strokeWidth="7"
             strokeLinecap="round"
-            opacity="0.7"
         >
             <path d={wave} transform="translate(184 404) rotate(-12)" />
             <path d={wave} transform="translate(282 412) rotate(10)" />
@@ -103,8 +112,6 @@ export function Tears() {
                     d={drop}
                     transform={`translate(${x} 4)`}
                     fill={TEAR}
-                    stroke={INK}
-                    strokeWidth="4"
                 />
             ))}
         </g>
@@ -115,10 +122,21 @@ export function Tears() {
 export function MissYouSign({ compact }: { compact: boolean }) {
     return (
         <g data-overlay="sign">
+            <g stroke={EDGE} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M 404 456 L 404 352" strokeWidth="28" />
+                <rect
+                    x="336"
+                    y="288"
+                    width="138"
+                    height="70"
+                    rx="14"
+                    strokeWidth="22"
+                />
+            </g>
             <path
                 d="M 404 456 L 404 352"
-                stroke={INK}
-                strokeWidth="9"
+                stroke="#c99563"
+                strokeWidth="10"
                 strokeLinecap="round"
             />
             <rect
@@ -126,17 +144,15 @@ export function MissYouSign({ compact }: { compact: boolean }) {
                 y="288"
                 width="138"
                 height="70"
-                rx="12"
+                rx="14"
                 fill={SIGN}
-                stroke={INK}
-                strokeWidth="7"
+                stroke={shade(SIGN, 86)}
+                strokeWidth="4"
             />
             <path
                 d={HEART}
-                transform="translate(360 312) scale(0.6)"
+                transform="translate(360 312) scale(0.65)"
                 fill={PINK}
-                stroke={INK}
-                strokeWidth="5"
             />
             {!compact && (
                 <text
