@@ -22,6 +22,7 @@ import {
     playCloudPuff,
     playDeleteThud,
     playErrorNudge,
+    playHatchFanfare,
     playHeadPatCoo,
     playKeypadBackspace,
     playKeypadTap,
@@ -51,10 +52,10 @@ import { hasCelebrated, markCelebrated } from "../bubby/storage";
 /**
  * The ladder, weakest to strongest, so small actions stay small:
  * 1 whisper: open, close, refresh, press (haptic only, the save chimes)
- * 2 tap: tab, chip, switch-on, switch-off, keypad, backspace
+ * 2 tap: tab, chip, switch-on, switch-off, keypad, backspace, unwrap
  * 3 action: fab, save, edit, triage
- * 4 reward: add, no-spend, bill-paid, quest-done
- * 5 celebration: goal-complete, inbox-zero, body-change
+ * 4 reward: add, no-spend, bill-paid, quest-done, present
+ * 5 celebration: goal-complete, inbox-zero, body-change, reveal, all-open
  * ! careful: delete, error
  * `tapFeedback` gives every control rung 1 or 2 unless it plays its own cue.
  */
@@ -84,7 +85,12 @@ export type RoutineKind =
     | "star"
     | "keypad"
     | "backspace"
-    | "snack-hop";
+    | "snack-hop"
+    | "unwrap"
+    | "unwrap-more"
+    | "reveal"
+    | "present"
+    | "all-open";
 
 type HapticName =
     | "whisper"
@@ -120,7 +126,10 @@ type SoundName =
     | "saveChime"
     | "deleteThud"
     | "errorNudge"
-    | "celebration";
+    | "celebration"
+    | "lowPop"
+    | "highPop"
+    | "hatchFanfare";
 
 interface Cue {
     haptic?: HapticName;
@@ -160,6 +169,12 @@ const ROUTINE_CUES: Record<RoutineKind, Cue> = {
     keypad: { haptic: "tick", sound: "keypadTap" },
     backspace: { haptic: "tick", sound: "keypadBackspace" },
     "snack-hop": { haptic: "tick", sound: "snackHop" },
+    // The welcome: each tap on the old Bubby pops higher, then a fanfare
+    unwrap: { haptic: "tick", sound: "lowPop" },
+    "unwrap-more": { haptic: "lightTap", sound: "highPop" },
+    reveal: { haptic: "celebrate", sound: "hatchFanfare" },
+    present: { haptic: "lightTap", sound: "questCheck" },
+    "all-open": { haptic: "celebrate", sound: "celebration" },
 };
 
 interface MilestoneCue extends Cue {
@@ -297,6 +312,9 @@ const SOUND_DISPATCH: Record<SoundName, (memberId?: string) => void> = {
     deleteThud: () => playDeleteThud(),
     errorNudge: () => playErrorNudge(),
     celebration: () => playCelebration(),
+    lowPop: () => playTabPop(0),
+    highPop: () => playTabPop(2),
+    hatchFanfare: () => playHatchFanfare(),
 };
 
 function playSound(name: SoundName | undefined, memberId?: string): void {

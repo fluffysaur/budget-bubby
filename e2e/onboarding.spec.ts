@@ -47,12 +47,10 @@ test.describe("Onboarding guide & Bubby egg hatching", () => {
 
         await page.reload();
 
-        // A new device then gets the latest release note; dismiss it before
-        // touching the header, which the popup would otherwise cover
-        const whatsNew = page.getByTestId("whats-new-modal");
-        await expect(whatsNew).toBeVisible();
-        await whatsNew.getByRole("button", { name: "Got it" }).click();
-        await expect(whatsNew).toBeHidden();
+        // Someone new gets no update news on top of the guide
+        await page.waitForTimeout(2000);
+        await expect(page.getByTestId("big-welcome")).toBeHidden();
+        await expect(page.getByTestId("update-nudge")).toBeHidden();
 
         // Reload does not re-open Welcome Guide automatically
         await expect(

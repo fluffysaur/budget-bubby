@@ -22,6 +22,7 @@ const HEX_EXEMPT = [
     "components/ui/BubbyConstruction.tsx",
     "components/ui/BubbyIcon.tsx",
     "components/ui/stickers/",
+    "components/whatsNew/OldBubby.tsx",
 ];
 
 /** Drops comments, so issue numbers like #426 don't read as colours. */

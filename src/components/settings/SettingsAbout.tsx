@@ -2,27 +2,15 @@
  * SettingsAbout - compact footer: What's New, Privacy, Terms and the app version.
  */
 
-import { useState, useCallback } from "react";
 import { Sparkles } from "lucide-react";
-import { WhatsNewModal } from "../whatsNew/WhatsNewModal";
 import { MetaRule } from "../ui/MetaList";
-import { RELEASE_NOTES } from "../../data/releaseNotes";
-import { getVisibleReleaseNotes } from "../../lib/releaseNotes";
+import { emitAppEvent } from "../../lib/appEvents";
 import { APP_VERSION, GIT_SHA, formatAppVersion } from "../../lib/appVersion";
-
-const releaseHistory = getVisibleReleaseNotes(RELEASE_NOTES);
 
 const LINK_CLASS =
     "inline-flex min-h-11 items-center gap-1 underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink)";
 
 export function SettingsAbout() {
-    const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
-    const [hasOpenedWhatsNew, setHasOpenedWhatsNew] = useState(false);
-    const openWhatsNew = useCallback(() => {
-        setHasOpenedWhatsNew(true);
-        setIsWhatsNewOpen(true);
-    }, []);
-
     return (
         <footer className="mt-4 flex flex-col items-center gap-0.5">
             <nav
@@ -32,7 +20,7 @@ export function SettingsAbout() {
             >
                 <button
                     type="button"
-                    onClick={openWhatsNew}
+                    onClick={() => emitAppEvent("whats-new:open", {})}
                     data-testid="settings-whats-new-btn"
                     className={`${LINK_CLASS} cursor-pointer`}
                 >
@@ -58,15 +46,6 @@ export function SettingsAbout() {
             >
                 {formatAppVersion(APP_VERSION, GIT_SHA)}
             </div>
-
-            {/* Mounted on first open */}
-            {hasOpenedWhatsNew && (
-                <WhatsNewModal
-                    isOpen={isWhatsNewOpen}
-                    onClose={() => setIsWhatsNewOpen(false)}
-                    notes={releaseHistory}
-                />
-            )}
         </footer>
     );
 }

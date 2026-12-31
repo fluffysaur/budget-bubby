@@ -3,7 +3,9 @@ import { Sparkles } from "lucide-react";
 import {
     FIRST_NOTED_VERSION,
     WHATS_NEW_STORAGE_KEY,
+    WELCOME_VERSION,
     compareVersions,
+    getReleaseShow,
     getSeenMarker,
     getUnseenReleaseNotes,
     getVisibleReleaseNotes,
@@ -12,14 +14,39 @@ import {
     type ReleaseNote,
 } from "../releaseNotes";
 import { RELEASE_NOTES } from "../../data/releaseNotes";
-import { getReleaseNoteLink } from "../releaseNoteLinks";
 import pkg from "../../../package.json";
 
-const item = { icon: Sparkles, tag: "new" as const, text: "Hi" };
+const item = { icon: Sparkles, tag: "new" as const, title: "Hi", text: "There" };
 const notes: ReleaseNote[] = [
     { version: "0.6.0", date: "2026-11-25", items: [item] },
     { version: "0.8.0", date: "2026-12-10", items: [item] },
     { version: "0.7.0", date: "2026-12-01", items: [] },
+];
+
+/** Pages a note may open, old paths that redirect included. */
+const PAGES = [
+    "/",
+    "/dashboard",
+    "/spend",
+    "/spend/expenses",
+    "/spend/budget",
+    "/expenses",
+    "/budget",
+    "/inbox",
+    "/fast-log",
+    "/accounts",
+    "/accounts/balances",
+    "/accounts/cards",
+    "/accounts/miles",
+    "/plan",
+    "/plan/goals",
+    "/plan/piggy",
+    "/plan/recurring",
+    "/plan/bonus",
+    "/goals",
+    "/recurring",
+    "/settings",
+    "/settings/general",
 ];
 
 describe("compareVersions", () => {
@@ -47,6 +74,39 @@ describe("getUnseenReleaseNotes", () => {
     it("shows nothing once the latest version is seen or after a rollback", () => {
         expect(getUnseenReleaseNotes(notes, "0.8.0")).toEqual([]);
         expect(getUnseenReleaseNotes(notes, "0.9.0")).toEqual([]);
+    });
+});
+
+describe("getReleaseShow", () => {
+    const note = (version: string, presents?: number): ReleaseNote => ({
+        version,
+        date: "2027-01-01",
+        presents,
+        items: [item],
+    });
+    const welcome = note(WELCOME_VERSION, 3);
+
+    it("shows nothing when there is nothing new", () => {
+        expect(getReleaseShow([])).toBeNull();
+    });
+
+    it("puts the welcome before anything released after it", () => {
+        expect(
+            getReleaseShow([note("0.17.0"), note("0.16.0", 2), welcome]),
+        ).toEqual({ kind: "welcome", note: welcome });
+    });
+
+    it("brings presents for a major release only", () => {
+        const major = note("0.16.0", 2);
+        expect(getReleaseShow([note("0.16.1"), major])).toEqual({
+            kind: "presents",
+            note: major,
+        });
+        const regular = [note("0.16.2"), note("0.16.1")];
+        expect(getReleaseShow(regular)).toEqual({
+            kind: "nudge",
+            notes: regular,
+        });
     });
 });
 
@@ -90,22 +150,31 @@ describe("RELEASE_NOTES content", () => {
         for (const note of RELEASE_NOTES) {
             expect(note.version).toMatch(/^\d+\.\d+\.\d+$/);
             expect(note.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+            const titles = note.items.map((entry) => entry.title);
+            expect(new Set(titles).size).toBe(titles.length);
+            if (note.presents !== undefined) {
+                expect(note.presents).toBeGreaterThan(0);
+                expect(note.presents).toBeLessThanOrEqual(
+                    Math.min(4, note.items.length),
+                );
+            }
             for (const entry of note.items) {
+                expect(entry.title.length).toBeGreaterThan(0);
+                expect(entry.title.length).toBeLessThanOrEqual(22);
                 expect(entry.text.length).toBeGreaterThan(0);
-                expect(entry.text.length).toBeLessThanOrEqual(120);
+                expect(entry.text.length).toBeLessThanOrEqual(60);
                 if (entry.to) expect(entry.to.startsWith("/")).toBe(true);
             }
         }
     });
 
-    it("names the page for every linked route", () => {
+    it("only links to pages that exist", () => {
         for (const note of RELEASE_NOTES) {
             for (const entry of note.items) {
                 if (!entry.to) continue;
-                expect(
-                    getReleaseNoteLink(entry.to),
-                    `Add "${entry.to}" (v${note.version}) to RELEASE_NOTE_LINKS in src/lib/releaseNoteLinks.ts`,
-                ).toBeDefined();
+                expect(PAGES, `"${entry.to}" (v${note.version})`).toContain(
+                    entry.to.split(/[?#]/)[0],
+                );
             }
         }
     });

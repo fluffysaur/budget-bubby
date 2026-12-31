@@ -1,81 +1,200 @@
-import { useCallback, useEffect, useState } from "react";
-import { WhatsNewModal } from "./WhatsNewModal";
+/**
+ * Decides how an update is announced, once per device, and owns the What's New
+ * page. Mounted in the signed-in app shell only.
+ * - 0.15.0: the full-screen welcome, before Home shows
+ * - a major release (`presents`): a sheet of presents
+ * - anything else: Bubby stands on the bottom menu of Home until tapped
+ * Brand-new people get the Welcome Guide and nothing on top of it.
+ */
+
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { RELEASE_NOTES } from "../../data/releaseNotes";
+import { useBubby } from "../../hooks/useBubby";
+import { onAppEvent } from "../../lib/appEvents";
+import { setBubbyAway, useBubbyAway } from "../../lib/bubby/away";
 import {
+    WELCOME_VERSION,
     compareVersions,
+    getReleaseShow,
     getSeenMarker,
     getUnseenReleaseNotes,
     readLastSeenVersion,
     writeLastSeenVersion,
 } from "../../lib/releaseNotes";
+import { PresentsSheet } from "./PresentsSheet";
+import { UpdateNudge } from "./UpdateNudge";
 
-/** Pause after the app shell mounts before showing the popup. */
-const SHOW_DELAY_MS = 1500;
+const BigWelcome = lazy(() => import("./BigWelcome"));
+const WhatsNewHistory = lazy(() =>
+    import("./WhatsNewHistory").then((mod) => ({
+        default: mod.WhatsNewHistory,
+    })),
+);
+
+/** Pause after Home shows, so the app settles first. */
+const SHOW_DELAY_MS = 1200;
 /** How often to re-check while another modal is open. */
 const RETRY_MS = 2000;
+const WELCOME_NOTE = RELEASE_NOTES.find((n) => n.version === WELCOME_VERSION);
 
 function isAnotherModalOpen(): boolean {
-    return (
-        typeof document !== "undefined" &&
-        document.querySelector('[aria-modal="true"]') !== null
-    );
+    return document.querySelector('[aria-modal="true"]') !== null;
+}
+
+/** Never moves the marker backwards, e.g. after a rollback. */
+function markSeen(): void {
+    const marker = getSeenMarker(RELEASE_NOTES);
+    const lastSeen = readLastSeenVersion();
+    if (!lastSeen || compareVersions(marker, lastSeen) > 0) {
+        writeLastSeenVersion(marker);
+    }
 }
 
 export interface WhatsNewHostProps {
-    /** True while something else (e.g. the Welcome Guide) owns the screen. */
+    /** True while the Welcome Guide owns the screen. */
     blocked?: boolean;
 }
 
-/**
- * Shows unseen release notes once per device after an update. Mounted in the
- * authenticated app shell only, so it never appears on login or legal pages.
- */
 export function WhatsNewHost({ blocked = false }: WhatsNewHostProps) {
-    const [unseen] = useState(() =>
-        getUnseenReleaseNotes(RELEASE_NOTES, readLastSeenVersion()),
+    const { pathname } = useLocation();
+    const isHome = pathname === "/" || pathname === "/dashboard";
+    const { isMemberLoading } = useBubby();
+    // Starting out behind the Welcome Guide means a brand-new person
+    const [show, setShow] = useState(() =>
+        blocked
+            ? null
+            : getReleaseShow(
+                  getUnseenReleaseNotes(RELEASE_NOTES, readLastSeenVersion()),
+              ),
     );
-    const [status, setStatus] = useState<"waiting" | "open" | "done">(() =>
-        unseen.length > 0 ? "waiting" : "done",
+    const kind = show?.kind;
+    const [welcome, setWelcome] = useState<"unused" | "open" | "closed">(
+        kind === "welcome" ? "open" : "unused",
     );
-
-    // Nothing to show: still record the current version for next time
-    // (never moving the marker backwards, e.g. after a rollback).
-    useEffect(() => {
-        if (unseen.length > 0) return;
-        const marker = getSeenMarker(RELEASE_NOTES);
-        const lastSeen = readLastSeenVersion();
-        if (!lastSeen || compareVersions(marker, lastSeen) > 0) {
-            writeLastSeenVersion(marker);
-        }
-    }, [unseen]);
+    const [presents, setPresents] = useState<"waiting" | "open" | "closed">(
+        "waiting",
+    );
+    const [isNudgeOpen, setIsNudgeOpen] = useState(false);
+    const [history, setHistory] = useState<"unused" | "open" | "closed">(
+        "unused",
+    );
+    // One store for both, so Bubby leaves the greeting as the nudge appears
+    const isNudgeShown = useBubbyAway();
 
     useEffect(() => {
-        if (status !== "waiting" || blocked) return;
+        if (!kind) markSeen();
+    }, [kind]);
+
+    useEffect(() => {
+        if (kind !== "presents" || presents !== "waiting" || blocked) return;
         let timer: ReturnType<typeof setTimeout>;
         const tryOpen = () => {
             if (isAnotherModalOpen()) {
                 timer = setTimeout(tryOpen, RETRY_MS);
                 return;
             }
-            setStatus("open");
+            setPresents("open");
         };
         timer = setTimeout(tryOpen, SHOW_DELAY_MS);
         return () => clearTimeout(timer);
-    }, [status, blocked]);
+    }, [kind, presents, blocked]);
 
-    const handleClose = useCallback(() => {
-        writeLastSeenVersion(getSeenMarker(RELEASE_NOTES));
-        setStatus("done");
-    }, []);
+    // Back on Home, Bubby comes back too until the news is opened or closed
+    const canNudge =
+        kind === "nudge" && isHome && !blocked && !isMemberLoading;
+    useEffect(() => {
+        if (!canNudge) return;
+        const timer = setTimeout(() => setBubbyAway(true), SHOW_DELAY_MS);
+        return () => {
+            clearTimeout(timer);
+            setBubbyAway(false);
+        };
+    }, [canNudge]);
 
-    if (unseen.length === 0) return null;
+    const openHistory = useCallback(() => setHistory("open"), []);
+    const replayWelcome = () => {
+        setHistory("closed");
+        setWelcome("open");
+    };
+    useEffect(() => onAppEvent("whats-new:open", openHistory), [openHistory]);
+
+    const finish = () => {
+        markSeen();
+        setShow(null);
+        setIsNudgeOpen(false);
+    };
+    // Stays mounted, so the sheet can slide away
+    const closePresents = () => {
+        markSeen();
+        setPresents("closed");
+    };
+    const closeWelcome = () => {
+        // Replaying it leaves a waiting update alone
+        if (kind === "welcome") finish();
+        setWelcome("closed");
+    };
+    // Opened and then left through a link or the menu: that was it
+    if (isNudgeOpen && !isHome) {
+        setIsNudgeOpen(false);
+        setShow(null);
+    }
 
     return (
-        <WhatsNewModal
-            isOpen={status === "open"}
-            onClose={handleClose}
-            notes={unseen}
-        />
+        <>
+            {welcome !== "unused" && WELCOME_NOTE && (
+                <Suspense
+                    fallback={
+                        <div className="fixed inset-0 z-50 bg-(--bg-canvas)" />
+                    }
+                >
+                    <BigWelcome
+                        isOpen={welcome === "open"}
+                        onClose={closeWelcome}
+                        note={WELCOME_NOTE}
+                        onSeeAll={() => {
+                            closeWelcome();
+                            openHistory();
+                        }}
+                    />
+                </Suspense>
+            )}
+
+            {show?.kind === "presents" && (
+                <PresentsSheet
+                    isOpen={presents === "open"}
+                    onClose={closePresents}
+                    note={show.note}
+                    onSeeAll={() => {
+                        closePresents();
+                        openHistory();
+                    }}
+                />
+            )}
+
+            {show?.kind === "nudge" && isNudgeShown && (
+                <UpdateNudge
+                    notes={show.notes}
+                    isOpen={isNudgeOpen}
+                    onOpen={() => {
+                        markSeen();
+                        setIsNudgeOpen(true);
+                    }}
+                    onClose={finish}
+                    onSeeAll={openHistory}
+                />
+            )}
+
+            {history !== "unused" && (
+                <Suspense fallback={null}>
+                    <WhatsNewHistory
+                        isOpen={history === "open"}
+                        onClose={() => setHistory("closed")}
+                        onReplay={replayWelcome}
+                    />
+                </Suspense>
+            )}
+        </>
     );
 }
 

@@ -42,6 +42,14 @@ export function timeBandKey(minutes: number): BandKey {
     return timeOfDayGreeting(minutes).toLowerCase() as BandKey;
 }
 
+/** The Home sky as a background, for full screens and sheets outside Home. */
+export const SKY_CLASS: Record<BandKey, string> = {
+    morning: "bg-(image:--band-morning)",
+    afternoon: "bg-(image:--band-afternoon)",
+    evening: "bg-(image:--band-evening)",
+    night: "bg-(image:--band-night)",
+};
+
 /** Bubby's nudge for the Home subline. Never the inbox line. */
 export function pickGreeting(input: GreetingInputs): GreetingLine {
     if (timeOfDayGreeting(input.minutes) === "Night") {

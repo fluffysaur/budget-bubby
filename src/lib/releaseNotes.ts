@@ -16,14 +16,22 @@ export const WHATS_NEW_STORAGE_KEY = "bb_whats_new_v1";
  */
 export const FIRST_NOTED_VERSION = "0.6.0";
 
+/** The release that opens with the full-screen welcome. */
+export const WELCOME_VERSION = "0.15.0";
+
+/** A regular update names this many things; the rest are in the history. */
+export const SHORT_LIST_MAX = 3;
+
 export type ReleaseNoteTag = "new" | "better" | "fixed";
 
 export interface ReleaseNoteItem {
     icon: LucideIcon;
     tag: ReleaseNoteTag;
-    /** One friendly sentence. */
+    /** 1-3 words. */
+    title: string;
+    /** One short line under the title. */
     text: string;
-    /** Optional in-app route for an "Open <page>" button (name it in `releaseNoteLinks.ts`). */
+    /** Optional in-app route the row opens. */
     to?: string;
 }
 
@@ -34,6 +42,11 @@ export interface ReleaseNote {
     date: string;
     /** Optional 2-3 word headline. */
     headline?: string;
+    /**
+     * Major releases only: how many leading items come wrapped as presents
+     * (four at most). Without it Bubby just mentions the update on Home.
+     */
+    presents?: number;
     /** Empty = silent release: no popup, hidden from history. */
     items: ReleaseNoteItem[];
 }
@@ -77,6 +90,24 @@ export function getUnseenReleaseNotes(
     return visible.filter(
         (note) => compareVersions(note.version, lastSeen) > 0,
     );
+}
+
+/**
+ * How unseen notes are shown: the one-time welcome, presents for a major
+ * release, or a quiet word from Bubby on Home.
+ */
+export type ReleaseShow =
+    | { kind: "welcome"; note: ReleaseNote }
+    | { kind: "presents"; note: ReleaseNote }
+    | { kind: "nudge"; notes: ReleaseNote[] };
+
+export function getReleaseShow(unseen: ReleaseNote[]): ReleaseShow | null {
+    if (unseen.length === 0) return null;
+    const welcome = unseen.find((note) => note.version === WELCOME_VERSION);
+    if (welcome) return { kind: "welcome", note: welcome };
+    const major = unseen.find((note) => note.presents);
+    if (major) return { kind: "presents", note: major };
+    return { kind: "nudge", notes: unseen };
 }
 
 /** The version to store once notes are seen: the newest of the app and the notes. */

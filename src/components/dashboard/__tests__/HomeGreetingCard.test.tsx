@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { LazyMotion, domAnimation } from "motion/react";
 import { HomeGreetingCard } from "../HomeGreetingCard";
 import { onAppEvent } from "../../../lib/appEvents";
+import { setBubbyAway } from "../../../lib/bubby/away";
 import { feedback } from "../../../lib/delight/feedback";
 import type { UseBubbyResult } from "../../../hooks/useBubby";
 
@@ -92,6 +93,20 @@ describe("HomeGreetingCard", () => {
         setBubby({ minutes });
         renderCard();
         expect(screen.getByTestId("home-greeting-text").textContent).toBe(text);
+    });
+
+    it("leaves Bubby's spot empty while Bubby is away with news", () => {
+        renderCard();
+        const pets = () =>
+            screen.queryByRole("button", { name: "Pet your Bubby" });
+        const bubble = () => screen.getByTestId("home-greeting-tasks");
+        expect(pets()).toBeInTheDocument();
+        act(() => setBubbyAway(true));
+        expect(pets()).toBeNull();
+        expect(bubble().closest(".invisible")).not.toBeNull();
+        act(() => setBubbyAway(false));
+        expect(pets()).toBeInTheDocument();
+        expect(bubble().closest(".invisible")).toBeNull();
     });
 
     it("greets on one quiet line", () => {

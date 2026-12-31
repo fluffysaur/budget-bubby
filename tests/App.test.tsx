@@ -38,6 +38,8 @@ describe("App Integration & Routing", () => {
             "bb_onboarding_v1",
             JSON.stringify({ seen: true, hatched: true }),
         );
+        // No update news over the page
+        localStorage.setItem("bb_whats_new_v1", "999.0.0");
     });
 
     it("renders header, sidebar, and default Dashboard page", async () => {
