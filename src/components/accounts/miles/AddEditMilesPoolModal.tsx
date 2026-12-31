@@ -632,7 +632,7 @@ export function AddEditMilesPoolModal({
                     {step === "form" && !poolToEdit && (
                         <Button
                             type="button"
-                            variant="ghost"
+                            variant="secondary"
                             leftIcon={<ChevronLeft className="h-4 w-4" />}
                             onClick={() => {
                                 setError(null);
@@ -645,7 +645,7 @@ export function AddEditMilesPoolModal({
                     )}
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isSubmitting}
                     >

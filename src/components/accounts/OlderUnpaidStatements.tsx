@@ -82,7 +82,7 @@ export function OlderUnpaidStatements({
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
-                                                className="min-h-11 shrink-0"
+                                                className="shrink-0"
                                                 aria-label={`Edit ${card.name} ${month} statement`}
                                                 onClick={() =>
                                                     onEdit(
@@ -96,7 +96,7 @@ export function OlderUnpaidStatements({
                                             <Button
                                                 variant="secondary"
                                                 size="sm"
-                                                className="min-h-11 shrink-0"
+                                                className="shrink-0"
                                                 aria-label={`Mark ${card.name} ${month} statement as Paid`}
                                                 onClick={() => onPay(statement)}
                                             >

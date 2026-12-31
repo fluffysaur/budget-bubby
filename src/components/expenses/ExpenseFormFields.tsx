@@ -41,6 +41,8 @@ import type {
 import { FxRateField } from "./FxRateField";
 import { CentsFirstAmountInput } from "./CentsFirstAmountInput";
 import { RangeSlider } from "../ui/RangeSlider";
+import { Button } from "../ui/Button";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../ui/chipStyles";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
 import {
     Select,
@@ -363,7 +365,6 @@ export function ExpenseFormFields({
                     {showFundingSwitch ? (
                         <div className="flex min-w-0 items-center gap-1">
                             <SegmentedTabs<FundingSource>
-                                size="sm"
                                 ariaLabel="Funding Source"
                                 activeTab={activeFundingSource}
                                 onChange={handleFundingChange}
@@ -467,11 +468,7 @@ export function ExpenseFormFields({
                                             feedback.routine("chip");
                                             onChange({ selectedGoalId: g.id });
                                         }}
-                                        className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-press active:scale-[0.97] ${
-                                            isSelected
-                                                ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
-                                                : "border-(--border-subtle) bg-(--bg-card) font-medium text-(--text-ink) hover:bg-(--bg-cream)"
-                                        }`}
+                                        className={`${CHIP_CLASS} ${isSelected ? CHIP_ON : CHIP_OFF}`}
                                     >
                                         <span
                                             role="img"
@@ -505,11 +502,7 @@ export function ExpenseFormFields({
                                             categoryManuallySelected: true,
                                         });
                                     }}
-                                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border py-1 pr-3 pl-1.5 text-sm transition-press active:scale-[0.97] ${
-                                        isSelected
-                                            ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
-                                            : "border-(--border-subtle) bg-(--bg-card) font-medium text-(--text-ink) hover:bg-(--bg-cream)"
-                                    }`}
+                                    className={`${CHIP_CLASS} min-h-11 pl-1.5! ${isSelected ? CHIP_ON : CHIP_OFF}`}
                                 >
                                     <StickerChip
                                         icon={getCategoryIconComponent(
@@ -576,7 +569,7 @@ export function ExpenseFormFields({
                     <div
                         role="group"
                         aria-label="Expense Split Type"
-                        className="flex rounded-full bg-(--border-subtle)/60 p-1"
+                        className="flex rounded-full bg-(--oat) p-1"
                     >
                         <button
                             type="button"
@@ -585,9 +578,9 @@ export function ExpenseFormFields({
                                 feedback.routine("chip");
                                 onChange({ isShared: false });
                             }}
-                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-colors ${
+                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 min-h-9 rounded-full py-1 text-sm transition-colors ${
                                 !draft.isShared
-                                    ? "bg-(--pastel-butter) text-(--text-on-pastel) shadow-slab"
+                                    ? "bg-(--tab-on) font-bold text-(--text-ink) shadow-slab"
                                     : "text-(--text-muted) hover:text-(--text-ink)"
                             }`}
                         >
@@ -623,9 +616,9 @@ export function ExpenseFormFields({
                                 feedback.routine("chip");
                                 onChange({ isShared: true });
                             }}
-                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-bold transition-colors ${
+                            className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 min-h-9 rounded-full py-1 text-sm transition-colors ${
                                 draft.isShared
-                                    ? "bg-(--pastel-lilac) text-(--text-on-pastel) shadow-slab"
+                                    ? "bg-(--tab-on) font-bold text-(--text-ink) shadow-slab"
                                     : "text-(--text-muted) hover:text-(--text-ink)"
                             }`}
                         >
@@ -696,7 +689,6 @@ export function ExpenseFormFields({
                         <div className="flex flex-wrap items-center gap-1.5">
                             <FilterChip
                                 selected={draft.date === todayStr}
-                                sizeVariant="sm"
                                 onClick={() =>
                                     onChange({
                                         date: todayStr,
@@ -708,14 +700,12 @@ export function ExpenseFormFields({
                             </FilterChip>
                             <FilterChip
                                 selected={draft.date === yesterdayStr}
-                                sizeVariant="sm"
                                 onClick={() => onChange({ date: yesterdayStr })}
                             >
                                 Yesterday
                             </FilterChip>
                             <FilterChip
                                 selected={draft.date === twoDaysAgoStr}
-                                sizeVariant="sm"
                                 onClick={() =>
                                     onChange({ date: twoDaysAgoStr })
                                 }
@@ -794,11 +784,7 @@ export function ExpenseFormFields({
                                                             payerId: member.id,
                                                         })
                                                     }
-                                                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${
-                                                        isSelected
-                                                            ? "border-(--peony) bg-(--pastel-butter) text-(--text-on-pastel)"
-                                                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
-                                                    }`}
+                                                    className={`${CHIP_CLASS} ${isSelected ? CHIP_ON : CHIP_OFF}`}
                                                 >
                                                     <MemberBubby
                                                         member={member}
@@ -983,13 +969,14 @@ export function ExpenseFormFields({
                                     }}
                                 />
                             </div>
-                            <button
-                                type="button"
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                className="shrink-0"
                                 onClick={() => handleAddTag(newTagInput)}
-                                className="cursor-pointer rounded-full border border-(--border-subtle) bg-(--bg-card) px-3.5 py-1.5 text-xs font-bold text-(--text-ink) shadow-slab transition-press hover:bg-(--bg-cream) active:scale-[0.97]"
                             >
                                 + Tag
-                            </button>
+                            </Button>
                         </div>
 
                         {availableRecentTags.length > 0 && (
@@ -1003,7 +990,7 @@ export function ExpenseFormFields({
                                         type="button"
                                         aria-label={`Add tag ${normalizeExpenseTag(rTag)}`}
                                         onClick={() => handleAddTag(rTag)}
-                                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-(--border-subtle) bg-(--bg-canvas) px-2 py-0.5 text-[11px] font-bold text-(--text-ink) transition-colors hover:border-(--border-field)"
+                                        className={`${CHIP_CLASS} ${CHIP_OFF}`}
                                     >
                                         <span>
                                             + #{normalizeExpenseTag(rTag)}

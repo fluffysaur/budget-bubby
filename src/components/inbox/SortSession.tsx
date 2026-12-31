@@ -1213,7 +1213,6 @@ export function SortSession({
                     top && (
                         <SegmentedTabs
                             ariaLabel="View"
-                            accent="butter"
                             className="w-auto! rounded-xl! p-0.5!"
                             tabClassName="h-9 w-11 px-0! rounded-lg!"
                             activeTab={mode}
@@ -1343,7 +1342,6 @@ export function SortSession({
                                         <Button
                                             type="button"
                                             variant="secondary"
-                                            className="min-h-11"
                                             onClick={undoLast}
                                         >
                                             Undo Last
@@ -1352,7 +1350,6 @@ export function SortSession({
                                     <Button
                                         type="button"
                                         variant="primary"
-                                        className="min-h-11"
                                         onClick={() => {
                                             onClose();
                                             window.dispatchEvent(

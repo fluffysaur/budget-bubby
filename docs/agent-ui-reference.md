@@ -13,14 +13,14 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
     - Use theme pastel tokens: `bg-(--pastel-lilac-light)`, `bg-(--pastel-butter-light)`, `bg-(--pastel-mint-light)`, `bg-(--pastel-coral-light)`, `bg-(--pastel-pink-light)`.
     - Never use hardcoded arbitrary hex color values (e.g. `bg-[#dfc2ff]` or `bg-[#ffe999]`) when theme CSS variables exist.
 - **Theme Shadow Utilities**: Theme shadows defined in `@theme` must be written directly as utility classes rather than wrapped in variable parens:
-    - `shadow-slab`, `shadow-dock`, `shadow-satin` (NOT `shadow-(--shadow-slab)`)
+    - `shadow-slab`, `shadow-dock` (NOT `shadow-(--shadow-slab)`)
 - **Borders**: Use standard border width tokens:
     - `border` for soft hairlines; `border-2` (NOT `border-[2px]` or `border-[1.5px]`)
     - `border-t-2` (NOT `border-t-[2px]`)
 - **Z-Index & Integer Values**:
     - Use unbracketed integers directly: `z-9999` (NOT `z-[9999]`), `z-50` (NOT `z-[50]`).
 - **Transforms & Press**:
-    - `transition-press active:scale-[0.97]` on pills and buttons, `active:scale-[0.94]` on round icon buttons, `active:scale-[0.99]` on rows and cards.
+    - `transition-press active:scale-[0.97]` on chips and tabs (`<Button>` brings its own 0.95), `active:scale-[0.94]` on round icon buttons, `active:scale-[0.99]` on rows and cards.
 - **Grid Spacing & Dimensions**:
     - `min-w-40` (160px), `min-w-24` (96px), `max-w-25` (100px), `max-w-65` (260px) instead of arbitrary pixel brackets (`max-w-[260px]`).
 - **Text Wrapping**:
@@ -46,11 +46,13 @@ Always use canonical Tailwind v4 utilities rather than arbitrary values where st
 
 ### A. Design System & Token Discipline
 
-Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Espresso" (dark), with sorbet accents and Peony satin for primary actions:
+Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Espresso" (dark), with sorbet accents and flat peony for the main action:
 
 - **Slabs**: `rounded-[22px] border border-(--border-slab) bg-(--bg-card) shadow-slab`, which is what `<Card>` renders. `--border-slab` is transparent in light and a hairline in dark. Rows inside a slab are split by `divide-(--border-subtle)` hairlines. No box inside a box.
 - **Floating chrome**: `shadow-dock` for the bottom dock, dropdowns, sheets and drawers.
-- **Satin**: `bg-(image:--satin-peony) shadow-satin` with `text-(--text-on-pastel)`, for primary buttons and the Add button only. White on Peony is below 4.5:1.
+- **Buttons are flat**: no gloss, border or shadow. Only three fills: `--button-main` (peony) for the main action and the Add button, `--control` for everything else, `--button-danger` (pale coral) for deleting. Labels are ink or `text-(--text-on-pastel)`, except on delete, which takes `--button-danger-ink`. Never white. Keep fills pale: a strong colour behind near-black words is hard to read.
+- **`--control`**: the neutral fill. It is white on the page and on tinted panels, and warm oat (`--oat`) inside anything with `bg-(--bg-card)`, so a neutral button always shows. `src/index.css` switches it; components only write `bg-(--control)`. Use `bg-(--oat)` directly only for tab tracks and sheet close buttons.
+- **Lilac means selected**: never use a lilac fill for something that is only tappable.
 - **Form fields**: `border-(--border-field)` (3:1 against the page and cards) via `fieldClass()`.
 - **Tones**: `--tone-ok` / `near` / `over` fills, each with `-bg`, `-text` and `-rim`. Tone and wash tokens carry their own dark values: never add `dark:bg-emerald-950/40`-style overrides on top.
 - **Washes and pills**: `--wash-food|groceries|transport|fun|bills` for soft callout backgrounds, `--pill-home|spend|accounts|plan` for the active section. Both take `text-(--text-ink)`. Meters (`MeterBar`, `StackedBar`, Bubby bars) use flat 2D pastel gradients (`--bar-grad-*`) with no inset 3D track shadows; cards and miles in a `StackedBar` use `--bar-grad-lilac`.
@@ -58,8 +60,9 @@ Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Es
 - **Open hero**: on Home the one-line greeting, Left to Spend and the swipeable category row sit straight on the band, with no slab around them. By day the band carries a few `animate-hero-sparkle` sparkles. Other pages lead with their main figure, label and meter straight on the page too, with no slab (Piggy keeps its centred slab).
 - **Home band**: `--band-*` are gradients, so use `bg-(image:--band-bg)`. `--band-tint` is the matching solid colour (status bar, veil).
 - **White on white**: `--border-slab` is transparent in light, so a card inside a white sheet or modal uses `border-(--border-subtle)` and no shadow.
-- **Selected chips**: `rounded-full border border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)`; idle ones `border-(--border-subtle) bg-(--bg-card)`. Prefer `<FilterChip />`.
-- **Guard**: `tests/StyleGuard.test.ts` fails on the pre-0.15 look (ink outlines, hard offset shadows, press shifts), hex colours outside artwork and presets, grey dark overrides and `·`.
+- **Chips**: `<FilterChip />`, or `CHIP_CLASS` with `CHIP_ON` / `CHIP_OFF` from `src/components/ui/chipStyles` when a chip needs its own content. Selected is lilac with no outline.
+- **Tabs**: `<SegmentedTabs />`: an oat track with a raised `--tab-on` pill (white, lighter plum in dark) on the selected tab. Small toggles use the same pair.
+- **Guard**: `tests/StyleGuard.test.ts` fails on the pre-0.15 look (ink outlines, hard offset shadows, press shifts, satin buttons, outlined selected chips), hex colours outside artwork and presets, grey dark overrides and `·`.
 - **Theme Tokens**: Always prefer project tokens:
     - Backgrounds: `bg-(--bg-canvas)`, `bg-(--bg-cream)`, `bg-(--bg-card)`.
     - Text: `text-(--text-ink)`, `text-(--text-muted)`, `text-(--text-faint)`.
@@ -73,7 +76,11 @@ Never roll custom raw containers, ad-hoc dialogs, or handwritten alert boxes whe
 - **Confirmation Dialogs**: Always use `<ConfirmModal isOpen={...} onClose={...} onConfirm={...} title="..." variant="danger" | "warning" | "primary" />` for deletion confirmations and destructive state transitions. Handlers passed to `onConfirm` must be `async`, must `await` the operation (or mutation), and must only invoke `onClose()` upon successful completion. This ensures `<ConfirmModal />` displays its internal loading state during the operation and catches rejections into an in-modal alert without closing prematurely.
 - **Category Badges**: Always use `<CategoryBadge name={...} color={...} icon={...} size="sm" | "md" />` for displaying category dots, icons, and labels.
 - **Cards & Stats**: Use `<Card variant="..." elevation="tactile" | "sm" | "flat" | "subtle" />` and `<StatCard />`. `tactile` and `sm` are raised slabs; use `flat` for a hairline card inside a sheet or modal. Use the `footer`, `subtitle`, and `badge` props of `StatCard` for pacing/limits rather than building custom cards from scratch.
-- **Buttons**: Always `<Button variant="primary" | "secondary" | "danger" | "butter" | "ghost" | "outline" size="sm" | "md" | "lg" | "icon-sm" | "icon-md" />` with `leftIcon` or `rightIcon`.
+- **Buttons**: Always `<Button variant="primary" | "secondary" | "danger" | "ghost" size="sm" | "md" | "lg" | "icon-sm" | "icon-md" />`.
+    - One `primary` per screen or sheet where possible. `secondary` for the rest, Cancel included. `ghost` for quiet links and row icons. `danger` only deletes or discards.
+    - `lg` (52px) when it fills the width, `md` (48px) in form footers and pairs, `sm` (40px, 44px tap area) inline. All are 40px on `md+`. Don't override heights or text sizes. Labels grow with the phone's text size and wrap, so never add `whitespace-nowrap` or a fixed height.
+    - `leftIcon` only where it helps: `+` on Add, pencil on Edit. None on Save, Cancel, Confirm or Delete.
+- **Page toolbars**: `<ActionStrip>` with `<ActionStripButton icon count dot>` for three or four page actions, as on Expenses. On phones it is one strip with the icon above the word; on `md+` ordinary pills. `count` shows how many are active (Filter), `dot` that something is waiting (Settle, when money is owed; say so in `aria-label` too).
 - **Dialogs & Modals**: Always `<AnimatedModal />` with `<ModalHeader />`, `<ModalBody />`, and `<ModalFooter />`. For on-demand detail use `variant="side-sheet" isDrawerOnMobile`: a bottom sheet on phones, a 390px right-hand drawer on `md+`.
 - **Detail sheets**: Keep pages to the figures people check daily and put the rest behind a tap in `<DetailSheet title subtitle icon footer>` (it wraps the drawer above, and mounts its content only when open). Use `<DetailRows rows={[{ label, value }]} />` inside for label and value pairs. Examples: the category detail on Home, Filter, Trends and Settle on Expenses, and the `<BudgetInsights />` rows on Budget. Don't use it for forms: it never asks to discard changes.
 - **Meters**: `<MeterBar />` for progress against a limit. For a budget in the current month pass `marker` from `getMonthPace()` (`src/lib/spendPace.ts`), a tick showing how far into the month it is; leave it out for other months. `<StackedBar size="md" />` shows how a total is split. Every bar and jar fills up, never drains. The figure beside a spend limit says what remains in whole dollars and a word, `S$180 left` or `S$15 over`, from `formatLeft()` (`src/lib/currency`), never a minus sign. A set-aside category keeps its jar and says `S$400 of S$646`, then `set aside` once full.

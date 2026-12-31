@@ -40,6 +40,7 @@ import {
     DEFAULT_HAIRCUT_PCT,
 } from "../../lib/roadmap/project";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../ui/chipStyles";
 
 export interface RoadmapCardProps {
     roadmap: RoadmapState;
@@ -295,11 +296,7 @@ export function RoadmapCard({
                                 type="button"
                                 aria-pressed={roadmap.includeBonuses}
                                 onClick={roadmap.toggleIncludeBonuses}
-                                className={`inline-flex min-h-7 cursor-pointer items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
-                                    roadmap.includeBonuses
-                                        ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
-                                        : "border-(--border-subtle) bg-(--bg-canvas) text-(--text-muted) hover:text-(--text-ink)"
-                                }`}
+                                className={`${CHIP_CLASS} ${roadmap.includeBonuses ? CHIP_ON : CHIP_OFF}`}
                             >
                                 Include bonuses
                             </button>

@@ -384,7 +384,7 @@ export function AddEditMilesGoalModal({
                 <ModalFooter>
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isSubmitting}
                     >

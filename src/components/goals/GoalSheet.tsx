@@ -129,7 +129,7 @@ export function GoalSheet({
                 <>
                     <Button
                         variant="primary"
-                        className="min-h-11 min-w-0 flex-1"
+                        className="min-w-0 flex-1"
                         aria-label={`+ Spend from ${goal.title}`}
                         leftIcon={
                             <Plus className="h-4 w-4" strokeWidth={2.5} />
@@ -141,7 +141,7 @@ export function GoalSheet({
                     {isDone ? (
                         <Button
                             variant="secondary"
-                            className="min-h-11 min-w-0 flex-1"
+                            className="min-w-0 flex-1"
                             aria-label={`Reopen ${goal.title}`}
                             leftIcon={
                                 <RotateCcw
@@ -156,7 +156,7 @@ export function GoalSheet({
                     ) : (
                         <Button
                             variant="secondary"
-                            className="min-h-11 min-w-0 flex-1"
+                            className="min-w-0 flex-1"
                             aria-label={`Mark ${goal.title} done`}
                             leftIcon={
                                 <CheckCircle2
@@ -170,7 +170,7 @@ export function GoalSheet({
                         </Button>
                     )}
                     <Button
-                        variant="outline"
+                        variant="secondary"
                         size="icon-md"
                         className="shrink-0"
                         aria-label={`Edit ${goal.title}`}
@@ -256,7 +256,7 @@ export function GoalSheet({
                         action={
                             <Button
                                 size="sm"
-                                variant="outline"
+                                variant="secondary"
                                 onClick={() => onMarkDone(goal)}
                             >
                                 Mark Done
@@ -273,7 +273,7 @@ export function GoalSheet({
                         action={
                             <Button
                                 size="sm"
-                                variant="outline"
+                                variant="secondary"
                                 isLoading={isMatchingSpend}
                                 onClick={handleMatchTargetToSpend}
                             >

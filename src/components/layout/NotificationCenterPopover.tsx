@@ -604,7 +604,7 @@ export function NotificationCenterPopover({
                 aria-label={`Notifications (${unreadCount} unread)`}
                 aria-expanded={isOpen}
                 onClick={handleToggleOpen}
-                className="relative flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1.25 after:content-[''] border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-slab transition-press hover:bg-(--pill-home) active:scale-[0.94] cursor-pointer"
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(--control) text-(--text-ink) md:h-10 md:w-10 transition-press hover:bg-(--pill-home) active:scale-[0.94] cursor-pointer"
             >
                 <Bell className="h-4 w-4" strokeWidth={2.5} />
 

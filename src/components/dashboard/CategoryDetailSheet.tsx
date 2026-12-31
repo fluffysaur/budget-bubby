@@ -138,14 +138,12 @@ function CategoryDetail({
             <div className="grid grid-cols-2 gap-2.5">
                 <Button
                     variant="secondary"
-                    className="min-h-11"
                     onClick={onOpenBudget}
                 >
                     Budget
                 </Button>
                 <Button
                     variant="primary"
-                    className="min-h-11"
                     onClick={() => onSeeSpends(category.id)}
                 >
                     See Spends

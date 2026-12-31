@@ -93,7 +93,7 @@ export function MilesPoolSheet({
                         variant="ghost"
                         size="icon-md"
                         aria-label={`Delete ${shown.name}`}
-                        className="mr-auto min-h-11 min-w-11 shrink-0"
+                        className="mr-auto shrink-0"
                         onClick={() => onDelete(shown)}
                     >
                         <Trash2 className="h-4 w-4" />
@@ -101,7 +101,6 @@ export function MilesPoolSheet({
                     <Button
                         variant="secondary"
                         aria-label={`Edit ${shown.name}`}
-                        className="min-h-11"
                         leftIcon={<Pencil className="h-4 w-4" />}
                         onClick={() => onEdit(shown)}
                     >
@@ -109,7 +108,6 @@ export function MilesPoolSheet({
                     </Button>
                     <Button
                         variant="primary"
-                        className="min-h-11"
                         onClick={() => onUpdate(shown)}
                     >
                         Update Balance
@@ -138,7 +136,8 @@ export function MilesPoolSheet({
                 {canTransfer && (
                     <Button
                         variant="secondary"
-                        className="min-h-11 w-full"
+                        size="lg"
+                        className="w-full"
                         leftIcon={<ArrowRightLeft className="h-4 w-4" />}
                         onClick={() => onTransfer(shown)}
                     >

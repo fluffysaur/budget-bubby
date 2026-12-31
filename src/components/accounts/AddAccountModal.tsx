@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Plus, Landmark, Sparkles } from "lucide-react";
+import { Landmark, Sparkles } from "lucide-react";
 import type {
     Account,
     AccountType,
@@ -213,7 +213,6 @@ export function AddAccountModal({
                                 tabs={TYPE_TABS}
                                 activeTab={type as AddableAccountType}
                                 onChange={(t) => setType(t)}
-                                size="sm"
                                 ariaLabel="Account type"
                                 layoutId="add-account-type"
                             />
@@ -302,7 +301,7 @@ export function AddAccountModal({
                 {/* Action Buttons Footer */}
                 <ModalFooter>
                     <Button
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isSubmitting}
                     >
@@ -313,9 +312,6 @@ export function AddAccountModal({
                         variant="primary"
                         isLoading={isSubmitting}
                         disabled={isSubmitting}
-                        leftIcon={
-                            <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        }
                     >
                         Create Account
                     </Button>

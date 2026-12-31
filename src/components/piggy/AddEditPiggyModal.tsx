@@ -10,6 +10,7 @@ import type {
     UpdatePiggyBankInput,
 } from "../../types/finance";
 import { Alert } from "../ui/Alert";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../ui/chipStyles";
 import {
     AnimatedModal,
     ModalBody,
@@ -191,11 +192,7 @@ export function AddEditPiggyModal({
                                         setIsShared(true);
                                         clearErrors("hasOwner");
                                     }}
-                                    className={`flex min-h-11 items-center justify-center gap-2 rounded-full border px-3 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer ${
-                                        isShared
-                                            ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
-                                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
-                                    }`}
+                                    className={`${CHIP_CLASS} ${isShared ? CHIP_ON : CHIP_OFF}`}
                                 >
                                     <Users className="h-4 w-4 shrink-0" />
                                     <span>Shared</span>
@@ -208,11 +205,7 @@ export function AddEditPiggyModal({
                                         setIsShared(false);
                                         clearErrors("hasOwner");
                                     }}
-                                    className={`flex min-h-11 items-center justify-center gap-2 rounded-full border px-3 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                                        !isShared
-                                            ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
-                                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-muted) hover:text-(--text-ink)"
-                                    }`}
+                                    className={`${CHIP_CLASS} ${!isShared ? CHIP_ON : CHIP_OFF}`}
                                 >
                                     <User className="h-4 w-4 shrink-0" />
                                     <span>Just me</span>
@@ -225,7 +218,7 @@ export function AddEditPiggyModal({
                     <Button
                         type="button"
                         variant="secondary"
-                        size="sm"
+                        size="md"
                         onClick={onClose}
                     >
                         Cancel
@@ -233,7 +226,7 @@ export function AddEditPiggyModal({
                     <Button
                         type="submit"
                         variant="primary"
-                        size="sm"
+                        size="md"
                         isLoading={isSubmitting}
                     >
                         {isEdit ? "Save Changes" : "Start Piggy"}

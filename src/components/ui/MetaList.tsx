@@ -37,7 +37,7 @@ export function MetaList({
             data-testid={testId}
         >
             <span
-                className={`-ml-[calc(1rem+1px)] flex items-center ${nowrap ? "flex-nowrap" : "flex-wrap"}`}
+                className={`-ml-[calc(var(--spacing-2)*2+1px)] flex items-center ${nowrap ? "flex-nowrap" : "flex-wrap"}`}
             >
                 {facts.map((fact, i) => (
                     <span

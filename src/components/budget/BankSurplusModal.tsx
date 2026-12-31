@@ -79,15 +79,12 @@ export function BankSurplusModal({
 
             <ModalFooter>
                 <div className="flex items-center justify-between w-full">
-                    <Button variant="ghost" onClick={onClose}>
+                    <Button variant="secondary" onClick={onClose}>
                         Cancel
                     </Button>
                     <Button
                         variant="primary"
                         onClick={handleConfirm}
-                        leftIcon={
-                            <Shield className="h-4 w-4" strokeWidth={2.5} />
-                        }
                     >
                         Bank Surplus
                     </Button>

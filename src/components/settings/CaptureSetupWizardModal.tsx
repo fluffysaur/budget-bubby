@@ -637,8 +637,6 @@ export function CaptureSetupWizardModal({
                         activeTab={platform}
                         onChange={handlePlatformChange}
                         ariaLabel="Phone platform"
-                        size="sm"
-                        accent="lilac"
                     />
 
                     <div className="space-y-1.5">
@@ -700,7 +698,7 @@ export function CaptureSetupWizardModal({
             <ModalFooter>
                 <Button
                     type="button"
-                    variant="ghost"
+                    variant="secondary"
                     onClick={() =>
                         setStepIndex((prev) => Math.max(0, prev - 1))
                     }

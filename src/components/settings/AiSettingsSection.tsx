@@ -511,9 +511,6 @@ export function AiSettingsSection({
                             onClick={handleSave}
                             disabled={!isDirty && isConfigured}
                             data-testid="save-ai-key-btn"
-                            leftIcon={
-                                <Check className="h-3.5 w-3.5 stroke-3" />
-                            }
                         >
                             Save Key
                         </Button>

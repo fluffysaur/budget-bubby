@@ -76,7 +76,7 @@ export function RowDetailsSheet({
                         <Button
                             variant="ghost"
                             size="md"
-                            className="min-h-11 text-(--accent-coral)!"
+                            className="text-(--accent-coral)!"
                             leftIcon={
                                 <Trash2 className="h-4 w-4" strokeWidth={2.5} />
                             }
@@ -87,7 +87,7 @@ export function RowDetailsSheet({
                         <Button
                             variant="primary"
                             size="md"
-                            className="min-h-11 flex-1"
+                            className="flex-1"
                             onClick={onClose}
                         >
                             Done

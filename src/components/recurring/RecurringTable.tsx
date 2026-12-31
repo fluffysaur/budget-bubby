@@ -19,8 +19,7 @@ import {
     Pencil,
     Plus,
     Search,
-    Trash2,
-} from "lucide-react";
+    } from "lucide-react";
 import {
     formatMonth,
     formatShortMonth,
@@ -398,7 +397,7 @@ export function RecurringTable({
                             ? onAdd && (
                                   <Button
                                       variant="primary"
-                                      size="sm"
+                                      size="md"
                                       className="mt-3"
                                       leftIcon={
                                           <Plus
@@ -498,9 +497,7 @@ export function RecurringTable({
                             {onDelete && (
                                 <Button
                                     variant="secondary"
-                                    className="min-h-11"
                                     aria-label={`Delete ${openItem.name}`}
-                                    leftIcon={<Trash2 className="h-4 w-4" />}
                                     onClick={() => onDelete(openItem)}
                                 >
                                     Delete
@@ -509,7 +506,6 @@ export function RecurringTable({
                             {onEdit && (
                                 <Button
                                     variant="primary"
-                                    className="min-h-11"
                                     aria-label={`Edit ${openItem.name}`}
                                     leftIcon={<Pencil className="h-4 w-4" />}
                                     onClick={() => onEdit(openItem)}

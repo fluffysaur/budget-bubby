@@ -18,6 +18,7 @@ import {
     PiggyBank,
     TrendingUp,
 } from "lucide-react";
+import { ActionStripButton } from "../components/ui/ActionStrip";
 import { MonthPicker } from "../components/budget/MonthPicker";
 import { useHousehold } from "../context/HouseholdContext";
 import {
@@ -448,6 +449,7 @@ export function ExpensesPage({
 
     const settleUps = settleUpsData?.settleUps ?? EMPTY_SETTLE_UPS;
     const isOwing = members.length >= 2 && settlement.netBalance > 0;
+    const hasMoneyOwed = !isLoading && isOwing;
     // Past settle-ups stay reachable even with one member left
     const canSettle = members.length >= 2 || settleUps.length > 0;
 
@@ -707,11 +709,12 @@ export function ExpensesPage({
                             <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <Button
                                     variant="secondary"
+                                    size="lg"
                                     aria-label="+ Bulk Add"
                                     className="w-full sm:w-auto"
                                     leftIcon={
                                         <ListPlus
-                                            className="h-4 w-4 text-emerald-600"
+                                            className="h-4 w-4"
                                             strokeWidth={2.5}
                                         />
                                     }
@@ -746,10 +749,9 @@ export function ExpensesPage({
                             variant="secondary"
                             size="sm"
                             aria-label="+ Bulk Add"
-                            className="min-h-11 sm:min-h-0"
                             leftIcon={
                                 <ListPlus
-                                    className="h-3.5 w-3.5 text-emerald-600"
+                                    className="h-3.5 w-3.5"
                                     strokeWidth={2.5}
                                 />
                             }
@@ -878,7 +880,6 @@ export function ExpensesPage({
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="min-h-11"
                                     leftIcon={
                                         <PiggyBank
                                             className="h-4 w-4"
@@ -922,56 +923,37 @@ export function ExpensesPage({
                         tagScopeLabel={tagScopeLabel}
                         toolbarActions={
                             <>
-                                <Button
-                                    variant="secondary"
+                                <ActionStripButton
                                     aria-haspopup="dialog"
-                                    className="min-h-11 px-3 max-sm:gap-0 sm:px-4"
-                                    leftIcon={
-                                        <TrendingUp
-                                            className="hidden h-4 w-4 sm:block"
-                                            strokeWidth={2.5}
-                                        />
-                                    }
+                                    icon={<TrendingUp strokeWidth={2.5} />}
                                     onClick={() => setOpenSheet("trends")}
                                 >
                                     Trends
-                                </Button>
+                                </ActionStripButton>
                                 {canSettle && (
-                                    <Button
-                                        variant="secondary"
+                                    <ActionStripButton
                                         aria-haspopup="dialog"
-                                        className="min-h-11 px-3 max-sm:gap-0 sm:px-4"
-                                        leftIcon={
-                                            <Scale
-                                                className="hidden h-4 w-4 sm:block"
-                                                strokeWidth={2.5}
-                                            />
+                                        // The amount leads the sheet itself
+                                        aria-label={
+                                            hasMoneyOwed
+                                                ? "Settle, money owed"
+                                                : undefined
                                         }
+                                        icon={<Scale strokeWidth={2.5} />}
+                                        dot={hasMoneyOwed}
                                         onClick={() => setOpenSheet("settle")}
                                     >
                                         Settle
-                                        {!isLoading && isOwing && (
-                                            <>
-                                                {" "}
-                                                <CurrencyText
-                                                    amount={
-                                                        settlement.netBalance
-                                                    }
-                                                    className="ml-0.5 text-(--tone-near-text)"
-                                                />
-                                            </>
-                                        )}
-                                    </Button>
+                                    </ActionStripButton>
                                 )}
                                 {embedded && isPhone && (
-                                    <Button
-                                        variant="secondary"
+                                    <ActionStripButton
                                         aria-label="+ Bulk Add"
-                                        className="min-h-11 px-3"
+                                        icon={<ListPlus strokeWidth={2.5} />}
                                         onClick={() => setIsBulkAddOpen(true)}
                                     >
                                         Bulk Add
-                                    </Button>
+                                    </ActionStripButton>
                                 )}
                             </>
                         }
@@ -1048,7 +1030,7 @@ export function ExpensesPage({
                         <Button
                             variant="primary"
                             size="lg"
-                            className="min-h-11 w-full"
+                            className="w-full"
                             onClick={() => {
                                 setSettleTargetIds(settlement.expenseIds);
                                 setIsSettleOpen(true);

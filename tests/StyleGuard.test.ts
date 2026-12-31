@@ -61,6 +61,14 @@ describe("Style guard", () => {
         expect(findMatches(/border-ink|shadow-cute|card-cute/)).toEqual([]);
     });
 
+    it("has no glossy or edged buttons", () => {
+        expect(findMatches(/satin/)).toEqual([]);
+    });
+
+    it("uses plain lilac, without a peony edge, for selected pills", () => {
+        expect(findMatches(/border-\(--peony\) bg-\(--pastel/)).toEqual([]);
+    });
+
     it("presses by scaling, not by shifting", () => {
         expect(findMatches(/active:-?translate-[xy]-(?!0\b(?!\.))/)).toEqual(
             [],

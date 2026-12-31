@@ -190,7 +190,8 @@ export function SetAsideSheet({
                             <>
                                 <Button
                                     variant="primary"
-                                    className="min-h-12 w-full"
+                                    size="lg"
+                                    className="w-full"
                                     disabled={isBusy}
                                     onClick={() => onOtherAmount(target)}
                                 >
@@ -198,7 +199,8 @@ export function SetAsideSheet({
                                 </Button>
                                 <Button
                                     variant="secondary"
-                                    className="min-h-12 w-full"
+                                    size="lg"
+                                    className="w-full"
                                     onClick={() => onSeeEntries(target)}
                                 >
                                     See Entries
@@ -208,7 +210,8 @@ export function SetAsideSheet({
                             <>
                                 <Button
                                     variant="primary"
-                                    className="min-h-12 w-full"
+                                    size="lg"
+                                    className="w-full"
                                     isLoading={isLogging}
                                     disabled={isBusy}
                                     onClick={() => void handleLog()}
@@ -225,7 +228,8 @@ export function SetAsideSheet({
                                 </Button>
                                 <Button
                                     variant="secondary"
-                                    className="min-h-12 w-full"
+                                    size="lg"
+                                    className="w-full"
                                     disabled={isBusy}
                                     onClick={() => onOtherAmount(target)}
                                 >
@@ -280,10 +284,11 @@ export function SetAsideSheet({
                 {isEditing && (
                     <ModalFooter>
                         <Button
+                            size="lg"
                             type="submit"
                             isLoading={isSaving}
                             disabled={isInvalid || !isDirty}
-                            className="min-h-11 w-full"
+                            className="w-full"
                         >
                             Save
                         </Button>

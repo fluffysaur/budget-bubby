@@ -101,7 +101,7 @@ const initialOf = (name: string) =>
 
 /** Round chrome buttons: 34px to look at, 44px to tap. */
 const ROUND_BTN =
-    "relative flex h-8.5 w-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full after:absolute after:-inset-1.25 after:content-[''] transition-press active:scale-[0.94]";
+    "relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-press active:scale-[0.94] md:h-10 md:w-10";
 
 export function AppHeader({
     className = "",
@@ -396,8 +396,8 @@ export function AppHeader({
                 }
                 className={
                     isPhone
-                        ? "relative flex h-8.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-(--border-slab) bg-(--bg-card) px-2 text-(--text-ink) shadow-slab transition-press active:scale-[0.97] after:absolute after:-inset-1.25 after:content-['']"
-                        : "flex items-center relative min-h-8.5 gap-2 rounded-full border border-(--border-slab) bg-(--bg-card) pl-3.5 pr-2.5 text-xs font-bold text-(--text-ink) shadow-slab transition-press active:scale-[0.97] cursor-pointer after:absolute after:-inset-1.25 after:content-['']"
+                        ? "relative flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-(--control) px-2.5 text-(--text-ink) transition-press active:scale-[0.95]"
+                        : "flex items-center relative min-h-10 gap-2 rounded-full bg-(--control) pl-4 pr-3 text-sm font-bold text-(--text-ink) transition-press active:scale-[0.95] cursor-pointer"
                 }
             >
                 {isPhone ? (
@@ -798,7 +798,7 @@ export function AppHeader({
                             aria-label="Open Bubby AI"
                             title="Bubby AI"
                             data-testid="open-bubby-chat-btn"
-                            className={`${ROUND_BTN} border border-(--border-slab) bg-(--bg-card) text-(--text-ink) shadow-slab hover:bg-(--pill-home)`}
+                            className={`${ROUND_BTN} bg-(--control) text-(--text-ink) hover:bg-(--pill-home)`}
                         >
                             <Sparkles
                                 className="h-4.5 w-4.5"
@@ -819,7 +819,7 @@ export function AppHeader({
                                     : HOME_BUBBY_LAYOUT_ID
                             }
                             transition={DOCK_TRANSITION}
-                            className="relative z-0 h-8.5 w-8.5 shrink-0"
+                            className="relative z-0 h-11 w-11 shrink-0 md:h-10 md:w-10"
                         >
                             <BubbyAvatarButton />
                         </m.div>

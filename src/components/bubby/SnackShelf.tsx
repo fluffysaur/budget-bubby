@@ -206,9 +206,9 @@ function SnackChip({
                         </div>
                         <div className="space-y-1">
                             <Button
-                                variant="butter"
-                                size="md"
-                                className="min-h-11 w-full"
+                                variant="secondary"
+                                size="lg"
+                                className="w-full"
                                 disabled={!canFeed}
                                 onClick={() => {
                                     onFeed(snack, triggerRef.current);

@@ -65,7 +65,7 @@ export const PWAUpdateToast: React.FC = () => {
                                         Update
                                     </Button>
                                     <Button
-                                        variant="ghost"
+                                        variant="secondary"
                                         size="sm"
                                         onClick={close}
                                     >

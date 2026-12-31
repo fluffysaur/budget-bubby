@@ -20,24 +20,23 @@ describe("SegmentedTabs", () => {
         expect(nav.className).toContain("touch-pan-x");
     });
 
-    it.each([
-        ["lilac", "text-(--text-on-pastel)"],
-        ["butter", "text-(--text-on-pastel)"],
-        ["mint", "text-(--text-on-pastel)"],
-        ["white", "text-(--text-ink)"],
-    ] as const)("colours the selected %s tab's label", (accent, textClass) => {
+    it("marks the selected tab with bold ink", () => {
         render(
             <SegmentedTabs
-                tabs={[{ id: "a", label: "A" }]}
+                tabs={[
+                    { id: "a", label: "A" },
+                    { id: "b", label: "B" },
+                ]}
                 activeTab="a"
-                accent={accent}
                 onChange={vi.fn()}
             />,
         );
-        const { className } = screen.getByRole("tab", { selected: true });
-        const colours = className
-            .split(" ")
-            .filter((c) => /^text-\(--/.test(c));
-        expect(colours).toEqual([textClass]);
+        expect(screen.getByRole("tab", { selected: true })).toHaveClass(
+            "font-bold",
+            "text-(--text-ink)",
+        );
+        expect(screen.getByRole("tab", { name: "B" })).toHaveClass(
+            "text-(--text-muted)",
+        );
     });
 });

@@ -1,7 +1,7 @@
 /**
  * MonthPicker Component
  * Monthly navigation component ('YYYY-MM') with:
- * - Soft slab pill with round step buttons
+ * - Flat neutral pill with round step buttons
  * - Previous / Next month step controls
  * - Interactive month display trigger opening a month chooser: a popover on
  *   larger screens, a bottom sheet on phones (bigger cells and year arrows)
@@ -47,7 +47,7 @@ export interface MonthPickerProps {
     selectedMonth: string; // 'YYYY-MM'
     onChangeMonth: (month: string) => void;
     compact?: boolean;
-    /** Phones: "‹ Dec 26 ›", 44px targets around a slimmer pill. */
+    /** Phones: "‹ Dec 26 ›", 44px tall. */
     pill?: boolean;
     className?: string;
 }
@@ -197,10 +197,10 @@ export function MonthPicker({
         <div
             className={
                 pill
-                    ? `relative inline-flex h-11 items-center before:absolute before:inset-x-0 before:inset-y-1 before:rounded-full before:border before:border-(--border-slab) before:bg-(--bg-card) before:shadow-slab ${className}`
-                    : `inline-flex items-center justify-between border rounded-full bg-(--bg-card) border-(--border-slab) shadow-slab ${
+                    ? `relative inline-flex min-h-11 items-center rounded-full bg-(--control) ${className}`
+                    : `inline-flex items-center justify-between rounded-full bg-(--control) ${
                           compact
-                              ? "gap-1 p-1"
+                              ? "min-h-10 gap-1 p-1"
                               : "gap-1.5 sm:gap-2 p-1.5 w-full sm:w-auto"
                       } ${className}`
             }
@@ -250,7 +250,7 @@ export function MonthPicker({
                 )}
                 <span
                     className={`font-display font-bold tracking-tight text-(--text-ink) whitespace-nowrap ${
-                        compact || pill ? "text-xs" : "text-sm"
+                        "text-sm"
                     }`}
                 >
                     {displayLabel}
@@ -308,7 +308,7 @@ export function MonthPicker({
                             type="button"
                             onClick={handleJumpFromPopover}
                             aria-label="Jump to current month from picker"
-                            className="mt-4 w-full min-h-11 flex items-center justify-center gap-2 px-4 rounded-full text-sm font-bold bg-(--pastel-butter-light) text-(--text-ink) active:scale-[0.97] transition-press cursor-pointer"
+                            className="mt-4 w-full min-h-13 flex items-center justify-center gap-2 px-4 rounded-full text-base font-bold bg-(--oat) text-(--text-ink) active:scale-[0.95] transition-press cursor-pointer"
                         >
                             <RotateCcw className="h-4 w-4 shrink-0" />
                             <span>This month</span>
@@ -376,7 +376,7 @@ export function MonthPicker({
                                         type="button"
                                         onClick={handleJumpFromPopover}
                                         aria-label="Jump to current month from picker"
-                                        className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-full text-xs font-bold bg-(--pastel-butter-light) text-(--text-ink) hover:bg-(--pastel-butter) hover:text-(--text-on-pastel) active:scale-[0.97] transition-press cursor-pointer"
+                                        className="w-full min-h-10 flex items-center justify-center gap-1.5 px-3 rounded-full text-sm font-bold bg-(--oat) text-(--text-ink) hover:brightness-97 dark:hover:brightness-115 active:scale-[0.95] transition-press cursor-pointer"
                                     >
                                         <RotateCcw className="h-3 w-3 shrink-0" />
                                         <span>Jump to Current Month</span>

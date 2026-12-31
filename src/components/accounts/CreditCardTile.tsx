@@ -107,10 +107,10 @@ export function CreditCardTile({
                     type="button"
                     aria-label={`Mark ${card.name} statement as ${isPaid ? "Unpaid" : "Paid"}`}
                     onClick={onPay}
-                    className={`absolute right-3.5 bottom-3 inline-flex min-h-11 w-26 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-press active:scale-[0.97] ${
+                    className={`absolute right-3.5 bottom-3 inline-flex min-h-11 w-26 cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-press active:scale-[0.95] ${
                         isPaid
                             ? "bg-(--tone-ok-bg) text-(--tone-ok-text)"
-                            : "border border-(--border-field) bg-(--bg-card) text-(--text-ink) hover:bg-(--pastel-mint-light)"
+                            : "bg-(--oat) text-(--text-ink) hover:brightness-97 dark:hover:brightness-115"
                     }`}
                 >
                     {isPaid && (

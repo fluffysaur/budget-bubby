@@ -517,7 +517,6 @@ export function GoalsPage({
         <div className="flex items-center justify-end">
             <Button
                 variant="primary"
-                className="min-h-11"
                 aria-label="+ New Goal"
                 leftIcon={<Plus className="h-3.5 w-3.5" strokeWidth={2.5} />}
                 onClick={handleOpenCreateModal}
@@ -538,6 +537,7 @@ export function GoalsPage({
                     actions={
                         <Button
                             variant="primary"
+                            size="lg"
                             aria-label="+ New Goal"
                             className="w-full sm:w-auto"
                             leftIcon={
@@ -609,8 +609,6 @@ export function GoalsPage({
                             onChange={(tabId) =>
                                 setActiveTab(tabId as GoalFilterTab)
                             }
-                            accent="lilac"
-                            size="sm"
                             ariaLabel="Goals status filter"
                         />
 

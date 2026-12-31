@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { Input } from "../../ui/Input";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../../ui/chipStyles";
 import { Select } from "../../ui/dropdown";
 import { FxRateInput } from "../FxRateField";
 import { SUPPORTED_CURRENCIES } from "../../../lib/currencyConverter";
@@ -117,11 +118,7 @@ export function RowDetails({
                     aria-pressed={row.isShared}
                     aria-label={`Split for row ${n}: ${row.isShared ? "50/50" : "Solo"}`}
                     onClick={() => update({ isShared: !row.isShared })}
-                    className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-bold transition-press active:scale-[0.97] ${
-                        row.isShared
-                            ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
-                            : "border-(--border-subtle) bg-(--bg-card) text-(--text-ink)"
-                    }`}
+                    className={`${CHIP_CLASS} shrink-0 ${row.isShared ? CHIP_ON : CHIP_OFF}`}
                 >
                     {row.isShared ? "50/50" : "Solo"}
                 </button>

@@ -5,8 +5,7 @@ import {
     CheckCircle2,
     AlertTriangle,
     RotateCcw,
-    Trash2,
-} from "lucide-react";
+    } from "lucide-react";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import {
     getPendingSyncCount,
@@ -353,9 +352,6 @@ export const OfflineBanner: React.FC = () => {
                                 <Button
                                     variant="danger"
                                     size="sm"
-                                    leftIcon={
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                    }
                                     onClick={() => handleDiscard(mutation.id)}
                                 >
                                     Discard

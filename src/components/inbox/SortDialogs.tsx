@@ -68,7 +68,8 @@ export function CategoryPicker({
                 {onCardPayment && (
                     <Button
                         variant="secondary"
-                        className="mb-3 min-h-11 w-full text-sm"
+                        size="lg"
+                        className="mb-3 w-full"
                         leftIcon={
                             <CreditCardIcon
                                 className="h-4.5 w-4.5"
@@ -189,7 +190,6 @@ export function SplitDialog({
                         </p>
                         <SegmentedTabs
                             ariaLabel="Paying for"
-                            accent="butter"
                             className="sm:w-full"
                             tabClassName="min-h-10 min-w-0 sm:flex-1"
                             tabs={[
@@ -216,9 +216,9 @@ export function SplitDialog({
             </ModalBody>
             <ModalFooter>
                 <Button
-                    variant="butter"
+                    variant="primary"
                     size="lg"
-                    className="min-h-12 w-full"
+                    className="w-full"
                     onClick={onClose}
                 >
                     Done
@@ -297,9 +297,9 @@ export function EditAllDialog({
             </ModalBody>
             <ModalFooter>
                 <Button
-                    variant="butter"
+                    variant="primary"
                     size="lg"
-                    className="min-h-12 w-full"
+                    className="w-full"
                     disabled={saves && Boolean(view?.blocker)}
                     onClick={saves ? onSave : onClose}
                 >

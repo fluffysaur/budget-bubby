@@ -132,14 +132,14 @@ describe("MonthPicker", () => {
         expect(screen.queryByText(/current month/i)).not.toBeInTheDocument();
     });
 
-    it("sits on a soft slab without an ink outline", () => {
+    it("sits on a flat neutral pill without an outline or shadow", () => {
         const { container } = render(
             <MonthPicker selectedMonth="2026-09" onChangeMonth={vi.fn()} />,
         );
 
         const root = container.firstChild as HTMLElement;
-        expect(root).toHaveClass("shadow-slab");
-        expect(root.className).not.toMatch(/border-ink|shadow-cute/);
+        expect(root).toHaveClass("bg-(--control)");
+        expect(root.className).not.toMatch(/\bborder|shadow-/);
     });
 
     it("opens month selector popover when tapping the month display pill", () => {

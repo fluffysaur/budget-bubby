@@ -67,7 +67,7 @@ describe("BubbySheet GrowTips header placement", () => {
         vi.clearAllMocks();
     });
 
-    it("renders 'How it grows' pill in the modal header for solo layout and toggles the popover", () => {
+    it("renders 'Growth' pill in the modal header for solo layout and toggles the popover", () => {
         mockUseBubby.mockReturnValue(
             makeBubbyState([makePenguin("m1", "Alex", true)]),
         );
@@ -80,7 +80,7 @@ describe("BubbySheet GrowTips header placement", () => {
         expect(triggers).toHaveLength(1);
 
         const trigger = triggers[0];
-        expect(trigger).toHaveTextContent("How it grows");
+        expect(trigger).toHaveTextContent("Growth");
         expect(trigger).toHaveAttribute("aria-expanded", "false");
 
         // Trigger sits in the header alongside the close button, not inside the body
@@ -102,7 +102,7 @@ describe("BubbySheet GrowTips header placement", () => {
         ).toBeInTheDocument();
     });
 
-    it("renders 'How it grows' pill in the modal header for paired layout", () => {
+    it("renders 'Growth' pill in the modal header for paired layout", () => {
         mockUseBubby.mockReturnValue(
             makeBubbyState([
                 makePenguin("m1", "Alex", true),
@@ -118,7 +118,7 @@ describe("BubbySheet GrowTips header placement", () => {
         expect(triggers).toHaveLength(1);
 
         const trigger = triggers[0];
-        expect(trigger).toHaveTextContent("How it grows");
+        expect(trigger).toHaveTextContent("Growth");
 
         const closeButton = screen.getByRole("button", { name: "Close modal" });
         expect(closeButton.parentElement).toContainElement(trigger);

@@ -31,14 +31,12 @@ export function KindAnswers({
         >
             <Button
                 variant="primary"
-                className="min-h-11 px-2 text-sm"
                 onClick={() => onAnswer("card_payment")}
             >
                 Card payment
             </Button>
             <Button
                 variant="secondary"
-                className="min-h-11 px-2 text-sm"
                 onClick={() => onAnswer("expense")}
             >
                 A spend

@@ -21,6 +21,7 @@ import {
     ModalBody,
     ModalFooter,
 } from "../ui/AnimatedModal";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../ui/chipStyles";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { Switch } from "../ui/Switch";
@@ -78,12 +79,6 @@ export interface AddEditGoalModalProps {
 const HOUSEHOLD_OWNER = "household";
 const INLINE_FIELDS = ["title", "target", "targetDate"] as const;
 const EMPTY_MEMBERS: HouseholdMember[] = [];
-
-const CHIP_CLASS =
-    "inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer";
-const CHIP_ON = "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)";
-const CHIP_OFF =
-    "border-(--border-subtle) bg-(--bg-card) text-(--text-ink) hover:border-(--border-field)";
 
 export function AddEditGoalModal({
     isOpen,
@@ -405,7 +400,7 @@ export function AddEditGoalModal({
                                     role="radio"
                                     aria-checked={goalType === value}
                                     onClick={() => chooseType(value)}
-                                    className={`${CHIP_CLASS} min-h-11 justify-center ${
+                                    className={`${CHIP_CLASS} ${
                                         goalType === value ? CHIP_ON : CHIP_OFF
                                     }`}
                                 >
@@ -451,7 +446,7 @@ export function AddEditGoalModal({
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="mt-1.5 min-h-11"
+                                    className="mt-1.5"
                                     onClick={() => snapshotBuffer(bufferMonths)}
                                     leftIcon={
                                         <RefreshCw
@@ -530,8 +525,6 @@ export function AddEditGoalModal({
                                 activeTab={ownerId}
                                 onChange={chooseOwner}
                                 ariaLabel="Goal owner"
-                                accent="lilac"
-                                size="sm"
                                 tabClassName="h-10"
                             />
                         </div>
@@ -628,7 +621,7 @@ export function AddEditGoalModal({
 
                 <ModalFooter>
                     <Button
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isSubmitting}
                     >

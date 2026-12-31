@@ -17,7 +17,6 @@ import React, {
 } from "react";
 import {
     Search,
-    CheckCircle2,
     Calendar,
     Landmark,
     Plus,
@@ -103,7 +102,7 @@ function EditAccountHeaderAction({
             }}
             aria-label="Account settings"
             title="Edit account"
-            className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-(--border-subtle)/60 text-(--text-ink) after:absolute after:-inset-2 after:content-[''] hover:bg-(--border-subtle) active:scale-[0.94] transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony)"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-(--oat) text-(--text-ink) hover:brightness-97 dark:hover:brightness-115 md:h-10 md:w-10 active:scale-[0.94] transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony)"
         >
             <Settings
                 className="h-4 w-4"
@@ -457,7 +456,6 @@ export function UpdateBalanceModal({
                             tabs={SINGLE_TABS}
                             activeTab={singleTab}
                             onChange={setSingleTab}
-                            size="sm"
                             className="w-full"
                             ariaLabel="Update or history"
                         />
@@ -542,14 +540,14 @@ export function UpdateBalanceModal({
 
                     {singleTab === "history" ? (
                         <ModalFooter>
-                            <Button variant="ghost" onClick={onClose}>
+                            <Button variant="secondary" onClick={onClose}>
                                 Close
                             </Button>
                         </ModalFooter>
                     ) : (
                         <ModalFooter>
                             <Button
-                                variant="ghost"
+                                variant="secondary"
                                 onClick={onClose}
                                 disabled={isSubmitting}
                             >
@@ -560,12 +558,6 @@ export function UpdateBalanceModal({
                                 variant="primary"
                                 isLoading={isSubmitting}
                                 disabled={isSubmitting}
-                                leftIcon={
-                                    <CheckCircle2
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
                             >
                                 {singleBackdated
                                     ? "Save to History"
@@ -616,7 +608,7 @@ export function UpdateBalanceModal({
                             max={getTodayDateString()}
                             value={date}
                             onChange={setDate}
-                            className="inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-(--border-field) bg-(--bg-card) px-2.5 text-xs font-semibold text-(--text-ink) transition-press active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony)"
+                            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-(--control) px-3.5 text-sm font-bold text-(--text-ink) transition-press active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony)"
                         >
                             <Calendar
                                 className="h-3.5 w-3.5 shrink-0"
@@ -630,7 +622,6 @@ export function UpdateBalanceModal({
                         {TYPE_FILTERS.map((cat) => (
                             <FilterChip
                                 key={cat}
-                                sizeVariant="sm"
                                 selected={typeFilter === cat}
                                 onClick={() => setTypeFilter(cat)}
                             >
@@ -691,7 +682,7 @@ export function UpdateBalanceModal({
                 {/* Footer Actions */}
                 <ModalFooter className="keypad-hides justify-between">
                     <Button
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isSubmitting}
                     >
@@ -704,12 +695,6 @@ export function UpdateBalanceModal({
                         onClick={handleMultiSubmit}
                         isLoading={isSubmitting}
                         disabled={isSubmitting || modifiedAccounts.length === 0}
-                        leftIcon={
-                            <CheckCircle2
-                                className="h-4 w-4"
-                                strokeWidth={2.5}
-                            />
-                        }
                     >
                         {modifiedAccounts.length > 0
                             ? `Save ${modifiedAccounts.length}`

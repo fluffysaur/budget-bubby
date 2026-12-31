@@ -183,7 +183,7 @@ export function WhatsNewModal({
                 <ModalFooter className="border-t border-(--border-subtle) px-4 py-3">
                     <Button
                         variant="primary"
-                        size="md"
+                        size="lg"
                         onClick={onClose}
                         className="w-full"
                     >

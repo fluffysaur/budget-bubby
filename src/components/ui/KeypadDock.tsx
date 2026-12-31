@@ -162,7 +162,7 @@ export function KeypadDock() {
                         variant="primary"
                         size="sm"
                         tabIndex={-1}
-                        className="min-h-11 shrink-0"
+                        className="shrink-0"
                         onClick={() =>
                             hasNext
                                 ? pressKeypadKey(input, "Enter")

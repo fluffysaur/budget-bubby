@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { History, Pencil, Trash2 } from "lucide-react";
+import { History, Pencil } from "lucide-react";
 import type { AccountSnapshot } from "../../types/finance";
 import {
     useDeleteAccountSnapshotMutation,
@@ -164,25 +164,19 @@ export function SnapshotHistoryList({
                                 <div className="flex items-center gap-2">
                                     {canDelete && (
                                         <Button
-                                            variant="outline"
+                                            variant="secondary"
                                             size="sm"
                                             className="mr-auto text-(--accent-coral)"
                                             onClick={() =>
                                                 setPendingDelete(snap)
                                             }
                                             disabled={isSaving}
-                                            leftIcon={
-                                                <Trash2
-                                                    className="h-3.5 w-3.5"
-                                                    strokeWidth={2.5}
-                                                />
-                                            }
                                         >
                                             Delete
                                         </Button>
                                     )}
                                     <Button
-                                        variant="ghost"
+                                        variant="secondary"
                                         size="sm"
                                         className="ml-auto"
                                         onClick={() => {

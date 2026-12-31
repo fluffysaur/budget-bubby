@@ -70,7 +70,7 @@ export function UndoToast({
                             </p>
                         </div>
                         <Button
-                            variant="butter"
+                            variant="secondary"
                             size="sm"
                             isLoading={isUndoing}
                             leftIcon={<RotateCcw className="h-3.5 w-3.5" />}

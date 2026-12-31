@@ -31,9 +31,9 @@ export function BulkAddFooterBar({
     return (
         <ModalFooter className="keypad-hides gap-2">
             <Button
-                variant="ghost"
+                variant="secondary"
                 size="md"
-                className="min-h-11 sm:mr-auto"
+                className="sm:mr-auto"
                 disabled={isSubmitting}
                 onClick={requestClose}
             >
@@ -50,7 +50,7 @@ export function BulkAddFooterBar({
             <Button
                 variant="primary"
                 size="md"
-                className="min-h-11 flex-1 sm:flex-none"
+                className="flex-1 sm:flex-none"
                 aria-label={
                     hasRows ? `Add ${summary.count} for ${total}` : undefined
                 }

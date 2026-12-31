@@ -945,7 +945,7 @@ describe("ExpensesPage Integration", () => {
         });
 
         // The Settle sheet displays the global balance even though the ledger is filtered
-        const sheet = await openSheet(/^Settle S\$52\.40/, "Settle");
+        const sheet = await openSheet(/^Settle, money owed$/, "Settle");
         expect(sheet).toHaveTextContent("S$52.40");
         expect(sheet).toHaveTextContent("Alex → Sam");
     });

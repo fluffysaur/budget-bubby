@@ -108,7 +108,7 @@ export function BudgetWaterfall({
                     onEditProfile ? (
                         <Button
                             variant="primary"
-                            size="sm"
+                            size="md"
                             onClick={onEditProfile}
                         >
                             Set Up Budget
@@ -272,7 +272,7 @@ export function BudgetWaterfall({
             {onEditProfile && (
                 <div className="flex justify-end pt-1">
                     <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         leftIcon={<Settings className="h-3.5 w-3.5" />}
                         onClick={onEditProfile}

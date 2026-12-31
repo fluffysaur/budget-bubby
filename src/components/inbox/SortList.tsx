@@ -123,8 +123,8 @@ export function SortList({
                                                 Tap the one to keep
                                             </span>
                                             <Button
-                                                variant="outline"
-                                                className="min-h-11 shrink-0 bg-(--bg-card)"
+                                                variant="secondary"
+                                                className="shrink-0 bg-(--bg-card)"
                                                 onClick={() =>
                                                     onKeepBoth(view.item.id)
                                                 }
@@ -265,7 +265,7 @@ function SortRow({
             <div
                 ref={discardRef}
                 aria-hidden="true"
-                className="absolute inset-0 flex items-center justify-end gap-1.5 bg-(--accent-coral) px-4 text-sm font-semibold text-(--text-on-pastel) opacity-0"
+                className="absolute inset-0 flex items-center justify-end gap-1.5 bg-(--button-danger) px-4 text-sm font-semibold text-(--button-danger-ink) opacity-0"
             >
                 Discard
                 <X className="h-5 w-5" strokeWidth={3} />

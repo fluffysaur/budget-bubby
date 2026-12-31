@@ -33,8 +33,6 @@ export function CategoryModeToggle({
             </div>
             <SegmentedTabs<CategoryGroup>
                 ariaLabel="Category mode"
-                size="sm"
-                accent="lilac"
                 activeTab={value}
                 onChange={onChange}
                 tabs={[

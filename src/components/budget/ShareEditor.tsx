@@ -96,7 +96,7 @@ export function ShareEditor({
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="-ml-3 min-h-11 text-(--text-ink) underline"
+                    className="-ml-3 text-(--text-ink) underline"
                     onClick={onMoveFromAnother}
                 >
                     Move from another category

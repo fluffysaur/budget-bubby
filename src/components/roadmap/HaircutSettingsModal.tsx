@@ -137,7 +137,7 @@ export function HaircutSettingsModal({
                 </ModalBody>
                 <ModalFooter>
                     <Button
-                        variant="ghost"
+                        variant="secondary"
                         onClick={resetDefaults}
                         disabled={mutation.isPending}
                     >

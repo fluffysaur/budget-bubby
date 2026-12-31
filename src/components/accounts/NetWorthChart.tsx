@@ -17,7 +17,6 @@ import {
     CartesianGrid,
     Tooltip,
 } from "recharts";
-import { CalendarCheck } from "lucide-react";
 import type {
     Account,
     AccountSnapshot,
@@ -163,15 +162,9 @@ export function NetWorthChart({
                     {onUpdateBalances && (
                         <Button
                             variant="primary"
-                            size="sm"
+                            size="md"
                             className="mt-4"
                             onClick={onUpdateBalances}
-                            leftIcon={
-                                <CalendarCheck
-                                    className="h-4 w-4"
-                                    strokeWidth={2.5}
-                                />
-                            }
                         >
                             Update Balances
                         </Button>

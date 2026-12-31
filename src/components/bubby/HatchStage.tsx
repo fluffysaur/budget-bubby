@@ -203,7 +203,7 @@ export function HatchStage({
                         <Button
                             ref={meetBtnRef}
                             variant="primary"
-                            size="md"
+                            size="lg"
                             leftIcon={
                                 <Sparkles
                                     className="h-4 w-4"

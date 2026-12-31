@@ -206,7 +206,7 @@ export function DeleteExpenseModal({
 
                 <ModalFooter>
                     <Button
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isDeleting}
                         aria-label={`Cancel delete ${expense.item}`}
@@ -217,7 +217,6 @@ export function DeleteExpenseModal({
                         variant="danger"
                         onClick={handleDelete}
                         isLoading={isDeleting}
-                        leftIcon={<Trash2 className="h-4 w-4" />}
                         aria-label={`Confirm delete ${expense.item}`}
                     >
                         Delete Expense

@@ -3,6 +3,7 @@
 import { createElement, type ReactNode } from "react";
 import { CreditCard as CreditCardIcon, PiggyBank } from "lucide-react";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../ui/chipStyles";
 import { formatSGD } from "../../lib/currency";
 import { formatForeignAmount } from "../../lib/currencyConverter";
 import type { Category } from "../../types/finance";
@@ -95,11 +96,7 @@ export function Pill({
         <button
             type="button"
             aria-pressed={selected}
-            className={`relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-press after:absolute after:-inset-1 after:content-[''] active:scale-[0.97] ${
-                selected
-                    ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
-                    : "border-(--border-subtle) bg-(--bg-cream) text-(--text-ink)"
-            } ${className}`}
+            className={`${CHIP_CLASS} max-w-full ${selected ? CHIP_ON : CHIP_OFF} ${className}`}
             {...props}
         >
             {icon}

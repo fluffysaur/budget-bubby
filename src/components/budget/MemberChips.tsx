@@ -4,6 +4,7 @@
  */
 
 import { MemberBubby } from "../bubby/MemberBubby";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../ui/chipStyles";
 import type { HouseholdMember } from "../../types/finance";
 
 export interface MemberChipsProps {
@@ -32,11 +33,7 @@ export function MemberChips({
                         aria-pressed={isSelected}
                         data-testid={`member-chip-${m.id}`}
                         onClick={() => onSelect(m.id)}
-                        className={`relative after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs whitespace-nowrap transition-colors cursor-pointer ${
-                            isSelected
-                                ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
-                                : "border-(--border-subtle) bg-(--bg-card) font-semibold text-(--text-muted) hover:text-(--text-ink)"
-                        }`}
+                        className={`${CHIP_CLASS} shrink-0 ${isSelected ? CHIP_ON : CHIP_OFF}`}
                     >
                         <MemberBubby
                             member={m}

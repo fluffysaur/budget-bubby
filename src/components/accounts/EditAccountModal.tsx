@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Pencil, Check, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import {
     AnimatedModal,
     ModalHeader,
@@ -280,17 +280,16 @@ export function EditAccountModal({
                     {onDelete && account && !isMatchedCpf && (
                         <Button
                             variant="danger"
-                            size="sm"
+                            size="md"
                             className="mr-auto"
                             onClick={() => onDelete(account)}
                             disabled={isSubmitting}
-                            leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                         >
                             Delete
                         </Button>
                     )}
                     <Button
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isSubmitting}
                     >
@@ -301,9 +300,6 @@ export function EditAccountModal({
                         variant="primary"
                         isLoading={isSubmitting}
                         disabled={isSubmitting}
-                        leftIcon={
-                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        }
                     >
                         Save Changes
                     </Button>

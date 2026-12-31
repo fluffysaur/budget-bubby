@@ -39,7 +39,7 @@ export function SortAlertCard({
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                className="min-h-11 shrink-0"
+                                className="shrink-0"
                                 onClick={() => emitAppEvent("inbox:open", {})}
                             >
                                 Sort
