@@ -84,6 +84,8 @@ export interface AppEventMap {
     "bubby:open-sheet": Record<string, never>;
     /** Open the My Bubby and App Theme colour sheet. */
     "colours:open": Record<string, never>;
+    /** Open the What's New page with every past update. */
+    "whats-new:open": Record<string, never>;
     /** Open the Inbox ("To sort") sheet globally over the current page. */
     "inbox:open": Record<string, never>;
     /** The Inbox sheet was closed. */

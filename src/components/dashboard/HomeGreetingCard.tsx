@@ -24,6 +24,7 @@ import {
     useObserveHomePenguin,
 } from "../../hooks/useHomeBubbyDock";
 import { emitAppEvent } from "../../lib/appEvents";
+import { useBubbyAway } from "../../lib/bubby/away";
 import { feedback } from "../../lib/delight/feedback";
 import { readBubbyStore, updateBubbyStore } from "../../lib/bubby/storage";
 import { GREETING_COOLDOWN_MS, timeBandKey } from "../../lib/bubby/greeting";
@@ -360,6 +361,7 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
     const bandRef = useRef<HTMLElement>(null);
     useObserveHomeBand(bandRef);
     const docked = useHomeBubbyDocked();
+    const away = useBubbyAway();
     const myPenguin = penguins.find((p) => p.isMe);
     const name = me?.display_name ?? "";
     const night = timeOfDay === "Night";
@@ -465,11 +467,14 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
                             className="h-11 w-28 rounded-2xl"
                         />
                     ) : (
-                        <SpeechBubble
-                            hatched={hatched}
-                            quests={quests}
-                            line={line?.text ?? null}
-                        />
+                        // Keeps its place, so nothing moves while Bubby is away
+                        <div className={away ? "invisible" : undefined}>
+                            <SpeechBubble
+                                hatched={hatched}
+                                quests={quests}
+                                line={line?.text ?? null}
+                            />
+                        </div>
                     )}
                     <div
                         ref={penguinSlotRef}
@@ -494,7 +499,7 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
                             >
                                 <Skeleton className="h-16 w-16 rounded-full" />
                             </div>
-                        ) : docked ? null : hatched ? (
+                        ) : docked || away ? null : hatched ? (
                             <button
                                 type="button"
                                 aria-label="Pet your Bubby"

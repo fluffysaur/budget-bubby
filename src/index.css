@@ -1634,6 +1634,27 @@ html.theme-transition *::after {
         transform: rotate(-7deg) scale(1.02, 0.98);
     }
 }
+/* An unopened present asking to be tapped: a nudge, then a rest */
+@keyframes presentWiggle {
+    0%,
+    60%,
+    100% {
+        transform: rotate(0deg);
+    }
+    68%,
+    84% {
+        transform: rotate(-5deg);
+    }
+    76%,
+    92% {
+        transform: rotate(5deg);
+    }
+}
+.animate-present-wiggle {
+    display: block;
+    transform-origin: 50% 90%;
+    animation: presentWiggle 1.8s var(--ease-out-soft) infinite;
+}
 .animate-egg-tap {
     animation: eggTapShake 0.42s var(--ease-spring);
 }
@@ -1886,6 +1907,7 @@ html.theme-transition *::after {
     svg.bubby-egg,
     svg.bubby-egg *,
     .bubby-egg .bubby-egg-shell,
+    .animate-present-wiggle,
     .animate-egg-tap,
     .animate-shell-top,
     .animate-shell-bottom,

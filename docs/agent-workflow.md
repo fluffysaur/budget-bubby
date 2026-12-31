@@ -108,10 +108,12 @@ Releases are automated via **Release Please** (`.github/workflows/release-please
     - Breaking changes stay pre-`1.0` until explicitly promoted.
 - **Flow:** PRs merge into `main`, and Release Please updates a single open Release PR (`chore(main): release X.Y.Z`) that bumps `package.json`, `.release-please-manifest.json`, and `CHANGELOG.md`. Automatic Vercel deploys are gated via `vercel.json` (`ignoreCommand` → `scripts/vercel-ignore.sh`): all automatic preview deploys are skipped (run `vercel deploy` locally when a preview is needed), non-release merges to `main` are skipped, and merging the Release PR creates the `vX.Y.Z` git tag, GitHub Release, and triggers the production deploy.
 - **Release notes ("What's new"):** Every Release PR adds an entry for its version to `src/data/releaseNotes.ts`, newest first. The agent drafts it from the user-facing `feat`/`fix`/`perf` lines in the Release PR's changelog and the user edits it.
-    - One friendly sentence per item (≤120 chars), a `new` / `better` / `fixed` tag, a lucide icon, and an optional in-app `to` route for its "Open <page>" button (the route must be in `src/lib/releaseNoteLinks.ts`).
-    - Skip internal changes (tests, CI, refactors, docs). Use `items: []` for a release with nothing user-facing: no popup.
+    - Per item: a 1-3 word `title`, one short line of `text` (≤60 chars), a `new` / `better` / `fixed` tag, a lucide icon, and an optional in-app `to` route. Put the best three first: Bubby's list on Home names only those. Give the release a 2-3 word `headline`.
+    - **Regular release (default):** Bubby stands on the bottom menu of Home until tapped or closed. **Major release:** set `presents` (1-4, the leading items) to open with a sheet of presents. Only do this when the user says the release is major.
+    - Skip internal changes (tests, CI, refactors, docs). Use `items: []` for a release with nothing user-facing: no announcement, hidden from history.
     - `src/lib/__tests__/releaseNotes.test.ts` fails when the `package.json` version (from `FIRST_NOTED_VERSION` on) has no entry, so the Release PR stays red until notes are added.
-    - Each device shows unseen notes once after an update (`bb_whats_new_v1` in localStorage); full history is under Settings → What's New.
+    - Each device shows unseen notes once after an update (`bb_whats_new_v1` in localStorage); full history is under Settings → What's New. Someone new only gets the Welcome Guide.
+    - `0.15.0` is special: devices coming from before it get the full-screen `BigWelcome` instead (`WELCOME_VERSION` in `src/lib/releaseNotes.ts`). It stays, as it can be replayed from the history.
 - **Promoting to `1.0.0`:** Include a commit footer `Release-As: 1.0.0` when ready for public launch.
 - **In-app visibility:** The Settings page footer (index) displays `vX.Y.Z (<short-sha>)` (injected at build time via `vite.config.ts`) to verify PWA updates on devices even between releases.
 - **GitHub repo setting:** Requires `Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests`.

@@ -57,6 +57,7 @@ import {
     useHomeBandPast,
     useHomeBubbyDocked,
 } from "../../hooks/useHomeBubbyDock";
+import { useBubbyAway } from "../../lib/bubby/away";
 import { DURATION, EASE_IN_FAST, EASE_OUT_SOFT, pop } from "../../lib/motion";
 import { MonthPicker } from "../budget/MonthPicker";
 import { useMainScrolled } from "../../hooks/useMainScrolled";
@@ -135,6 +136,7 @@ export function AppHeader({
     );
 
     const docked = useHomeBubbyDocked();
+    const bubbyAway = useBubbyAway();
     const bandPast = useHomeBandPast();
     const scrolled = useMainScrolled();
     const skyPast = useMainScrolled(SKY_PAST_PX);
@@ -816,7 +818,7 @@ export function AppHeader({
                     {/* Live household Bubby (tap to open the sheet) */}
                     {/* Home on phones: the slot opens only while Bubby is
                         docked, so the other buttons glide left to make room */}
-                    {!inner && (!band || isDesktop || docked) && (
+                    {!inner && !bubbyAway && (!band || isDesktop || docked) && (
                         <m.div
                             data-testid="header-bubby-slot"
                             layoutId={
