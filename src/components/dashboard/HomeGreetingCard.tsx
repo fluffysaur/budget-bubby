@@ -3,12 +3,13 @@
  * header; its gradient follows the SGT time of day and fades into the page).
  * A quiet one-line greeting with your name, then whatever Home passes in: a `figure`
  * beside your own penguin (never the partner's) and `children` below it.
- * The speech bubble counts the quests left and opens the Bubby sheet; once
- * they are done it shows Bubby's own line. Tapping the penguin pets it.
+ * The speech bubble always opens the Bubby sheet: it counts the quests left, and
+ * once they are done it shows Bubby's own line. Tapping the penguin pets it.
  * Before hatching it shows the egg.
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { CloudShape } from "../ui/CloudShape";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -66,8 +67,9 @@ const BUBBLE_CLASS =
     "relative max-w-36 rounded-2xl border border-(--border-slab) bg-(--bg-card) px-3 text-center text-xs font-semibold leading-snug text-(--text-ink) shadow-slab";
 
 /**
- * "2 quests left!" opens the Bubby sheet, and so does "Ready to hatch!".
- * Otherwise Bubby's own line, which pops in when the last quest is done.
+ * "2 quests left!" or "Ready to hatch!", otherwise Bubby's own line, which
+ * pops in when the last quest is done. All of them open the Bubby sheet: on
+ * phones the header Bubby is hidden at the top of Home, so this is the way in.
  */
 function SpeechBubble({ hatched, quests, line }: SpeechBubbleProps) {
     const reduce = useReducedMotion();
@@ -94,7 +96,6 @@ function SpeechBubble({ hatched, quests, line }: SpeechBubbleProps) {
         />
     );
 
-    // The sheet is the only way to hatch, so the egg keeps its button
     const readyToHatch = allDone && !hatched;
     if (left > 0 || readyToHatch) {
         const label = readyToHatch
@@ -116,19 +117,27 @@ function SpeechBubble({ hatched, quests, line }: SpeechBubbleProps) {
     }
     if (!line) return null;
     return (
-        <m.p
+        <m.button
+            type="button"
             key={popKey}
             data-testid="home-greeting-line"
+            aria-label={`${line} Open Bubby quests`}
+            onClick={openSheet}
+            whileTap={reduce ? undefined : { scale: 0.97 }}
             initial={
                 popKey > 0 && !reduce ? { scale: 0.8, opacity: 0.4 } : false
             }
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 420, damping: 16 }}
-            className={`${BUBBLE_CLASS} min-w-20 py-2`}
+            className={`${BUBBLE_CLASS} flex min-h-11 min-w-20 cursor-pointer items-center justify-center gap-1 py-2`}
         >
-            {line}
+            <span className="min-w-0">{line}</span>
+            <ChevronRight
+                aria-hidden="true"
+                className="-mr-1 h-3.5 w-3.5 shrink-0 text-(--text-muted)"
+            />
             {tail}
-        </m.p>
+        </m.button>
     );
 }
 

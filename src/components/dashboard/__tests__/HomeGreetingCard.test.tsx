@@ -310,13 +310,18 @@ describe("HomeGreetingCard", () => {
         expect(screen.queryByTestId("home-greeting-line")).toBeNull();
     });
 
-    it("doesn't open the sheet from Bubby's own line", () => {
+    it("opens the sheet from Bubby's own line once quests are done", () => {
         const opened = vi.fn();
         const off = onAppEvent("bubby:open-sheet", opened);
         setBubby(DONE);
         renderCard();
-        fireEvent.click(screen.getByTestId("home-greeting-line"));
-        expect(opened).not.toHaveBeenCalled();
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: /^Fresh start.*Open Bubby quests$/,
+            }),
+        );
+        expect(opened).toHaveBeenCalledTimes(1);
+        expect(pet).not.toHaveBeenCalled();
         off();
     });
 
