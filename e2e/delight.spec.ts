@@ -71,6 +71,44 @@ test.describe("Bubby", () => {
         ).toBeVisible();
     });
 
+    test("Bubby's line still opens the sheet once the quests are done", async ({
+        page,
+    }) => {
+        // Phones hide the header Bubby here, so the bubble is the only way in
+        await page.setViewportSize({ width: 360, height: 800 });
+        // Count the inbox quest as done today (SGT)
+        await page.addInitScript(() => {
+            const today = new Date(Date.now() + 8 * 60 * 60 * 1000)
+                .toISOString()
+                .slice(0, 10);
+            localStorage.setItem(
+                "bb_bubby_v2",
+                JSON.stringify({ exercise: { "inbox-clear": [today] } }),
+            );
+        });
+        await page.goto("/");
+        await page.getByTestId("home-greeting-pet").click();
+        // Keys, not taps: toasts cover the bubble for a few seconds
+        await page.getByTestId("home-greeting-tasks").press("Enter");
+        const sheet = page.getByRole("dialog");
+        await sheet.getByTestId("no-spend-checkin-btn").click();
+        await expect(
+            sheet
+                .getByRole("list", { name: "Today's quests" })
+                .locator('li[data-done="false"]'),
+        ).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+
+        await expect(page.getByTestId("bubby-avatar")).toHaveCount(0);
+        await page
+            .getByRole("button", { name: /Open Bubby quests$/ })
+            .press("Enter");
+        await expect(
+            sheet.getByRole("heading", { name: "Bubby" }),
+        ).toBeVisible();
+    });
+
     test("Bubby docks into the header once the greeting scrolls away", async ({
         page,
     }) => {
