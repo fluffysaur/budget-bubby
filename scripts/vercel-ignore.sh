@@ -2,21 +2,15 @@
 # Vercel Ignored Build Step (referenced from vercel.json `ignoreCommand`).
 # Exit 0 = skip build, Exit 1 = proceed with build.
 #
-# - Preview deployments only build for the Release Please PR branch, so the
-#   upcoming release can be tried on real phones; all other branches are
-#   skipped to stay within Vercel's deployment rate limit.
+# - All automatic preview deployments are skipped to stay within Vercel's
+#   deployment rate limit. Run `vercel deploy` locally when a preview is needed.
 # - Production deployments only build when a Release Please PR is merged
 #   (detected via changes to .release-please-manifest.json, with a commit
 #   message fallback for shallow depth-1 clones).
 set -euo pipefail
 
 if [ "${VERCEL_ENV:-}" != "production" ]; then
-    # Release Please appends "--components--<package>" to the branch name.
-    if [[ "${VERCEL_GIT_COMMIT_REF:-}" == release-please--branches--main* ]]; then
-        echo "Release PR preview: proceeding with build."
-        exit 1
-    fi
-    echo "Preview for branch '${VERCEL_GIT_COMMIT_REF:-unknown}': skipping build (only the release PR gets previews)."
+    echo "Preview for branch '${VERCEL_GIT_COMMIT_REF:-unknown}': skipping automatic build (run \`vercel deploy\` for manual previews)."
     exit 0
 fi
 
