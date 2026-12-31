@@ -49,6 +49,19 @@ describe("BubbyAvatarButton", () => {
         expect(pet).not.toHaveBeenCalled();
     });
 
+    it("draws a portrait, with the mood in the face only", () => {
+        mockBubby({ mood: "missyou" });
+        const { container, rerender } = render(<BubbyAvatarButton />);
+        expect(container.querySelector("svg.bubby")).toHaveClass("absolute");
+        expect(container.querySelector("[data-overlay]")).toBeNull();
+
+        mockBubby({ mood: "teary" });
+        rerender(<BubbyAvatarButton />);
+        expect(
+            container.querySelector('[data-overlay="tears"]'),
+        ).toBeInTheDocument();
+    });
+
     it("shows a tasks dot while my daily quests are pending", () => {
         mockBubby({ dailyQuests: [quest("log", true), quest("pet", false)] });
         render(<BubbyAvatarButton />);

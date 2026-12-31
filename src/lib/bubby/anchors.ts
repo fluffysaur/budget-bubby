@@ -25,6 +25,19 @@ export function shade(color: string, keep = 76): string {
     return `color-mix(in srgb, ${color} ${keep}%, ${INK})`;
 }
 
+/** How much Bubby is drawn: everything, or bolder and simpler for small sizes. */
+export type BubbyDetail = "full" | "portrait" | "small";
+
+/** Line widths per detail level. The smaller the drawing, the bolder the line. */
+export const LINE: Record<
+    BubbyDetail,
+    { edge: number; eye: number; scarf: number }
+> = {
+    full: { edge: 30, eye: 15, scarf: 32 },
+    portrait: { edge: 32, eye: 17, scarf: 40 },
+    small: { edge: 44, eye: 18, scarf: 48 },
+};
+
 /** Face origin (centre between the eyes) for each body shape. */
 export const FACE_ANCHOR: Record<BubbyBody, string> = {
     regular: "translate(256 274)",

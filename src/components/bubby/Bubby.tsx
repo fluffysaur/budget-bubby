@@ -7,11 +7,12 @@
  * Motion is CSS only (keyframes keyed off `data-reaction`, `data-idle` and
  * `data-loop`) and stops under prefers-reduced-motion. `idle` adds a
  * breathing sway with a random head tilt (and yawns when sleepy); `loop`
- * repeats a moment, e.g. the loading screen's waddle.
+ * repeats a moment, e.g. the loading screen's waddle. The `portrait` size is
+ * the header's close-up: no tummy or sign, so the face alone shows the mood.
  */
 
 import { useId } from "react";
-import { FACE_ANCHOR, INK } from "../../lib/bubby/anchors";
+import { FACE_ANCHOR, INK, LINE } from "../../lib/bubby/anchors";
 import {
     CALM_REACTIONS,
     MOOD_FACE,
@@ -33,7 +34,14 @@ import {
     Tears,
 } from "./parts/Fx";
 
-export type BubbySize = "mini" | "xs" | "sm" | "md" | "pair" | "lg";
+export type BubbySize =
+    | "mini"
+    | "xs"
+    | "sm"
+    | "md"
+    | "pair"
+    | "lg"
+    | "portrait";
 
 const SIZE_CLASS: Record<BubbySize, string> = {
     mini: "h-6 w-6",
@@ -42,6 +50,11 @@ const SIZE_CLASS: Record<BubbySize, string> = {
     md: "h-24 w-24",
     pair: "h-28 w-28 sm:h-32 sm:w-32",
     lg: "h-40 w-40",
+    // Head and shoulders: fills a `relative overflow-hidden` parent with the
+    // 316-unit square at (98, 68). Cropped by size, not viewBox, so the motion
+    // keeps its pivots.
+    portrait:
+        "absolute top-[-21.52%] left-[-31.01%] h-[162.03%] w-[162.03%] max-w-none",
 };
 
 export interface BubbyProps {
@@ -87,7 +100,10 @@ export function Bubby({
 }: BubbyProps) {
     const instanceId = useId();
     const uid = instanceId.replace(/[^a-zA-Z0-9_-]/g, "");
-    const compact = size === "xs" || size === "mini";
+    const portrait = size === "portrait";
+    const compact = portrait || size === "xs" || size === "mini";
+    const detail = portrait ? "portrait" : compact ? "small" : "full";
+    const line = LINE[detail];
     const idleAct = useBubbyIdle(idle && !loop && !compact, sleepy);
     // Feedback wins over the idle cycle
     const active = reaction ?? idleAct;
@@ -146,19 +162,19 @@ export function Bubby({
             <g data-layer="idle" className="bubby-idle">
                 <g data-layer="body" className="bubby-body">
                     {/* Sticker edge; the left one waves with its flipper */}
-                    <BodyEdge body={body} part="body" compact={compact} />
+                    <BodyEdge body={body} part="body" width={line.edge} />
                     <g className="bubby-flipper-l">
                         <BodyEdge
                             body={body}
                             part="flipperL"
-                            compact={compact}
+                            width={line.edge}
                         />
                     </g>
-                    <BodyEdge body={body} part="flipperR" compact={compact} />
+                    <BodyEdge body={body} part="flipperR" width={line.edge} />
                     <BodyShape body={body} part="body" uid={uid} />
-                    {face.overlay === "rumble" && <Rumble />}
+                    {face.overlay === "rumble" && !portrait && <Rumble />}
                     {scarf && (
-                        <Scarf body={body} color={scarf} compact={compact} />
+                        <Scarf body={body} color={scarf} detail={detail} />
                     )}
                     <g data-layer="flipper-l" className="bubby-flipper-l">
                         <BodyShape body={body} part="flipperL" uid={uid} />
@@ -170,15 +186,17 @@ export function Bubby({
                         <g className="bubby-face">
                             <Eyes
                                 shape={eyes}
-                                compact={compact}
+                                lineWidth={line.eye}
                                 blinkDelay={blinkDelayFor(instanceId)}
                             />
                             {face.blush && <Cheeks />}
                             <Beak shape={beak} />
-                            {face.overlay === "tears" && <Tears />}
+                            {face.overlay === "tears" && (
+                                <Tears scale={portrait ? 1.4 : 1} />
+                            )}
                         </g>
                     </g>
-                    {face.overlay === "sign" && (
+                    {face.overlay === "sign" && !portrait && (
                         <MissYouSign compact={compact} />
                     )}
                 </g>

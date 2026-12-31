@@ -1,10 +1,10 @@
 /**
- * Live Bubby in the header, showing the logged-in user's own penguin (or
- * unhatched egg before starter quests are complete). A peony dot shows while
- * the logged-in user still has today's daily quests to do, and turns into a
- * mint tick once they are all done. Tapping only
- * opens the Bubby sheet (which shows both partners' Bubbies in couple
- * households); petting happens on the penguins inside the sheet.
+ * Live Bubby in the header: a head-and-shoulders portrait of the logged-in
+ * user's own penguin (or unhatched egg before starter quests are complete).
+ * A peony dot shows while the logged-in user still has today's daily quests to
+ * do, and turns into a mint tick once they are all done. Tapping only opens
+ * the Bubby sheet (which shows both partners' Bubbies in couple households);
+ * petting happens on the penguins inside the sheet.
  * The first log of the day floats a 🍤 pip off the avatar.
  */
 
@@ -89,20 +89,19 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                 if (isMemberLoading) return;
                 emitAppEvent("bubby:open-sheet", {});
             }}
-            className={`relative flex h-11 w-11 shrink-0 items-end justify-center rounded-full bg-(--pill-home) md:h-10 md:w-10 cursor-pointer active:scale-[0.94] transition-press ${className}`}
+            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(--pill-home) md:h-10 md:w-10 cursor-pointer active:scale-[0.94] transition-press ${className}`}
         >
-            <span className="flex h-full w-full items-end justify-center overflow-hidden rounded-full pt-0.5">
+            <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full">
                 {isMemberLoading ? (
                     <Skeleton
                         data-testid="bubby-avatar-skeleton"
-                        className="h-7 w-7 rounded-full self-center"
+                        className="h-7 w-7 rounded-full"
                     />
                 ) : !hatched ? (
                     <BubbyEgg
                         cracks={doneCount}
                         accent={myPenguin?.scarf}
-                        size="xs"
-                        className="h-7.5 w-7.5"
+                        size="portrait"
                         decorative
                     />
                 ) : (
@@ -111,8 +110,7 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                         mood={myPenguin?.mood ?? mood}
                         reaction={myPenguin?.reaction ?? reaction}
                         scarf={myPenguin?.scarf}
-                        size="xs"
-                        className="h-7.5 w-7.5"
+                        size="portrait"
                         decorative
                     />
                 )}

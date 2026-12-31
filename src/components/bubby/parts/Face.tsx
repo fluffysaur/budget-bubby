@@ -9,6 +9,7 @@ import {
     BLUSH,
     COIN,
     INK,
+    LINE,
     PINK,
     shade,
 } from "../../../lib/bubby/anchors";
@@ -17,18 +18,17 @@ const EYE_X = [-63, 63];
 
 export function Eyes({
     shape,
-    compact = false,
+    lineWidth = LINE.full.eye,
     blinkDelay,
 }: {
     shape: EyeShape;
-    /** Bolder, so the eyes still read at header size. */
-    compact?: boolean;
+    lineWidth?: number;
     blinkDelay?: string;
 }) {
     const line = {
         fill: "none",
         stroke: INK,
-        strokeWidth: compact ? 18 : 15,
+        strokeWidth: lineWidth,
         strokeLinecap: "round" as const,
     };
     return (
@@ -75,7 +75,7 @@ export function Eyes({
                                 <circle
                                     cx={cx}
                                     cy="-14"
-                                    r={compact ? 18 : 15}
+                                    r={lineWidth}
                                     fill={INK}
                                 />
                                 <circle
