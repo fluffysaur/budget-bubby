@@ -42,7 +42,7 @@ export function BubbyLoadingScreen() {
                     ))}
                 </div>
                 <span className="text-xs font-bold text-(--text-muted) tracking-wider uppercase font-num">
-                    Loading Budget Bubbies...
+                    Loading Budget Bubby...
                 </span>
             </div>
         </div>

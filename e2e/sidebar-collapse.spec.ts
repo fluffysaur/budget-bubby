@@ -11,13 +11,13 @@ test.describe("Collapsible desktop sidebar", () => {
         const toggle = sidebar.getByTestId("sidebar-toggle");
 
         await expect(toggle).toHaveAttribute("aria-expanded", "true");
-        await expect(sidebar.getByText("Budget Bubbies")).toBeVisible();
+        await expect(sidebar.getByText("Budget Bubby")).toBeVisible();
         const expandedWidth = (await sidebar.boundingBox())?.width ?? 0;
         expect(expandedWidth).toBeGreaterThan(200);
 
         await toggle.click();
         await expect(toggle).toHaveAttribute("aria-expanded", "false");
-        await expect(sidebar.getByText("Budget Bubbies")).toHaveCount(0);
+        await expect(sidebar.getByText("Budget Bubby")).toHaveCount(0);
         await expect
             .poll(async () => (await sidebar.boundingBox())?.width ?? 999)
             .toBeLessThan(80);
@@ -33,7 +33,7 @@ test.describe("Collapsible desktop sidebar", () => {
         );
 
         await sidebar.getByTestId("sidebar-toggle").click();
-        await expect(sidebar.getByText("Budget Bubbies")).toBeVisible();
+        await expect(sidebar.getByText("Budget Bubby")).toBeVisible();
     });
 });
 

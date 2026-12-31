@@ -148,7 +148,7 @@ export function getEnrolledBiometricInfo(): EnrolledBiometricInfo {
  */
 export async function enrollBiometrics(
     pin: string,
-    partnerName: string = "Budget Bubbies User",
+    partnerName: string = "Budget Bubby User",
 ): Promise<boolean> {
     if (!pin || pin.length !== 6) {
         throw new Error("Valid 6-digit PIN is required to enroll biometrics");
@@ -176,7 +176,7 @@ export async function enrollBiometrics(
         publicKey: {
             challenge,
             rp: {
-                name: "Budget Bubbies",
+                name: "Budget Bubby",
                 id: window.location.hostname || "localhost",
             },
             user: {

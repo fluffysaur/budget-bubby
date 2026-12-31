@@ -1,13 +1,13 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Budget Bubbies App Smoke Test", () => {
+test.describe("Budget Bubby App Smoke Test", () => {
     test("should load homepage and display title, header, and dashboard", async ({
         page,
     }) => {
         await page.goto("/");
 
         // Page Title
-        await expect(page).toHaveTitle(/Budget Bubbies/i);
+        await expect(page).toHaveTitle(/Budget Bubby/i);
 
         // Header perspective switcher (dropdown at every viewport)
         const perspectiveSwitcher = page.getByRole("button", {

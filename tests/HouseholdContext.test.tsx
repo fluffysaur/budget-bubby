@@ -407,7 +407,7 @@ describe("Layout Components", () => {
                 );
             });
 
-            expect(screen.getByText("Budget Bubbies")).toBeInTheDocument();
+            expect(screen.getByText("Budget Bubby")).toBeInTheDocument();
             expect(screen.getByText("Home")).toBeInTheDocument();
             expect(screen.getByText("Spend")).toBeInTheDocument();
             expect(screen.getByText("Accounts")).toBeInTheDocument();

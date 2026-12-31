@@ -316,7 +316,7 @@ export function DesktopSidebar({
                     <>
                         <div className="flex min-w-0 flex-1 flex-col">
                             <span className="font-bold text-(--text-ink) tracking-tight text-sm font-display whitespace-nowrap truncate">
-                                Budget Bubbies
+                                Budget Bubby
                             </span>
                             <span className="text-xs font-medium text-(--text-muted) truncate">
                                 {subtitleText}
@@ -481,7 +481,7 @@ export function DesktopSidebar({
                                     {...tipProps}
                                     type="button"
                                     onClick={() => setIsLogoutConfirmOpen(true)}
-                                    aria-label="Lock Budget Bubbies"
+                                    aria-label="Lock Budget Bubby"
                                     title={
                                         collapsed
                                             ? undefined

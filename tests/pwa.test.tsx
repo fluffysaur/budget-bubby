@@ -85,7 +85,7 @@ describe("PWA Features & Installation", () => {
             render(<IOSInstallModal isOpen={true} onClose={onClose} />);
 
             expect(
-                screen.getByText("Install Budget Bubbies"),
+                screen.getByText("Install Budget Bubby"),
             ).toBeInTheDocument();
             expect(screen.getByText(/Tap Share/i)).toBeInTheDocument();
             expect(screen.getByText(/Add to Home Screen/i)).toBeInTheDocument();

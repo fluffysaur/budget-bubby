@@ -58,7 +58,7 @@ describe("PinLoginScreen biometric enrollment error handling", () => {
         await waitFor(() => {
             expect(enrollSpy).toHaveBeenCalledWith(
                 "000000",
-                "Budget Bubbies Member",
+                "Budget Bubby Member",
             );
         });
 
