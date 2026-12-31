@@ -19,6 +19,9 @@ const SIZE_CLASS: Record<BubbySize, string> = {
     md: "h-24 w-24",
     pair: "h-28 w-28 sm:h-32 sm:w-32",
     lg: "h-40 w-40",
+    // Close-up on the 320-unit square at (96, 88), as in Bubby's portrait
+    portrait:
+        "absolute top-[-27.5%] left-[-30%] h-[160%] w-[160%] max-w-none",
 };
 
 const EGG =
@@ -49,7 +52,8 @@ export function BubbyEgg({
 }: BubbyEggProps) {
     const stage = Math.max(0, Math.min(4, Math.floor(cracks)));
     const ready = stage >= 4;
-    const compact = size === "xs" || size === "mini";
+    const portrait = size === "portrait";
+    const compact = portrait || size === "xs" || size === "mini";
     const speckleColor = accent ?? "var(--pastel-lilac, #e9d5ff)";
 
     return (
@@ -93,13 +97,13 @@ export function BubbyEgg({
                     d={EGG}
                     fill={EDGE}
                     stroke={EDGE}
-                    strokeWidth={compact ? 44 : 30}
+                    strokeWidth={portrait ? 36 : compact ? 44 : 30}
                 />
                 <path
                     d={EGG}
                     fill={EGG_SHELL}
                     stroke={EGG_LINE}
-                    strokeWidth={compact ? 12 : 6}
+                    strokeWidth={portrait ? 8 : compact ? 12 : 6}
                 />
 
                 {/* Soft highlight */}

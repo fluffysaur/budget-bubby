@@ -102,7 +102,7 @@ export function Rumble() {
 }
 
 /** Tears under the eyes (face coordinates). */
-export function Tears() {
+export function Tears({ scale = 1 }: { scale?: number }) {
     const drop = "M 0 0 C -9 13 -9 24 0 26 C 9 24 9 13 0 0 Z";
     return (
         <g data-overlay="tears">
@@ -110,7 +110,7 @@ export function Tears() {
                 <path
                     key={x}
                     d={drop}
-                    transform={`translate(${x} 4)`}
+                    transform={`translate(${x} 4) scale(${scale})`}
                     fill={TEAR}
                 />
             ))}

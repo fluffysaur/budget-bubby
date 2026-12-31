@@ -8,8 +8,10 @@ import {
     BEAK,
     EDGE,
     FEATHER,
+    LINE,
     SCARF_ANCHOR,
     shade,
+    type BubbyDetail,
 } from "../../../lib/bubby/anchors";
 
 interface Shape {
@@ -88,21 +90,24 @@ export interface BodyShapeProps {
 }
 
 export interface BodyEdgeProps extends Omit<BodyShapeProps, "uid"> {
-    /** Thicker, so the edge still reads at header size. */
-    compact?: boolean;
+    width?: number;
 }
 
 /**
  * The white sticker edge behind one part. Draw every edge before any part, so
  * the edge only shows round the whole penguin and not between its parts.
  */
-export function BodyEdge({ body, part, compact = false }: BodyEdgeProps) {
+export function BodyEdge({
+    body,
+    part,
+    width = LINE.full.edge,
+}: BodyEdgeProps) {
     const shape = SHAPES[body];
     return (
         <g
             fill={EDGE}
             stroke={EDGE}
-            strokeWidth={compact ? 44 : 30}
+            strokeWidth={width}
             strokeLinejoin="round"
         >
             {part === "body" ? (
@@ -200,18 +205,18 @@ export function BodyShape({ body, part, uid }: BodyShapeProps) {
 export interface ScarfProps {
     body: BubbyBody;
     color: string;
-    /** Thicker lines so the scarf still reads at header size. */
-    compact?: boolean;
+    /** Below "full" the band is bolder and has no tail or stitches. */
+    detail?: BubbyDetail;
 }
 
 /** A partner's scarf: a band round the neck with a short tail. */
-export function Scarf({ body, color, compact = false }: ScarfProps) {
+export function Scarf({ body, color, detail = "full" }: ScarfProps) {
     const { y, half } = SCARF_ANCHOR[body];
     const band = `M ${256 - half} ${y} Q 256 ${y + 30} ${256 + half} ${y}`;
-    const width = compact ? 48 : 32;
+    const full = detail === "full";
     return (
         <g data-layer="scarf" data-scarf={color}>
-            {!compact && (
+            {full && (
                 <path
                     d={`M 286 ${y + 14} L 294 ${y + 62} Q 310 ${y + 68} 326 ${y + 58} L 318 ${y + 8} Z`}
                     fill={shade(color, 84)}
@@ -221,10 +226,10 @@ export function Scarf({ body, color, compact = false }: ScarfProps) {
                 d={band}
                 fill="none"
                 stroke={color}
-                strokeWidth={width}
+                strokeWidth={LINE[detail].scarf}
                 strokeLinecap="round"
             />
-            {!compact && (
+            {full && (
                 <path
                     d={band}
                     fill="none"
