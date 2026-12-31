@@ -5,8 +5,9 @@
  *   to another day; "Another day" starts a new group.
  * - Rows: amount, description, auto-guessed category (tap to change)
  * - ⋯ per row: time, split, foreign currency, tags
- * - Phone: only the row being typed in has inputs; the rest fold into
- *   lines. Desktop: a borderless table with day subtotals.
+ * - Phone: every row is a line until tapped, so nothing opens a keyboard by
+ *   itself; the tapped one gets inputs. Desktop: a borderless table with
+ *   day subtotals.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -31,6 +32,7 @@ import {
     type BulkSummary,
 } from "../../lib/bulkAddRows";
 import { getTodayDateString } from "../../lib/dateUtils";
+import { isTouchDevice } from "../../lib/keypad";
 import { formatSGD } from "../../lib/currency";
 import { DateButton } from "../ui/DateButton";
 import { generateUuid } from "../../lib/uuid";
@@ -184,7 +186,7 @@ export function BulkAddExpenseModal({
     const today = getTodayDateString();
 
     const [localError, setLocalError] = useState<string | null>(null);
-    // Phone: the one row with inputs. Falls back to the first row.
+    // Phone: the one row with inputs, none until a row is tapped
     const [activeRowId, setActiveRowId] = useState<string | null>(null);
     // ⋯ details: a sheet on phones, an inline panel on desktop
     const [detailsRowId, setDetailsRowId] = useState<string | null>(null);
@@ -192,7 +194,7 @@ export function BulkAddExpenseModal({
     const activeId =
         activeRowId && state.rows.some((r) => r.id === activeRowId)
             ? activeRowId
-            : (orderedRows[0]?.id ?? null);
+            : null;
     const indexById = useMemo(
         () => new Map(orderedRows.map((r, i) => [r.id, i])),
         [orderedRows],
@@ -242,18 +244,18 @@ export function BulkAddExpenseModal({
         [tryFocus],
     );
 
-    // Open: focus the first row's first field once fresh rows have mounted
+    // Open: the desktop table starts in its first field; phones start calm
     const firstRowId = state.rows[0]?.id;
     useEffect(() => {
         if (isOpen && firstRowId) {
-            setActiveRowId(firstRowId);
+            setActiveRowId(null);
             setDetailsRowId(null);
-            pendingFocusRef.current = {
-                rowId: firstRowId,
-                field: fieldOrder[0],
-            };
+            pendingFocusRef.current =
+                isDesktop && !isTouchDevice()
+                    ? { rowId: firstRowId, field: fieldOrder[0] }
+                    : null;
         }
-        // fieldOrder only matters at open time
+        // fieldOrder and isDesktop only matter at open time
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, firstRowId]);
 
@@ -279,6 +281,14 @@ export function BulkAddExpenseModal({
 
     const onEnter = useCallback(
         (rowId: string, field: TextField) => {
+            // Phones: the keypad's Next goes amount to amount, so the phone
+            // keyboard only opens when a description is tapped
+            if (field === "amount" && isTouchDevice()) {
+                const all = rowsRef.current;
+                const after = all[all.findIndex((r) => r.id === rowId) + 1];
+                if (after) focusField(after.id, "amount");
+                return;
+            }
             const next = fieldOrder[fieldOrder.indexOf(field) + 1];
             if (next) {
                 focusField(rowId, next);
@@ -559,8 +569,11 @@ export function BulkAddExpenseModal({
                                 key={group.date}
                                 aria-label={dayGroupLabel(group.date, today)}
                             >
-                                {heading(group.date, false)}
-                                <ol className="mt-1 space-y-1">
+                                {heading(group.date, true)}
+                                <ol
+                                    data-tap-list
+                                    className="mt-1 divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-slab) bg-(--bg-card) shadow-slab"
+                                >
                                     {group.rows.map((row) =>
                                         row.id === activeId ? (
                                             <BulkRowCard
@@ -570,6 +583,11 @@ export function BulkAddExpenseModal({
                                                     indexById.get(row.id) ?? 0
                                                 }
                                                 onOpenDetails={setDetailsRowId}
+                                                hasNext={
+                                                    (indexById.get(row.id) ??
+                                                        0) <
+                                                    orderedRows.length - 1
+                                                }
                                                 {...rowProps}
                                             />
                                         ) : (

@@ -1,12 +1,12 @@
 /**
  * AllocationSheet Component
- * Opens from a budget row: how the category is doing, and − / + with a
- * typeable amount per person. Buffer absorbs each change, so the plan always
+ * Opens from a budget row: how the category is doing, and its share per
+ * person as a 5% slider with an exact S$ amount. Buffer absorbs each change, so the plan always
  * totals 100%. Buffer, past months and plans without a Buffer are view-only
  * here; the full editor handles the rest.
  */
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo } from "react";
 import {
     AnimatedModal,
     ModalBody,
@@ -16,24 +16,13 @@ import {
 import { Alert } from "../ui/Alert";
 import { AvatarDot } from "../ui/AvatarDot";
 import { Button } from "../ui/Button";
-import { CurrencyInput } from "../ui/CurrencyInput";
 import { CurrencyText } from "../ui/CurrencyText";
-import { useSaveBudgetPlan } from "../../hooks/finance/budgetPlan";
-import { feedback } from "../../lib/delight/feedback";
+import { usePlanEditors } from "../../hooks/usePlanEditors";
 import {
     computeSpendableCategoryViews,
-    filterCategoriesForMember,
     isBufferCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
-import {
-    ALLOCATION_STEP,
-    buildPlanAllocations,
-    changeAllocation,
-    getAllocationPlan,
-    getPlanPool,
-    stepAllocation,
-} from "../../lib/budgetPlan";
 import { getRecurringMonthlyShare } from "../../lib/recurringItems";
 import type {
     BaseBudgetProfile,
@@ -43,6 +32,7 @@ import type {
     MonthlyBudgetCategoryDetail,
     RecurringItem,
 } from "../../types/finance";
+import { ShareEditor } from "./ShareEditor";
 
 const EMPTY_RECURRING: RecurringItem[] = [];
 
@@ -64,8 +54,6 @@ export interface AllocationSheetProps {
     onOpenEditor: (memberId?: string) => void;
     onSaved?: () => void;
 }
-
-const amountText = (amount: number) => String(Math.round(amount * 100) / 100);
 
 function DetailRow({
     label,
@@ -101,14 +89,7 @@ export function AllocationSheet({
     onOpenEditor,
     onSaved,
 }: AllocationSheetProps) {
-    const savePlan = useSaveBudgetPlan();
     const titleId = useId();
-    const [texts, setTexts] = useState<Record<string, string>>({});
-    const [isSaving, setIsSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    // Amounts already saved this time, so a retry skips them
-    const savedRef = useRef<Record<string, number>>({});
-
     const detail = details.find((d) => d.category_id === categoryId);
     const category =
         detail?.category ?? categories.find((c) => c.id === categoryId);
@@ -116,84 +97,29 @@ export function AllocationSheet({
     const isBuffer = isBufferCategory(category);
     const isSpendable = isSpendableCategory(category);
 
-    const people = useMemo(
-        () =>
-            members.flatMap((member) => {
-                const profile = profiles.find((p) => p.owner_id === member.id);
-                const own = allocations.filter(
-                    (a) => a.profile_id === profile?.id,
-                );
-                const scoped = filterCategoriesForMember(categories, member.id);
-                // No saved plan yet: only the full editor can create one
-                if (
-                    !profile ||
-                    own.length === 0 ||
-                    !scoped.some((c) => c.id === categoryId)
-                ) {
-                    return [];
-                }
-                const { pool, taxes, insurance } = getPlanPool(
-                    profile,
-                    recurringItems,
-                    selectedMonth,
-                );
-                const plan = getAllocationPlan(pool, scoped, own);
-                return [
-                    {
-                        member,
-                        profile,
-                        own,
-                        scoped,
-                        taxes,
-                        insurance,
-                        plan,
-                        initial:
-                            Math.round(
-                                pool * (plan.fractions[categoryId] || 0) * 100,
-                            ) / 100,
-                    },
-                ];
-            }),
-        [
-            members,
-            profiles,
-            allocations,
-            categories,
-            categoryId,
-            recurringItems,
-            selectedMonth,
-        ],
-    );
-
-    const editors = people
-        .filter((p) => p.plan.bufferId)
-        .map((person) => {
-            const id = person.member.id;
-            const text = texts[id] ?? amountText(person.initial);
-            const amount =
-                Math.round(Math.max(0, parseFloat(text) || 0) * 100) / 100;
-            const isChanged =
-                texts[id] !== undefined && amount !== person.initial;
-            const change = changeAllocation(person.plan, categoryId, amount);
-            return {
-                ...person,
-                text,
-                amount,
-                isChanged,
-                change,
-                isTooHigh: isChanged && change.exceeds,
-            };
-        });
+    const {
+        people,
+        editors,
+        setText,
+        setPercent,
+        save,
+        isSaving,
+        error,
+        isDirty: hasEdits,
+        isInvalid,
+    } = usePlanEditors({
+        categoryId,
+        members,
+        categories,
+        profiles,
+        allocations,
+        recurringItems,
+        selectedMonth,
+    });
 
     const canEdit = !readOnly && !isBuffer;
     const showSteppers = canEdit && editors.length > 0;
-    const isDirty = showSteppers && editors.some((e) => e.isChanged);
-    const isInvalid = editors.some((e) => e.isTooHigh);
-
-    const setText = (memberId: string, value: string) => {
-        setError(null);
-        setTexts((prev) => ({ ...prev, [memberId]: value }));
-    };
+    const isDirty = showSteppers && hasEdits;
 
     const openEditor = (memberId?: string) => {
         onClose();
@@ -203,44 +129,11 @@ export function AllocationSheet({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSaving || isInvalid) return;
-        const pending = editors.filter(
-            (p) => p.isChanged && savedRef.current[p.member.id] !== p.amount,
-        );
-        if (pending.length === 0) {
-            onClose();
-            return;
-        }
-        setIsSaving(true);
-        setError(null);
-        try {
-            for (const p of pending) {
-                await savePlan({
-                    profile: p.profile,
-                    allocations: buildPlanAllocations(
-                        p.profile.id,
-                        p.scoped,
-                        p.own,
-                        (id) => p.change.fractions[id] ?? 0,
-                    ),
-                    taxes: p.taxes,
-                    insurance: p.insurance,
-                    selectedMonth,
-                });
-                savedRef.current[p.member.id] = p.amount;
-            }
-            feedback.routine("save");
+        if (isDirty) {
+            if (!(await save())) return;
             onSaved?.();
-            onClose();
-        } catch (err: unknown) {
-            console.error("Failed to save allocation:", err);
-            setError(
-                err instanceof Error && err.message
-                    ? err.message
-                    : "Please try again.",
-            );
-        } finally {
-            setIsSaving(false);
         }
+        onClose();
     };
 
     const { absorption, views } = useMemo(
@@ -290,89 +183,40 @@ export function AllocationSheet({
                     {showSteppers &&
                         editors.map((p) => {
                             const memberId = p.member.id;
-                            const label =
-                                editors.length > 1
-                                    ? `${p.member.display_name}'s amount`
-                                    : "Amount";
-                            const step = (direction: 1 | -1) =>
-                                setText(
-                                    memberId,
-                                    amountText(
-                                        stepAllocation(
-                                            p.amount,
-                                            direction,
-                                            p.change.max,
-                                        ),
-                                    ),
-                                );
+                            const isOnly = editors.length === 1;
                             return (
-                                <div
+                                <ShareEditor
                                     key={memberId}
-                                    data-testid={`allocation-editor-${memberId}`}
-                                    className="space-y-2"
-                                >
-                                    {editors.length > 1 && (
-                                        <div className="flex items-center gap-2 text-sm font-semibold text-(--text-ink)">
-                                            <AvatarDot
-                                                member={p.member}
-                                                members={members}
-                                                size="sm"
-                                            />
-                                            <span className="min-w-0 truncate">
-                                                {p.member.display_name}
-                                            </span>
-                                        </div>
-                                    )}
-                                    <CurrencyInput
-                                        aria-label={label}
-                                        value={p.text}
-                                        disabled={isSaving}
-                                        aria-invalid={p.isTooHigh}
-                                        stepper={{
-                                            step: ALLOCATION_STEP,
-                                            max: p.change.max,
-                                            onStep: step,
-                                        }}
-                                        onValueChange={(v) =>
-                                            setText(memberId, v)
-                                        }
-                                    />
-                                    <div
-                                        aria-live="polite"
-                                        className="flex items-center justify-between gap-3 text-sm text-(--text-muted)"
-                                    >
-                                        <span>Buffer</span>
-                                        <span
-                                            className={`font-semibold ${p.isTooHigh ? "text-(--tone-over-text)" : "text-(--text-ink)"}`}
-                                        >
-                                            {p.isTooHigh ? (
-                                                <>
-                                                    <CurrencyText
-                                                        amount={
-                                                            p.amount -
-                                                            p.change.max
-                                                        }
-                                                    />{" "}
-                                                    short
-                                                </>
-                                            ) : (
-                                                <CurrencyText
-                                                    amount={p.change.buffer}
+                                    editor={p}
+                                    label={
+                                        isOnly
+                                            ? "Amount"
+                                            : `${p.member.display_name}'s amount`
+                                    }
+                                    heading={
+                                        isOnly ? (
+                                            "Monthly amount"
+                                        ) : (
+                                            <>
+                                                <AvatarDot
+                                                    member={p.member}
+                                                    members={members}
+                                                    size="sm"
                                                 />
-                                            )}
-                                        </span>
-                                    </div>
-                                    {p.amount >= p.change.max && (
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="-ml-3 min-h-11 text-(--text-ink) underline"
-                                            onClick={() => openEditor(memberId)}
-                                        >
-                                            Move from another category
-                                        </Button>
-                                    )}
-                                </div>
+                                                <span className="min-w-0 truncate">
+                                                    {p.member.display_name}
+                                                </span>
+                                            </>
+                                        )
+                                    }
+                                    tint={category?.color}
+                                    disabled={isSaving}
+                                    onText={(v) => setText(memberId, v)}
+                                    onPercent={(v) => setPercent(memberId, v)}
+                                    onMoveFromAnother={() =>
+                                        openEditor(memberId)
+                                    }
+                                />
                             );
                         })}
 

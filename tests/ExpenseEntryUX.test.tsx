@@ -17,7 +17,6 @@ import { ExpenseSuccessCelebration } from "../src/components/expenses/ExpenseSuc
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import { financeService } from "../src/services/financeService";
 import * as soundEffects from "../src/lib/soundEffects";
-import { haptics } from "../src/lib/haptics";
 import { mockCategories, mockMembers } from "../src/data/mockSeedData";
 import {
     getTodayDateString,
@@ -164,92 +163,6 @@ describe("CentsFirstAmountInput Component", () => {
         fireEvent.keyDown(input, { key: "0" });
         expect(input.value).toBe("500");
         expect(onChange).toHaveBeenLastCalledWith(500);
-    });
-
-    it("renders tactile-keypad-pocket when showKeypad is true and plays keypad tones + haptics on taps", () => {
-        const tapSpy = vi
-            .spyOn(soundEffects, "playKeypadTap")
-            .mockImplementation(() => {});
-        const backspaceSpy = vi
-            .spyOn(soundEffects, "playKeypadBackspace")
-            .mockImplementation(() => {});
-        const tickSpy = vi
-            .spyOn(haptics, "tick")
-            .mockImplementation(() => false);
-        const onChange = vi.fn();
-
-        try {
-            render(
-                <CentsFirstAmountInput
-                    onChange={onChange}
-                    currencySymbol="S$"
-                    currencyCode="SGD"
-                    showKeypad
-                />,
-            );
-
-            const pocket = screen.getByTestId("tactile-keypad-pocket");
-            expect(pocket).toBeInTheDocument();
-
-            const input = screen.getByLabelText(
-                /amount in sgd/i,
-            ) as HTMLInputElement;
-            expect(input.value).toBe("0.00");
-
-            // Tap '4' -> 0.04
-            fireEvent.click(screen.getByRole("button", { name: "4" }));
-            expect(input.value).toBe("0.04");
-            expect(onChange).toHaveBeenLastCalledWith(0.04);
-            expect(tapSpy).toHaveBeenLastCalledWith(4);
-
-            // Tap '00' -> 4.00
-            fireEvent.click(screen.getByRole("button", { name: "00" }));
-            expect(input.value).toBe("4.00");
-            expect(onChange).toHaveBeenLastCalledWith(4);
-            expect(tapSpy).toHaveBeenLastCalledWith(0);
-
-            // Tap Backspace -> 0.40
-            fireEvent.click(screen.getByRole("button", { name: "Backspace" }));
-            expect(input.value).toBe("0.40");
-            expect(onChange).toHaveBeenLastCalledWith(0.4);
-            expect(backspaceSpy).toHaveBeenCalledTimes(1);
-            expect(tickSpy).toHaveBeenCalledTimes(3);
-        } finally {
-            tapSpy.mockRestore();
-            backspaceSpy.mockRestore();
-            tickSpy.mockRestore();
-        }
-    });
-
-    it("toggles tactile-keypad-pocket via toggle-keypad-btn in ExpenseFormModal", async () => {
-        await act(async () => {
-            render(
-                <HouseholdProvider>
-                    <ExpenseFormModal
-                        isOpen={true}
-                        onClose={vi.fn()}
-                        categories={mockCategories}
-                        members={mockMembers}
-                    />
-                </HouseholdProvider>,
-            );
-        });
-
-        const toggleBtn = screen.getByTestId("toggle-keypad-btn");
-        expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
-        expect(
-            screen.queryByTestId("tactile-keypad-pocket"),
-        ).not.toBeInTheDocument();
-
-        fireEvent.click(toggleBtn);
-        expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
-        expect(screen.getByTestId("tactile-keypad-pocket")).toBeInTheDocument();
-
-        fireEvent.click(toggleBtn);
-        expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
-        expect(
-            screen.queryByTestId("tactile-keypad-pocket"),
-        ).not.toBeInTheDocument();
     });
 });
 

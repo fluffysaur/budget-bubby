@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
     buildPlanAllocations,
     changeAllocation,
+    changeShare,
     getAllocationPlan,
     getPlanPool,
-    stepAllocation,
 } from "../src/lib/budgetPlan";
 import type {
     BaseProfileAllocation,
@@ -118,19 +118,22 @@ describe("getAllocationPlan", () => {
     });
 });
 
-describe("stepAllocation", () => {
-    it.each([
-        [420, 1, 1200, 430],
-        [420, -1, 1200, 410],
-        [423.17, 1, 1200, 430],
-        [423.17, -1, 1200, 420],
-        [1195, 1, 1197.5, 1197.5],
-        [1197.5, 1, 1197.5, 1197.5],
-        [4, -1, 1200, 0],
-        // Already past the limit: + must not pull the amount down
-        [500, 1, 400, 500],
-    ] as const)("%s going %s (max %s) gives %s", (from, dir, max, to) => {
-        expect(stepAllocation(from, dir, max)).toBe(to);
+describe("changeShare", () => {
+    it("keeps the share exact and gives Buffer the rest", () => {
+        const next = changeShare(plan(4308.33), "food", 15);
+        expect(next.fractions).toMatchObject({ food: 0.15, save: 0.7 });
+        expect(next.bufferFraction).toBe(0.15);
+        expect(next.amount).toBe(646.25);
+        expect(total(next.fractions)).toBeCloseTo(1, 8);
+    });
+
+    it("can use all of Buffer but no more", () => {
+        expect(changeShare(plan(), "food", 30)).toMatchObject({
+            buffer: 0,
+            maxFraction: 0.3,
+            exceeds: false,
+        });
+        expect(changeShare(plan(), "food", 35).exceeds).toBe(true);
     });
 });
 

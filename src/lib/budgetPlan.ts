@@ -19,9 +19,6 @@ import {
 } from "./financialFormulas";
 import { isValidUuid } from "./uuid";
 
-/** − / + move to the next multiple of this. */
-export const ALLOCATION_STEP = 10;
-
 const round2 = (n: number) => Math.round(n * 100) / 100;
 /** Matches the stored numeric(9, 8). */
 const round8 = (n: number) => Math.round(n * 1e8) / 1e8;
@@ -80,57 +77,89 @@ export function getAllocationPlan(
 
 export interface AllocationChange {
     fractions: Record<string, number>;
+    /** The category's amount after the change. */
+    amount: number;
     /** Buffer after the change, never below 0. */
     buffer: number;
+    /** Buffer's share after the change, 0-1. */
+    bufferFraction: number;
     /** The most this category can take before Buffer is empty. */
     max: number;
+    /** `max` as a share, 0-1. */
+    maxFraction: number;
     /** Over `max`: must not be saved. */
     exceeds: boolean;
 }
 
-/** Sets one category to a dollar amount and lets Buffer take the difference. */
-export function changeAllocation(
+/** What the plan holds outside this category and Buffer. */
+function getRoom(
     { pool, fractions, bufferId }: AllocationPlan,
     categoryId: string,
-    amount: number,
-): AllocationChange {
+): { max: number; maxFraction: number } {
     const others = Object.entries(fractions).reduce(
         (sum, [id, f]) =>
             id === categoryId || id === bufferId ? sum : sum + f,
         0,
     );
-    const max = Math.max(
-        0,
-        // The epsilon stops 799.9999999 flooring to 799.99
-        Math.floor(pool * (1 - others) * 100 + 1e-6) / 100,
-    );
-    const safeAmount = Math.max(0, amount || 0);
-    const fraction = pool > 0 ? round8(safeAmount / pool) : 0;
-    const bufferFraction = Math.max(0, round8(1 - others - fraction));
+    return {
+        max: Math.max(
+            0,
+            // The epsilon stops 799.9999999 flooring to 799.99
+            Math.floor(pool * (1 - others) * 100 + 1e-6) / 100,
+        ),
+        maxFraction: Math.max(0, round8(1 - others)),
+    };
+}
+
+function applyFraction(
+    plan: AllocationPlan,
+    categoryId: string,
+    fraction: number,
+): Omit<AllocationChange, "exceeds"> {
+    const { pool, fractions, bufferId } = plan;
+    const room = getRoom(plan, categoryId);
+    const bufferFraction = Math.max(0, round8(room.maxFraction - fraction));
     return {
         fractions: {
             ...fractions,
             [categoryId]: fraction,
             ...(bufferId ? { [bufferId]: bufferFraction } : {}),
         },
+        amount: round2(pool * fraction),
         buffer: round2(pool * bufferFraction),
-        max,
-        exceeds: safeAmount > max,
+        bufferFraction,
+        ...room,
     };
 }
 
-/** The next multiple of S$10 in that direction, kept between 0 and `max`. */
-export function stepAllocation(
+/** Sets one category to a dollar amount and lets Buffer take the difference. */
+export function changeAllocation(
+    plan: AllocationPlan,
+    categoryId: string,
     amount: number,
-    direction: 1 | -1,
-    max: number,
-): number {
-    const steps = amount / ALLOCATION_STEP;
-    const next =
-        (direction === 1 ? Math.floor(steps) + 1 : Math.ceil(steps) - 1) *
-        ALLOCATION_STEP;
-    if (direction === 1) return Math.min(next, Math.max(max, amount));
-    return Math.max(0, next);
+): AllocationChange {
+    const safeAmount = Math.max(0, amount || 0);
+    const change = applyFraction(
+        plan,
+        categoryId,
+        plan.pool > 0 ? round8(safeAmount / plan.pool) : 0,
+    );
+    return {
+        ...change,
+        amount: round2(safeAmount),
+        exceeds: safeAmount > change.max,
+    };
+}
+
+/** Same, for a share in percent (0-100), kept exact rather than to the cent. */
+export function changeShare(
+    plan: AllocationPlan,
+    categoryId: string,
+    percent: number,
+): AllocationChange {
+    const fraction = round8(Math.max(0, percent || 0) / 100);
+    const change = applyFraction(plan, categoryId, fraction);
+    return { ...change, exceeds: fraction > change.maxFraction };
 }
 
 /** Rows to save: one per category, reusing stored ids. */

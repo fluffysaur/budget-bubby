@@ -36,6 +36,7 @@ import { ConfirmModal } from "../ui/ConfirmModal";
 import { StatementPaidModal } from "./StatementPaidModal";
 import { AnimatePresence } from "motion/react";
 import { feedback } from "../../lib/delight/feedback";
+import { isTouchDevice } from "../../lib/keypad";
 import { financeService } from "../../services/financeService";
 import {
     getCurrentMonth,
@@ -605,7 +606,7 @@ export function CreditCardTrackerSection({
                             value={stmtAmountInput}
                             onValueChange={setStmtAmountInput}
                             required
-                            autoFocus
+                            autoFocus={!isTouchDevice()}
                         />
 
                         <Input

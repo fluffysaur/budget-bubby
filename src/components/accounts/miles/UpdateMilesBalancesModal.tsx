@@ -8,6 +8,7 @@ import {
     getExpiryStatus,
 } from "../../../lib/milesMath";
 import { formatShortDate } from "../../../lib/milesFormat";
+import { isTouchDevice } from "../../../lib/keypad";
 import { getPresetInitials } from "../../../lib/milesPresetSearch";
 import {
     buildBalanceUpdates,
@@ -287,6 +288,7 @@ export function UpdateMilesBalancesModal({
                 block: "center",
                 behavior: prefersReducedMotion() ? "auto" : "smooth",
             });
+            if (isTouchDevice()) return;
             row.querySelector<HTMLInputElement>("input")?.focus({
                 preventScroll: true,
             });

@@ -1,5 +1,5 @@
 /**
- * Edit Budget modal redesign: tabs, member chips, unit toggle, grouped rows,
+ * Edit Budget modal redesign: tabs, member chips, tap-to-open rows,
  * actions menu and cross-tab validation.
  */
 
@@ -45,9 +45,11 @@ function renderModal(
     );
 }
 
+const openRow = (id: string) =>
+    fireEvent.click(screen.getByTestId(`alloc-open-${id}`));
+
 describe("BudgetEditorModal tabs and header", () => {
     beforeEach(() => {
-        window.localStorage.removeItem("bb.allocationUnit");
         vi.restoreAllMocks();
     });
 
@@ -172,54 +174,24 @@ describe("BudgetEditorModal tabs and header", () => {
 
 describe("BudgetEditorModal allocations", () => {
     beforeEach(() => {
-        window.localStorage.removeItem("bb.allocationUnit");
         vi.restoreAllMocks();
     });
 
-    it("defaults to % and persists the S$ choice", () => {
-        const first = renderModal();
-        expect(screen.getByRole("tab", { name: "%" })).toHaveAttribute(
-            "aria-selected",
-            "true",
-        );
-        expect(screen.getByLabelText(/food/i)).toBeInTheDocument();
-        expect(
-            screen.queryByTestId(`cat-dollar-input-${foodCat.id}`),
-        ).toBeNull();
-
-        fireEvent.click(screen.getByRole("tab", { name: "S$" }));
-        expect(
-            screen.getByTestId(`cat-dollar-input-${foodCat.id}`),
-        ).toBeInTheDocument();
-        expect(screen.queryByLabelText(/food/i)).toBeNull();
-        expect(window.localStorage.getItem("bb.allocationUnit")).toBe("dollar");
-
-        first.unmount();
+    it("opens one row at a time", () => {
         renderModal();
-        expect(screen.getByRole("tab", { name: "S$" })).toHaveAttribute(
-            "aria-selected",
-            "true",
-        );
-        expect(
-            screen.getByTestId(`cat-dollar-input-${foodCat.id}`),
-        ).toBeInTheDocument();
-    });
+        const lifestyle = mockCategories.find((c) => c.name === "Lifestyle")!;
+        expect(screen.queryByRole("slider")).toBeNull();
 
-    it("falls back to % when storage is unavailable", () => {
-        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-            throw new Error("blocked");
-        });
-        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-            throw new Error("blocked");
-        });
-        renderModal();
-        expect(screen.getByRole("tab", { name: "%" })).toHaveAttribute(
-            "aria-selected",
-            "true",
-        );
-        expect(() =>
-            fireEvent.click(screen.getByRole("tab", { name: "S$" })),
-        ).not.toThrow();
+        openRow(foodCat.id);
+        expect(screen.getAllByRole("slider")).toHaveLength(1);
+        expect(screen.getByTestId(`slider-${foodCat.id}`)).toBeVisible();
+
+        openRow(lifestyle.id);
+        expect(screen.getAllByRole("slider")).toHaveLength(1);
+        expect(screen.getByTestId(`slider-${lifestyle.id}`)).toBeVisible();
+
+        openRow(lifestyle.id);
+        expect(screen.queryByRole("slider")).toBeNull();
     });
 
     it("groups rows into Spend and Set aside with % subtotals and pins Buffer last", () => {
@@ -227,8 +199,8 @@ describe("BudgetEditorModal allocations", () => {
 
         const spendable = screen.getByTestId("group-spend");
         const setAside = screen.getByTestId("group-set-aside");
-        expect(within(spendable).getByLabelText(/food/i)).toBeInTheDocument();
-        expect(within(setAside).queryByLabelText(/food/i)).toBeNull();
+        expect(within(spendable).getByText("Food")).toBeInTheDocument();
+        expect(within(setAside).queryByText("Food")).toBeNull();
 
         const expected = (group: "spendable" | "allocation") =>
             parseFloat(
@@ -263,22 +235,25 @@ describe("BudgetEditorModal allocations", () => {
         );
     });
 
-    it("does not render the Locked badge, Presets button or toolbar tooltip", () => {
+    it("locks and unlocks from the actions menu", () => {
         renderModal();
-        fireEvent.click(screen.getByTestId(`lock-${foodCat.id}`));
-
-        expect(screen.queryByText("Locked")).toBeNull();
-        expect(screen.queryByRole("button", { name: /^presets$/i })).toBeNull();
-        expect(
-            screen.queryByRole("button", {
-                name: /category lock explanation/i,
-            }),
-        ).toBeNull();
+        openRow(foodCat.id);
+        const pick = (name: string) => {
+            fireEvent.click(
+                screen.getByRole("button", { name: "Category actions" }),
+            );
+            fireEvent.click(screen.getByRole("menuitem", { name }));
+        };
+        pick("Lock");
+        expect(screen.getByLabelText("Locked")).toBeInTheDocument();
+        pick("Unlock");
+        expect(screen.queryByLabelText("Locked")).toBeNull();
     });
 
     it("edits a category from the actions menu", async () => {
         renderModal();
 
+        openRow(foodCat.id);
         const row = screen.getByTestId(`alloc-row-${foodCat.id}`);
         fireEvent.click(
             within(row).getByRole("button", { name: "Category actions" }),
@@ -299,6 +274,7 @@ describe("BudgetEditorModal allocations", () => {
         );
         renderModal();
 
+        openRow(foodCat.id);
         const row = screen.getByTestId(`alloc-row-${foodCat.id}`);
         fireEvent.click(
             within(row).getByRole("button", { name: "Category actions" }),
@@ -338,7 +314,6 @@ describe("BudgetEditorModal allocations", () => {
 
 describe("BudgetEditorModal income tab and cross-tab validation", () => {
     beforeEach(() => {
-        window.localStorage.removeItem("bb.allocationUnit");
         vi.restoreAllMocks();
     });
 

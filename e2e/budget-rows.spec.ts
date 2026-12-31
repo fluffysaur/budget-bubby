@@ -85,7 +85,12 @@ test.describe("Budget rows on a phone", () => {
             .getByRole("button", { name: /Increase/ })
             .click();
         const next = Number((await amount.inputValue()).replace(/,/g, ""));
-        expect(next % 10).toBe(0);
+        expect(next).toBeGreaterThan(food);
+        // + goes to the next 5%, or as far as Buffer allows
+        await expect(sheet(page).getByRole("slider")).toHaveAttribute(
+            "aria-valuetext",
+            /^\d+%$/,
+        );
         await sheet(page).getByRole("button", { name: "Done" }).click();
         await expect(sheet(page)).toBeHidden();
 
@@ -96,7 +101,9 @@ test.describe("Budget rows on a phone", () => {
 
         // Saved, not just shown: the plan reopens with the exact amount
         await row(page, "Food").getByRole("button").click();
-        await expect(amount).toHaveValue(next.toLocaleString("en-SG"));
+        expect(
+            Number((await amount.inputValue()).replace(/,/g, "")),
+        ).toBeCloseTo(next, 2);
     });
 
     test("an empty Buffer leads to the full editor", async ({ page }) => {

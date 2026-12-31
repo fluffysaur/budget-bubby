@@ -279,10 +279,6 @@ export function DashboardPage({
               daysInMonthOf(toSgtDateString())
             : null;
 
-    const handleOpenPath = useCallback(
-        (path: string) => onNavigateTab?.(path),
-        [onNavigateTab],
-    );
     const handleNavigateBudget = useCallback(
         () => onNavigateTab?.("budget"),
         [onNavigateTab],
@@ -411,7 +407,6 @@ export function DashboardPage({
                                         perspective === "household" &&
                                         members.length > 1
                                     }
-                                    onOpenPath={handleOpenPath}
                                 />
 
                                 {/* Latest expenses this month */}

@@ -10,6 +10,7 @@
  */
 
 import type { Expense } from "../types/finance";
+import type { SetAsideTarget } from "./openSetAside";
 
 /**
  * Transient Bubby reactions. Feedback reactions are ≤400ms; the idle and
@@ -28,7 +29,12 @@ export type BubbyReaction =
     | "waddle"
     | "yawn";
 
-export type ExpenseAddedSource = "form" | "bulk" | "inbox" | "fast-log";
+export type ExpenseAddedSource =
+    | "form"
+    | "bulk"
+    | "inbox"
+    | "fast-log"
+    | "set-aside";
 
 /** `expenseAdded` detail: the created expense, plus where it came from. */
 export type ExpenseAddedDetail = Expense & { source?: ExpenseAddedSource };
@@ -80,6 +86,8 @@ export interface AppEventMap {
     "inbox:open": Record<string, never>;
     /** The Inbox sheet was closed. */
     "inbox:closed": Record<string, never>;
+    /** Open the sheet for one set-aside item. */
+    "setAside:open": SetAsideTarget;
     /** Open the Last Week recap sheet on Home (needs a recap week to exist). */
     "home:open-recap": Record<string, never>;
     /** Open the onboarding guide modal on demand. */

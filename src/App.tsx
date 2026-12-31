@@ -66,6 +66,8 @@ import { PWAUpdateToast } from "./components/pwa/PWAUpdateToast";
 import { WhatsNewHost } from "./components/whatsNew/WhatsNewHost";
 import { PullToRefresh } from "./components/ui/PullToRefresh";
 import { DelightHost } from "./components/bubby/DelightHost";
+import { SetAsideHost } from "./components/budget/SetAsideHost";
+import { KeypadDock } from "./components/ui/KeypadDock";
 import { BubbyLoadingScreen } from "./components/bubby/BubbyLoadingScreen";
 import { useSgtClock } from "./hooks/useBubby";
 import { timeBandKey } from "./lib/bubby/greeting";
@@ -713,6 +715,16 @@ function AppLayoutInner() {
 
             {/* Bubby reactions, honest check-ins, milestones and the Bubby sheet */}
             <DelightHost />
+
+            {/* Set-aside sheet and its Undo, opened from Home and Budget tiles */}
+            <SetAsideHost
+                members={members}
+                categories={categories}
+                onOpenPath={handleSelectTab}
+            />
+
+            {/* Number keypad for every amount field on touch devices */}
+            <KeypadDock />
 
             {/* Global Inbox ("To sort") Sheet */}
             <Suspense fallback={null}>

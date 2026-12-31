@@ -217,6 +217,13 @@ describe("AccountGroupList", () => {
     });
 });
 
+const openBalanceRow = (account: { id: string }) =>
+    fireEvent.click(
+        within(screen.getByTestId(`balance-row-${account.id}`)).getByRole(
+            "button",
+        ),
+    );
+
 describe("UpdateBalanceModal", () => {
     it("does not render when isOpen is false or account is null", () => {
         const { rerender } = render(
@@ -284,13 +291,14 @@ describe("UpdateBalanceModal", () => {
                 onClose={vi.fn()}
             />,
         );
+        openBalanceRow(first);
         const balance = screen.getByLabelText(`Balance for ${first.name}`);
         const save = screen.getByRole("button", { name: /^save/i });
 
         fireEvent.change(balance, { target: { value: "" } });
         expect(balance).toHaveValue("");
         expect(save).toBeDisabled();
-        expect(balance.closest("li")).toHaveTextContent("Prev");
+        expect(balance.closest("li")).toHaveTextContent("Was");
 
         fireEvent.change(balance, { target: { value: "0" } });
         fireEvent.click(save);
@@ -886,9 +894,12 @@ describe("AccountsPage", () => {
             fireEvent.change(searchInput, { target: { value: "Lady" } });
             expect(screen.getByText("UOB Lady's Savings")).toBeInTheDocument();
 
-            // Edit balance directly in the input
-            const balanceInputs = screen.getAllByPlaceholderText("0.00");
-            fireEvent.change(balanceInputs[0], { target: { value: "15000" } });
+            // Tapping the row opens it, ready to type
+            expect(screen.queryByPlaceholderText("0.00")).toBeNull();
+            openBalanceRow(sampleAccounts[0]);
+            const balanceInput = screen.getByPlaceholderText("0.00");
+            expect(balanceInput).toHaveFocus();
+            fireEvent.change(balanceInput, { target: { value: "15000" } });
 
             expect(
                 screen.getByRole("button", { name: /^save 1$/i }),
@@ -926,19 +937,26 @@ describe("AccountsPage", () => {
             expect(screen.queryByText(/no changes to save/i)).toBeNull();
             expect(screen.queryByText(/changed/i)).toBeNull();
 
-            const inputs = screen.getAllByPlaceholderText("0.00");
-            const before = screen.getAllByText(/^Prev/i).length;
-            fireEvent.change(inputs[0], {
-                target: { value: String(sampleAccounts[0].balance + 100) },
+            const [first, second] = sampleAccounts;
+            openBalanceRow(first);
+            const input = screen.getByLabelText(`Balance for ${first.name}`);
+            fireEvent.change(input, {
+                target: { value: String(first.balance + 100) },
             });
-            fireEvent.change(inputs[1], {
-                target: { value: String(sampleAccounts[1].balance + 50) },
+            // Enter, or Next on the keypad, moves to the following row
+            fireEvent.keyDown(input, { key: "Enter" });
+            const nextInput = screen.getByLabelText(
+                `Balance for ${second.name}`,
+            );
+            expect(nextInput).toHaveFocus();
+            expect(screen.getAllByPlaceholderText("0.00")).toHaveLength(1);
+            fireEvent.change(nextInput, {
+                target: { value: String(second.balance + 50) },
             });
 
             expect(
                 screen.getByRole("button", { name: /^save 2$/i }),
             ).toBeEnabled();
-            expect(screen.getAllByText(/^Prev/i).length).toBe(before - 2);
             expect(screen.getByText("S$100.00")).toBeInTheDocument();
             expect(screen.getByText("S$50.00")).toBeInTheDocument();
         });

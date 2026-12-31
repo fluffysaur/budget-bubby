@@ -102,49 +102,6 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             const input = screen.getByLabelText("Amount") as HTMLInputElement;
             expect(input.value).toBe("12.50");
         });
-
-        it("pushes digits correctly and updates value", () => {
-            let val = 0;
-            const onChange = vi.fn((newVal) => {
-                val = newVal;
-            });
-            const { rerender } = render(
-                <CentsFirstAmountInput
-                    value={val}
-                    onChange={onChange}
-                    showKeypad
-                />,
-            );
-
-            // Click '1' -> 0.01
-            fireEvent.click(screen.getByRole("button", { name: "1" }));
-            expect(onChange).toHaveBeenCalledWith(0.01);
-
-            // Rerender with 0.01 and click '2' -> 0.12
-            rerender(
-                <CentsFirstAmountInput
-                    value={0.01}
-                    onChange={onChange}
-                    showKeypad
-                />,
-            );
-            fireEvent.click(screen.getByRole("button", { name: "2" }));
-            expect(onChange).toHaveBeenCalledWith(0.12);
-        });
-
-        it("handles backspace button to pop digits", () => {
-            const onChange = vi.fn();
-            render(
-                <CentsFirstAmountInput
-                    value={12.5}
-                    onChange={onChange}
-                    showKeypad
-                />,
-            );
-            fireEvent.click(screen.getByRole("button", { name: "Backspace" }));
-            // 1250 cents -> 125 cents = 1.25
-            expect(onChange).toHaveBeenCalledWith(1.25);
-        });
     });
 
     /* ------------------------------------------------------------------ */
@@ -312,7 +269,16 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
         const rowOf = (n: number) =>
             within(screen.getByRole("group", { name: `Row ${n}` }));
 
+        /** Rows are lines until tapped. */
+        const openRow = (n: number) => {
+            const line = screen.queryByRole("button", {
+                name: `Edit row ${n}`,
+            });
+            if (line) fireEvent.click(line);
+        };
+
         const fillRow = (n: number, amount: string, item: string) => {
+            openRow(n);
             fireEvent.change(screen.getByLabelText(`Amount for row ${n}`), {
                 target: { value: amount },
             });
@@ -370,8 +336,11 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
             ).toBeInTheDocument();
         });
 
-        it("focuses the first amount on open", () => {
+        it("opens calm on a phone, then a tapped row is ready to type", () => {
             renderModal();
+            expect(screen.queryByLabelText("Amount for row 1")).toBeNull();
+            expect(rowOf(1).getByText("Tap to start")).toBeInTheDocument();
+            openRow(1);
             expect(screen.getByLabelText("Amount for row 1")).toHaveFocus();
         });
 
@@ -422,6 +391,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
 
         it("folds the previous row into a line, with a hint when incomplete", () => {
             renderModal();
+            openRow(1);
             fireEvent.change(screen.getByLabelText("Description for row 1"), {
                 target: { value: "Office teh" },
             });
@@ -464,6 +434,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
 
         it("moves focus with Enter and adds a row after a valid last row", () => {
             renderModal();
+            openRow(1);
             const amount = screen.getByLabelText("Amount for row 1");
             fireEvent.change(amount, { target: { value: "12.5" } });
             fireEvent.keyDown(amount, { key: "Enter" });
@@ -481,6 +452,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
 
         it("does not add a row on Enter when the last row is invalid", () => {
             renderModal();
+            openRow(1);
             const desc = screen.getByLabelText("Description for row 1");
             fireEvent.change(desc, { target: { value: "Lunch" } });
             fireEvent.keyDown(desc, { key: "Enter" });
@@ -493,6 +465,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
         it("shows inline errors only after Add, and opens the broken row", async () => {
             const bulkAddSpy = vi.spyOn(financeService, "bulkAddExpenses");
             renderModal();
+            openRow(1);
             fireEvent.change(screen.getByLabelText("Amount for row 1"), {
                 target: { value: "8" },
             });
@@ -620,6 +593,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 defaultShared: true,
                 defaultPayerId: mockMembers[0].id,
             });
+            openRow(1);
             expect(
                 getSelectTrigger(/Payer for all expenses/i),
             ).toHaveTextContent(mockMembers[0].display_name);
@@ -635,6 +609,7 @@ describe("Ledger Power Tools, Fast Log & Bulk Add", () => {
                 defaultShared: false,
                 defaultPayerId: mockMembers[1].id,
             });
+            openRow(1);
             expect(
                 getSelectTrigger(/Payer for all expenses/i),
             ).toHaveTextContent(mockMembers[1].display_name);

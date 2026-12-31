@@ -36,13 +36,13 @@ export const BulkRowLine = memo(function BulkRowLine({
     const amount = formatRowAmount(row);
 
     return (
-        <li role="group" aria-label={`Row ${index + 1}`}>
+        <li role="group" aria-label={`Row ${index + 1}`} data-tap-row>
             <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onActivate(row.id)}
                 aria-label={`Edit row ${index + 1}`}
-                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1.5 text-left transition-press hover:bg-(--bg-cream) active:scale-[0.99] disabled:opacity-50"
+                className="flex min-h-15 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-(--bg-cream) disabled:opacity-50"
             >
                 <RowCategoryIcon
                     row={row}
@@ -58,18 +58,18 @@ export const BulkRowLine = memo(function BulkRowLine({
                     }`}
                 >
                     {row.item.trim() ||
-                        (blank ? "Empty row" : "No description")}
+                        (blank ? "New expense" : "No description")}
                 </span>
                 {issue ? (
                     <span className="shrink-0 text-xs font-semibold text-(--accent-coral)">
                         {issue}
                     </span>
                 ) : (
-                    amount && (
-                        <span className="shrink-0 font-num text-sm font-bold text-(--text-ink)">
-                            {amount}
-                        </span>
-                    )
+                    <span
+                        className={`shrink-0 text-sm ${amount ? "font-num font-bold text-(--text-ink)" : "font-medium text-(--text-muted)"}`}
+                    >
+                        {amount || "Tap to start"}
+                    </span>
                 )}
             </button>
         </li>

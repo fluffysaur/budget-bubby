@@ -1,24 +1,19 @@
 /**
- * What tapping a set-aside tile does, on Budget and Home: an open one opens
- * Add Expense for what remains, a done one its expenses for the month.
+ * What tapping a set-aside tile does, on Budget and Home: opens the set-aside
+ * sheet, which App hosts so its Undo outlives the page's own cards.
  */
 
-import { expensesPath } from "./sectionPaths";
-import { buildSetAsidePrefill, type SetAsideItem } from "./setAside";
+import { emitAppEvent } from "./appEvents";
+import type { SetAsideItem } from "./setAside";
 
-export function openSetAside(
-    item: SetAsideItem,
-    ownerId: string,
-    month: string,
-    openPath: (path: string) => void,
-): void {
-    if (item.isDone) {
-        openPath(expensesPath({ categoryId: item.categoryId, month }));
-        return;
-    }
-    window.dispatchEvent(
-        new CustomEvent("openQuickAdd", {
-            detail: buildSetAsidePrefill(item, ownerId, month),
-        }),
-    );
+export interface SetAsideTarget {
+    item: SetAsideItem;
+    ownerId: string;
+    month: string;
+    /** Past or locked month: log only, the monthly amount can't change. */
+    readOnly: boolean;
+}
+
+export function openSetAside(target: SetAsideTarget): void {
+    emitAppEvent("setAside:open", target);
 }

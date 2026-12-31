@@ -17,6 +17,7 @@ import { CurrencyInput } from "../ui/CurrencyInput";
 import { TruncatedText } from "../ui/TruncatedText";
 import { PiggyArt } from "./PiggyArt";
 import { dropCoinSchema } from "../../lib/schemas/piggy";
+import { isTouchDevice } from "../../lib/keypad";
 import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface DropCoinModalProps {
@@ -133,7 +134,7 @@ export function DropCoinModal({
                                 clearErrors("_form");
                             }}
                             error={errors._form}
-                            autoFocus
+                            autoFocus={!isTouchDevice()}
                             required
                         />
                     </div>

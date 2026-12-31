@@ -326,6 +326,9 @@ export function BudgetPage({
 
     const openPath = (path: string) =>
         onNavigateTab ? onNavigateTab(path) : window.location.assign(path);
+    const isPlanReadOnly =
+        selectedMonth < getCurrentMonth() ||
+        Boolean(budgetDetail?.budget.is_locked);
     const handleViewBonus = () => openPath(sectionPagePath("plan", "bonus"));
 
     const setAsideGroups = useMemo(
@@ -578,13 +581,14 @@ export function BudgetPage({
                                                 onSelect={(item, ownerId) => {
                                                     if (!budgetDetail) return;
                                                     // The budget on screen can lag the picked month
-                                                    openSetAside(
+                                                    openSetAside({
                                                         item,
                                                         ownerId,
-                                                        budgetDetail.budget
-                                                            .month,
-                                                        openPath,
-                                                    );
+                                                        month: budgetDetail
+                                                            .budget.month,
+                                                        readOnly:
+                                                            isPlanReadOnly,
+                                                    });
                                                 }}
                                                 onAdd={() => handleOpenEditor()}
                                             />
@@ -664,10 +668,7 @@ export function BudgetPage({
                     allocations={baseAllocations}
                     recurringItems={recurringItemsData}
                     selectedMonth={selectedMonth}
-                    readOnly={
-                        selectedMonth < getCurrentMonth() ||
-                        Boolean(budgetDetail?.budget.is_locked)
-                    }
+                    readOnly={isPlanReadOnly}
                     onOpenEditor={handleOpenEditor}
                     onSaved={handleProfileSaved}
                 />

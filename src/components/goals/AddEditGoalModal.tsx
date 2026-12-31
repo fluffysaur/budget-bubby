@@ -39,6 +39,7 @@ import {
     useUpdateGoalMutation,
 } from "../../hooks/finance/goals";
 import { formatISODate } from "../../lib/dateUtils";
+import { isTouchDevice } from "../../lib/keypad";
 import { CurrencyText } from "../ui/CurrencyText";
 import { feedback } from "../../lib/delight/feedback";
 import { formatSGDEstimate, formatSGDTarget } from "../../lib/currency";
@@ -174,7 +175,7 @@ export function AddEditGoalModal({
             setIsSubmitting(false);
 
             const timer = setTimeout(() => {
-                titleInputRef.current?.focus();
+                if (!isTouchDevice()) titleInputRef.current?.focus();
             }, 50);
             return () => clearTimeout(timer);
         }

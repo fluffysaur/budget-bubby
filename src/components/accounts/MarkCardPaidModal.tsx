@@ -18,6 +18,7 @@ import { Alert } from "../ui/Alert";
 import { MetaList } from "../ui/MetaList";
 import { financeService } from "../../services/financeService";
 import { feedback } from "../../lib/delight/feedback";
+import { isTouchDevice } from "../../lib/keypad";
 import { formatDisplayDate } from "../../lib/dateUtils";
 import { getBankDeepLink, openBankApp } from "../../lib/bankDeepLinks";
 import type { CardCycle } from "../../lib/creditCardCycles";
@@ -185,7 +186,7 @@ function MarkCardPaidForm({
                         }}
                         error={errors._form}
                         required
-                        autoFocus
+                        autoFocus={!isTouchDevice()}
                     />
                     <div className="flex items-center justify-between pt-1">
                         <span className="text-xs font-medium text-(--text-muted)">

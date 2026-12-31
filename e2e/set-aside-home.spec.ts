@@ -22,12 +22,12 @@ async function openHome(page: Page, view?: "Alex" | "Sam") {
     await expect(page.getByTestId("left-to-spend-amount")).toBeVisible();
 }
 
-/** Opens a tile and adds the prefilled entry as it is. */
+/** Opens a tile and logs what is left. */
 async function log(page: Page, openTile: Locator) {
     await openTile.click();
-    const form = page.getByRole("dialog");
-    await form.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(form).toBeHidden();
+    const sheet = page.getByTestId("set-aside-sheet");
+    await sheet.getByRole("button", { name: /^Log S\$/ }).click();
+    await expect(sheet).toBeHidden();
 }
 
 test.describe("Set aside on Home", () => {

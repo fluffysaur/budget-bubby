@@ -2,7 +2,7 @@
  * UpdateBalanceModal Component
  * Streamlined, search-enabled balance update modal:
  * - Supports single-account quick edit (when `account` is passed)
- * - Supports multi-account batch update with instant change-detection (no checkboxes required)
+ * - Supports multi-account batch update: tap a row to type, Next moves on
  * - Instant search filter + Category filter pills
  * - Only modified accounts are saved
  * - Smooth entry/exit animations via AnimatedModal
@@ -42,7 +42,6 @@ import {
     ModalFooter,
     useModalRequestClose,
 } from "../ui/AnimatedModal";
-import { TruncatedText } from "../ui/TruncatedText";
 import { Alert } from "../ui/Alert";
 import { Button } from "../ui/Button";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -50,8 +49,8 @@ import { CurrencyInput } from "../ui/CurrencyInput";
 import { Input } from "../ui/Input";
 import { DateButton } from "../ui/DateButton";
 import { FilterChip } from "../ui/FilterChip";
-import { DeltaBadge } from "../ui/DeltaBadge";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
+import { BalanceRow } from "./BalanceRow";
 import { SnapshotHistoryList } from "./SnapshotHistoryList";
 import { recordExercise } from "../../lib/bubby/activity";
 import { feedback } from "../../lib/delight/feedback";
@@ -152,6 +151,8 @@ export function UpdateBalanceModal({
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [balancesMap, setBalancesMap] = useState<Record<string, string>>({});
     const [notesMap, setNotesMap] = useState<Record<string, string>>({});
+    /** The one row being typed in; the rest are plain text until tapped. */
+    const [openRowId, setOpenRowId] = useState<string | null>(null);
     const [typeFilter, setTypeFilter] = useState<
         "All" | "Cash" | "Investment" | "CPF"
     >("All");
@@ -183,6 +184,7 @@ export function UpdateBalanceModal({
         setError(null);
         resetErrors();
         setRowErrors({});
+        setOpenRowId(null);
         setIsSubmitting(false);
         setSearchQuery("");
 
@@ -304,6 +306,16 @@ export function UpdateBalanceModal({
     };
 
     // --- Handlers for Multi Mode ---
+    const handleRowChange = (id: string, value: string) => {
+        setBalancesMap((prev) => ({ ...prev, [id]: value }));
+        setRowErrors((prev) => {
+            if (!(id in prev)) return prev;
+            const next = { ...prev };
+            delete next[id];
+            return next;
+        });
+    };
+
     const handleMultiSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -320,6 +332,7 @@ export function UpdateBalanceModal({
                 setRowErrors({
                     [acc.id]: `Invalid balance for ${acc.name}. Please enter numbers only.`,
                 });
+                setOpenRowId(acc.id);
                 return;
             }
 
@@ -643,97 +656,32 @@ export function UpdateBalanceModal({
                             No Matches
                         </div>
                     ) : (
-                        <ul className="-mx-4 -my-2 sm:-mx-5 divide-y divide-(--border-subtle)">
-                            {filteredAccounts.map((acc) => {
-                                const currentVal = acc.balance;
-                                const enteredVal = parseFloat(
-                                    balancesMap[acc.id] ?? "",
-                                );
-                                const isModified =
-                                    !isNaN(enteredVal) &&
-                                    Math.abs(enteredVal - currentVal) >= 0.01;
-                                const diff = !isNaN(enteredVal)
-                                    ? enteredVal - currentVal
-                                    : 0;
-
+                        <ul
+                            data-tap-list
+                            className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-slab) bg-(--bg-card) shadow-slab"
+                        >
+                            {filteredAccounts.map((acc, index) => {
+                                const next = filteredAccounts[index + 1];
                                 return (
-                                    <li
+                                    <BalanceRow
                                         key={acc.id}
-                                        className={`flex flex-wrap items-center gap-2.5 px-4 sm:px-5 py-2.5 transition-colors ${
-                                            isModified
-                                                ? "bg-(--pastel-lilac-light)"
-                                                : ""
-                                        }`}
-                                    >
-                                        <div className="h-7 w-7 rounded-xl bg-(--bg-canvas) border border-(--border-subtle) flex items-center justify-center text-xs shrink-0">
-                                            {acc.type === "Cash"
-                                                ? "💵"
-                                                : acc.type === "Investment"
-                                                  ? "📈"
-                                                  : "🏛️"}
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <TruncatedText
-                                                text={acc.name}
-                                                className="text-xs sm:text-sm font-semibold text-(--text-ink)"
-                                            />
-                                            <div className="mt-0.5 flex min-h-5 items-center text-2xs font-medium text-(--text-muted)">
-                                                {isModified ? (
-                                                    <DeltaBadge
-                                                        value={diff}
-                                                        goodWhen="up"
-                                                        display={
-                                                            <>
-                                                                {diff > 0
-                                                                    ? "+"
-                                                                    : "-"}
-                                                                <CurrencyText
-                                                                    amount={Math.abs(
-                                                                        diff,
-                                                                    )}
-                                                                />
-                                                            </>
-                                                        }
-                                                    />
-                                                ) : (
-                                                    <span>
-                                                        Prev{" "}
-                                                        <CurrencyText
-                                                            className="font-semibold"
-                                                            amount={currentVal}
-                                                            tone="muted"
-                                                        />
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="basis-full">
-                                            <CurrencyInput
-                                                aria-label={`Balance for ${acc.name}`}
-                                                entry="cents"
-                                                allowNegative
-                                                value={
-                                                    balancesMap[acc.id] ?? ""
-                                                }
-                                                onValueChange={(v) => {
-                                                    setBalancesMap((prev) => ({
-                                                        ...prev,
-                                                        [acc.id]: v,
-                                                    }));
-                                                    setRowErrors((prev) => {
-                                                        if (!(acc.id in prev))
-                                                            return prev;
-                                                        const next = {
-                                                            ...prev,
-                                                        };
-                                                        delete next[acc.id];
-                                                        return next;
-                                                    });
-                                                }}
-                                                error={rowErrors[acc.id]}
-                                            />
-                                        </div>
-                                    </li>
+                                        account={acc}
+                                        value={balancesMap[acc.id] ?? ""}
+                                        error={rowErrors[acc.id]}
+                                        isOpen={openRowId === acc.id}
+                                        hasNext={Boolean(next)}
+                                        onToggle={() =>
+                                            setOpenRowId((prev) =>
+                                                prev === acc.id ? null : acc.id,
+                                            )
+                                        }
+                                        onNext={() =>
+                                            setOpenRowId(next?.id ?? null)
+                                        }
+                                        onValueChange={(v) =>
+                                            handleRowChange(acc.id, v)
+                                        }
+                                    />
                                 );
                             })}
                         </ul>
@@ -741,7 +689,7 @@ export function UpdateBalanceModal({
                 </ModalBody>
 
                 {/* Footer Actions */}
-                <ModalFooter className="justify-between">
+                <ModalFooter className="keypad-hides justify-between">
                     <Button
                         variant="ghost"
                         onClick={onClose}

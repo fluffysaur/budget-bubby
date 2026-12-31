@@ -31,8 +31,11 @@ test.describe("Modal behaviour", () => {
 
         if (isMobile) {
             // Anchored to the bottom edge
+            // Add Expense opens with our keypad, so the sheet sits on top of it
+            const keypad = await page.getByTestId("keypad-dock").boundingBox();
+            const bottom = keypad?.y ?? viewport.height;
             expect(
-                Math.abs(box.y + box.height - viewport.height),
+                Math.abs(box.y + box.height - bottom),
             ).toBeLessThanOrEqual(2);
         } else {
             // Centred both ways

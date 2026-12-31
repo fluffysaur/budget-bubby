@@ -20,7 +20,6 @@ export interface SetAsideHomeCardProps {
     memberIds: readonly string[];
     /** Combined view: head each group with its owner. */
     byPerson: boolean;
-    onOpenPath: (path: string) => void;
 }
 
 export function SetAsideHomeCard({
@@ -28,7 +27,6 @@ export function SetAsideHomeCard({
     members,
     memberIds,
     byPerson,
-    onOpenPath,
 }: SetAsideHomeCardProps) {
     const today = useToday();
     const paydays = useMemberPaydays(memberIds);
@@ -46,12 +44,12 @@ export function SetAsideHomeCard({
                             members={members}
                             byPerson={byPerson}
                             onSelect={(item, ownerId) =>
-                                openSetAside(
+                                openSetAside({
                                     item,
                                     ownerId,
-                                    budget.budget.month,
-                                    onOpenPath,
-                                )
+                                    month: budget.budget.month,
+                                    readOnly: Boolean(budget.budget.is_locked),
+                                })
                             }
                         />
                     </div>
