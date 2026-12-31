@@ -43,6 +43,9 @@ docs/superpowers/
 # Supabase CLI local state (project link)
 supabase/.temp/
 
+# Vercel CLI local state (project link)
+.vercel
+
 # Playwright Test Artifacts
 playwright-report/
 test-results/
