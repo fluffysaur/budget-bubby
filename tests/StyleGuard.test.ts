@@ -57,6 +57,23 @@ describe("Style guard", () => {
         expect(FILES.filter((f) => isUi(f.path)).length).toBeGreaterThan(100);
     });
 
+    it("draws Bubby's world without black outlines", () => {
+        // BubbyConstruction is unused; eyes are the only inked lines elsewhere
+        const isArt = (path: string) =>
+            /^(components\/(bubby|inbox|piggy)\/|components\/ui\/BubbyIcon|lib\/bubby\/)/.test(
+                path,
+            );
+        expect(findMatches(/#141414/, isArt)).toEqual([]);
+        expect(
+            findMatches(/stroke(=\{|: )INK/, isArt).filter(
+                (m) =>
+                    !/^components\/(bubby\/parts\/Face|ui\/BubbyIcon|piggy\/PiggyArt)\.tsx/.test(
+                        m,
+                    ),
+            ),
+        ).toEqual([]);
+    });
+
     it("has no inked outlines or hard offset shadows", () => {
         expect(findMatches(/border-ink|shadow-cute|card-cute/)).toEqual([]);
     });

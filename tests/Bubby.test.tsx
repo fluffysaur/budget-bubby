@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Bubby } from "../src/components/bubby/Bubby";
+import { EDGE, INK } from "../src/lib/bubby/anchors";
 
 function layers(container: HTMLElement): string[] {
     return Array.from(container.querySelectorAll("[data-layer]")).map(
@@ -65,5 +66,37 @@ describe("Bubby", () => {
             container.querySelector("svg")?.getAttribute("data-reaction"),
         ).toBe("reunion");
         expect(container.querySelector('[data-overlay="tears"]')).toBeNull();
+    });
+
+    it("has a white sticker edge and draws ink only on the eyes, for every body and mood", () => {
+        for (const body of ["regular", "chubby", "lean", "buff"] as const) {
+            for (const mood of [
+                "normal",
+                "rumbly",
+                "teary",
+                "missyou",
+            ] as const) {
+                for (const size of ["mini", "md"] as const) {
+                    const { container, unmount } = render(
+                        <Bubby
+                            body={body}
+                            mood={mood}
+                            size={size}
+                            scarf="#c5a8f5"
+                        />,
+                    );
+                    expect(
+                        container.querySelectorAll(
+                            `g[fill="${EDGE}"][stroke="${EDGE}"]`,
+                        ),
+                    ).toHaveLength(3);
+                    const inked = Array.from(
+                        container.querySelectorAll(`[stroke="${INK}"]`),
+                    ).filter((el) => !el.closest(".bubby-eyes"));
+                    expect(inked).toHaveLength(0);
+                    unmount();
+                }
+            }
+        }
     });
 });

@@ -1,10 +1,15 @@
 /**
- * Unhatched Bubby egg: Warm Oat SVG matching Bubby's stroke weight and palette.
+ * Unhatched Bubby egg: a warm shell with Bubby's white sticker edge.
  * Shows progressive cracks (`cracks`: 0..4) as onboarding quests complete, and
  * wobbles gently when tapped or ready to hatch (`cracks >= 4`).
  */
 
-import { INK } from "../../lib/bubby/anchors";
+import {
+    EDGE,
+    EGG_CRACK,
+    EGG_LINE,
+    EGG_SHELL,
+} from "../../lib/bubby/anchors";
 import type { BubbySize } from "./Bubby";
 
 const SIZE_CLASS: Record<BubbySize, string> = {
@@ -16,12 +21,8 @@ const SIZE_CLASS: Record<BubbySize, string> = {
     lg: "h-40 w-40",
 };
 
-const STROKE = {
-    stroke: INK,
-    strokeWidth: 11,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-};
+const EGG =
+    "M 256 106 C 328 106 382 214 382 314 C 382 398 328 450 256 450 C 184 450 130 398 130 314 C 130 214 184 106 256 106 Z";
 
 export interface BubbyEggProps {
     /** Number of completed starter quests (0..4) controlling crack stages. */
@@ -89,16 +90,23 @@ export function BubbyEgg({
 
                 {/* Egg shell */}
                 <path
-                    d="M 256 106 C 328 106 382 214 382 314 C 382 398 328 450 256 450 C 184 450 130 398 130 314 C 130 214 184 106 256 106 Z"
-                    fill="var(--bg-card, #fffdf7)"
-                    {...STROKE}
+                    d={EGG}
+                    fill={EDGE}
+                    stroke={EDGE}
+                    strokeWidth={compact ? 44 : 30}
+                />
+                <path
+                    d={EGG}
+                    fill={EGG_SHELL}
+                    stroke={EGG_LINE}
+                    strokeWidth={compact ? 12 : 6}
                 />
 
                 {/* Soft highlight */}
                 <path
                     d="M 184 218 C 174 248 170 282 174 312"
                     fill="none"
-                    stroke="var(--bg-cream, #f8f3eb)"
+                    stroke="#ffffff"
                     strokeWidth="16"
                     strokeLinecap="round"
                 />
@@ -132,7 +140,7 @@ export function BubbyEgg({
                     <path
                         d="M 288 186 L 266 222 L 292 246 L 274 274"
                         fill="none"
-                        stroke={INK}
+                        stroke={EGG_CRACK}
                         strokeWidth={compact ? 14 : 10}
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -144,7 +152,7 @@ export function BubbyEgg({
                     <path
                         d="M 266 222 L 234 236 L 214 218"
                         fill="none"
-                        stroke={INK}
+                        stroke={EGG_CRACK}
                         strokeWidth={compact ? 13 : 9}
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -156,7 +164,7 @@ export function BubbyEgg({
                     <path
                         d="M 274 274 L 312 296 L 344 282 M 234 236 L 212 276 L 178 292"
                         fill="none"
-                        stroke={INK}
+                        stroke={EGG_CRACK}
                         strokeWidth={compact ? 13 : 9}
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -165,7 +173,13 @@ export function BubbyEgg({
 
                 {/* Stage 4: ready-to-hatch sparkles */}
                 {ready && !compact && (
-                    <g fill="var(--pastel-butter, #fde68a)" stroke={INK} strokeWidth="6">
+                    <g
+                        fill="var(--pastel-butter, #fde68a)"
+                        stroke={EDGE}
+                        strokeWidth="12"
+                        strokeLinejoin="round"
+                        paintOrder="stroke"
+                    >
                         <path d="M 116 164 L 124 184 L 144 192 L 124 200 L 116 220 L 108 200 L 88 192 L 108 184 Z" />
                         <path d="M 398 152 L 404 168 L 420 174 L 404 180 L 398 196 L 392 180 L 376 174 L 392 168 Z" />
                     </g>

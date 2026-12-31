@@ -1,32 +1,38 @@
 /**
- * Little snack treats for Bubby's collection (inline SVG, 64x64).
+ * Little snack treats for Bubby's collection (inline SVG, 64x64), drawn like
+ * the app icon: white sticker edge, details in a darker tone, no outlines.
  */
 
-import { COIN, INK, PINK } from "../../lib/bubby/anchors";
+import { COIN, INK, PINK, shade } from "../../lib/bubby/anchors";
+import { StickerEdge } from "../ui/stickers/StickerEdge";
 
-const line = {
-    stroke: INK,
-    strokeWidth: 4,
-    strokeLinejoin: "round" as const,
-    strokeLinecap: "round" as const,
-};
+const FISH = "#8fc0e6";
+const TOAST = "#e9b872";
+const SPONGE = "#f8d49c";
+const DOUGH = "#f5dfc6";
+
+function line(color: string, width = 3) {
+    return {
+        fill: "none",
+        stroke: shade(color),
+        strokeWidth: width,
+        strokeLinejoin: "round" as const,
+        strokeLinecap: "round" as const,
+    };
+}
 
 function Art({ id }: { id: string }) {
     switch (id) {
         case "fish":
             return (
                 <g>
+                    <path d="M 45 32 L 58 21 L 58 43 Z" fill={shade(FISH, 88)} />
                     <path
-                        d="M 10 32 C 20 18 40 18 48 32 C 40 46 20 46 10 32 Z"
-                        fill="#9cc7e8"
-                        {...line}
+                        d="M 8 32 C 18 16 41 16 50 32 C 41 48 18 48 8 32 Z"
+                        fill={FISH}
                     />
-                    <path
-                        d="M 48 32 L 58 22 L 58 42 Z"
-                        fill="#9cc7e8"
-                        {...line}
-                    />
-                    <circle cx="20" cy="30" r="2.5" fill={INK} />
+                    <path d="M 29 25 q 5 7 0 14" {...line(FISH)} />
+                    <circle cx="19" cy="29" r="3" fill={INK} />
                 </g>
             );
         case "popsicle":
@@ -39,60 +45,50 @@ function Art({ id }: { id: string }) {
                         height="18"
                         rx="4"
                         fill="#d9b38c"
-                        {...line}
                     />
                     <rect
-                        x="18"
-                        y="8"
-                        width="28"
-                        height="38"
-                        rx="12"
+                        x="17"
+                        y="7"
+                        width="30"
+                        height="40"
+                        rx="13"
                         fill={PINK}
-                        {...line}
                     />
-                    <path d="M 18 22 L 46 22" {...line} fill="none" />
+                    <path d="M 27 18 L 27 36 M 37 18 L 37 36" {...line(PINK)} />
                 </g>
             );
         case "cake":
             return (
                 <g>
-                    <path
-                        d="M 8 46 L 56 46 L 56 30 L 8 38 Z"
-                        fill="#fde2b8"
-                        {...line}
-                    />
-                    <path
-                        d="M 8 38 L 56 30 L 34 20 Z"
-                        fill="#ffffff"
-                        {...line}
-                    />
-                    <circle cx="36" cy="18" r="5" fill="#e2463b" {...line} />
+                    <path d="M 7 47 L 57 47 L 57 30 L 7 38 Z" fill={SPONGE} />
+                    <path d="M 7 39 L 57 30 L 34 19 Z" fill="#fbc6df" />
+                    <path d="M 8 43 L 56 39" {...line("#fbc6df", 3.5)} />
+                    <circle cx="36" cy="17" r="6" fill="#e2463b" />
                 </g>
             );
         case "kaya-toast":
             return (
                 <g>
                     <rect
-                        x="10"
-                        y="14"
-                        width="44"
-                        height="36"
-                        rx="10"
-                        fill="#e9b872"
-                        {...line}
+                        x="8"
+                        y="12"
+                        width="48"
+                        height="40"
+                        rx="12"
+                        fill={TOAST}
                     />
                     <rect
-                        x="16"
-                        y="20"
-                        width="32"
-                        height="24"
-                        rx="6"
+                        x="15"
+                        y="19"
+                        width="34"
+                        height="26"
+                        rx="7"
                         fill="#fff3d6"
                     />
                     <path
-                        d="M 18 32 L 46 32"
+                        d="M 20 32 L 44 32"
                         stroke="#7fb069"
-                        strokeWidth="6"
+                        strokeWidth="7"
                         strokeLinecap="round"
                     />
                 </g>
@@ -100,15 +96,10 @@ function Art({ id }: { id: string }) {
         case "curry-puff":
             return (
                 <g>
-                    <path
-                        d="M 8 42 C 8 18 56 18 56 42 Z"
-                        fill={COIN}
-                        {...line}
-                    />
+                    <path d="M 6 44 C 6 15 58 15 58 44 Z" fill={COIN} />
                     <path
                         d="M 12 40 q 4 -6 8 0 q 4 -6 8 0 q 4 -6 8 0 q 4 -6 8 0 q 4 -6 8 0"
-                        fill="none"
-                        {...line}
+                        {...line(COIN)}
                     />
                 </g>
             );
@@ -117,14 +108,12 @@ function Art({ id }: { id: string }) {
             return (
                 <g>
                     <path
-                        d="M 8 40 C 8 22 56 22 56 40 C 46 48 18 48 8 40 Z"
-                        fill="#f4f1ec"
-                        {...line}
+                        d="M 5 44 C 5 37 8 32 12 30 C 12 23 19 20 23 23 C 25 16 34 15 37 21 C 42 17 49 20 49 27 C 55 29 59 36 59 44 C 48 53 16 53 5 44 Z"
+                        fill={DOUGH}
                     />
                     <path
-                        d="M 22 28 q 4 6 0 10 M 32 26 q 4 6 0 12 M 42 28 q 4 6 0 10"
-                        fill="none"
-                        {...line}
+                        d="M 12 30 q 5 2 6 9 M 23 23 q 5 4 4 14 M 37 21 q -1 7 1 15 M 49 27 q -5 3 -4 11"
+                        {...line(DOUGH)}
                     />
                 </g>
             );
@@ -139,8 +128,14 @@ export function SnackArt({
     className?: string;
 }) {
     return (
-        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-            <Art id={id} />
+        <svg
+            viewBox="0 0 64 64"
+            className={`overflow-visible ${className}`}
+            aria-hidden="true"
+        >
+            <StickerEdge width={8}>
+                <Art id={id} />
+            </StickerEdge>
         </svg>
     );
 }

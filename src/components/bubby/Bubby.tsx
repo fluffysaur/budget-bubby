@@ -1,5 +1,6 @@
 /**
- * Bubby, a household member's penguin: one layered inline SVG. An optional
+ * Bubby, a household member's penguin: one layered inline SVG, drawn like the
+ * app icon (white sticker edge, no black outlines). An optional
  * scarf colour tells partners' penguins apart. Four body shapes
  * (regular, chubby, lean, buff) with visual mood overlays (rumbly tummy,
  * tears, a little "miss you" sign). Moods are never named in the UI.
@@ -20,7 +21,7 @@ import {
 import { useBubbyIdle } from "../../hooks/useBubbyIdle";
 import type { BubbyBody, BubbyMood } from "../../lib/bubby/body";
 import type { BubbyReaction } from "../../lib/appEvents";
-import { BodyShape, Scarf } from "./parts/BodyShape";
+import { BodyEdge, BodyShape, Scarf } from "./parts/BodyShape";
 import { Beak, Cheeks, Eyes } from "./parts/Face";
 import {
     Dust,
@@ -144,6 +145,16 @@ export function Bubby({
 
             <g data-layer="idle" className="bubby-idle">
                 <g data-layer="body" className="bubby-body">
+                    {/* Sticker edge; the left one waves with its flipper */}
+                    <BodyEdge body={body} part="body" compact={compact} />
+                    <g className="bubby-flipper-l">
+                        <BodyEdge
+                            body={body}
+                            part="flipperL"
+                            compact={compact}
+                        />
+                    </g>
+                    <BodyEdge body={body} part="flipperR" compact={compact} />
                     <BodyShape body={body} part="body" uid={uid} />
                     {face.overlay === "rumble" && <Rumble />}
                     {scarf && (
@@ -159,9 +170,10 @@ export function Bubby({
                         <g className="bubby-face">
                             <Eyes
                                 shape={eyes}
+                                compact={compact}
                                 blinkDelay={blinkDelayFor(instanceId)}
                             />
-                            {face.blush && <Cheeks lines={!compact} />}
+                            {face.blush && <Cheeks />}
                             <Beak shape={beak} />
                             {face.overlay === "tears" && <Tears />}
                         </g>

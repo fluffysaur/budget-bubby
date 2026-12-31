@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { INK } from "../../lib/bubby/anchors";
+import { EDGE, EGG_SHELL } from "../../lib/bubby/anchors";
 import type { BubbyBody } from "../../lib/bubby/body";
 import { playEggCrack, playHatchFanfare } from "../../lib/soundEffects";
 import { AnimatedModal } from "../ui/AnimatedModal";
@@ -43,10 +43,10 @@ function SplitEggshell({ accent }: { accent?: string }) {
             <g className="animate-shell-top">
                 <path
                     d="M 138 268 L 194 242 L 246 276 L 304 236 L 374 268 C 366 184 318 106 256 106 C 194 106 146 184 138 268 Z"
-                    fill="var(--bg-card, #fffdf7)"
-                    stroke={INK}
-                    strokeWidth="11"
-                    strokeLinecap="round"
+                    fill={EGG_SHELL}
+                    stroke={EDGE}
+                    strokeWidth="28"
+                    paintOrder="stroke"
                     strokeLinejoin="round"
                 />
                 <circle cx="224" cy="188" r="12" fill={speckle} />
@@ -54,10 +54,10 @@ function SplitEggshell({ accent }: { accent?: string }) {
             <g className="animate-shell-bottom">
                 <path
                     d="M 138 286 L 194 260 L 246 294 L 304 254 L 374 286 C 380 300 382 312 382 322 C 382 400 328 450 256 450 C 184 450 130 400 130 322 C 130 312 132 300 138 286 Z"
-                    fill="var(--bg-card, #fffdf7)"
-                    stroke={INK}
-                    strokeWidth="11"
-                    strokeLinecap="round"
+                    fill={EGG_SHELL}
+                    stroke={EDGE}
+                    strokeWidth="28"
+                    paintOrder="stroke"
                     strokeLinejoin="round"
                 />
                 <circle cx="198" cy="356" r="18" fill={speckle} />

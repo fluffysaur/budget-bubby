@@ -4,20 +4,21 @@
  */
 
 import type { BubbyBody } from "../../../lib/bubby/body";
-import { BEAK, FEATHER, INK, SCARF_ANCHOR } from "../../../lib/bubby/anchors";
-
-const STROKE = {
-    stroke: INK,
-    strokeWidth: 11,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-};
+import {
+    BEAK,
+    EDGE,
+    FEATHER,
+    SCARF_ANCHOR,
+    shade,
+} from "../../../lib/bubby/anchors";
 
 interface Shape {
     body: string;
     mask: string;
     flipperL: string;
     flipperR: string;
+    /** Top of the head, where the feather tuft sits. */
+    top: number;
     headband?: { y: number; half: number; color: string };
 }
 
@@ -28,6 +29,7 @@ const SHAPES: Record<BubbyBody, Shape> = {
         flipperL: "M 144 286 C 106 248 62 220 58 248 C 54 280 82 344 138 378 Z",
         flipperR:
             "M 368 330 C 410 358 438 398 426 420 C 416 438 386 428 366 408 Z",
+        top: 124,
     },
     chubby: {
         body: "M 112 462 C 84 400 96 320 128 262 C 156 180 200 136 256 136 C 312 136 356 180 384 262 C 416 320 428 400 400 462 Z",
@@ -35,6 +37,7 @@ const SHAPES: Record<BubbyBody, Shape> = {
         flipperL: "M 132 304 C 96 274 58 256 56 282 C 54 310 84 352 126 378 Z",
         flipperR:
             "M 384 334 C 428 362 452 400 440 422 C 430 440 400 430 380 410 Z",
+        top: 136,
     },
     lean: {
         body: "M 160 462 C 146 384 150 300 158 240 C 170 160 208 112 256 112 C 304 112 342 160 354 240 C 362 300 366 384 352 462 Z",
@@ -43,6 +46,7 @@ const SHAPES: Record<BubbyBody, Shape> = {
             "M 164 284 C 132 248 96 224 92 248 C 88 274 116 336 160 372 Z",
         flipperR:
             "M 348 326 C 382 356 402 396 392 416 C 384 432 360 422 346 404 Z",
+        top: 112,
         headband: { y: 176, half: 92, color: "var(--pastel-mint, #bbf7d0)" },
     },
     buff: {
@@ -52,9 +56,30 @@ const SHAPES: Record<BubbyBody, Shape> = {
             "M 132 304 C 88 296 50 256 68 222 C 82 196 112 212 120 238 C 134 236 150 252 146 276 Z",
         flipperR:
             "M 380 304 C 424 296 462 256 444 222 C 430 196 400 212 392 238 C 378 236 362 252 366 276 Z",
+        top: 128,
         headband: { y: 172, half: 108, color: "var(--pastel-coral, #fecdd3)" },
     },
 };
+
+/** The two feathers on top of the head, as on the app icon. */
+function Tuft({ top }: { top: number }) {
+    return (
+        <g transform={`translate(-4 ${top - 112})`}>
+            <path d="M 254 118 C 242 84 216 76 214 92 C 212 104 230 114 244 124 Z" />
+            <path d="M 258 118 C 268 78 300 72 300 90 C 300 104 282 114 266 124 Z" />
+        </g>
+    );
+}
+
+function Feet({ body }: { body: BubbyBody }) {
+    const rx = body === "chubby" ? 34 : 30;
+    return (
+        <>
+            <ellipse cx="220" cy="467" rx={rx} ry="12" />
+            <ellipse cx="292" cy="467" rx={rx} ry="12" />
+        </>
+    );
+}
 
 export interface BodyShapeProps {
     body: BubbyBody;
@@ -62,17 +87,45 @@ export interface BodyShapeProps {
     uid?: string;
 }
 
+export interface BodyEdgeProps extends Omit<BodyShapeProps, "uid"> {
+    /** Thicker, so the edge still reads at header size. */
+    compact?: boolean;
+}
+
+/**
+ * The white sticker edge behind one part. Draw every edge before any part, so
+ * the edge only shows round the whole penguin and not between its parts.
+ */
+export function BodyEdge({ body, part, compact = false }: BodyEdgeProps) {
+    const shape = SHAPES[body];
+    return (
+        <g
+            fill={EDGE}
+            stroke={EDGE}
+            strokeWidth={compact ? 44 : 30}
+            strokeLinejoin="round"
+        >
+            {part === "body" ? (
+                <>
+                    <path d={shape.body} />
+                    <Tuft top={shape.top} />
+                    <Feet body={body} />
+                </>
+            ) : (
+                <path d={shape[part]} />
+            )}
+        </g>
+    );
+}
+
 /** One part of a body: the torso (with feet, mask and extras) or a flipper. */
 export function BodyShape({ body, part, uid }: BodyShapeProps) {
     const shape = SHAPES[body];
     const featherFill = uid ? `url(#bubby-feather-${uid})` : FEATHER;
     const bellyFill = uid ? `url(#bubby-belly-${uid})` : "#ffffff";
-    if (part === "flipperL")
-        return <path d={shape.flipperL} fill={featherFill} {...STROKE} />;
-    if (part === "flipperR")
-        return <path d={shape.flipperR} fill={featherFill} {...STROKE} />;
+    if (part !== "body") return <path d={shape[part]} fill={FEATHER} />;
 
-    const footRx = body === "chubby" ? 34 : 30;
+    const band = shape.headband;
     return (
         <g>
             {uid && (
@@ -101,25 +154,13 @@ export function BodyShape({ body, part, uid }: BodyShapeProps) {
                     </linearGradient>
                 </defs>
             )}
-            <ellipse
-                cx="220"
-                cy="466"
-                rx={footRx}
-                ry="11"
-                fill={BEAK}
-                stroke={INK}
-                strokeWidth="7"
-            />
-            <ellipse
-                cx="292"
-                cy="466"
-                rx={footRx}
-                ry="11"
-                fill={BEAK}
-                stroke={INK}
-                strokeWidth="7"
-            />
-            <path d={shape.body} fill={featherFill} {...STROKE} />
+            <g fill={BEAK}>
+                <Feet body={body} />
+            </g>
+            <path d={shape.body} fill={featherFill} />
+            <g fill="#343e4a">
+                <Tuft top={shape.top} />
+            </g>
             <ellipse
                 cx="192"
                 cy="172"
@@ -129,43 +170,27 @@ export function BodyShape({ body, part, uid }: BodyShapeProps) {
                 fill="#ffffff"
                 opacity="0.88"
             />
-            <path d={shape.mask} fill={bellyFill} {...STROKE} />
-            {shape.headband && (
+            <path d={shape.mask} fill={bellyFill} />
+            {band && (
                 <path
-                    d={`M ${256 - shape.headband.half} ${shape.headband.y + 6} Q 256 ${shape.headband.y - 18} ${256 + shape.headband.half} ${shape.headband.y + 6}`}
+                    d={`M ${256 - band.half} ${band.y + 6} Q 256 ${band.y - 18} ${256 + band.half} ${band.y + 6}`}
                     fill="none"
-                    stroke={INK}
-                    strokeWidth="26"
+                    stroke={band.color}
+                    strokeWidth="20"
                     strokeLinecap="round"
                 />
             )}
-            {shape.headband && (
+            {(body === "buff" || body === "chubby") && (
                 <path
-                    d={`M ${256 - shape.headband.half} ${shape.headband.y + 6} Q 256 ${shape.headband.y - 18} ${256 + shape.headband.half} ${shape.headband.y + 6}`}
+                    d={
+                        body === "buff"
+                            ? "M 232 392 q 24 10 48 0 M 232 420 q 24 10 48 0 M 256 380 L 256 440"
+                            : "M 226 430 q 30 16 60 0"
+                    }
                     fill="none"
-                    stroke={shape.headband.color}
-                    strokeWidth="14"
-                    strokeLinecap="round"
-                />
-            )}
-            {body === "buff" && (
-                <path
-                    d="M 232 392 q 24 10 48 0 M 232 420 q 24 10 48 0 M 256 380 L 256 440"
-                    fill="none"
-                    stroke={INK}
+                    stroke="#d3c3ca"
                     strokeWidth="5"
                     strokeLinecap="round"
-                    opacity="0.35"
-                />
-            )}
-            {body === "chubby" && (
-                <path
-                    d="M 226 430 q 30 16 60 0"
-                    fill="none"
-                    stroke={INK}
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    opacity="0.3"
                 />
             )}
         </g>
@@ -183,17 +208,15 @@ export interface ScarfProps {
 export function Scarf({ body, color, compact = false }: ScarfProps) {
     const { y, half } = SCARF_ANCHOR[body];
     const band = `M ${256 - half} ${y} Q 256 ${y + 30} ${256 + half} ${y}`;
-    const width = compact ? 46 : 30;
-    const tail = `M 288 ${y + 14} L 296 ${y + 50} L 324 ${y + 46} L 316 ${y + 8} Z`;
+    const width = compact ? 48 : 32;
     return (
         <g data-layer="scarf" data-scarf={color}>
-            <path
-                d={band}
-                fill="none"
-                stroke={INK}
-                strokeWidth={width + 14}
-                strokeLinecap="round"
-            />
+            {!compact && (
+                <path
+                    d={`M 286 ${y + 14} L 294 ${y + 62} Q 310 ${y + 68} 326 ${y + 58} L 318 ${y + 8} Z`}
+                    fill={shade(color, 84)}
+                />
+            )}
             <path
                 d={band}
                 fill="none"
@@ -212,7 +235,6 @@ export function Scarf({ body, color, compact = false }: ScarfProps) {
                     opacity="0.45"
                 />
             )}
-            {!compact && <path d={tail} fill={color} {...STROKE} />}
         </g>
     );
 }

@@ -26,8 +26,12 @@ const SIZE_CLASS: Record<NonNullable<PiggyArtProps["size"]>, string> = {
     lg: "h-36 w-36",
 };
 
-/* Dark in both themes: the piggy is a pastel sticker with a fixed ink outline */
-const INK = "var(--text-on-pastel, #1a1a1a)";
+/* Fixed in both themes: a pastel sticker with a white edge. Ink is for the
+   eyes, nostrils and slot; edges inside the piggy are a deeper pink. */
+const INK = "var(--text-on-pastel, #241b20)";
+const EDGE = "#ffffff";
+const PINK_LINE = "#df86cc";
+const GOLD_LINE = "#d9a62e";
 const PINK = "var(--pastel-pink, #fcbffa)";
 const PINK_LIGHT = "#fde4f7";
 const PINK_DEEP = "#f49be6";
@@ -56,9 +60,10 @@ function Sparkle({ x, y, s }: { x: number; y: number; s: number }) {
             transform={`translate(${x} ${y}) scale(${s})`}
             d="M0-10L3-3 10 0 3 3 0 10-3 3-10 0-3-3z"
             fill={BUTTER}
-            stroke={INK}
-            strokeWidth="2.5"
+            stroke={EDGE}
+            strokeWidth="6"
             strokeLinejoin="round"
+            paintOrder="stroke"
         />
     );
 }
@@ -70,6 +75,26 @@ function ShinyEye({ x, y }: { x: number; y: number }) {
             <circle cx={x + 3.5} cy={y - 4} r="3.8" fill="#ffffff" />
             <circle cx={x - 3.5} cy={y + 3.5} r="1.6" fill="#ffffff" />
         </>
+    );
+}
+
+/** The white sticker edge behind the piggy: feet, ears and body in one. */
+function PiggyEdge() {
+    return (
+        <g
+            fill={EDGE}
+            stroke={EDGE}
+            strokeWidth="15"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+        >
+            <path d="M164 132c16-2 18 14 6 14-6 0-2-8 4-6" fill="none" />
+            <rect x="62" y="160" width="24" height="24" rx="10" />
+            <rect x="114" y="160" width="24" height="24" rx="10" />
+            <path d="M52 84Q30 20 96 54Z" />
+            <path d="M148 84Q170 20 104 54Z" />
+            <ellipse {...BODY} />
+        </g>
     );
 }
 
@@ -91,8 +116,8 @@ function PiggyBody({ clipId, fill, mood }: PiggyBodyProps) {
             <path
                 d="M164 132c16-2 18 14 6 14-6 0-2-8 4-6"
                 fill="none"
-                stroke={INK}
-                strokeWidth="5"
+                stroke={PINK_LINE}
+                strokeWidth="4"
                 strokeLinecap="round"
             />
 
@@ -104,8 +129,8 @@ function PiggyBody({ clipId, fill, mood }: PiggyBodyProps) {
                 height="24"
                 rx="10"
                 fill={PINK_DEEP}
-                stroke={INK}
-                strokeWidth="5"
+                stroke={PINK_LINE}
+                strokeWidth="4"
             />
             <rect
                 x="114"
@@ -114,23 +139,23 @@ function PiggyBody({ clipId, fill, mood }: PiggyBodyProps) {
                 height="24"
                 rx="10"
                 fill={PINK_DEEP}
-                stroke={INK}
-                strokeWidth="5"
+                stroke={PINK_LINE}
+                strokeWidth="4"
             />
 
             {/* Ears: bases tuck inside the head so they read as attached */}
             <path
                 d="M52 84Q30 20 96 54Z"
                 fill={PINK}
-                stroke={INK}
-                strokeWidth="5"
+                stroke={PINK_LINE}
+                strokeWidth="4"
                 strokeLinejoin="round"
             />
             <path
                 d="M148 84Q170 20 104 54Z"
                 fill={PINK}
-                stroke={INK}
-                strokeWidth="5"
+                stroke={PINK_LINE}
+                strokeWidth="4"
                 strokeLinejoin="round"
             />
             <path d="M57 70Q46 36 82 52Z" fill={PINK_DEEP} />
@@ -181,7 +206,7 @@ function PiggyBody({ clipId, fill, mood }: PiggyBodyProps) {
                 fill="#ffffff"
                 opacity="0.55"
             />
-            <ellipse {...BODY} fill="none" stroke={INK} strokeWidth="5" />
+            <ellipse {...BODY} fill="none" stroke={PINK_LINE} strokeWidth="4" />
 
             {/* Coin slot */}
             <rect x="86" y="52" width="28" height="7" rx="3.5" fill={INK} />
@@ -227,8 +252,8 @@ function PiggyBody({ clipId, fill, mood }: PiggyBodyProps) {
                 rx="22"
                 ry="15"
                 fill={PINK_DEEP}
-                stroke={INK}
-                strokeWidth="4.5"
+                stroke={PINK_LINE}
+                strokeWidth="3.5"
             />
             <ellipse cx="92" cy="124" rx="3.5" ry="5" fill={INK} />
             <ellipse cx="108" cy="124" rx="3.5" ry="5" fill={INK} />
@@ -237,10 +262,7 @@ function PiggyBody({ clipId, fill, mood }: PiggyBodyProps) {
             {happy ? (
                 <path
                     d="M90 146q10 12 20 0z"
-                    fill="#e8577e"
-                    stroke={INK}
-                    strokeWidth="4"
-                    strokeLinejoin="round"
+                    fill="#c93a63"
                 />
             ) : (
                 <path
@@ -268,10 +290,11 @@ function CoinSticker() {
             <circle
                 cx="16"
                 cy="16"
-                r="13"
-                fill={BUTTER}
-                stroke={INK}
-                strokeWidth="3"
+                r="12"
+                fill={GOLD}
+                stroke={EDGE}
+                strokeWidth="5"
+                paintOrder="stroke"
             />
             <text
                 x="16"
@@ -279,7 +302,7 @@ function CoinSticker() {
                 textAnchor="middle"
                 fontSize="14"
                 fontWeight="900"
-                fill={INK}
+                fill="#8a5a0b"
             >
                 $
             </text>
@@ -357,24 +380,24 @@ export function PiggyArt({
                             cy="182"
                             r="9"
                             fill={BUTTER}
-                            stroke={INK}
-                            strokeWidth="4"
+                            stroke={GOLD_LINE}
+                            strokeWidth="2.5"
                         />
                         <circle
                             cx="80"
                             cy="188"
                             r="7"
                             fill={BUTTER}
-                            stroke={INK}
-                            strokeWidth="4"
+                            stroke={GOLD_LINE}
+                            strokeWidth="2.5"
                         />
                         <circle
                             cx="121"
                             cy="187"
                             r="7.5"
                             fill={BUTTER}
-                            stroke={INK}
-                            strokeWidth="4"
+                            stroke={GOLD_LINE}
+                            strokeWidth="2.5"
                         />
                         <g
                             className="animate-piggy-left"
@@ -388,8 +411,8 @@ export function PiggyArt({
                             <path
                                 d={LEFT_HALF}
                                 fill="none"
-                                stroke={INK}
-                                strokeWidth="5"
+                                stroke={PINK_LINE}
+                                strokeWidth="4"
                                 strokeLinejoin="round"
                             />
                         </g>
@@ -405,20 +428,21 @@ export function PiggyArt({
                             <path
                                 d={RIGHT_HALF}
                                 fill="none"
-                                stroke={INK}
-                                strokeWidth="5"
+                                stroke={PINK_LINE}
+                                strokeWidth="4"
                                 strokeLinejoin="round"
                             />
                         </g>
                     </>
                 ) : (
                     <>
+                        <PiggyEdge />
                         <PiggyBody clipId={clipId} fill={level} mood={mood} />
                         {mood === "cracked" && (
                             <path
                                 d={CRACK}
                                 fill="none"
-                                stroke={INK}
+                                stroke="#a8478f"
                                 strokeWidth="4.5"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"

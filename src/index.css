@@ -1052,6 +1052,17 @@ html.theme-transition *::after {
     animation: bubbyHammerTap 1.4s ease-in-out infinite;
 }
 
+/* White edge behind sticker artwork: see <StickerEdge /> */
+.sticker-edge * {
+    stroke: white;
+    stroke-width: var(--sticker-edge);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sticker-edge .no-edge {
+    display: none;
+}
+
 /* Living Bubby: reactions (≤400ms, transform/opacity only) and an idle blink */
 .bubby .bubby-body {
     transform-box: view-box;
