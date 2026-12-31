@@ -9,6 +9,8 @@ import type { BulkRowViewProps } from "./types";
 
 interface BulkRowCardProps extends BulkRowViewProps {
     onOpenDetails: (rowId: string) => void;
+    /** Another row follows this one. */
+    hasNext: boolean;
 }
 
 /** Phone: the one row being typed in. Every other row is a BulkRowLine. */
@@ -23,6 +25,7 @@ export const BulkRowCard = memo(function BulkRowCard({
     registerRef,
     onEnter,
     onOpenDetails,
+    hasNext,
     disabled,
 }: BulkRowCardProps) {
     const errors = visibleErrors(
@@ -43,33 +46,32 @@ export const BulkRowCard = memo(function BulkRowCard({
         <li
             role="group"
             aria-label={`Row ${index + 1}`}
-            className="space-y-2 rounded-[22px] border border-(--border-subtle) bg-(--bg-card) p-3"
+            data-tap-row
+            data-keypad-row
+            data-open="true"
+            className="space-y-2 bg-(--pastel-lilac-light) p-3"
         >
-            <div className="flex items-start gap-2">
-                <div className="w-28 shrink-0">
-                    <RowAmountInput
-                        row={row}
-                        index={index}
-                        error={errors.amount}
-                        dispatch={dispatch}
-                        registerRef={registerRef}
-                        onEnter={onEnter}
-                        disabled={disabled}
-                    />
-                </div>
-                <div className="min-w-0 flex-1">
-                    <RowItemInput
-                        row={row}
-                        index={index}
-                        error={errors.item}
-                        dispatch={dispatch}
-                        registerRef={registerRef}
-                        onEnter={onEnter}
-                        disabled={disabled}
-                        guess={guess}
-                    />
-                </div>
-            </div>
+            <RowAmountInput
+                row={row}
+                index={index}
+                error={errors.amount}
+                dispatch={dispatch}
+                registerRef={registerRef}
+                onEnter={onEnter}
+                disabled={disabled}
+                hasNext={hasNext}
+                big
+            />
+            <RowItemInput
+                row={row}
+                index={index}
+                error={errors.item}
+                dispatch={dispatch}
+                registerRef={registerRef}
+                onEnter={onEnter}
+                disabled={disabled}
+                guess={guess}
+            />
             <div className="flex items-center gap-2">
                 <CategoryPicker
                     ref={registerCategory}

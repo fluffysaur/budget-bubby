@@ -29,7 +29,7 @@ export function BulkAddFooterBar({
     const noun = summary.count === 1 ? "expense" : "expenses";
 
     return (
-        <ModalFooter className="gap-2">
+        <ModalFooter className="keypad-hides gap-2">
             <Button
                 variant="ghost"
                 size="md"

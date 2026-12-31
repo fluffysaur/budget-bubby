@@ -15,15 +15,13 @@ async function openBudgetAsAlex(page: Page) {
     await expect(tile(page, "Savings")).toBeVisible();
 }
 
-/** Logs what remains on a tile through the prefilled form. */
+const sheet = (page: Page) => page.getByTestId("set-aside-sheet");
+
+/** Logs what remains on a tile in one tap. */
 async function complete(page: Page, name: string) {
     await tile(page, name).click();
-    const form = page.getByRole("dialog");
-    await expect(
-        form.getByRole("button", { name, exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await form.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(form).toBeHidden();
+    await sheet(page).getByRole("button", { name: /^Log S\$/ }).click();
+    await expect(sheet(page)).toBeHidden();
     await expect(tile(page, name)).toHaveAttribute("data-done", "true");
 }
 
@@ -57,9 +55,45 @@ test.describe("Set aside on a phone", () => {
         await expect(left).toHaveText(before);
     });
 
+    test("Undo takes the entry back", async ({ page }) => {
+        await complete(page, "Tithing");
+        await page
+            .getByTestId("set-aside-undo")
+            .getByRole("button", { name: "Undo" })
+            .click();
+        await expect(tile(page, "Tithing")).toHaveAttribute(
+            "data-done",
+            "false",
+        );
+    });
+
+    test("the monthly amount moves in 5% steps and saves", async ({ page }) => {
+        await tile(page, "Savings").click();
+        await sheet(page)
+            .getByRole("button", { name: /Monthly amount/ })
+            .click();
+        const share = sheet(page).getByRole("slider");
+        const before = parseFloat(
+            (await share.getAttribute("aria-valuetext"))!,
+        );
+        await sheet(page)
+            .getByRole("button", { name: /^Decrease/ })
+            .click();
+        const after = Math.ceil(before / 5 - 1) * 5;
+        await expect(share).toHaveAttribute("aria-valuetext", `${after}%`);
+        await sheet(page).getByRole("button", { name: "Save" }).click();
+        await expect(sheet(page)).toBeHidden();
+
+        await tile(page, "Savings").click();
+        await expect(
+            sheet(page).getByRole("button", { name: /Monthly amount/ }),
+        ).toContainText(`${after}%`);
+    });
+
     test("a done tile opens its expenses, filtered", async ({ page }) => {
         await complete(page, "Tithing");
         await tile(page, "Tithing").click();
+        await sheet(page).getByRole("button", { name: "See Entries" }).click();
         await expect(page).toHaveURL(/\/spend\/expenses$/);
         // Only the entry just logged is listed, in view
         const entry = page
@@ -73,7 +107,12 @@ test.describe("Set aside on a phone", () => {
         await page.getByRole("button", { name: /previous month/i }).click();
         await expect(tile(page, "Savings")).toBeVisible();
         await tile(page, "Savings").click();
+        await sheet(page).getByRole("button", { name: "Other Amount" }).click();
+        await expect(sheet(page)).toBeHidden();
         const form = page.getByRole("dialog");
+        await expect(
+            form.getByRole("button", { name: "Savings", exact: true }),
+        ).toHaveAttribute("aria-pressed", "true");
         await expect(form.getByText(/\b(28|29|30|31) \w{3}/)).toBeVisible();
     });
 });

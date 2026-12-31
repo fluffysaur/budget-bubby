@@ -834,6 +834,41 @@ html.theme-transition *::after {
     }
 }
 
+/* In-app keypad (KeypadDock). Sheets and pages shrink to stay above it. */
+@keyframes keypadIn {
+    from {
+        transform: translateY(100%);
+    }
+}
+.keypad-enter {
+    animation: keypadIn var(--duration-base) var(--ease-out-soft);
+}
+[data-keypad-open] [role="dialog"] {
+    padding-bottom: var(--keypad-inset);
+}
+[data-keypad-open] [data-modal-panel] {
+    max-height: calc(100dvh - var(--keypad-inset) - 1rem);
+    padding-bottom: 0;
+}
+[data-keypad-open] [data-modal-footer] {
+    padding-bottom: 0.75rem;
+}
+[data-keypad-open] main {
+    padding-bottom: calc(var(--keypad-inset) + 2rem);
+}
+/* Tap-to-open lists: the open row stays clear, the rest step back */
+[data-tap-row] {
+    transition: opacity var(--duration-base) var(--ease-out-soft);
+}
+[data-tap-list]:has([data-open="true"])
+    [data-tap-row]:not([data-open="true"]) {
+    opacity: 0.45;
+}
+/* Lists of amounts need the room; Next and Done stand in for their footer */
+[data-keypad-open] .keypad-hides {
+    display: none;
+}
+
 /* Detail drawer: bottom sheet on phones, right-hand drawer on md+ */
 .detail-drawer-enter {
     animation: drawerSlideUp var(--duration-base) var(--ease-out-soft) forwards;
@@ -1621,6 +1656,7 @@ html.theme-transition *::after {
     }
 
     /* Modals and sheets appear and disappear without sliding or scaling */
+    .keypad-enter,
     .modal-sheet-enter,
     .modal-sheet-exit,
     .detail-drawer-enter,

@@ -1732,34 +1732,6 @@ export function dollarToPercentage(
 }
 
 /**
- * 17. Parses an allocation input string that may be a dollar value ("$300", "S$300")
- * or a percentage value ("15", "15.5%").
- */
-export function parseAllocationInput(
-    rawInput: string,
-    disposablePool: number,
-): { isDollar: boolean; percentage: number; dollarAmount?: number } {
-    const trimmed = (rawInput || "").trim();
-    const isDollar = /^(s?\$)/i.test(trimmed) || /\$$/.test(trimmed);
-    const cleanNumStr = trimmed.replace(/^(s?\$)/i, "").replace(/[$%,\s]/g, "");
-    const parsed = cleanNumStr === "" ? 0 : parseFloat(cleanNumStr);
-    const safeVal = isNaN(parsed) ? 0 : Math.max(0, parsed);
-
-    if (isDollar) {
-        return {
-            isDollar: true,
-            dollarAmount: Math.round(safeVal * 100) / 100,
-            percentage: dollarToPercentage(safeVal, disposablePool),
-        };
-    }
-
-    return {
-        isDollar: false,
-        percentage: Math.min(100, Math.round(safeVal * 10000) / 10000),
-    };
-}
-
-/**
  * 18. Formats a percentage value (0-100) cleanly with up to 2 decimal places,
  * without a trailing "%" (e.g., 15 -> "15", 6.963 -> "6.96"). Callers pair
  * this with their own "%" suffix.

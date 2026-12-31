@@ -133,19 +133,21 @@ describe("AllocationSheet", () => {
         } as Awaited<ReturnType<typeof financeService.getMonthlyBudget>>);
     });
 
-    it("moves Buffer as the amount changes and saves once on Done", async () => {
+    it("moves Buffer in 5% steps and saves once on Done", async () => {
         open();
         expect(input()).toHaveValue("800");
+        expect(editor().getByText("20%")).toBeInTheDocument();
         fireEvent.click(plus());
+        fireEvent.click(minus());
         fireEvent.click(plus());
-        expect(input()).toHaveValue("820");
-        expect(editor().getByText("S$380.00")).toBeInTheDocument();
-        // S$820 less the S$100 already spent
+        // 25% of S$4,000, with Buffer down from 10% to 5%
+        expect(input()).toHaveValue("1,000");
+        expect(editor().getByText("5%")).toBeInTheDocument();
+        expect(editor().getByText("S$200.00")).toBeInTheDocument();
+        // S$1,000 less the S$100 already spent
         expect(
             screen.getByText("Left").nextElementSibling,
-        ).toHaveTextContent("S$720.00");
-        fireEvent.click(minus());
-        expect(input()).toHaveValue("810");
+        ).toHaveTextContent("S$900.00");
         expect(save).not.toHaveBeenCalled();
 
         fireEvent.click(done());
@@ -160,7 +162,7 @@ describe("AllocationSheet", () => {
             Object.fromEntries(
                 rows.map((r) => [r.category_id, r.target_percentage]),
             ),
-        ).toEqual({ food: 0.2025, save: 0.7, buf: 0.0975 });
+        ).toEqual({ food: 0.25, save: 0.7, buf: 0.05 });
         expect(saveMonth).toHaveBeenCalledWith(
             expect.objectContaining({ id: "mb-1", gross_salary: 4000 }),
         );

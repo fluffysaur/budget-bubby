@@ -20,6 +20,7 @@ import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Input } from "../ui/Input";
 import { piggyFormSchema } from "../../lib/schemas/piggy";
+import { isTouchDevice } from "../../lib/keypad";
 import { useFieldErrors } from "../../hooks/useFieldErrors";
 
 export interface AddEditPiggyModalProps {
@@ -152,7 +153,7 @@ export function AddEditPiggyModal({
                             error={errors.name}
                             maxLength={40}
                             placeholder="e.g. Japan Ramen Jar"
-                            autoFocus
+                            autoFocus={!isTouchDevice()}
                             required
                         />
                     </div>

@@ -5,7 +5,7 @@
  * - Immediate toast alert notifications
  * - Cumulative Surplus & Deficit calculation (excluding Goal-funded expenses)
  * - CumulativeSurplusCard component rendering
- * - Interactive percentage sliders, live SGD equivalents, lock toggles, and Auto-Balance
+ * - Tap-to-open category rows, locking and Auto-Balance
  * - CategoryProgressList warning badges (Amber >= 80%, Rose >= 100%)
  */
 
@@ -417,7 +417,7 @@ describe("Interactive Sliders, Live Dollar Equivalent & Auto-Balance", () => {
         (a) => a.profile_id === profile.id,
     );
 
-    it("renders range sliders, live SGD equivalent, lock toggle and auto-balance button in BudgetEditorModal", () => {
+    it("lists every category as a closed row with the monthly pool in BudgetEditorModal", () => {
         render(
             <BudgetEditorModal
                 isOpen={true}
@@ -428,32 +428,16 @@ describe("Interactive Sliders, Live Dollar Equivalent & Auto-Balance", () => {
             />,
         );
 
-        // Verify Auto-Balance button is rendered
-        const autoBalanceBtn = screen.getByRole("button", {
-            name: /auto-balance/i,
-        });
-        expect(autoBalanceBtn).toBeInTheDocument();
-
-        // Verify sliders exist for categories visible to the profile owner
-        const sliders = screen.getAllByRole("slider");
-        const visibleCount = mockCategories.filter(
+        // Each category is a closed row; Buffer is the remainder, not a row
+        const visible = mockCategories.filter(
             (c) => !c.member_id || c.member_id === mockBaseProfiles[0].owner_id,
-        ).length;
-        // (Buffer is the derived remainder row, so it has no slider)
-        expect(sliders.length).toBeGreaterThanOrEqual(visibleCount - 1);
-
-        // Verify the disposable strip shows the live monthly pool (S$XXX/mo)
-        expect(screen.getByText(/disposable:/i)).toHaveTextContent(/\/mo/i);
-
-        // The lock explanation lives on each lock toggle's title
-        expect(
-            screen.getAllByTitle(/locked rows stay put/i).length,
-        ).toBeGreaterThanOrEqual(visibleCount - 1);
-
-        // Verify category lock toggle buttons exist
-        // (Buffer is the derived remainder, so it has no lock toggle)
-        const lockButtons = screen.getAllByTitle(/lock /i);
-        expect(lockButtons.length).toBeGreaterThanOrEqual(visibleCount - 1);
+        );
+        expect(screen.getAllByTestId(/^alloc-open-/)).toHaveLength(
+            visible.length - 1,
+        );
+        expect(screen.getByTestId("editor-pool")).toHaveTextContent(
+            /S\$[\d,.]+ a month/,
+        );
     }, 45000);
 
     it("auto-balances unlocked categories proportionally to exactly 100% while keeping locked categories unchanged", async () => {
@@ -468,31 +452,35 @@ describe("Interactive Sliders, Live Dollar Equivalent & Auto-Balance", () => {
         );
 
         // Lock the first category (Food)
-        const firstCat = mockCategories[0];
-        const foodLockBtn = screen.getByTestId(`lock-${firstCat.id}`);
-        fireEvent.click(foodLockBtn);
-
-        // The lock icon reflects state; there is no separate "Locked" badge
-        expect(foodLockBtn).toHaveAttribute("aria-pressed", "true");
-        expect(foodLockBtn).toHaveAttribute(
-            "aria-label",
-            expect.stringMatching(/unlock/i),
+        const [firstCat, secondCat] = mockCategories;
+        fireEvent.click(screen.getByTestId(`alloc-open-${firstCat.id}`));
+        const firstShare = () =>
+            screen
+                .getByTestId(`slider-${firstCat.id}`)
+                .getAttribute("aria-valuetext");
+        const before = firstShare();
+        fireEvent.click(
+            screen.getByRole("button", { name: "Category actions" }),
         );
-        expect(screen.queryByText("Locked")).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole("menuitem", { name: "Lock" }));
 
-        // Now change second category (Lifestyle) slider to 60%, throwing total off from 100%
-        const secondCat = mockCategories[1];
-        const secondSlider = screen.getByTestId(`slider-${secondCat.id}`);
-        fireEvent.change(secondSlider, { target: { value: "60" } });
-
-        // Click Auto-Balance
-        const autoBalanceBtn = screen.getByRole("button", {
-            name: /auto-balance/i,
+        // Push the second category to 60%, throwing the total off
+        fireEvent.click(screen.getByTestId(`alloc-open-${secondCat.id}`));
+        fireEvent.change(screen.getByTestId(`slider-${secondCat.id}`), {
+            target: { value: "60" },
         });
-        fireEvent.click(autoBalanceBtn);
+        expect(screen.getByTestId("budget-total")).toHaveTextContent(/over/);
 
-        // Total should now be restored to exactly 100%
-        expect(screen.getByText("Total: 100%")).toBeInTheDocument();
+        fireEvent.click(
+            screen.getByRole("button", { name: /auto-balance/i }),
+        );
+
+        // Back to 100%, with the locked category untouched
+        expect(screen.getByTestId("budget-total")).not.toHaveTextContent(
+            /over/,
+        );
+        fireEvent.click(screen.getByTestId(`alloc-open-${firstCat.id}`));
+        expect(firstShare()).toBe(before);
 
         // Verify Save button is enabled
         const saveBtn = screen.getByRole("button", { name: /^save$/i });

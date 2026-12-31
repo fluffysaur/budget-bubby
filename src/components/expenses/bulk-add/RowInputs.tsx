@@ -20,6 +20,10 @@ interface RowInputProps {
     disabled?: boolean;
     /** Borderless until hover/focus, for the desktop table. */
     quiet?: boolean;
+    /** Full size with its symbol, for the open row on phones. */
+    big?: boolean;
+    /** The keypad offers Next, which goes to the following row. */
+    hasNext?: boolean;
 }
 
 // 16px on mobile prevents iOS zoom-on-focus
@@ -39,6 +43,8 @@ export function RowAmountInput({
     onEnter,
     disabled,
     quiet,
+    big = false,
+    hasNext = false,
 }: RowInputProps) {
     const errorId = `bulk-amount-error-${row.id}`;
     return (
@@ -50,8 +56,10 @@ export function RowAmountInput({
                 aria-describedby={error ? errorId : undefined}
                 entry="cents"
                 currency={row.currency}
-                hideSymbol
-                sizeVariant="sm"
+                hideSymbol={!big}
+                sizeVariant={big ? "md" : "sm"}
+                data-keypad-next={hasNext ? "true" : undefined}
+                data-keypad-title={row.item.trim() || "New expense"}
                 quiet={quiet}
                 enterKeyHint="next"
                 disabled={disabled}

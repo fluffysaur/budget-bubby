@@ -457,12 +457,21 @@ describe("BudgetEditorModal", () => {
         (a) => a.profile_id === profile.id,
     );
 
-    beforeEach(() => {
-        window.localStorage.removeItem("bb.allocationUnit");
-    });
-
-    const selectUnit = (name: "%" | "S$") =>
-        fireEvent.click(screen.getByRole("tab", { name }));
+    const foodId = mockCategories.find((c) => c.name === "Food")!.id;
+    /** Opens Food and gives its exact amount box. */
+    const openFood = () => {
+        fireEvent.click(screen.getByTestId(`alloc-open-${foodId}`));
+        return screen.getByTestId(
+            `cat-dollar-input-${foodId}`,
+        ) as HTMLInputElement;
+    };
+    const foodShare = () =>
+        screen.getByTestId(`slider-${foodId}`).getAttribute("aria-valuetext");
+    const setFoodShare = (percent: number) =>
+        fireEvent.change(screen.getByTestId(`slider-${foodId}`), {
+            target: { value: String(percent) },
+        });
+    const totalPill = () => screen.getByTestId("budget-total");
 
     it("does not render when isOpen is false", () => {
         render(
@@ -496,7 +505,9 @@ describe("BudgetEditorModal", () => {
         expect(
             screen.getByLabelText(/cpf.*rate/i, { selector: "input" }),
         ).toBeInTheDocument();
-        expect(screen.getByText(/total:\s*100%/i)).toBeInTheDocument();
+        expect(totalPill()).toHaveTextContent(/^Buffer \d/);
+        // Every category shows its share as text until it is tapped
+        expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     });
 
     it("validates that category percentages must sum to 100%", async () => {
@@ -512,10 +523,10 @@ describe("BudgetEditorModal", () => {
 
         // Buffer absorbs the remainder, so only over-allocating the other
         // categories past 100% can make the total invalid.
-        const foodInput = screen.getByLabelText(/food/i);
-        fireEvent.change(foodInput, { target: { value: "100" } });
+        openFood();
+        setFoodShare(60);
 
-        expect(screen.queryByText(/total:\s*100%/i)).not.toBeInTheDocument();
+        expect(totalPill()).toHaveTextContent(/% over$/);
 
         const saveBtn = screen.getByRole("button", {
             name: /save profile|save budget|save changes|^save$/i,
@@ -535,23 +546,23 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        // Buffer is a read-only remainder row: no input, no slider
-        expect(screen.queryByLabelText(/buffer/i)).not.toBeInTheDocument();
         const readBuffer = () =>
             parseFloat(
                 screen.getByTestId("buffer-value").textContent ?? "NaN",
             );
         const before = readBuffer();
 
-        // Raise Food by 5 points: Buffer gives up exactly 5 and the total holds
-        const foodInput = screen.getByLabelText(/food/i) as HTMLInputElement;
-        const foodBefore = parseFloat(foodInput.value);
-        fireEvent.change(foodInput, {
-            target: { value: String(foodBefore + 5) },
-        });
+        // Raise Food by one step: Buffer gives up the difference
+        openFood();
+        const shareBefore = parseFloat(foodShare()!);
+        fireEvent.click(
+            screen.getByRole("button", { name: "Increase Food share" }),
+        );
+        const added = parseFloat(foodShare()!) - shareBefore;
 
-        expect(readBuffer()).toBeCloseTo(before - 5, 1);
-        expect(screen.getByText(/total:\s*100%/i)).toBeInTheDocument();
+        expect(added).toBeGreaterThan(0);
+        expect(readBuffer()).toBeCloseTo(before - added, 1);
+        expect(totalPill()).toHaveTextContent(`Buffer ${readBuffer()}%`);
     });
 
     it("updates base profile and allocations when form is valid and submitted", async () => {
@@ -624,7 +635,7 @@ describe("BudgetEditorModal", () => {
         expect((salaryInput as HTMLInputElement).value).toBe("8,888");
     });
 
-    it("allows erasing category percentage input to empty string and entering decimals", () => {
+    it("allows erasing the exact amount and entering decimals", () => {
         render(
             <BudgetEditorModal
                 isOpen={true}
@@ -635,18 +646,40 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        const foodInput = screen.getByLabelText(/food/i);
+        const amount = openFood();
+        fireEvent.change(amount, { target: { value: "" } });
+        expect(amount.value).toBe("");
+        expect(foodShare()).toBe("0%");
 
-        // Erase completely to empty string
-        fireEvent.change(foodInput, { target: { value: "" } });
-        expect((foodInput as HTMLInputElement).value).toBe("");
-
-        // Enter a decimal percentage
-        fireEvent.change(foodInput, { target: { value: "15.5" } });
-        expect((foodInput as HTMLInputElement).value).toBe("15.5");
+        fireEvent.change(amount, { target: { value: "744.5" } });
+        expect(amount.value).toBe("744.5");
+        expect(foodShare()).toBe("15.51%");
     });
 
-    it("renders sticky total % in footer next to reset button", () => {
+    it("snaps the slider and arrow keys to 5%", () => {
+        render(
+            <BudgetEditorModal
+                isOpen={true}
+                onClose={vi.fn()}
+                profile={profile}
+                allocations={allocations}
+                categories={mockCategories}
+            />,
+        );
+        // S$816 of S$4,800 is 17%
+        fireEvent.change(openFood(), { target: { value: "816" } });
+        expect(foodShare()).toBe("17%");
+        const slider = screen.getByTestId(`slider-${foodId}`);
+        fireEvent.keyDown(slider, { key: "ArrowLeft" });
+        expect(foodShare()).toBe("15%");
+        setFoodShare(23.4);
+        expect(foodShare()).toBe("25%");
+        expect(screen.getByTestId(`cat-dollar-input-${foodId}`)).toHaveValue(
+            "1,200",
+        );
+    });
+
+    it("offers Reset while valid and Auto-Balance once over", () => {
         render(
             <BudgetEditorModal
                 isOpen={true}
@@ -657,10 +690,17 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        const totalBadge = screen.getByText(/total:\s*100%/i);
-        expect(totalBadge).toBeInTheDocument();
-        const resetBtn = screen.getByRole("button", { name: /^reset$/i });
-        expect(resetBtn).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: /^reset$/i }),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole("button", { name: /auto-balance/i }),
+        ).not.toBeInTheDocument();
+        openFood();
+        setFoodShare(60);
+        expect(
+            screen.getByRole("button", { name: /auto-balance/i }),
+        ).toBeInTheDocument();
     });
 
     it("renders mobile-friendly footer with shortened 'Save' button and clean status row", () => {
@@ -688,7 +728,7 @@ describe("BudgetEditorModal", () => {
         expect(cancelBtn).toHaveClass("flex-1");
     });
 
-    it('converts smart dollar input "$300" in percentage field to percentage and auto-locks category', () => {
+    it("turns an exact amount into a share and locks the category", () => {
         render(
             <BudgetEditorModal
                 isOpen={true}
@@ -699,65 +739,12 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        // Food category percentage input
-        const foodAllocInput = screen.getByLabelText(
-            /food/i,
-        ) as HTMLInputElement;
-        const foodCat = mockCategories.find(
-            (c) => c.name.toLowerCase() === "food",
-        )!;
-        const lockBtn = screen.getByTestId(`lock-${foodCat.id}`);
-
-        // Enter "$300" in the percentage field
-        fireEvent.change(foodAllocInput, { target: { value: "$300" } });
-
+        const amount = openFood();
+        expect(screen.queryByLabelText("Locked")).not.toBeInTheDocument();
         // With gross 6000, 20% CPF -> 4800 disposable: 300 / 4800 = 6.25%
-        expect(foodAllocInput.value).toBe("$300");
-        // On blur, formats to allocation percent
-        fireEvent.blur(foodAllocInput);
-        expect(foodAllocInput.value).toBe("6.25");
-
-        // Category should be automatically locked
-        expect(lockBtn).toHaveAttribute(
-            "title",
-            expect.stringMatching(/unlock/i),
-        );
-    });
-
-    it("converts value in editable S$/mo input to percentage and auto-locks category", () => {
-        render(
-            <BudgetEditorModal
-                isOpen={true}
-                onClose={vi.fn()}
-                profile={profile}
-                allocations={allocations}
-                categories={mockCategories}
-            />,
-        );
-
-        const foodCat = mockCategories.find(
-            (c) => c.name.toLowerCase() === "food",
-        )!;
-        const lockBtn = screen.getByTestId(`lock-${foodCat.id}`);
-
-        // Only one input per row: switch to S$ to edit dollars
-        selectUnit("S$");
-        const foodDollarInput = screen.getByTestId(
-            `cat-dollar-input-${foodCat.id}`,
-        ) as HTMLInputElement;
-
-        // Change dollar input to 480 (480 / 4800 = 10%)
-        fireEvent.change(foodDollarInput, { target: { value: "480" } });
-
-        selectUnit("%");
-        const foodAllocInput = screen.getByLabelText(
-            /food/i,
-        ) as HTMLInputElement;
-        expect(foodAllocInput.value).toBe("10");
-        expect(lockBtn).toHaveAttribute(
-            "title",
-            expect.stringMatching(/unlock/i),
-        );
+        fireEvent.change(amount, { target: { value: "300" } });
+        expect(foodShare()).toBe("6.25%");
+        expect(screen.getByLabelText("Locked")).toBeInTheDocument();
     });
 
     it("displays read-only monthly taxes and insurance cards with Manage in Recurring button", () => {
@@ -789,7 +776,7 @@ describe("BudgetEditorModal", () => {
         expect(onManageRecurring).toHaveBeenCalled();
     });
 
-    it("auto-balances unlocked categories to 100% while keeping dollar-locked category fixed", () => {
+    it("auto-balances the rest while a typed amount stays fixed", () => {
         render(
             <BudgetEditorModal
                 isOpen={true}
@@ -800,33 +787,17 @@ describe("BudgetEditorModal", () => {
             />,
         );
 
-        const foodCat = mockCategories.find(
-            (c) => c.name.toLowerCase() === "food",
-        )!;
-        selectUnit("S$");
-        const foodDollarInput = screen.getByTestId(
-            `cat-dollar-input-${foodCat.id}`,
-        ) as HTMLInputElement;
+        // S$2,400 of S$4,800 is 50%, which locks it and goes over
+        fireEvent.change(openFood(), { target: { value: "2400" } });
+        expect(totalPill()).toHaveTextContent(/over/);
 
-        // Set Food to $480 (10%) which auto-locks it
-        fireEvent.change(foodDollarInput, { target: { value: "480" } });
-        selectUnit("%");
-        const foodAllocInput = screen.getByLabelText(
-            /food/i,
-        ) as HTMLInputElement;
-        expect(foodAllocInput.value).toBe("10");
+        fireEvent.click(
+            screen.getByRole("button", { name: /auto-balance/i }),
+        );
 
-        // Click Auto-Balance
-        const autoBalanceBtn = screen.getByRole("button", {
-            name: /auto-balance/i,
-        });
-        fireEvent.click(autoBalanceBtn);
-
-        // Food remains 10% because it was locked
-        expect(foodAllocInput.value).toBe("10");
-
-        // Total should now be 100%
-        expect(screen.getByText(/total:\s*100%/i)).toBeInTheDocument();
+        expect(foodShare()).toBe("50%");
+        expect(totalPill()).not.toHaveTextContent(/over/);
+        expect(screen.getByRole("button", { name: /^save$/i })).toBeEnabled();
     });
 });
 

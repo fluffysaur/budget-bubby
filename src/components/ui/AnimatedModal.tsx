@@ -20,6 +20,7 @@ import {
     getFocusableElements,
 } from "../../lib/domUtils";
 import { feedback } from "../../lib/delight/feedback";
+import { isTouchDevice, isTypingField } from "../../lib/keypad";
 import { prefersReducedMotion } from "../../lib/motion";
 import {
     isModalHistoryState,
@@ -667,12 +668,25 @@ export function AnimatedModal({
         const container = drawerRef.current;
         const moveInitialFocus = () => {
             if (!container || typeof document === "undefined") return;
+            // On touch, focusing a field would throw a keyboard over the sheet
+            // before it has been read, so it waits for a tap
+            const canFocus = (el: HTMLElement) =>
+                !isTouchDevice() ||
+                // Pickers show a focus ring, which reads as already chosen
+                !(
+                    isTypingField(el) ||
+                    el.getAttribute("aria-haspopup") === "listbox"
+                );
             const preferred = initialFocusRef?.current;
-            if (preferred && container.contains(preferred)) {
+            if (
+                preferred &&
+                container.contains(preferred) &&
+                canFocus(preferred)
+            ) {
                 preferred.focus({ preventScroll: true });
             } else if (!container.contains(document.activeElement)) {
-                const focusables = getFocusableElements(container);
-                (focusables[0] ?? container).focus({ preventScroll: true });
+                const first = getFocusableElements(container).find(canFocus);
+                (first ?? container).focus({ preventScroll: true });
             }
         };
 
@@ -1012,6 +1026,7 @@ export function AnimatedModal({
             <div
                 ref={drawerRef}
                 tabIndex={-1}
+                data-modal-panel
                 data-testid={dataTestId}
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
@@ -1231,6 +1246,7 @@ export interface ModalFooterProps {
 export function ModalFooter({ children, className = "" }: ModalFooterProps) {
     return (
         <div
+            data-modal-footer
             className={`flex items-center justify-end gap-2.5 p-4 sm:p-5 pt-3 border-t border-(--border-subtle) shrink-0 bg-(--bg-card) pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] ${className}`}
         >
             {children}

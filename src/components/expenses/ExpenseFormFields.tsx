@@ -26,6 +26,7 @@ import {
     convertToSGD,
 } from "../../lib/currencyConverter";
 import { guessCategoryId } from "../../lib/categoryGuess";
+import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import {
     getStoredRecentTags,
     normalizeExpenseTag,
@@ -48,6 +49,7 @@ import {
 } from "../ui/dropdown";
 import { Input } from "../ui/Input";
 import { FilterChip } from "../ui/FilterChip";
+import { StickerChip } from "../ui/stickers/StickerChip";
 import { FIELD_LABEL_CLASS } from "../ui/fieldStyles";
 import { TooltipPopover } from "../ui/TooltipPopover";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -72,8 +74,6 @@ export interface ExpenseFormFieldsProps {
     activeMemberId?: string | null;
     hideGoalFunding?: boolean;
     hideSharedSplit?: boolean;
-    showKeypad?: boolean;
-    onToggleKeypad?: () => void;
     /** Inline messages keyed by draft field ("item", "date"). */
     errors?: Record<string, string>;
 }
@@ -93,8 +93,6 @@ export function ExpenseFormFields({
     activeMemberId = null,
     hideGoalFunding = false,
     hideSharedSplit = false,
-    showKeypad = false,
-    onToggleKeypad,
     errors,
 }: ExpenseFormFieldsProps) {
     const reduceMotion = useReducedMotion();
@@ -346,20 +344,6 @@ export function ExpenseFormFields({
                     >
                         Amount
                     </label>
-                    {onToggleKeypad && (
-                        <button
-                            type="button"
-                            aria-expanded={Boolean(showKeypad)}
-                            data-testid="toggle-keypad-btn"
-                            onClick={() => {
-                                feedback.routine("chip");
-                                onToggleKeypad();
-                            }}
-                            className="text-2xs font-semibold text-(--text-muted) hover:text-(--text-ink) min-h-7 px-2 rounded-full border border-(--border-subtle) bg-(--bg-card) cursor-pointer transition-press active:scale-[0.96]"
-                        >
-                            {showKeypad ? "Hide keypad" : "Keypad"}
-                        </button>
-                    )}
                 </div>
 
                 <CentsFirstAmountInput
@@ -369,7 +353,6 @@ export function ExpenseFormFields({
                     currencySymbol={selectedCurrency.symbol}
                     currencyCode={draft.currencyCode}
                     autoFocus={autoFocusAmount}
-                    showKeypad={showKeypad}
                     error={errors?.amount}
                 />
             </div>
@@ -522,19 +505,19 @@ export function ExpenseFormFields({
                                             categoryManuallySelected: true,
                                         });
                                     }}
-                                    className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-press active:scale-[0.97] ${
+                                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border py-1 pr-3 pl-1.5 text-sm transition-press active:scale-[0.97] ${
                                         isSelected
                                             ? "border-(--peony) bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
                                             : "border-(--border-subtle) bg-(--bg-card) font-medium text-(--text-ink) hover:bg-(--bg-cream)"
                                     }`}
                                 >
-                                    <span
-                                        className="h-2 w-2 rounded-full"
-                                        style={{
-                                            backgroundColor:
-                                                cat.color ||
-                                                "var(--pastel-lilac)",
-                                        }}
+                                    <StickerChip
+                                        icon={getCategoryIconComponent(
+                                            cat.icon,
+                                        )}
+                                        tint={cat.color}
+                                        className="h-7 w-7"
+                                        iconClassName="h-5 w-5"
                                     />
                                     <span>{cat.name}</span>
                                 </button>

@@ -10,18 +10,17 @@
  * - Typing 0 -> 12.50
  * - Backspace shifts right (12.50 -> 1.25)
  * - Clear button or Escape key resets to 0.00
- * - Uses inputMode="numeric" for digits-only keypad on mobile
  * - Supports zero-decimal currencies (VND, JPY, KRW, IDR)
- * - Supports optional integrated virtual numeric keypad for fast mobile entry
+ * - On touch devices the in-app keypad (KeypadDock) types into it
  */
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Delete } from "lucide-react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { TOUCH_QUERY } from "../../lib/keypad";
 import { AnimatePresence, m } from "motion/react";
 import { isZeroDecimalCurrency } from "../../lib/currencyConverter";
 import { collapse } from "../../lib/motion";
-import { playKeypadTap, playKeypadBackspace } from "../../lib/soundEffects";
-import { haptics } from "../../lib/haptics";
 import { FIELD_ERROR_TEXT_CLASS, fieldErrorId } from "../ui/fieldStyles";
 
 export interface CentsFirstAmountInputProps {
@@ -35,7 +34,6 @@ export interface CentsFirstAmountInputProps {
     autoFocus?: boolean;
     disabled?: boolean;
     className?: string;
-    showKeypad?: boolean;
     inputRef?: React.Ref<HTMLInputElement>;
     "aria-label"?: string;
     /** Inline validation message shown under the amount. */
@@ -52,12 +50,12 @@ export function CentsFirstAmountInput({
     autoFocus = false,
     disabled = false,
     className = "",
-    showKeypad = false,
     inputRef,
     "aria-label": ariaLabelProp,
     error,
 }: CentsFirstAmountInputProps) {
     const isZeroDecimal = isZeroDecimalCurrency(currencyCode);
+    const usesKeypad = useMediaQuery(TOUCH_QUERY);
 
     // Value stored in integer units (cents for decimal currencies, whole units for zero-decimal)
     const [internalUnits, setInternalUnits] = useState<number>(() => {
@@ -139,38 +137,6 @@ export function CentsFirstAmountInput({
         updateUnits(nextUnits);
     }, [disabled, internalUnits, updateUnits]);
 
-    const pushDoubleZero = useCallback(() => {
-        if (disabled) return;
-        if (internalUnits > 0 && internalUnits < 9999999) {
-            const nextUnits = internalUnits * 100;
-            updateUnits(nextUnits);
-        }
-    }, [disabled, internalUnits, updateUnits]);
-
-    const handleKeypadDigit = useCallback(
-        (digit: number) => {
-            if (disabled) return;
-            haptics.tick();
-            playKeypadTap(digit);
-            pushDigit(digit);
-        },
-        [disabled, pushDigit],
-    );
-
-    const handleKeypadDoubleZero = useCallback(() => {
-        if (disabled) return;
-        haptics.tick();
-        playKeypadTap(0);
-        pushDoubleZero();
-    }, [disabled, pushDoubleZero]);
-
-    const handleKeypadBackspace = useCallback(() => {
-        if (disabled) return;
-        haptics.tick();
-        playKeypadBackspace();
-        popDigit();
-    }, [disabled, popDigit]);
-
     const handleClear = useCallback(() => {
         if (disabled) return;
         updateUnits(0);
@@ -239,16 +205,6 @@ export function CentsFirstAmountInput({
     useEffect(() => {
         if (!autoFocus) return;
 
-        // Detect if device primarily uses touch / coarse pointer to prevent mobile keyboard pop-in jitter
-        const isTouchDevice =
-            typeof window !== "undefined" &&
-            (window.matchMedia("(pointer: coarse)").matches ||
-                "ontouchstart" in window);
-
-        if (isTouchDevice) {
-            return;
-        }
-
         // Delay focus until drawer slide-up animation completes smoothly
         // Skip if the user already moved to another field, or their typing
         // would land in the amount box.
@@ -273,6 +229,7 @@ export function CentsFirstAmountInput({
         <div className={`space-y-3 ${className}`}>
             {/* Display & Numeric Input Field */}
             <div
+                data-keypad-field
                 onClick={() => internalInputRef.current?.focus()}
                 className={`relative flex items-center justify-center rounded-2xl border ${error ? "border-(--accent-coral)" : "border-(--border-field) focus-within:border-(--peony)"} bg-(--bg-canvas) p-4 transition-colors focus-within:ring-2 focus-within:ring-(--peony)/35 focus-within:bg-(--bg-card) cursor-text`}
             >
@@ -284,7 +241,9 @@ export function CentsFirstAmountInput({
                     id={id}
                     name={name}
                     type="text"
-                    inputMode="numeric"
+                    inputMode={usesKeypad ? "none" : "numeric"}
+                    data-keypad="cents"
+                    data-keypad-title="Amount"
                     disabled={disabled}
                     aria-label={computedAriaLabel}
                     aria-invalid={error ? true : undefined}
@@ -322,49 +281,6 @@ export function CentsFirstAmountInput({
                     </m.div>
                 )}
             </AnimatePresence>
-
-            {/* Optional Integrated Virtual Keypad */}
-            {showKeypad && (
-                <div
-                    data-testid="tactile-keypad-pocket"
-                    className="rounded-2xl border border-(--border-subtle) bg-(--bg-cream) p-2 select-none"
-                >
-                    <div className="grid grid-cols-3 gap-1.5">
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => (
-                            <button
-                                key={digit}
-                                type="button"
-                                onClick={() => handleKeypadDigit(digit)}
-                                className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--bg-card) text-lg font-bold font-num text-(--text-ink) shadow-slab transition-press active:scale-[0.94] hover:bg-(--bg-canvas) cursor-pointer"
-                            >
-                                {digit}
-                            </button>
-                        ))}
-                        <button
-                            type="button"
-                            onClick={handleKeypadDoubleZero}
-                            className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--bg-card) text-base font-bold font-num text-(--text-muted) shadow-slab transition-press active:scale-[0.94] hover:bg-(--bg-canvas) cursor-pointer"
-                        >
-                            00
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleKeypadDigit(0)}
-                            className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--bg-card) text-lg font-bold font-num text-(--text-ink) shadow-slab transition-press active:scale-[0.94] hover:bg-(--bg-canvas) cursor-pointer"
-                        >
-                            0
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleKeypadBackspace}
-                            aria-label="Backspace"
-                            className="flex h-11 items-center justify-center rounded-xl border border-(--border-slab) bg-(--pastel-coral-light) text-(--accent-coral-ink) shadow-slab transition-press active:scale-[0.94] cursor-pointer"
-                        >
-                            <Delete className="h-5 w-5" />
-                        </button>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }

@@ -2,8 +2,8 @@
  * ExpenseSuccessCelebration Component
  * A compact 2s "Cha-ching!" toast with a cheering Bubby whenever an expense
  * is logged. Confetti is kept for real milestones (see DelightHost).
- * Expenses confirmed from the inbox (detail.source === "inbox") skip the
- * toast, so triage stays quick.
+ * Expenses confirmed from the inbox skip the toast, so triage stays quick, and
+ * so do one-tap set-asides, which show their own with Undo.
  *
  * Fully responsive and guarded against mobile horizontal overflow.
  */
@@ -94,7 +94,11 @@ export function ExpenseSuccessCelebration({
         const handleGlobalExpenseAdded = (e: Event) => {
             const detail = (e as CustomEvent<ExpenseAddedDetail>).detail;
             // Inbox triage confirms many items quickly: no per-item toast
-            if (detail && detail.source !== "inbox") {
+            if (
+                detail &&
+                detail.source !== "inbox" &&
+                detail.source !== "set-aside"
+            ) {
                 triggerCelebration(detail);
             }
         };

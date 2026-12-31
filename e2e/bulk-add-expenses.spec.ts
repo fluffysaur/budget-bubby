@@ -81,6 +81,12 @@ test.describe("Bulk Add Expenses", () => {
         await expect(modal.getByLabel("Amount for row 6")).toBeVisible();
         await expect(modal.getByLabel("Amount for row 1")).toHaveCount(0);
 
+        // Our keypad covers the bar while typing; it comes back after Done
+        await page
+            .getByTestId("keypad-dock")
+            .getByRole("button", { name: "Done" })
+            .click();
+
         // Sticky Add bar stays inside the viewport
         const save = modal.getByRole("button", { name: "Add", exact: true });
         const box = await save.boundingBox();
@@ -89,13 +95,13 @@ test.describe("Bulk Add Expenses", () => {
         expect(viewport).not.toBeNull();
         expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height);
 
-        // Digits-only keypad (cents fill in) and 16px font prevent iOS zoom on focus
+        // No phone keyboard for amounts; 16px or more prevents iOS zoom on focus
         const amount = modal.getByLabel("Amount for row 6");
-        await expect(amount).toHaveAttribute("inputmode", "numeric");
+        await expect(amount).toHaveAttribute("inputmode", "none");
         const fontSize = await amount.evaluate(
             (el) => getComputedStyle(el).fontSize,
         );
-        expect(fontSize).toBe("16px");
+        expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
 
         // No horizontal scroll
         const overflow = await page.evaluate(

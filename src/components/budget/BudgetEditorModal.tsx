@@ -1,8 +1,8 @@
 /**
  * BudgetEditorModal Component
  * Two-tab modal for editing a household member's budget & household categories:
- * - Allocations (default): unit toggle (% or S$), grouped category rows with
- *   sliders, inline Category Add/Edit/Delete & Preset Restore, 100% validation
+ * - Categories (default): tap a row to open it (5% slider, exact S$ amount,
+ *   lock), inline Category Add/Edit/Delete & Preset Restore, 100% validation
  * - Income: Gross Salary, CPF Employee Rate and the read-only income waterfall
  * - Member chips (Combined perspective only) with a discard-changes guard
  */
@@ -51,7 +51,6 @@ import {
     calculateDisposableBudget,
     calculateMemberRecurringDeductions,
     dollarToPercentage,
-    parseAllocationInput,
     isSpendableCategory,
     isBufferCategory,
     computeBufferRemainder,
@@ -61,12 +60,8 @@ import {
 import { buildPlanAllocations } from "../../lib/budgetPlan";
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { PRESET_COLORS, PRESET_ICONS } from "../../lib/categoryPresets";
+import { formatShare } from "../../lib/shareSteps";
 import { checkContainerDirty } from "../../lib/domUtils";
-import {
-    getStoredAllocationUnit,
-    setStoredAllocationUnit,
-    type AllocationUnit,
-} from "../../lib/allocationUnitPref";
 import type {
     BaseBudgetProfile,
     BaseProfileAllocation,
@@ -107,11 +102,6 @@ export interface BudgetEditorModalProps {
 }
 
 type EditorTab = "allocations" | "income";
-
-const UNIT_TABS = [
-    { id: "percent", label: "%" },
-    { id: "dollar", label: "S$" },
-] as const;
 
 function ErrorDot() {
     return (
@@ -216,10 +206,6 @@ export function BudgetEditorModal({
     const [categoryDollarOverrides, setCategoryDollarOverrides] = useState<
         Record<string, string>
     >({});
-    // Raw inputs while typing with $ prefix
-    const [rawPercentText, setRawPercentText] = useState<
-        Record<string, string>
-    >({});
     // Locked category state for auto-balancing
     const [lockedCategories, setLockedCategories] = useState<
         Record<string, boolean>
@@ -242,7 +228,8 @@ export function BudgetEditorModal({
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<EditorTab>("allocations");
-    const [unit, setUnit] = useState<AllocationUnit>(getStoredAllocationUnit);
+    /** The one row with controls; the rest are plain text until tapped. */
+    const [openRowId, setOpenRowId] = useState<string | null>(null);
     const fieldErrors = useFieldErrors(INLINE_FIELDS);
     const { errors, clear: clearErrors, reset: resetErrors } = fieldErrors;
     const [catNameError, setCatNameError] = useState<string | null>(null);
@@ -305,7 +292,7 @@ export function BudgetEditorModal({
             }
             setCategoryPercentages(pctMap);
             setCategoryDollarOverrides({});
-            setRawPercentText({});
+            setOpenRowId(null);
             setLockedCategories({});
             setCatFormMode(null);
             setEditingCat(null);
@@ -443,11 +430,6 @@ export function BudgetEditorModal({
             ...prev,
             [categoryId]: rawDollarVal,
         }));
-        setRawPercentText((prev) => {
-            const next = { ...prev };
-            delete next[categoryId];
-            return next;
-        });
 
         const parsedDollar = parseFloat(rawDollarVal);
         const safeDollar = isNaN(parsedDollar) ? 0 : Math.max(0, parsedDollar);
@@ -465,78 +447,23 @@ export function BudgetEditorModal({
         }));
     };
 
-    // Handle editing in % box (with smart "$" detection)
-    const handlePercentageChange = (
-        categoryId: string,
-        rawVal: string,
-        isFocused = false,
-    ) => {
+    // The slider and − / +: a plain share, no longer tied to a typed amount
+    const handleShareChange = (categoryId: string, percent: number) => {
         if (categoryId === bufferCategoryId) return;
-        const parsed = parseAllocationInput(rawVal, currentDisposablePool);
-
-        if (parsed.isDollar) {
-            // Keep raw text while focused with $ so keystrokes aren't hijacked
-            if (isFocused) {
-                setRawPercentText((prev) => ({
-                    ...prev,
-                    [categoryId]: rawVal,
-                }));
-            } else {
-                setRawPercentText((prev) => {
-                    const next = { ...prev };
-                    delete next[categoryId];
-                    return next;
-                });
-            }
-
-            if (parsed.dollarAmount !== undefined) {
-                setCategoryDollarOverrides((prev) => ({
-                    ...prev,
-                    [categoryId]: String(parsed.dollarAmount),
-                }));
-            }
-
-            setCategoryPercentages((prev) => ({
-                ...prev,
-                [categoryId]: String(parsed.percentage),
-            }));
-
-            // Auto-lock when dollar amount is specified
-            setLockedCategories((prev) => ({
-                ...prev,
-                [categoryId]: true,
-            }));
-        } else {
-            if (isFocused) {
-                setRawPercentText((prev) => ({
-                    ...prev,
-                    [categoryId]: rawVal,
-                }));
-            } else {
-                setRawPercentText((prev) => {
-                    const next = { ...prev };
-                    delete next[categoryId];
-                    return next;
-                });
-            }
-            setCategoryDollarOverrides((prev) => {
-                const next = { ...prev };
-                delete next[categoryId];
-                return next;
-            });
-            setCategoryPercentages((prev) => ({
-                ...prev,
-                [categoryId]: rawVal,
-            }));
-        }
-    };
-
-    const handlePercentBlur = (categoryId: string) => {
-        setRawPercentText((prev) => {
+        setCategoryDollarOverrides((prev) => {
             const next = { ...prev };
             delete next[categoryId];
             return next;
         });
+        setCategoryPercentages((prev) => ({
+            ...prev,
+            [categoryId]: String(percent),
+        }));
+    };
+
+    const handleToggleRow = (categoryId: string) => {
+        setDeletingCatId(null);
+        setOpenRowId((prev) => (prev === categoryId ? null : categoryId));
     };
 
     const handleReset = () => {
@@ -559,7 +486,6 @@ export function BudgetEditorModal({
         }
         setCategoryPercentages(pctMap);
         setCategoryDollarOverrides({});
-        setRawPercentText({});
         setLockedCategories({});
         setErrorMessage(null);
     };
@@ -773,11 +699,6 @@ export function BudgetEditorModal({
         }
     };
 
-    const handleUnitChange = (next: AllocationUnit) => {
-        setUnit(next);
-        setStoredAllocationUnit(next);
-    };
-
     const isFormDirty = () => {
         if (!profile) return false;
         const sameNumber = (a: string, b: number) =>
@@ -853,6 +774,14 @@ export function BudgetEditorModal({
     const subtotal = (cats: Category[]) =>
         parseFloat(cats.reduce((acc, c) => acc + pctOf(c), 0).toFixed(2));
 
+    const totalLabel = !isValidTotal
+        ? totalPercentage > 100
+            ? `${formatShare(totalPercentage - 100)} over`
+            : `${formatShare(100 - totalPercentage)} left`
+        : bufferCategory
+          ? `Buffer ${formatShare(pctOf(bufferCategory))}`
+          : "All allocated";
+
     const splitSegments: StackedBarSegment[] = localCategories
         .filter((c) => pctOf(c) > 0)
         .map((c) => ({
@@ -867,18 +796,16 @@ export function BudgetEditorModal({
             <AllocationRow
                 key={cat.id}
                 category={cat}
-                unit={unit}
                 percent={pctOf(cat)}
-                percentValue={categoryPercentages[cat.id]}
                 dollarEquivalent={dollarOf(pctOf(cat))}
                 dollarOverride={categoryDollarOverrides[cat.id]}
-                rawPercentText={rawPercentText[cat.id]}
+                isOpen={openRowId === cat.id}
                 isLocked={Boolean(lockedCategories[cat.id])}
                 isDeleting={deletingCatId === cat.id}
                 isBusy={isCatSaving}
+                onToggleOpen={handleToggleRow}
                 onToggleLock={toggleCategoryLock}
-                onPercentChange={handlePercentageChange}
-                onPercentBlur={handlePercentBlur}
+                onPercentChange={handleShareChange}
                 onDollarChange={handleDollarChange}
                 onEdit={handleOpenEditCategory}
                 onRequestDelete={setDeletingCatId}
@@ -1017,48 +944,18 @@ export function BudgetEditorModal({
                             hidden={activeTab !== "allocations"}
                             className="space-y-3"
                         >
-                            <div className="space-y-1.5">
-                                <p className="text-xs font-medium text-(--text-muted)">
-                                    Disposable:{" "}
-                                    <span className="text-(--text-ink)">
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-3">
+                                    <p
+                                        data-testid="editor-pool"
+                                        className="min-w-0 flex-1 text-sm font-medium text-(--text-muted)"
+                                    >
                                         <CurrencyText
                                             amount={currentDisposablePool}
-                                            size="inline"
-                                        />
-                                        /mo
-                                    </span>
-                                </p>
-                                <StackedBar
-                                    size="xs"
-                                    segments={splitSegments}
-                                    total={Math.max(100, totalPercentage)}
-                                    ariaLabel="Budget split"
-                                />
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="shrink-0">
-                                    <SegmentedTabs<AllocationUnit>
-                                        ariaLabel="Amount unit"
-                                        accent="butter"
-                                        size="sm"
-                                        tabs={[...UNIT_TABS]}
-                                        activeTab={unit}
-                                        onChange={handleUnitChange}
-                                    />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Button
-                                        variant="butter"
-                                        size="sm"
-                                        onClick={handleAutoBalance}
-                                        title="Auto-adjust unlocked categories to 100%"
-                                        leftIcon={
-                                            <Scale className="h-3.5 w-3.5" />
-                                        }
-                                    >
-                                        Auto-Balance
-                                    </Button>
+                                            className="text-base font-bold text-(--text-ink)"
+                                        />{" "}
+                                        a month
+                                    </p>
                                     <Button
                                         variant="secondary"
                                         size="sm"
@@ -1071,6 +968,12 @@ export function BudgetEditorModal({
                                         Add
                                     </Button>
                                 </div>
+                                <StackedBar
+                                    size="xs"
+                                    segments={splitSegments}
+                                    total={Math.max(100, totalPercentage)}
+                                    ariaLabel="Budget split"
+                                />
                             </div>
 
                             {/* Inline Add / Edit Category Drawer */}
@@ -1255,14 +1158,14 @@ export function BudgetEditorModal({
                             ) : (
                                 <div
                                     data-testid="allocation-list"
-                                    className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-subtle) bg-(--bg-card)"
+                                    data-tap-list
+                                    className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-slab) bg-(--bg-card) shadow-slab"
                                 >
                                     {renderGroup("Spend", spendableCats)}
                                     {renderGroup("Set aside", setAsideCats)}
                                     {bufferCategory && (
                                         <BufferRow
                                             category={bufferCategory}
-                                            unit={unit}
                                             percent={pctOf(bufferCategory)}
                                             dollarEquivalent={dollarOf(
                                                 pctOf(bufferCategory),
@@ -1274,11 +1177,12 @@ export function BudgetEditorModal({
                         </div>
                     </ModalBody>
 
-                    {/* Footer Actions with Sticky Total % */}
-                    <ModalFooter className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    {/* Footer: what's left over, then the actions */}
+                    <ModalFooter className="keypad-hides flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
-                            {/* Sticky Total Percentage Indicator */}
                             <div
+                                role="status"
+                                data-testid="budget-total"
                                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
                                     isValidTotal
                                         ? "bg-(--tone-ok-bg) text-(--tone-ok-text)"
@@ -1290,18 +1194,32 @@ export function BudgetEditorModal({
                                 ) : (
                                     <AlertCircle className="h-3.5 w-3.5" />
                                 )}
-                                <span>Total: {totalPercentage}%</span>
+                                <span>{totalLabel}</span>
                             </div>
 
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                type="button"
-                                onClick={handleReset}
-                                leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-                            >
-                                Reset
-                            </Button>
+                            {isValidTotal ? (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    type="button"
+                                    onClick={handleReset}
+                                    leftIcon={
+                                        <RotateCcw className="h-3.5 w-3.5" />
+                                    }
+                                >
+                                    Reset
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="butter"
+                                    size="sm"
+                                    onClick={handleAutoBalance}
+                                    title="Adjust unlocked categories to reach 100%"
+                                    leftIcon={<Scale className="h-3.5 w-3.5" />}
+                                >
+                                    Auto-Balance
+                                </Button>
+                            )}
                         </div>
 
                         <div className="flex items-center justify-end gap-2 w-full sm:w-auto">

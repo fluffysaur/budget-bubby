@@ -3,6 +3,8 @@
  * A slim box with a centred number and its unit beside it. − / + and +/− are
  * the ends of the box. Commas show while typing, but `onValueChange` always
  * gives a plain number string. Typing rules live in `lib/numberText`.
+ * On touch devices the in-app keypad (`KeypadDock`) types into it; put
+ * `data-keypad-next` on it to swap Done for Next, which sends Enter.
  */
 
 import React, {
@@ -16,6 +18,8 @@ import React, {
 } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import { m, AnimatePresence } from "motion/react";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { TOUCH_QUERY } from "../../lib/keypad";
 import { collapse } from "../../lib/motion";
 import {
     applyNumberEdit,
@@ -146,6 +150,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
         },
         ref,
     ) => {
+        const usesKeypad = useMediaQuery(TOUCH_QUERY);
         const fallbackId = useId();
         const inputId =
             id ||
@@ -356,6 +361,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                     </label>
                 )}
                 <div
+                    data-keypad-field
                     className={`group/number ${BOX_CLASS} ${BOX_SIZE_CLASS[sizeVariant]} ${surface} ${disabled ? "cursor-not-allowed opacity-50" : ""} ${className}`}
                 >
                     {stepper && (
@@ -404,9 +410,18 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             id={inputId}
                             type="text"
                             inputMode={
-                                entry === "plain" && decimals > 0
-                                    ? "decimal"
-                                    : "numeric"
+                                usesKeypad
+                                    ? "none"
+                                    : entry === "plain" && decimals > 0
+                                      ? "decimal"
+                                      : "numeric"
+                            }
+                            data-keypad={
+                                entry === "cents"
+                                    ? "cents"
+                                    : decimals > 0
+                                      ? "decimal"
+                                      : "whole"
                             }
                             autoComplete="off"
                             disabled={disabled}

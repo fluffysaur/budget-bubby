@@ -1,39 +1,37 @@
 /**
- * AllocationRow: one category in the Edit Budget allocations list.
- * Line 1: lock, colour dot, name, alternate unit, ONE input in the active
- * unit, actions menu. Line 2: full-width slider (or an inline delete confirm).
+ * AllocationRow: one category in the Edit Budget list. Closed, it is a single
+ * button showing the share and its amount, so scrolling can't change
+ * anything. Tapped, it opens in place: an exact S$ box, − / slider / + in 5%
+ * steps, and the ⋯ menu.
  */
 
-import { Lock, Unlock, Pencil, Trash2 } from "lucide-react";
+import { Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
+import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { formatShare } from "../../lib/shareSteps";
+import type { Category } from "../../types/finance";
 import { ActionMenu } from "../ui/ActionMenu";
 import { Button } from "../ui/Button";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { CurrencyText } from "../ui/CurrencyText";
-import { NumberField } from "../ui/NumberField";
-import { RangeSlider } from "../ui/RangeSlider";
+import { ShareSlider } from "../ui/ShareSlider";
+import { StickerChip } from "../ui/stickers/StickerChip";
 import { TruncatedText } from "../ui/TruncatedText";
-import type { AllocationUnit } from "../../lib/allocationUnitPref";
-import type { Category } from "../../types/finance";
 
 export interface AllocationRowProps {
     category: Category;
-    unit: AllocationUnit;
     /** Current allocation in percent (0-100). */
     percent: number;
-    /** Percent as stored in state (may be "" or a raw string). */
-    percentValue: string | undefined;
     /** Live dollar equivalent of `percent` against the disposable pool. */
     dollarEquivalent: number;
-    /** Explicit dollar override typed by the user, if any. */
+    /** Exact amount typed by the user, if any. */
     dollarOverride: string | undefined;
-    /** Raw text while typing in the % field (e.g. "$300"). */
-    rawPercentText: string | undefined;
+    isOpen: boolean;
     isLocked: boolean;
     isDeleting: boolean;
     isBusy: boolean;
+    onToggleOpen: (id: string) => void;
     onToggleLock: (id: string) => void;
-    onPercentChange: (id: string, raw: string, isFocused?: boolean) => void;
-    onPercentBlur: (id: string) => void;
+    onPercentChange: (id: string, percent: number) => void;
     onDollarChange: (id: string, raw: string) => void;
     onEdit: (category: Category) => void;
     onRequestDelete: (id: string) => void;
@@ -41,139 +39,127 @@ export interface AllocationRowProps {
     onCancelDelete: () => void;
 }
 
-/** "$300" typed as a share is converted to a percentage by the editor. */
-const isDollarText = (text: string) => text.includes("$");
-
-function formatPercentInput(
-    rawText: string | undefined,
-    value: string | undefined,
-): string {
-    if (rawText !== undefined) return rawText.replace(/%+$/, "");
-    if (value === "") return "";
-    if (value === undefined) return "0";
-    return String(parseFloat(parseFloat(value).toFixed(2)));
-}
-
 export function AllocationRow({
     category: cat,
-    unit,
     percent,
-    percentValue,
     dollarEquivalent,
     dollarOverride,
-    rawPercentText,
+    isOpen,
     isLocked,
     isDeleting,
     isBusy,
+    onToggleOpen,
     onToggleLock,
     onPercentChange,
-    onPercentBlur,
     onDollarChange,
     onEdit,
     onRequestDelete,
     onConfirmDelete,
     onCancelDelete,
 }: AllocationRowProps) {
-    const altLabel =
-        unit === "percent" ? (
-            <CurrencyText
-                className="font-semibold"
-                amount={dollarEquivalent}
-                size="inline"
-            />
-        ) : (
-            <span>{parseFloat(percent.toFixed(2))}%</span>
-        );
-
     return (
         <div
             data-testid={`alloc-row-${cat.id}`}
-            className="px-3 py-2 space-y-1"
+            data-tap-row
+            data-keypad-row
+            data-open={isOpen}
+            className={isOpen ? "bg-(--pastel-lilac-light)" : ""}
         >
-            <div className="flex items-center gap-2">
-                <span
-                    className="h-2.5 w-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: cat.color }}
-                    aria-hidden="true"
-                />
-                <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="text-xs font-semibold text-(--text-ink)">
-                        <TruncatedText text={cat.name} clickThrough />
-                    </span>
-                    <span className="text-2xs font-semibold text-(--text-muted) tabular-nums">
-                        {altLabel}
-                    </span>
-                </div>
-
-                {unit === "percent" ? (
-                    <div className="w-20 shrink-0">
-                        <NumberField
-                            id={`cat-alloc-${cat.id}`}
-                            sizeVariant="sm"
-                            decimals={2}
-                            suffix="%"
-                            isShortcut={isDollarText}
-                            aria-label={`${cat.name} allocation`}
-                            value={formatPercentInput(
-                                rawPercentText,
-                                percentValue,
+            <div className="flex items-center">
+                <button
+                    type="button"
+                    data-testid={`alloc-open-${cat.id}`}
+                    aria-expanded={isOpen}
+                    onClick={() => onToggleOpen(cat.id)}
+                    className={`flex min-h-15 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pl-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--peony) ${isOpen ? "pr-2" : "pr-3 hover:bg-(--bg-cream)"}`}
+                >
+                    <StickerChip
+                        icon={getCategoryIconComponent(cat.icon)}
+                        tint={cat.color}
+                        className="h-9 w-9"
+                        iconClassName="h-6 w-6"
+                    />
+                    <span className="min-w-0 flex-1">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                                className={`min-w-0 text-sm font-semibold text-(--text-ink) ${isOpen ? "line-clamp-2 wrap-break-word" : "truncate"}`}
+                            >
+                                {cat.name}
+                            </span>
+                            {isLocked && (
+                                <Lock
+                                    role="img"
+                                    aria-label="Locked"
+                                    className="h-3.5 w-3.5 shrink-0 text-(--text-muted)"
+                                    strokeWidth={2.5}
+                                />
                             )}
-                            onValueChange={(v) =>
-                                onPercentChange(cat.id, v, true)
-                            }
-                            onBlur={() => onPercentBlur(cat.id)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter") onPercentBlur(cat.id);
-                            }}
+                        </span>
+                        {!isOpen && (
+                            <CurrencyText
+                                amount={dollarEquivalent}
+                                className="block text-xs font-medium"
+                                tone="muted"
+                            />
+                        )}
+                    </span>
+                    {!isOpen && (
+                        <span className="shrink-0 font-num text-base font-bold text-(--text-ink)">
+                            {formatShare(percent)}
+                        </span>
+                    )}
+                </button>
+                {isOpen && (
+                    <>
+                        <div className="w-30 shrink-0">
+                            <CurrencyInput
+                                id={`cat-dollar-input-${cat.id}`}
+                                data-testid={`cat-dollar-input-${cat.id}`}
+                                data-keypad-title="Exact amount"
+                                sizeVariant="sm"
+                                value={
+                                    dollarOverride ?? String(dollarEquivalent)
+                                }
+                                onValueChange={(v) => onDollarChange(cat.id, v)}
+                                aria-label={`${cat.name} amount`}
+                            />
+                        </div>
+                        <ActionMenu
+                            ariaLabel="Category actions"
+                            data-testid={`cat-menu-${cat.id}`}
+                            disabled={isBusy}
+                            items={[
+                                {
+                                    id: "lock",
+                                    label: isLocked ? "Unlock" : "Lock",
+                                    icon: isLocked ? (
+                                        <LockOpen className="h-4 w-4" />
+                                    ) : (
+                                        <Lock className="h-4 w-4" />
+                                    ),
+                                    onSelect: () => onToggleLock(cat.id),
+                                },
+                                {
+                                    id: "edit",
+                                    label: "Edit",
+                                    icon: <Pencil className="h-4 w-4" />,
+                                    onSelect: () => onEdit(cat),
+                                },
+                                {
+                                    id: "delete",
+                                    label: "Delete",
+                                    icon: <Trash2 className="h-4 w-4" />,
+                                    destructive: true,
+                                    onSelect: () => onRequestDelete(cat.id),
+                                },
+                            ]}
                         />
-                    </div>
-                ) : (
-                    <div
-                        data-testid={`cat-dollar-${cat.id}`}
-                        className="w-28 shrink-0"
-                    >
-                        <CurrencyInput
-                            id={`cat-dollar-input-${cat.id}`}
-                            data-testid={`cat-dollar-input-${cat.id}`}
-                            sizeVariant="sm"
-                            value={
-                                dollarOverride !== undefined
-                                    ? dollarOverride
-                                    : dollarEquivalent === 0
-                                      ? "0"
-                                      : String(dollarEquivalent)
-                            }
-                            onValueChange={(v) => onDollarChange(cat.id, v)}
-                            aria-label="Monthly dollar amount"
-                            title={`Monthly dollar amount for ${cat.name}`}
-                        />
-                    </div>
+                    </>
                 )}
-
-                <ActionMenu
-                    ariaLabel="Category actions"
-                    data-testid={`cat-menu-${cat.id}`}
-                    disabled={isBusy}
-                    items={[
-                        {
-                            id: "edit",
-                            label: "Edit",
-                            icon: <Pencil className="h-4 w-4" />,
-                            onSelect: () => onEdit(cat),
-                        },
-                        {
-                            id: "delete",
-                            label: "Delete",
-                            icon: <Trash2 className="h-4 w-4" />,
-                            destructive: true,
-                            onSelect: () => onRequestDelete(cat.id),
-                        },
-                    ]}
-                />
             </div>
 
-            {isDeleting ? (
-                <div className="flex items-center justify-end gap-2 pb-1">
+            {isOpen && isDeleting && (
+                <div className="flex items-center justify-end gap-2 px-3 pb-3">
                     <span className="min-w-0 flex-1 text-xs font-medium text-(--text-muted)">
                         <TruncatedText text={`Delete ${cat.name}?`} />
                     </span>
@@ -189,44 +175,16 @@ export function AllocationRow({
                         Cancel
                     </Button>
                 </div>
-            ) : (
-                <div className="flex items-center gap-1 pb-1">
-                    <button
-                        type="button"
-                        onClick={() => onToggleLock(cat.id)}
-                        title={
-                            isLocked
-                                ? `Unlock ${cat.name} (locked rows stay put)`
-                                : `Lock ${cat.name} (locked rows stay put)`
-                        }
-                        aria-label={
-                            isLocked ? "Unlock category" : "Lock category"
-                        }
-                        aria-pressed={isLocked}
-                        data-testid={`lock-${cat.id}`}
-                        className={`flex min-h-11 min-w-11 -ml-2.5 shrink-0 items-center justify-center rounded-xl transition-colors cursor-pointer ${
-                            isLocked
-                                ? "text-(--text-ink)"
-                                : "text-(--text-faint) hover:text-(--text-ink)"
-                        }`}
-                    >
-                        {isLocked ? (
-                            <Lock className="h-4 w-4" />
-                        ) : (
-                            <Unlock className="h-4 w-4" />
-                        )}
-                    </button>
-                    <RangeSlider
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        aria-label="Allocation slider"
-                        data-testid={`slider-${cat.id}`}
-                        value={percent}
-                        onValueChange={(v) => onPercentChange(cat.id, v)}
-                        className="min-h-11 min-w-0 flex-1"
-                    />
-                </div>
+            )}
+            {isOpen && !isDeleting && (
+                <ShareSlider
+                    label={`${cat.name} share`}
+                    data-testid={`slider-${cat.id}`}
+                    value={percent}
+                    tint={cat.color}
+                    onValueChange={(v) => onPercentChange(cat.id, v)}
+                    className="px-3 pb-3"
+                />
             )}
         </div>
     );
@@ -234,7 +192,6 @@ export function AllocationRow({
 
 export interface BufferRowProps {
     category: Category;
-    unit: AllocationUnit;
     percent: number;
     dollarEquivalent: number;
 }
@@ -242,46 +199,36 @@ export interface BufferRowProps {
 /** Buffer is the derived remainder: a quiet, read-only last row. */
 export function BufferRow({
     category: cat,
-    unit,
     percent,
     dollarEquivalent,
 }: BufferRowProps) {
-    const pctLabel = <span>{parseFloat(percent.toFixed(2))}%</span>;
-    const dollarLabel = (
-        <CurrencyText
-            className="font-semibold"
-            amount={dollarEquivalent}
-            size="inline"
-        />
-    );
     return (
         <div
             data-testid={`alloc-row-${cat.id}`}
-            className="flex min-h-11 items-center gap-2 bg-(--bg-cream)/50 px-3 py-2"
+            data-tap-row
+            className="flex min-h-15 items-center gap-3 bg-(--bg-cream)/50 px-3 py-2"
         >
-            <span
-                className="h-2.5 w-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: cat.color }}
-                aria-hidden="true"
+            <StickerChip
+                icon={getCategoryIconComponent(cat.icon)}
+                tint={cat.color}
+                className="h-9 w-9"
+                iconClassName="h-6 w-6"
             />
-            <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                <span className="text-xs font-medium text-(--text-muted)">
-                    <TruncatedText text={cat.name} />
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-(--text-ink)">
+                    {cat.name}
                 </span>
-                <span className="text-2xs font-semibold text-(--text-faint) tabular-nums">
-                    {unit === "percent" ? dollarLabel : pctLabel}
+                <span className="block text-xs font-medium text-(--text-muted)">
+                    <CurrencyText amount={dollarEquivalent} tone="muted" /> left
+                    over
                 </span>
-            </div>
-            <span className="shrink-0 text-2xs font-medium text-(--text-faint)">
-                Remainder
             </span>
             <span
                 data-testid="buffer-value"
-                className="w-20 shrink-0 text-right text-xs font-bold text-(--text-ink) tabular-nums"
+                className="shrink-0 font-num text-base font-bold text-(--text-ink)"
             >
-                {unit === "percent" ? pctLabel : dollarLabel}
+                {formatShare(percent)}
             </span>
-            <span className="min-w-11 shrink-0" aria-hidden="true" />
         </div>
     );
 }

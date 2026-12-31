@@ -522,6 +522,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
 
                 // Delete Category
                 const row = await screen.findByTestId("alloc-row-cat-1");
+                fireEvent.click(screen.getByTestId("alloc-open-cat-1"));
                 fireEvent.click(
                     within(row).getByRole("button", { name: "Category actions" }),
                 );
