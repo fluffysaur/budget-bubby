@@ -132,7 +132,7 @@ export function EmojiPicker({
                                         }}
                                         className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-2xl transition-press focus-visible:outline-2 focus-visible:outline-(--peony) ${
                                             selected
-                                                ? "border-(--peony) bg-(--accent-lilac-subtle)"
+                                                ? "border-(--peony) bg-(--selected-light)"
                                                 : "border-transparent hover:bg-(--bg-cream)"
                                         }`}
                                     >

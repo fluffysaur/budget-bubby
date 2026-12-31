@@ -72,7 +72,7 @@ const PHONE_ORDER: readonly TextField[] = ["amount", "item"];
 const DESKTOP_ORDER: readonly TextField[] = ["item", "amount"];
 
 const ADD_LINK =
-    "flex min-h-11 items-center gap-1 rounded-xl px-1 text-sm font-semibold text-(--text-muted) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:opacity-50";
+    "flex min-h-11 items-center gap-1 rounded-xl px-1 text-sm font-semibold text-(--text-muted) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--selected) disabled:opacity-50";
 
 export function BulkAddExpenseModal({
     isOpen,
@@ -619,7 +619,7 @@ export function BulkAddExpenseModal({
                         onChange={addRow}
                         disabled={!canAddRow}
                         aria-label="Another day"
-                        className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-(--border-field) px-3 text-sm font-semibold text-(--text-muted) hover:border-(--peony) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:opacity-50"
+                        className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-(--border-field) px-3 text-sm font-semibold text-(--text-muted) hover:border-(--peony) hover:text-(--text-ink) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--selected) disabled:opacity-50"
                     >
                         <CalendarPlus className="h-4 w-4" strokeWidth={2.5} />
                         Another day

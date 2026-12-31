@@ -50,6 +50,7 @@ import { AnimatePresence } from "motion/react";
 import { MilestoneToast, type ToastVariant } from "./MilestoneToast";
 
 const BubbySheet = lazy(() => import("./BubbySheet"));
+const ColoursSheet = lazy(() => import("./ColoursSheet"));
 
 interface QueuedToast {
     id: number;
@@ -107,6 +108,7 @@ export function DelightHost() {
     const [burstKey, setBurstKey] = useState(0);
     const toastSeq = useRef(0);
     const [sheetOpen, setSheetOpen] = useState<boolean | null>(null);
+    const [coloursOpen, setColoursOpen] = useState<boolean | null>(null);
 
     // Snapshot for components outside the providers (the save toast)
     useEffect(() => {
@@ -476,6 +478,11 @@ export function DelightHost() {
         [],
     );
     const closeSheet = useCallback(() => setSheetOpen(false), []);
+    useEffect(
+        () => onAppEvent("colours:open", () => setColoursOpen(true)),
+        [],
+    );
+    const closeColours = useCallback(() => setColoursOpen(false), []);
 
     const clearBurst = useCallback(() => setBurstKey(0), []);
     // Errors and notices go first: they can't wait behind a celebration
@@ -497,6 +504,11 @@ export function DelightHost() {
             {sheetOpen !== null && (
                 <Suspense fallback={null}>
                     <BubbySheet isOpen={sheetOpen} onClose={closeSheet} />
+                </Suspense>
+            )}
+            {coloursOpen !== null && (
+                <Suspense fallback={null}>
+                    <ColoursSheet isOpen={coloursOpen} onClose={closeColours} />
                 </Suspense>
             )}
             {burstKey > 0 && (

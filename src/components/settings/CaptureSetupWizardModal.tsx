@@ -658,7 +658,7 @@ export function CaptureSetupWizardModal({
                                     }
                                     className={`h-2 rounded-full transition-colors cursor-pointer ${
                                         idx <= safeIndex
-                                            ? "bg-(--pastel-lilac)"
+                                            ? "bg-(--selected)"
                                             : "bg-(--meter-track)"
                                     }`}
                                 />

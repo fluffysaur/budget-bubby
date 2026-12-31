@@ -128,7 +128,7 @@ export function AccountCard({
                                 type="button"
                                 onClick={() => onUpdateBalance?.(account)}
                                 aria-label={`Update balance for ${account.name}`}
-                                className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 text-left after:absolute after:inset-0 after:rounded-[22px] after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-(--pastel-lilac)"
+                                className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 text-left after:absolute after:inset-0 after:rounded-[22px] after:content-[''] focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-(--selected)"
                             >
                                 {balance}
                             </button>

@@ -12,6 +12,7 @@ import type {
     HouseholdOverview,
     HouseholdSettingsInput,
 } from "../../types/finance";
+import type { ProfileColour } from "../../lib/personalColours";
 import { calculateHouseholdSettlement } from "../../lib/financialFormulas";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
@@ -84,5 +85,15 @@ export class HouseholdStore {
             this.ctx.persist();
         }
         return member?.bubby_hatched_at ?? now;
+    }
+
+    async setMemberProfileColour(
+        memberId: string,
+        colour: ProfileColour,
+    ): Promise<void> {
+        const member = this.ctx.state.members.find((m) => m.id === memberId);
+        if (!member) throw new Error("Member not found");
+        member.profile_colour = colour;
+        this.ctx.persist();
     }
 }

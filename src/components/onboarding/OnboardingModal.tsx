@@ -158,7 +158,7 @@ export function OnboardingModal({
                                 <span
                                     className={
                                         active
-                                            ? "rounded-full bg-(--pastel-lilac) px-2.5 py-0.5 text-(--text-on-pastel)"
+                                            ? "rounded-full bg-(--selected) px-2.5 py-0.5 text-(--text-on-pastel)"
                                             : passed
                                               ? "px-1 text-(--text-ink)"
                                               : "px-1 text-(--text-faint)"

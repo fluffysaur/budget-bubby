@@ -652,7 +652,7 @@ export function ExpenseFormModal({
                     iconBgColor={
                         isEditMode || isPiggyMode
                             ? "bg-(--pastel-butter-light)"
-                            : "bg-(--pastel-lilac-light)"
+                            : "bg-(--selected-light)"
                     }
                     onClose={onClose}
                 />

@@ -1,10 +1,11 @@
 /**
- * Settings > General: theme, sound effects and haptic feedback.
+ * Settings > General: theme, colours, sound effects and haptic feedback.
  */
 
 import { useState } from "react";
-import { Moon, Music, Sun, Vibrate, Volume2 } from "lucide-react";
+import { Moon, Music, Palette, Sun, Vibrate, Volume2 } from "lucide-react";
 import { useHousehold } from "../../context/HouseholdContext";
+import { emitAppEvent } from "../../lib/appEvents";
 import {
     playChaChingSound,
     playTabPop,
@@ -53,6 +54,21 @@ export function GeneralSettingsSection({ notif }: GeneralSettingsSectionProps) {
                             label="Toggle dark mode"
                             testId="toggle-theme"
                         />
+                    }
+                />
+                <SettingsRow
+                    icon={Palette}
+                    title="Colours"
+                    hint="My Bubby and App Theme"
+                    control={
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            aria-label="Change colours"
+                            onClick={() => emitAppEvent("colours:open", {})}
+                        >
+                            Change
+                        </Button>
                     }
                 />
                 <SettingsRow

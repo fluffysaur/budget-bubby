@@ -63,7 +63,7 @@ export function AllocationRow({
             data-tap-row
             data-keypad-row
             data-open={isOpen}
-            className={isOpen ? "bg-(--pastel-lilac-light)" : ""}
+            className={isOpen ? "bg-(--selected-light)" : ""}
         >
             <div className="flex items-center">
                 <button

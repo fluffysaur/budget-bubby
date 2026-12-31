@@ -60,7 +60,7 @@ export function CollapsibleSection({
             >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                     {icon && (
-                        <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-(--pastel-lilac-light) text-(--text-ink)">
+                        <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-(--selected-light) text-(--text-ink)">
                             {icon}
                         </div>
                     )}

@@ -28,7 +28,7 @@ export function DayGroupHeading({
                 onChange={onMove}
                 disabled={disabled}
                 aria-label={`${label}: change day`}
-                className="-ml-1 flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-semibold text-(--text-ink) hover:bg-(--bg-cream) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--pastel-lilac) disabled:opacity-50"
+                className="-ml-1 flex min-h-11 items-center gap-1.5 rounded-xl px-1 text-sm font-semibold text-(--text-ink) hover:bg-(--bg-cream) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--selected) disabled:opacity-50"
             >
                 <span className="truncate">{label}</span>
                 <CalendarDays

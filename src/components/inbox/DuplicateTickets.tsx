@@ -143,7 +143,7 @@ export function DuplicateTickets({
                             <span
                                 className={`rounded-full px-2 py-0.5 text-2xs font-semibold ${
                                     t.badge === "New"
-                                        ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                        ? "bg-(--selected) text-(--text-on-pastel)"
                                         : "bg-(--bg-canvas) text-(--text-ink)"
                                 }`}
                             >

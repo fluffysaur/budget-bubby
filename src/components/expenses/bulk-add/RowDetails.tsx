@@ -196,7 +196,7 @@ export function RowDetails({
                                             ),
                                         })
                                     }
-                                    className="flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--pastel-lilac-light) px-2.5 text-xs font-bold text-(--text-ink)"
+                                    className="flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--selected-light) px-2.5 text-xs font-bold text-(--text-ink)"
                                 >
                                     <span className="min-w-0 truncate">
                                         #{normalizeExpenseTag(tag)}

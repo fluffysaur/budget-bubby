@@ -104,7 +104,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                     onValueChange("");
                     dropdown.setOpen(false);
                 }}
-                className="min-h-11 shrink-0 rounded-xl px-3 text-xs font-bold sm:min-h-8 uppercase tracking-wider text-(--text-muted) transition-colors hover:bg-(--bg-cream) hover:text-(--text-ink) focus:outline-none focus:ring-2 focus:ring-(--pastel-lilac)"
+                className="min-h-11 shrink-0 rounded-xl px-3 text-xs font-bold sm:min-h-8 uppercase tracking-wider text-(--text-muted) transition-colors hover:bg-(--bg-cream) hover:text-(--text-ink) focus:outline-none focus:ring-2 focus:ring-(--selected)"
             >
                 Clear
             </button>

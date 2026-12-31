@@ -180,7 +180,7 @@ export function MonthPicker({
                             size === "sheet" ? "h-12 text-sm" : "h-10 text-xs"
                         } ${
                             isSelected
-                                ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                ? "bg-(--selected) text-(--text-on-pastel)"
                                 : isTodayMonth
                                   ? "bg-(--pastel-mint-light) text-(--text-ink) hover:bg-(--pastel-mint) hover:text-(--text-on-pastel)"
                                   : "bg-(--bg-canvas) text-(--text-ink) hover:bg-(--border-subtle)"
@@ -239,7 +239,7 @@ export function MonthPicker({
             >
                 {!pill && (
                     <div
-                        className={`flex items-center justify-center rounded-full bg-(--pastel-lilac-light) text-(--text-ink) shrink-0 ${
+                        className={`flex items-center justify-center rounded-full bg-(--selected-light) text-(--text-ink) shrink-0 ${
                             compact ? "h-5 w-5" : "h-6 w-6"
                         }`}
                     >

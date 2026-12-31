@@ -19,7 +19,7 @@ export interface LegalPageProps {
 }
 
 const LINK_CLASS =
-    "inline-flex min-h-11 items-center underline decoration-(--pastel-lilac) decoration-2 underline-offset-2";
+    "inline-flex min-h-11 items-center underline decoration-(--selected) decoration-2 underline-offset-2";
 
 export function LegalPage({ doc }: LegalPageProps) {
     // Public route renders outside HouseholdProvider, so apply the saved theme here.

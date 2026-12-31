@@ -39,7 +39,7 @@ export function ActionStripButton({
             <span className="relative shrink-0 [&>svg]:h-5 [&>svg]:w-5 md:[&>svg]:h-4 md:[&>svg]:w-4">
                 {icon}
                 {count > 0 && (
-                    <span className="absolute -top-1.5 -right-3.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-(--pastel-lilac) px-1 text-2xs font-bold tabular-nums text-(--text-on-pastel) md:-top-2.5 md:-right-2.5">
+                    <span className="absolute -top-1.5 -right-3.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-(--selected) px-1 text-2xs font-bold tabular-nums text-(--text-on-pastel) md:-top-2.5 md:-right-2.5">
                         {count}
                     </span>
                 )}

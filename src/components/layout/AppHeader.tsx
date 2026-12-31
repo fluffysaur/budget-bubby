@@ -63,6 +63,8 @@ import { useMainScrolled } from "../../hooks/useMainScrolled";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { HeaderVeil, type VeilSurface } from "./HeaderVeil";
 import { useSpendMonthDockState } from "../../hooks/useSpendMonthDock";
+import { initialOf } from "../../lib/members";
+import { scarfFor } from "../../lib/personalColours";
 import type { BandKey } from "../../lib/bubby/greeting";
 import { usePhoneLayout } from "../../hooks/usePhoneLayout";
 import { SECTIONS } from "../../lib/sectionNav";
@@ -85,19 +87,8 @@ const DOCK_TRANSITION = {
     layout: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
 };
 
-const MEMBER_COLOR_PALETTE = [
-    "bg-(--pastel-butter)",
-    "bg-(--pastel-pink)",
-    "bg-(--pastel-lilac)",
-    "bg-(--pastel-mint)",
-];
-
 /** By here the section sky has faded into the page behind the header. */
 const SKY_PAST_PX = 80;
-
-/** First letter of a name, whole even when it is an emoji. */
-const initialOf = (name: string) =>
-    ([...name.trim()][0] ?? "?").toUpperCase();
 
 /** Round chrome buttons: 34px to look at, 44px to tap. */
 const ROUND_BTN =
@@ -340,17 +331,20 @@ export function AppHeader({
                 key: "household" as PerspectiveType,
                 memberId: null as string | null,
                 label: "Combined",
-                activeBg: "bg-(--pastel-lilac)",
+                fill: "var(--selected)",
+                ink: "var(--text-on-pastel)",
             },
         ];
 
-        members.forEach((m, idx) => {
+        members.forEach((m) => {
+            const scarf = scarfFor(m, members);
             list.push({
                 key: m.id,
                 memberId: m.id,
                 label: m.display_name,
-                activeBg:
-                    MEMBER_COLOR_PALETTE[idx % MEMBER_COLOR_PALETTE.length],
+                // No scarf: a plain oat initial
+                fill: scarf ?? "var(--oat)",
+                ink: scarf ? "var(--text-on-pastel)" : "var(--text-ink)",
             });
         });
 
@@ -405,7 +399,11 @@ export function AppHeader({
                         <span
                             aria-hidden="true"
                             data-testid="perspective-initial"
-                            className={`flex h-5.5 w-5.5 items-center justify-center rounded-full text-xs font-bold text-(--text-on-pastel) ${currentOption.activeBg}`}
+                            className="flex h-5.5 w-5.5 items-center justify-center rounded-full text-xs font-bold"
+                            style={{
+                                backgroundColor: currentOption.fill,
+                                color: currentOption.ink,
+                            }}
                         >
                             {initialOf(currentOption.label)}
                         </span>
@@ -462,9 +460,17 @@ export function AppHeader({
                                         }
                                         className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                                             isSelected
-                                                ? `${opt.activeBg} text-(--text-on-pastel)`
+                                                ? ""
                                                 : "text-(--text-ink) hover:bg-(--bg-cream)"
                                         }`}
+                                        style={
+                                            isSelected
+                                                ? {
+                                                      backgroundColor: opt.fill,
+                                                      color: opt.ink,
+                                                  }
+                                                : undefined
+                                        }
                                     >
                                         <span className="truncate">
                                             {opt.label}
@@ -499,7 +505,7 @@ export function AppHeader({
                                 className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-(--text-ink) hover:bg-(--bg-cream) transition-colors cursor-pointer"
                             >
                                 <Settings
-                                    className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
+                                    className="h-4 w-4 text-(--text-ink) dark:text-(--selected)"
                                     strokeWidth={2.5}
                                 />
                                 <span>Settings</span>
@@ -517,12 +523,12 @@ export function AppHeader({
                             >
                                 {isPrivacyMode ? (
                                     <EyeOff
-                                        className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
+                                        className="h-4 w-4 text-(--text-ink) dark:text-(--selected)"
                                         strokeWidth={2.5}
                                     />
                                 ) : (
                                     <Eye
-                                        className="h-4 w-4 text-(--text-ink) dark:text-(--pastel-lilac)"
+                                        className="h-4 w-4 text-(--text-ink) dark:text-(--selected)"
                                         strokeWidth={2.5}
                                     />
                                 )}
@@ -548,7 +554,7 @@ export function AppHeader({
                                         className={`h-4 w-4 ${
                                             isRefreshing
                                                 ? "animate-spin text-purple-700 dark:text-(--pastel-lilac)"
-                                                : "text-(--text-ink) dark:text-(--pastel-lilac)"
+                                                : "text-(--text-ink) dark:text-(--selected)"
                                         }`}
                                     />
                                     <span>Refresh</span>

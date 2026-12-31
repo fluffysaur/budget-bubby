@@ -78,7 +78,7 @@ export function SettingsIndexList({
                             aria-current={isActive ? "page" : undefined}
                             className={`flex min-h-15 items-center gap-3 px-4 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--peony) ${
                                 isActive
-                                    ? "bg-(--pastel-lilac-light)"
+                                    ? "bg-(--selected-light)"
                                     : "hover:bg-(--bg-cream) active:bg-(--bg-cream)"
                             }`}
                         >

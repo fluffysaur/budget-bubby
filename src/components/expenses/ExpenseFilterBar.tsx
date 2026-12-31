@@ -404,7 +404,7 @@ export function ExpenseFilterBar({
                     {activeChips.map((chip) => (
                         <span
                             key={chip.id}
-                            className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--pastel-lilac-light) py-1 pr-1.5 pl-3 text-xs font-semibold text-(--text-ink)"
+                            className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full bg-(--selected-light) py-1 pr-1.5 pl-3 text-xs font-semibold text-(--text-ink)"
                         >
                             <span className="min-w-0 truncate">
                                 {chip.label}

@@ -13,11 +13,13 @@ import {
     Check,
     ChevronRight,
     Lock,
+    Palette,
     Sparkles,
 } from "lucide-react";
 import { emitAppEvent } from "../../lib/appEvents";
 import { feedback } from "../../lib/delight/feedback";
 import type { OnboardingTask, OnboardingTaskId } from "../../lib/onboarding";
+import { timeBandKey } from "../../lib/bubby/greeting";
 import { yawnTarget } from "../../lib/bubby/moods";
 
 import { AnimatedModal, ModalBody, ModalHeader } from "../ui/AnimatedModal";
@@ -234,7 +236,7 @@ function GrowTips() {
                     {...props}
                     className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm font-bold active:scale-[0.97] transition-press cursor-pointer ${
                         isOpen
-                            ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
+                            ? "bg-(--selected) text-(--text-on-pastel)"
                             : "bg-(--oat) text-(--text-ink)"
                     }`}
                 >
@@ -407,6 +409,7 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
         hatched = true,
         onboardingQuests = EMPTY_ONBOARDING_QUESTS,
         hatch = NOOP,
+        minutes,
     } = useBubby();
     const navigate = useOptionalNavigate();
     const reduce = useReducedMotion();
@@ -504,6 +507,21 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                                 <span>Guide</span>
                             </button>
                             <GrowTips />
+                            <button
+                                type="button"
+                                aria-label="Colours"
+                                onClick={() => {
+                                    onClose();
+                                    emitAppEvent("colours:open", {});
+                                }}
+                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(--oat) text-(--text-ink) hover:brightness-97 dark:hover:brightness-115 active:scale-[0.94] transition-press cursor-pointer md:h-10 md:w-10"
+                            >
+                                <Palette
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
+                            </button>
                         </div>
                     }
                 />
@@ -700,7 +718,10 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                         </>
                     ) : (
                         <>
-                            <div className="relative -mx-4 -mt-4 overflow-hidden bg-(image:--band-bg) px-4 pt-4 pb-7 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5">
+                            <div
+                                data-band={timeBandKey(minutes)}
+                                className="relative -mx-4 -mt-4 overflow-hidden bg-(image:--band-bg) px-4 pt-4 pb-7 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5"
+                            >
                                 <svg
                                     aria-hidden="true"
                                     viewBox="0 0 80 34"

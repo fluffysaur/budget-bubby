@@ -58,7 +58,7 @@ export function OptionRow({
                 option.disabled
                     ? "cursor-not-allowed opacity-50"
                     : "cursor-pointer"
-            } ${active && !option.disabled ? "bg-(--pastel-lilac-light)" : ""} ${
+            } ${active && !option.disabled ? "bg-(--selected-light)" : ""} ${
                 selected ? "font-bold" : "font-semibold"
             } ${className}`}
         >

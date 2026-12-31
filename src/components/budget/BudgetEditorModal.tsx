@@ -1071,7 +1071,7 @@ export function BudgetEditorModal({
                                                             title={item.label}
                                                             className={`relative p-1.5 rounded-full after:absolute after:-inset-1 after:content-[''] border transition-press active:scale-[0.94] cursor-pointer ${
                                                                 isSelected
-                                                                    ? "border-transparent bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                                                    ? "border-transparent bg-(--selected) text-(--text-on-pastel)"
                                                                     : "border-transparent bg-(--bg-canvas) text-(--text-muted) hover:text-(--text-ink)"
                                                             }`}
                                                         >

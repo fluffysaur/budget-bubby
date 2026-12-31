@@ -1,4 +1,9 @@
 import { describe, it, expect } from "vitest";
+import {
+    COLOUR_IDS,
+    SCARF_COLOURS,
+    type ColourId,
+} from "../src/lib/personalColours";
 // @ts-expect-error node:fs is available in vitest environment
 import { readFileSync } from "node:fs";
 
@@ -135,4 +140,76 @@ describe("theme contrast tokens", () => {
         expect(indexCss).toMatch(/:root \{[^}]*color-scheme: light;/);
         expect(indexCss).toMatch(/\.dark \{[^}]*color-scheme: dark;/);
     });
+});
+
+/** Every token on the page with this App Theme picked. */
+function withAccent(id: ColourId, mode: "light" | "dark"): Theme {
+    const base = mode === "light" ? light : dark;
+    if (id === "peony") return base;
+    return {
+        ...base,
+        ...readBlock(`\\[data-accent="${id}"\\]`),
+        ...(mode === "dark"
+            ? readBlock(`\\.dark \\[data-accent="${id}"\\]`)
+            : {}),
+    };
+}
+
+const BANDS = ["morning", "afternoon", "evening", "night"];
+
+describe.each(COLOUR_IDS)("App Theme %s", (id) => {
+    describe.each(["light", "dark"] as const)("in %s mode", (mode) => {
+        const theme = withAccent(id, mode);
+
+        it("keeps text readable on buttons and selected states", () => {
+            for (const [fg, bg] of [
+                ["--text-on-pastel", "--button-main"],
+                ["--text-on-pastel", "--selected"],
+                ["--text-on-pastel", "--peony"],
+                ["--text-ink", "--selected-light"],
+                ["--text-muted", "--selected-light"],
+                ["--text-ink", "--pill-home"],
+            ]) {
+                expect(
+                    contrast(theme, fg, bg),
+                    `${fg} on ${bg}`,
+                ).toBeGreaterThanOrEqual(4.5);
+            }
+        });
+
+        it("keeps focus rings and dots visible on cards", () => {
+            expect(
+                contrast(theme, "--peony", "--bg-card"),
+            ).toBeGreaterThanOrEqual(3);
+        });
+
+        it.each(BANDS)("keeps text readable on the %s sky", (band) => {
+            for (const stop of [1, 2, 3]) {
+                for (const fg of ["--text-ink", "--text-muted"]) {
+                    const bg = `--sky-${band}-${stop}`;
+                    expect(
+                        contrast(theme, fg, bg),
+                        `${fg} on ${bg}`,
+                    ).toBeGreaterThanOrEqual(4.5);
+                }
+            }
+        });
+    });
+
+    it("uses its main colour for the scarf", () => {
+        expect(SCARF_COLOURS[id]).toBe(
+            resolve(withAccent(id, "light"), "--button-main"),
+        );
+    });
+});
+
+it("shows the Peony swatch in the default theme's own colours", () => {
+    const swatches = [
+        [light, readBlock('\\[data-accent="peony"\\]')],
+        [dark, readBlock('\\.dark \\[data-accent="peony"\\]')],
+    ];
+    for (const [theme, swatch] of swatches) {
+        expect(swatch["--button-main"]).toBe(theme["--button-main"]);
+        expect(swatch["--selected"]).toBe(theme["--selected"]);
+    }
 });

@@ -145,6 +145,9 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.household.getHouseholdOverview(...args);
     hatchMemberBubby: FinanceService["hatchMemberBubby"] = (...args) =>
         this.household.hatchMemberBubby(...args);
+    setMemberProfileColour: FinanceService["setMemberProfileColour"] = (
+        ...args
+    ) => this.household.setMemberProfileColour(...args);
     // accounts
     getAccounts: FinanceService["getAccounts"] = (...args) =>
         this.accounts.getAccounts(...args);
