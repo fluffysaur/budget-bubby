@@ -187,7 +187,8 @@ budget-bubby/
 │   └── main.tsx            # React 19 bootstrap & service worker registration
 ├── public/
 │   ├── manifest.json       # PWA manifest
-│   ├── icon.svg            # Vector app brand icon
+│   ├── icon.svg            # App icon artwork (Bubby hugging a coin)
+│   ├── favicon.svg         # Closer crop for browser tabs
 │   └── pwa-*.png           # App icons & maskable icons
 ├── supabase/
 │   ├── migrations/         # PostgreSQL schema migrations

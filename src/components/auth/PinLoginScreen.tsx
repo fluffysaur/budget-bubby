@@ -176,7 +176,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
         setBiometricError(null);
         setEnrollError(null);
         try {
-            await enrollBiometrics(pendingPin, "Budget Bubbies Member");
+            await enrollBiometrics(pendingPin, "Budget Bubby Member");
             setBiometricsEnrolled(true);
             setShowEnrollPrompt(false);
             onSuccess?.();
@@ -244,7 +244,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 </div>
 
                 <h1 className="text-2xl font-extrabold tracking-tight text-(--text-ink) mb-1 font-display">
-                    Budget Bubbies
+                    Budget Bubby
                 </h1>
                 {isMockMode ? (
                     <p className="text-xs font-medium text-(--text-muted) mb-6 text-center">

@@ -23,11 +23,11 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({
         <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-sm">
             <div className="flex flex-col min-h-0 flex-1 overflow-hidden">
                 <ModalHeader
-                    title="Install Budget Bubbies"
+                    title="Install Budget Bubby"
                     icon={
                         <img
                             src="/icon.svg"
-                            alt="Budget Bubbies"
+                            alt="Budget Bubby"
                             className="w-5 h-5 object-contain"
                         />
                     }

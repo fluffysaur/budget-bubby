@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Browser tab icon: a closer crop with a bigger coin and no flippers, so it reads at 16px. -->
+  <defs><clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath></defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="#f19cd2"/>
+    <g transform="translate(256 226) rotate(0) scale(1.4) translate(-260 -262)">
+    <g fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round">
+    <path d="M106 800L106 520C104 436 118 368 128 316C134 282 130 242 144 198C164 134 206 112 260 112C314 112 356 134 376 198C390 242 386 282 392 316C402 368 416 436 414 520L414 800Z"/>
+    <path d="M254 118C242 84 216 76 214 92C212 104 230 114 244 124Z"/>
+    <path d="M258 118C268 78 300 72 300 90C300 104 282 114 266 124Z"/></g>
+    <g fill="#2b333c" stroke="#2b333c" stroke-width="10" stroke-linejoin="round">
+    <path d="M106 800L106 520C104 436 118 368 128 316C134 282 130 242 144 198C164 134 206 112 260 112C314 112 356 134 376 198C390 242 386 282 392 316C402 368 416 436 414 520L414 800Z"/>
+    <path d="M254 118C242 84 216 76 214 92C212 104 230 114 244 124Z"/>
+    <path d="M258 118C268 78 300 72 300 90C300 104 282 114 266 124Z"/></g>
+    <path d="M260 258C246 190 160 180 150 256C142 312 174 342 168 368C158 412 146 462 146 520L146 820L374 820L374 520C374 462 362 412 352 368C346 342 378 312 370 256C360 180 274 190 260 258Z" fill="#fff"/>
+    <ellipse cx="192" cy="152" rx="19" ry="8.5" transform="rotate(-28 192 152)" fill="#fff" opacity=".85"/>
+    <ellipse cx="177" cy="300" rx="25" ry="14" fill="#f7a8c9"/>
+    <ellipse cx="343" cy="300" rx="25" ry="14" fill="#f7a8c9"/>
+    <path d="M174 268Q197 234 220 268M300 268Q323 234 346 268" fill="none" stroke="#241b20" stroke-width="15" stroke-linecap="round"/>
+    <path d="M222 280Q260 254 298 280Q292 326 260 330Q228 326 222 280Z" fill="#f59e42"/>
+    <path d="M238 288Q260 297 282 288Q276 315 260 317Q244 315 238 288Z" fill="#9a1b1b"/>
+    <path d="M247 305Q260 298 273 305Q268 316 260 317Q252 316 247 305Z" fill="#f472b6"/></g>
+    <circle cx="256" cy="424" r="117" fill="#fff"/>
+    <circle cx="256" cy="424" r="104" fill="#f7c93e"/>
+    <circle cx="256" cy="424" r="82.2" fill="#fde28a"/>
+    <path transform="translate(256 424) scale(1.061)" d="M0-56V56M30-30C22-44-24-48-26-22C-28 2 30-6 29 24C28 50-20 48-31 28" fill="none" stroke="#8a5a0b" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

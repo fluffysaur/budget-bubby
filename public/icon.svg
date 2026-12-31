@@ -1,112 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <!-- Squircle clip path ensuring Bubby's torso and resting flipper bleed cleanly to the bottom curve -->
-    <clipPath id="squircle-clip">
-      <rect x="16" y="16" width="480" height="480" rx="112" />
-    </clipPath>
-  </defs>
-
-  <!-- Background Squircle (Signature Pastel Lilac) -->
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="#dfc2ff" />
-
-  <!-- Character Group clipped to the inner squircle area -->
-  <g clip-path="url(#squircle-clip)">
-    <!-- Cute Rounded Head Feather Tuft (Reference 2's soft heart-sprout tuft) -->
-    <path d="M 254 114
-             C 242 84, 216 76, 214 92
-             C 212 104, 230 114, 244 120
-             Z"
-          fill="#2b333c" stroke="#141414" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M 258 114
-             C 268 78, 300 72, 300 90
-             C 300 104, 282 114, 266 120
-             Z"
-          fill="#2b333c" stroke="#141414" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-
-    <!-- Resting Right Flipper (Tucked cute at the side like Reference 2) -->
-    <path d="M 386 334
-             C 432 362, 464 406, 452 430
-             C 442 450, 408 438, 384 416
-             Z"
-          fill="#2b333c" stroke="#141414" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-
-    <!-- Penguin Main Round Chubby Head & Torso Silhouette (Peeking from bottom) -->
-    <path d="M 106 520
-             C 104 436, 118 368, 128 316
-             C 134 282, 130 242, 144 198
-             C 164 134, 206 112, 260 112
-             C 314 112, 356 134, 376 198
-             C 390 242, 386 282, 392 316
-             C 402 368, 416 436, 414 520
-             Z"
-          fill="#2b333c" stroke="#141414" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-
-    <!-- Glossy Forehead Highlight (Cute jelly-bean shine from Reference 1 & 3) -->
-    <ellipse cx="190" cy="154" rx="18" ry="8" transform="rotate(-28 190 154)" fill="#ffffff" opacity="0.88" />
-    <circle cx="166" cy="174" r="6" fill="#ffffff" opacity="0.88" />
-
-    <!-- White Face Mask (Deep owl/widow's peak dip into the beak + wide chubby cheeks) -->
-    <!-- Plus Connected White Tummy Patch -->
-    <path d="M 260 258
-             C 246 190, 160 180, 150 256
-             C 142 312, 174 342, 168 368
-             C 158 412, 146 462, 146 520
-             L 374 520
-             C 374 462, 362 412, 352 368
-             C 346 342, 378 312, 370 256
-             C 360 180, 274 190, 260 258
-             Z"
-          fill="#ffffff" stroke="#141414" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-
-    <!-- Seamless Waving Left Flipper (Cleanly joins flipper to shoulder over the body seam) -->
-    <path d="M 138 286
-             C 100 248, 54 216, 50 244
-             C 46 276, 74 344, 130 378"
-          fill="#2b333c" stroke="#141414" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-
-    <!-- Happy ^ ^ Squinting Arc Eyes (Well-spaced from the beak so everything breathes cleanly) -->
-    <!-- Left ^ Eye -->
-    <path d="M 176 264 Q 197 236 218 264"
-          fill="none" stroke="#141414" stroke-width="11.5" stroke-linecap="round" />
-    <!-- Right ^ Eye -->
-    <path d="M 302 264 Q 323 236 344 264"
-          fill="none" stroke="#141414" stroke-width="11.5" stroke-linecap="round" />
-
-    <!-- Soft Rosy Blush Cheeks with Cute Diagonal Blush Marks (from Reference 1 & 3) -->
-    <g>
-      <ellipse cx="176" cy="296" rx="23" ry="12.5" fill="#f7a8c9" opacity="0.9" />
-      <line x1="167" y1="300" x2="172" y2="292" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round" />
-      <line x1="175" y1="300" x2="180" y2="292" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round" />
-      <line x1="183" y1="300" x2="188" y2="292" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round" />
-    </g>
-    <g>
-      <ellipse cx="344" cy="296" rx="23" ry="12.5" fill="#f7a8c9" opacity="0.9" />
-      <line x1="335" y1="300" x2="340" y2="292" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round" />
-      <line x1="343" y1="300" x2="348" y2="292" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round" />
-      <line x1="351" y1="300" x2="356" y2="292" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round" />
-    </g>
-
-    <!-- Cute Diamond-Rounded Open Smiling Beak (Reference 2 & 3 style) -->
-    <!-- Outer Beak Rim -->
-    <path d="M 224 278
-             Q 260 254 296 278
-             Q 290 322 260 326
-             Q 230 322 224 278 Z"
-          fill="#f59e42" stroke="#141414" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-    <!-- Inner Smile Mouth Cavity -->
-    <path d="M 237 285
-             Q 260 294 283 285
-             Q 277 314 260 316
-             Q 243 314 237 285 Z"
-          fill="#9a1b1b" stroke="#141414" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
-    <!-- Sweet Pink Tongue -->
-    <path d="M 246 302
-             Q 260 295 274 302
-             Q 269 315 260 316
-             Q 251 315 246 302 Z"
-          fill="#f472b6" />
+  <!-- App icon: Bubby hugging a coin on the main button pink. PNG sizes are rendered from this drawing. -->
+  <defs><clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath></defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="#f19cd2"/>
+    <g transform="translate(256 244) rotate(0) scale(1.16) translate(-260 -262)">
+    <g fill="#fff" stroke="#fff" stroke-width="28" stroke-linejoin="round">
+    <path d="M106 800L106 520C104 436 118 368 128 316C134 282 130 242 144 198C164 134 206 112 260 112C314 112 356 134 376 198C390 242 386 282 392 316C402 368 416 436 414 520L414 800Z"/>
+    <path d="M254 118C242 84 216 76 214 92C212 104 230 114 244 124Z"/>
+    <path d="M258 118C268 78 300 72 300 90C300 104 282 114 266 124Z"/></g>
+    <g fill="#2b333c" stroke="#2b333c" stroke-width="10" stroke-linejoin="round">
+    <path d="M106 800L106 520C104 436 118 368 128 316C134 282 130 242 144 198C164 134 206 112 260 112C314 112 356 134 376 198C390 242 386 282 392 316C402 368 416 436 414 520L414 800Z"/>
+    <path d="M254 118C242 84 216 76 214 92C212 104 230 114 244 124Z"/>
+    <path d="M258 118C268 78 300 72 300 90C300 104 282 114 266 124Z"/></g>
+    <path d="M260 258C246 190 160 180 150 256C142 312 174 342 168 368C158 412 146 462 146 520L146 820L374 820L374 520C374 462 362 412 352 368C346 342 378 312 370 256C360 180 274 190 260 258Z" fill="#fff"/>
+    <ellipse cx="192" cy="152" rx="19" ry="8.5" transform="rotate(-28 192 152)" fill="#fff" opacity=".85"/>
+    <ellipse cx="177" cy="300" rx="25" ry="14" fill="#f7a8c9"/>
+    <ellipse cx="343" cy="300" rx="25" ry="14" fill="#f7a8c9"/>
+    <path d="M174 268Q197 234 220 268M300 268Q323 234 346 268" fill="none" stroke="#241b20" stroke-width="15" stroke-linecap="round"/>
+    <path d="M222 280Q260 254 298 280Q292 326 260 330Q228 326 222 280Z" fill="#f59e42"/>
+    <path d="M238 288Q260 297 282 288Q276 315 260 317Q244 315 238 288Z" fill="#9a1b1b"/>
+    <path d="M247 305Q260 298 273 305Q268 316 260 317Q252 316 247 305Z" fill="#f472b6"/></g>
+    <circle cx="256" cy="424" r="93" fill="#fff"/>
+    <circle cx="256" cy="424" r="80" fill="#f7c93e"/>
+    <circle cx="256" cy="424" r="63.2" fill="#fde28a"/>
+    <path transform="translate(256 424) scale(0.816)" d="M0-56V56M30-30C22-44-24-48-26-22C-28 2 30-6 29 24C28 50-20 48-31 28" fill="none" stroke="#8a5a0b" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="156" cy="430" rx="29" ry="54" transform="rotate(-26 156 430)" fill="#2b333c" stroke="#fff" stroke-width="18" paint-order="stroke"/>
+    <ellipse cx="356" cy="430" rx="29" ry="54" transform="rotate(26 356 430)" fill="#2b333c" stroke="#fff" stroke-width="18" paint-order="stroke"/>
   </g>
-
-  <!-- Crisp Monoline Ink Squircle Border (drawn on top to frame cleanly) -->
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="none" stroke="#141414" stroke-width="12" />
 </svg>

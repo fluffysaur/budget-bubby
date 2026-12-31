@@ -75,7 +75,7 @@ export function PushNotificationRow({
         }
         if (currentPerm === "granted") {
             const success = await dispatchPWANotification(
-                "Budget Bubbies Test Notification 🔔",
+                "Budget Bubby Test Notification 🔔",
                 {
                     body: "Notifications are working smoothly on your device! ✨",
                     tag: "test-notification",

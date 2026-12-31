@@ -144,7 +144,8 @@ export function MobileBottomNav({
                 {LEFT_TABS.map(renderTab)}
 
                 {/* Raised flat peony Add button with a halo in the page colour.
-                    Above the tabs, so the active pill glides behind it */}
+                    Above the tabs, so the active pill glides behind it. Sized in
+                    px: growing with the phone's text would cover the Spend badge */}
                 <button
                     type="button"
                     onClick={() => {
@@ -156,17 +157,17 @@ export function MobileBottomNav({
                 >
                     <span
                         aria-hidden="true"
-                        className="absolute -top-4 left-1/2 -ml-6.75 flex h-13.5 w-13.5 items-center justify-center rounded-full bg-(--button-main) text-(--text-on-pastel) ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.92] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
+                        className="absolute -top-4 left-1/2 -ml-[27px] flex h-[54px] w-[54px] items-center justify-center rounded-full bg-(--button-main) text-(--text-on-pastel) ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.92] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
                     >
                         <svg
                             aria-hidden="true"
                             viewBox="0 0 12 12"
                             fill="currentColor"
-                            className="pointer-events-none absolute top-2 right-2.5 h-2.5 w-2.5 text-white/75"
+                            className="pointer-events-none absolute top-[8px] right-[10px] h-[10px] w-[10px] text-white/75"
                         >
                             <path d="M6 0L7.4 4.6L12 6L7.4 7.4L6 12L4.6 7.4L0 6L4.6 4.6Z" />
                         </svg>
-                        <Plus className="h-6.5 w-6.5 stroke-3" />
+                        <Plus className="h-[26px] w-[26px] stroke-3" />
                     </span>
                 </button>
 

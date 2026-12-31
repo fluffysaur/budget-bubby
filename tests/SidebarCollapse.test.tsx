@@ -83,7 +83,7 @@ describe("collapsible desktop sidebar", () => {
             expect(sidebar?.querySelector(".lucide-heart")).toBeNull();
             expect(toggle).toHaveAttribute("aria-expanded", "true");
             expect(toggle).toHaveAccessibleName("Collapse sidebar");
-            expect(screen.getByText("Budget Bubbies")).toBeInTheDocument();
+            expect(screen.getByText("Budget Bubby")).toBeInTheDocument();
             expect(screen.getByText("Home")).toBeInTheDocument();
 
             await act(async () => {
@@ -93,7 +93,7 @@ describe("collapsible desktop sidebar", () => {
             expect(collapsedToggle).toHaveAttribute("aria-expanded", "false");
             expect(collapsedToggle).toHaveAccessibleName("Expand sidebar");
             expect(
-                screen.queryByText("Budget Bubbies"),
+                screen.queryByText("Budget Bubby"),
             ).not.toBeInTheDocument();
             expect(screen.queryByText("Home")).not.toBeInTheDocument();
             expect(document.getElementById("desktop-sidebar")).toHaveAttribute(
@@ -116,7 +116,7 @@ describe("collapsible desktop sidebar", () => {
             await act(async () => {
                 fireEvent.click(collapsedToggle);
             });
-            expect(screen.getByText("Budget Bubbies")).toBeInTheDocument();
+            expect(screen.getByText("Budget Bubby")).toBeInTheDocument();
         });
 
         it("starts collapsed when persisted", async () => {
@@ -129,7 +129,7 @@ describe("collapsible desktop sidebar", () => {
                 "false",
             );
             expect(
-                screen.queryByText("Budget Bubbies"),
+                screen.queryByText("Budget Bubby"),
             ).not.toBeInTheDocument();
         });
 

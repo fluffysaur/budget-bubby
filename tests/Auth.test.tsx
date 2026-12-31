@@ -73,7 +73,7 @@ describe("PIN Authentication & Access Control", () => {
             </AuthProvider>,
         );
 
-        expect(screen.getByText("Budget Bubbies")).toBeInTheDocument();
+        expect(screen.getByText("Budget Bubby")).toBeInTheDocument();
         expect(screen.getByText("Demo PIN: 000000")).toBeInTheDocument();
 
         for (let i = 0; i < 6; i++) {
@@ -195,7 +195,7 @@ describe("PIN Authentication & Access Control", () => {
         );
 
         const lockBtn = screen.getByRole("button", {
-            name: /lock budget bubbies/i,
+            name: /lock budget bubby/i,
         });
         expect(lockBtn).toBeInTheDocument();
 
