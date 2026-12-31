@@ -146,40 +146,53 @@
     --meter-track: #eadfde;
     --meter-track-inset: inset 0 1px 2px rgba(45, 25, 38, 0.07);
 
+    /* Home sky colours by time of day; each App Theme brings its own */
+    --sky-morning-1: #fcefee;
+    --sky-morning-2: #fef3cf;
+    --sky-morning-3: #f9e4f9;
+    --sky-afternoon-1: #f9e4f9;
+    --sky-afternoon-2: #fcefee;
+    --sky-afternoon-3: #fef3cf;
+    --sky-evening-1: #ffe3e2;
+    --sky-evening-2: #ffe9da;
+    --sky-evening-3: #f9e4f9;
+    --sky-night-1: #e3e5fd;
+    --sky-night-2: #ece3fa;
+    --sky-night-3: #f9e4f9;
     /* Home band washes (time of day), each melting into the page */
     --band-morning: linear-gradient(
         165deg,
-        #fcefee 0%,
-        #fef3cf 42%,
-        #f9e4f9 78%,
-        #fdf8f6 100%
+        var(--sky-morning-1) 0%,
+        var(--sky-morning-2) 42%,
+        var(--sky-morning-3) 78%,
+        var(--bg-cream) 100%
     );
     --band-afternoon: linear-gradient(
         165deg,
-        #f9e4f9 0%,
-        #fcefee 42%,
-        #fef3cf 78%,
-        #fdf8f6 100%
+        var(--sky-afternoon-1) 0%,
+        var(--sky-afternoon-2) 42%,
+        var(--sky-afternoon-3) 78%,
+        var(--bg-cream) 100%
     );
     --band-evening: linear-gradient(
         165deg,
-        #ffe3e2 0%,
-        #ffe9da 42%,
-        #f9e4f9 78%,
-        #fdf8f6 100%
+        var(--sky-evening-1) 0%,
+        var(--sky-evening-2) 42%,
+        var(--sky-evening-3) 78%,
+        var(--bg-cream) 100%
     );
     --band-night: linear-gradient(
         165deg,
-        #e3e5fd 0%,
-        #ece3fa 42%,
-        #f9e4f9 78%,
-        #fdf8f6 100%
+        var(--sky-night-1) 0%,
+        var(--sky-night-2) 42%,
+        var(--sky-night-3) 78%,
+        var(--bg-cream) 100%
     );
     /* First stop of each wash: status bar, scroll veil and pull gap */
-    --band-morning-tint: #fcefee;
-    --band-afternoon-tint: #f9e4f9;
-    --band-evening-tint: #ffe3e2;
-    --band-night-tint: #e3e5fd;
+    --band-morning-tint: var(--sky-morning-1);
+    --band-afternoon-tint: var(--sky-afternoon-1);
+    --band-evening-tint: var(--sky-evening-1);
+    --band-night-tint: var(--sky-night-1);
     --band-star: #4b4fa8;
 
     --accent-lilac: #f3cef3;
@@ -230,6 +243,8 @@
     --pastel-coral: #f04c4c;
     --pastel-coral-light: #fee2e2;
     --pastel-coral-subtle: #fef2f2;
+    --selected: #f3cef3;
+    --selected-light: #fae6fa;
     --pastel-lilac: #f3cef3;
     --pastel-lilac-light: #fae6fa;
     --pastel-lilac-dark: #c49bff;
@@ -305,39 +320,52 @@
     --meter-track-inset:
         inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
+    /* Home sky colours by time of day; each App Theme brings its own */
+    --sky-morning-1: #3b2a31;
+    --sky-morning-2: #3c2d27;
+    --sky-morning-3: #332437;
+    --sky-afternoon-1: #382639;
+    --sky-afternoon-2: #3b2a31;
+    --sky-afternoon-3: #3c2d27;
+    --sky-evening-1: #40272b;
+    --sky-evening-2: #3c2d27;
+    --sky-evening-3: #332437;
+    --sky-night-1: #262742;
+    --sky-night-2: #2d2540;
+    --sky-night-3: #332437;
     /* Home band washes (time of day), each melting into the page */
     --band-morning: linear-gradient(
         165deg,
-        #3b2a31 0%,
-        #3c2d27 45%,
-        #332437 80%,
-        #201c1d 100%
+        var(--sky-morning-1) 0%,
+        var(--sky-morning-2) 45%,
+        var(--sky-morning-3) 80%,
+        var(--bg-cream) 100%
     );
     --band-afternoon: linear-gradient(
         165deg,
-        #382639 0%,
-        #3b2a31 45%,
-        #3c2d27 80%,
-        #201c1d 100%
+        var(--sky-afternoon-1) 0%,
+        var(--sky-afternoon-2) 45%,
+        var(--sky-afternoon-3) 80%,
+        var(--bg-cream) 100%
     );
     --band-evening: linear-gradient(
         165deg,
-        #40272b 0%,
-        #3c2d27 45%,
-        #332437 80%,
-        #201c1d 100%
+        var(--sky-evening-1) 0%,
+        var(--sky-evening-2) 45%,
+        var(--sky-evening-3) 80%,
+        var(--bg-cream) 100%
     );
     --band-night: linear-gradient(
         165deg,
-        #262742 0%,
-        #2d2540 45%,
-        #332437 80%,
-        #201c1d 100%
+        var(--sky-night-1) 0%,
+        var(--sky-night-2) 45%,
+        var(--sky-night-3) 80%,
+        var(--bg-cream) 100%
     );
-    --band-morning-tint: #3b2a31;
-    --band-afternoon-tint: #382639;
-    --band-evening-tint: #40272b;
-    --band-night-tint: #262742;
+    --band-morning-tint: var(--sky-morning-1);
+    --band-afternoon-tint: var(--sky-afternoon-1);
+    --band-evening-tint: var(--sky-evening-1);
+    --band-night-tint: var(--sky-night-1);
     --band-star: #c7ccff;
 
     --accent-lilac: #c49bff;
@@ -378,6 +406,8 @@
     --pastel-coral: #f87171;
     --pastel-coral-light: #451a1a;
     --pastel-coral-subtle: #3d1c1a;
+    --selected: #c49bff;
+    --selected-light: #3d2657;
     --pastel-lilac: #c49bff;
     --pastel-lilac-light: #3d2657;
     --pastel-lilac-dark: #ad60f8;
@@ -416,6 +446,225 @@
     --bar-grad-save: linear-gradient(90deg, #3b8a60 0%, #86efac 100%);
     --bar-grad-lilac: linear-gradient(90deg, #8558bd 0%, #c49bff 100%);
     --sky-cloud: rgba(255, 255, 255, 0.08);
+}
+
+/* App Theme: the colour each phone picks (lib/accent). Peony is :root above.
+   Only main buttons, selected states, focus rings and the Home sky change;
+   money, category and section colours stay put. Swatches carry their own
+   data-accent, so Peony needs its fills here too. */
+[data-accent="peony"] {
+    --button-main: #f19cd2;
+    --selected: #f3cef3;
+}
+
+.dark [data-accent="peony"] {
+    --button-main: #ee9bd1;
+    --selected: #c49bff;
+}
+
+[data-accent="lilac"] {
+    --button-main: #c5a8f5;
+    --selected: #fbd0ea;
+    --selected-light: #fde8f4;
+    --peony: #9a74e0;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #f1ebfe;
+    --sky-morning-2: #fdebf6;
+    --sky-morning-3: #e8e6fd;
+    --sky-afternoon-1: #e8e6fd;
+    --sky-afternoon-2: #f1ebfe;
+    --sky-afternoon-3: #fdebf6;
+    --sky-evening-1: #fee8ee;
+    --sky-evening-2: #fdebf6;
+    --sky-evening-3: #e8e6fd;
+    --sky-night-1: #e9e8fd;
+    --sky-night-2: #eae5fc;
+    --sky-night-3: #f1ebfe;
+}
+
+.dark[data-accent="lilac"],
+.dark [data-accent="lilac"] {
+    --button-main: #c0a4f0;
+    --selected: #f3a6d8;
+    --selected-light: #4b3944;
+    --peony: #a582e6;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #2f2742;
+    --sky-morning-2: #3b2636;
+    --sky-morning-3: #272743;
+    --sky-afternoon-1: #272743;
+    --sky-afternoon-2: #2f2742;
+    --sky-afternoon-3: #3b2636;
+    --sky-evening-1: #3d2632;
+    --sky-evening-2: #3b2636;
+    --sky-evening-3: #272743;
+    --sky-night-1: #2a2742;
+    --sky-night-2: #2a2642;
+    --sky-night-3: #2f2742;
+}
+
+[data-accent="honey"] {
+    --button-main: #f2cb63;
+    --selected: #fbdcc5;
+    --selected-light: #fdeee2;
+    --peony: #b5851a;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #fff6d8;
+    --sky-morning-2: #ffeadb;
+    --sky-morning-3: #fdf0d0;
+    --sky-afternoon-1: #fdf0d0;
+    --sky-afternoon-2: #fff6d8;
+    --sky-afternoon-3: #ffeadb;
+    --sky-evening-1: #ffe7de;
+    --sky-evening-2: #ffeadb;
+    --sky-evening-3: #fdf0d0;
+    --sky-night-1: #f0edec;
+    --sky-night-2: #f5eae3;
+    --sky-night-3: #fff6d8;
+}
+
+.dark[data-accent="honey"],
+.dark [data-accent="honey"] {
+    --button-main: #ecc765;
+    --selected: #f0b48e;
+    --selected-light: #4b3c38;
+    --peony: #c99a33;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #3c321e;
+    --sky-morning-2: #40291f;
+    --sky-morning-3: #352c1c;
+    --sky-afternoon-1: #352c1c;
+    --sky-afternoon-2: #3c321e;
+    --sky-afternoon-3: #40291f;
+    --sky-evening-1: #402824;
+    --sky-evening-2: #40291f;
+    --sky-evening-3: #352c1c;
+    --sky-night-1: #302c32;
+    --sky-night-2: #31292c;
+    --sky-night-3: #3c321e;
+}
+
+[data-accent="ocean"] {
+    --button-main: #8fbdf2;
+    --selected: #c4e8f4;
+    --selected-light: #e2f4fa;
+    --peony: #4d8dd8;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #e6f1fd;
+    --sky-morning-2: #e2f6f6;
+    --sky-morning-3: #e6e9fd;
+    --sky-afternoon-1: #e6e9fd;
+    --sky-afternoon-2: #e6f1fd;
+    --sky-afternoon-3: #e2f6f6;
+    --sky-evening-1: #eeeeee;
+    --sky-evening-2: #e2f6f6;
+    --sky-evening-3: #e6e9fd;
+    --sky-night-1: #e4eafd;
+    --sky-night-2: #e9e6fc;
+    --sky-night-3: #e6f1fd;
+}
+
+.dark[data-accent="ocean"],
+.dark [data-accent="ocean"] {
+    --button-main: #8ab8ee;
+    --selected: #8fd3e6;
+    --selected-light: #3a4147;
+    --peony: #5a97de;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #1f2f42;
+    --sky-morning-2: #1c3538;
+    --sky-morning-3: #262a45;
+    --sky-afternoon-1: #262a45;
+    --sky-afternoon-2: #1f2f42;
+    --sky-afternoon-3: #1c3538;
+    --sky-evening-1: #2a2f33;
+    --sky-evening-2: #1c3538;
+    --sky-evening-3: #262a45;
+    --sky-night-1: #232b42;
+    --sky-night-2: #292843;
+    --sky-night-3: #1f2f42;
+}
+
+[data-accent="pine"] {
+    --button-main: #7fb5ad;
+    --selected: #dfe6b8;
+    --selected-light: #eff2dc;
+    --peony: #4b918a;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #e2f3f0;
+    --sky-morning-2: #f3f6dc;
+    --sky-morning-3: #dfeef3;
+    --sky-afternoon-1: #dfeef3;
+    --sky-afternoon-2: #e2f3f0;
+    --sky-afternoon-3: #f3f6dc;
+    --sky-evening-1: #f8eede;
+    --sky-evening-2: #f3f6dc;
+    --sky-evening-3: #dfeef3;
+    --sky-night-1: #e3ebf7;
+    --sky-night-2: #e5e9f6;
+    --sky-night-3: #e2f3f0;
+}
+
+.dark[data-accent="pine"],
+.dark [data-accent="pine"] {
+    --button-main: #7cb1a9;
+    --selected: #c9d18b;
+    --selected-light: #444137;
+    --peony: #569a93;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #1b3432;
+    --sky-morning-2: #2e331f;
+    --sky-morning-3: #1d2f38;
+    --sky-afternoon-1: #1d2f38;
+    --sky-afternoon-2: #1b3432;
+    --sky-afternoon-3: #2e331f;
+    --sky-evening-1: #352e24;
+    --sky-evening-2: #2e331f;
+    --sky-evening-3: #1d2f38;
+    --sky-night-1: #212d3b;
+    --sky-night-2: #242a3c;
+    --sky-night-3: #1b3432;
+}
+
+[data-accent="slate"] {
+    --button-main: #a9bacd;
+    --selected: #e6dccb;
+    --selected-light: #f2eee5;
+    --peony: #718aa6;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #e9eef4;
+    --sky-morning-2: #f4efe5;
+    --sky-morning-3: #e4e9f2;
+    --sky-afternoon-1: #e4e9f2;
+    --sky-afternoon-2: #e9eef4;
+    --sky-afternoon-3: #f4efe5;
+    --sky-evening-1: #f8eae4;
+    --sky-evening-2: #f4efe5;
+    --sky-evening-3: #e4e9f2;
+    --sky-night-1: #e6e9f9;
+    --sky-night-2: #e8e6f6;
+    --sky-night-3: #e9eef4;
+}
+
+.dark[data-accent="slate"],
+.dark [data-accent="slate"] {
+    --button-main: #a5b6c9;
+    --selected: #d3c3a6;
+    --selected-light: #463e3c;
+    --peony: #7a92ad;
+    --pill-home: var(--selected-light);
+    --sky-morning-1: #272e37;
+    --sky-morning-2: #332f27;
+    --sky-morning-3: #242a36;
+    --sky-afternoon-1: #242a36;
+    --sky-afternoon-2: #272e37;
+    --sky-afternoon-3: #332f27;
+    --sky-evening-1: #382c29;
+    --sky-evening-2: #332f27;
+    --sky-evening-3: #242a36;
+    --sky-night-1: #262a3d;
+    --sky-night-2: #28283a;
+    --sky-night-3: #272e37;
 }
 
 @media (min-width: 640px) {
@@ -679,6 +928,7 @@ html.theme-transition *::after {
     }
 
     /* ...and back to white on tinted panels inside them */
+    [class~="bg-(--selected-light)"],
     [class~="bg-(--pastel-lilac-light)"],
     [class~="bg-(--pastel-butter-light)"],
     [class~="bg-(--pastel-mint-light)"],

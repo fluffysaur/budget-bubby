@@ -19,6 +19,20 @@ export function applyThemeClass(theme: Theme): void {
     document.documentElement.classList.toggle("dark", theme === "dark");
 }
 
+let transitionTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Fade colours for a moment while the theme or accent changes. */
+export function startThemeTransition(): void {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.classList.add("theme-transition");
+    if (transitionTimer) clearTimeout(transitionTimer);
+    transitionTimer = setTimeout(() => {
+        root.classList.remove("theme-transition");
+        transitionTimer = null;
+    }, 200);
+}
+
 /** Resolve a CSS custom property (unwrapping nested `var(...)` references). */
 export function resolveCssColorVar(cssVarName: string): string {
     if (typeof document === "undefined") return "";
@@ -37,7 +51,7 @@ export function resolveCssColorVar(cssVarName: string): string {
 let baseThemeColorVar = "--bg-canvas";
 const themeColorOverrides: { id: number; cssVar: string }[] = [];
 let nextOverrideId = 0;
-let darkObserver: MutationObserver | null = null;
+let themeObserver: MutationObserver | null = null;
 
 function applyThemeColorMeta(): void {
     if (typeof document === "undefined") return;
@@ -52,19 +66,19 @@ function applyThemeColorMeta(): void {
     }
 }
 
-function ensureDarkObserver(): void {
-    if (darkObserver || typeof document === "undefined") return;
-    darkObserver = new MutationObserver(applyThemeColorMeta);
-    darkObserver.observe(document.documentElement, {
+function ensureThemeObserver(): void {
+    if (themeObserver || typeof document === "undefined") return;
+    themeObserver = new MutationObserver(applyThemeColorMeta);
+    themeObserver.observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ["class"],
+        attributeFilter: ["class", "data-accent"],
     });
 }
 
 /** Set the status bar colour for the current page (the active header surface). */
 export function setBaseThemeColor(cssVarName: string): void {
     baseThemeColorVar = cssVarName;
-    ensureDarkObserver();
+    ensureThemeObserver();
     applyThemeColorMeta();
 }
 
@@ -75,7 +89,7 @@ export function setBaseThemeColor(cssVarName: string): void {
 export function pushThemeColorOverride(cssVarName: string): () => void {
     const id = nextOverrideId++;
     themeColorOverrides.push({ id, cssVar: cssVarName });
-    ensureDarkObserver();
+    ensureThemeObserver();
     applyThemeColorMeta();
     return () => {
         const idx = themeColorOverrides.findIndex((o) => o.id === id);

@@ -87,7 +87,7 @@ function CardPicker({
                             aria-checked={selected}
                             variant="secondary"
                             className={`min-h-11 w-full justify-start text-left [&>span]:min-w-0 [&>span]:flex-1 ${
-                                selected ? "bg-(--pastel-lilac-light)" : ""
+                                selected ? "bg-(--selected-light)" : ""
                             }`}
                             onClick={() => onPickCard(option.id)}
                         >

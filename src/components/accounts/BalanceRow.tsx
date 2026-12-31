@@ -47,7 +47,7 @@ export function BalanceRow({
             data-open={isOpen}
             className={
                 isOpen
-                    ? "bg-(--pastel-lilac-light)"
+                    ? "bg-(--selected-light)"
                     : isChanged
                       ? diff > 0
                           ? "bg-(--tone-ok-bg)"

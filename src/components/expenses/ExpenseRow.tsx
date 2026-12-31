@@ -99,7 +99,7 @@ export function ExpenseRow({
                 feedback.routine("open");
                 onOpen(expense);
             }}
-            className={`group grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 border-t border-(--border-subtle) px-3 py-2.5 transition-press hover:bg-(--pastel-butter-light)/40 active:scale-[0.99] active:bg-(--pastel-lilac-light) sm:px-4 ${LEDGER_COLUMNS}`}
+            className={`group grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 border-t border-(--border-subtle) px-3 py-2.5 transition-press hover:bg-(--pastel-butter-light)/40 active:scale-[0.99] active:bg-(--selected-light) sm:px-4 ${LEDGER_COLUMNS}`}
         >
             <div role="cell" className="col-start-1 row-span-2 row-start-1">
                 <span

@@ -7,8 +7,8 @@
 
 import { useOptionalBubby } from "../../context/BubbyContext";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
-import { SCARF_COLORS, scarfFor } from "../../lib/bubby/anchors";
 import { isImageAvatarUrl } from "../../lib/bubby/avatarUrl";
+import { SCARF_COLOURS, scarfFor } from "../../lib/personalColours";
 import type { HouseholdMember } from "../../types/finance";
 import { Bubby, type BubbySize } from "./Bubby";
 import { BubbyEgg } from "./BubbyEgg";
@@ -73,15 +73,13 @@ export function MemberBubby({
               ? bubby.members
               : household?.members;
 
-    let scarf = penguin?.scarf;
-    if (scarf === undefined && resolvedMembers && resolvedMembers.length > 1) {
-        const idx = targetId
-            ? resolvedMembers.findIndex((m) => m.id === targetId)
-            : displayName
-              ? resolvedMembers.findIndex((m) => m.display_name === displayName)
-              : -1;
-        if (idx >= 0) scarf = scarfFor(idx);
-    }
+    const rosterMember = targetId
+        ? resolvedMembers?.find((m) => m.id === targetId)
+        : displayName
+          ? resolvedMembers?.find((m) => m.display_name === displayName)
+          : undefined;
+    const scarf =
+        penguin?.scarf ?? scarfFor(rosterMember, resolvedMembers ?? []);
 
     const hatched = penguin ? penguin.hatched !== false : true;
     if (!hatched) {
@@ -178,13 +176,13 @@ export function BubbyPair({
                 <>
                     <Bubby
                         size="mini"
-                        scarf={SCARF_COLORS[0]}
+                        scarf={SCARF_COLOURS.lilac}
                         className={`relative z-10 ${penguinClassName}`}
                         decorative
                     />
                     <Bubby
                         size="mini"
-                        scarf={SCARF_COLORS[1]}
+                        scarf={SCARF_COLOURS.honey}
                         className={penguinClassName}
                         decorative
                     />

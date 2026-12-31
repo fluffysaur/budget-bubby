@@ -69,6 +69,7 @@ import type {
     AddPiggyCoinInput,
     SmashPiggyResult,
 } from "../types/finance";
+import type { ProfileColour } from "../lib/personalColours";
 import { isSupabaseConfigured } from "./supabaseClient";
 import { supabaseFinanceService } from "./supabaseFinanceService";
 import { offlineSyncQueue, registerBackendResolver } from "./offlineSyncQueue";
@@ -85,6 +86,11 @@ export interface FinanceService extends InboxService {
         settings: HouseholdSettingsInput,
     ): Promise<Household>;
     hatchMemberBubby(memberId: string): Promise<string>;
+    /** Saves a member's My Bubby colour. Rejects when it can't be saved. */
+    setMemberProfileColour(
+        memberId: string,
+        colour: ProfileColour,
+    ): Promise<void>;
     getAccounts(perspective: Perspective): Promise<Account[]>;
     createAccount(input: CreateAccountInput): Promise<Account>;
     updateAccount(id: string, updates: UpdateAccountInput): Promise<Account>;
@@ -365,6 +371,12 @@ export const financeService: FinanceService = {
         const ts = await (await getActiveService()).hatchMemberBubby(memberId);
         invalidateFinanceCache();
         return ts;
+    },
+    setMemberProfileColour: async (memberId, colour) => {
+        await (
+            await getActiveService()
+        ).setMemberProfileColour(memberId, colour);
+        invalidateFinanceCache();
     },
     getAccounts: async (perspective) =>
         (await getActiveService()).getAccounts(perspective),

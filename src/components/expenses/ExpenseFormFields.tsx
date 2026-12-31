@@ -933,7 +933,7 @@ export function ExpenseFormFields({
                                 {draft.tags.map((tag) => (
                                     <span
                                         key={tag}
-                                        className="inline-flex items-center gap-1 rounded-full bg-(--pastel-lilac-light) px-2.5 py-0.5 text-[11px] font-semibold text-(--text-ink)"
+                                        className="inline-flex items-center gap-1 rounded-full bg-(--selected-light) px-2.5 py-0.5 text-[11px] font-semibold text-(--text-ink)"
                                     >
                                         <span>#{normalizeExpenseTag(tag)}</span>
                                         <button

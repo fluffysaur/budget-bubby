@@ -95,7 +95,7 @@ export const BulkRowTableRow = memo(function BulkRowTableRow({
                         disabled={disabled}
                         onClick={() => onToggleDetails(row.id)}
                         className={
-                            detailsOpen ? "bg-(--pastel-lilac-light)!" : ""
+                            detailsOpen ? "bg-(--selected-light)!" : ""
                         }
                     >
                         <MoreHorizontal className="h-5 w-5" strokeWidth={2.5} />

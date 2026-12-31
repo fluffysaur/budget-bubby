@@ -1143,7 +1143,7 @@ export function ModalHeader({
     title,
     subtitle,
     icon,
-    iconBgColor = "bg-(--pastel-lilac-light)",
+    iconBgColor = "bg-(--selected-light)",
     onClose,
     closeAriaLabel = "Close modal",
     id,

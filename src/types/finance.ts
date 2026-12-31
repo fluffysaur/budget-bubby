@@ -34,6 +34,8 @@ export interface HouseholdMember {
     role: "owner" | "member";
     avatar_url?: string | null;
     bubby_hatched_at?: string | null;
+    /** My Bubby colour: a palette id, "none", or null until they pick. */
+    profile_colour?: string | null;
     created_at?: string;
 }
 

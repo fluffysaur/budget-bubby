@@ -82,6 +82,8 @@ export interface AppEventMap {
     /** A reaction for one member's penguin, or every penguin if no memberId. */
     "bubby:react": { kind: BubbyReaction; memberId?: string };
     "bubby:open-sheet": Record<string, never>;
+    /** Open the My Bubby and App Theme colour sheet. */
+    "colours:open": Record<string, never>;
     /** Open the Inbox ("To sort") sheet globally over the current page. */
     "inbox:open": Record<string, never>;
     /** The Inbox sheet was closed. */

@@ -49,7 +49,7 @@ export const BulkRowCard = memo(function BulkRowCard({
             data-tap-row
             data-keypad-row
             data-open="true"
-            className="space-y-2 bg-(--pastel-lilac-light) p-3"
+            className="space-y-2 bg-(--selected-light) p-3"
         >
             <RowAmountInput
                 row={row}

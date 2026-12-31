@@ -51,7 +51,7 @@ export function ActiveTagSummary({
         <m.div
             {...getFadeRise()}
             data-testid="active-tag-summary"
-            className={`@container border-b border-(--border-subtle) bg-(--pastel-lilac-light)/60 px-3 py-3 sm:px-4 ${className}`}
+            className={`@container border-b border-(--border-subtle) bg-(--selected-light)/60 px-3 py-3 sm:px-4 ${className}`}
         >
             <div className="grid gap-1 @xl:grid-cols-[auto_minmax(0,1fr)] @xl:items-center @xl:gap-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 @xl:flex-col @xl:items-start">

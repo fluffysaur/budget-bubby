@@ -17,6 +17,7 @@ import type {
     RecurringItem,
     SavingsGoal,
 } from "../../types/finance";
+import type { ProfileColour } from "../../lib/personalColours";
 import { calculateHouseholdSettlement } from "../../lib/financialFormulas";
 
 import type { SupabaseContext } from "./context";
@@ -162,5 +163,20 @@ export class HouseholdStore {
             );
         }
         return now;
+    }
+
+    async setMemberProfileColour(
+        memberId: string,
+        colour: ProfileColour,
+    ): Promise<void> {
+        // .single() turns "no row was allowed to change" into an error
+        const { error } = await this.ctx
+            .getClient()
+            .from("household_members")
+            .update({ profile_colour: colour })
+            .eq("id", memberId)
+            .select("id")
+            .single();
+        if (error) throw error;
     }
 }

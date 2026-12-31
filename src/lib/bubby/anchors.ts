@@ -33,15 +33,6 @@ export const FACE_ANCHOR: Record<BubbyBody, string> = {
     buff: "translate(256 276)",
 };
 
-/** Scarf colours telling partners' penguins apart, by roster order. The same
-    in both themes, and strong enough to show on the white belly. */
-export const SCARF_COLORS = ["#c5a8f5", "#f2cb63", "#f19cd2", "#7fb5ad"] as const;
-
-export function scarfFor(rosterIndex: number): string {
-    const i = Math.max(0, rosterIndex);
-    return SCARF_COLORS[i % SCARF_COLORS.length];
-}
-
 /** Scarf placement per body: neck line y and half-width. */
 export const SCARF_ANCHOR: Record<BubbyBody, { y: number; half: number }> = {
     regular: { y: 348, half: 122 },

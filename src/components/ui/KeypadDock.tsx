@@ -15,7 +15,7 @@ import { prefersReducedMotion } from "../../lib/motion";
 import { Button } from "./Button";
 
 const KEY_CLASS =
-    "flex h-11 cursor-pointer items-center justify-center rounded-xl bg-(--bg-canvas) font-num text-lg font-bold text-(--text-ink) transition-press active:scale-[0.94] active:bg-(--pastel-lilac) active:text-(--text-on-pastel)";
+    "flex h-11 cursor-pointer items-center justify-center rounded-xl bg-(--bg-canvas) font-num text-lg font-bold text-(--text-ink) transition-press active:scale-[0.94] active:bg-(--selected) active:text-(--text-on-pastel)";
 
 function titleOf(input: HTMLInputElement): string {
     return (

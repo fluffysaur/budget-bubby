@@ -13,7 +13,7 @@ import { BudgetEditorModal } from "../../budget/BudgetEditorModal";
 import { RecurringTable } from "../../recurring/RecurringTable";
 import { memberToSelectOption } from "../../ui/dropdown/selectOptionBuilders";
 import { mockMembers } from "../../../data/mockSeedData";
-import { SCARF_COLORS } from "../../../lib/bubby/anchors";
+import { SCARF_COLOURS } from "../../../lib/personalColours";
 import type { ExpenseFormDraft } from "../../../lib/expenseFormDraft";
 import type { UseBubbyResult } from "../../../hooks/useBubby";
 import type {
@@ -77,7 +77,7 @@ function makeBubbyContext(
                 body: "chubby",
                 mood: "rumbly",
                 reaction: null,
-                scarf: SCARF_COLORS[0],
+                scarf: SCARF_COLOURS.lilac,
                 sleepy: false,
                 hatched: true,
             },
@@ -95,7 +95,7 @@ function makeBubbyContext(
                 body: "lean",
                 mood: "teary",
                 reaction: null,
-                scarf: SCARF_COLORS[1],
+                scarf: SCARF_COLOURS.honey,
                 sleepy: false,
                 hatched: false,
             },
@@ -171,7 +171,7 @@ describe("MemberBubby & Bubby avatar sizing", () => {
         expect(alexSvg).toHaveAttribute("data-body", "chubby");
         expect(alexSvg).toHaveAttribute("data-mood", "rumbly");
         expect(
-            alexSvg?.querySelector(`[data-scarf="${SCARF_COLORS[0]}"]`),
+            alexSvg?.querySelector(`[data-scarf="${SCARF_COLOURS.lilac}"]`),
         ).toBeInTheDocument();
 
         const samEgg = container.querySelector("svg.bubby-egg");

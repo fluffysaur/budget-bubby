@@ -11,7 +11,6 @@ import React, {
     useEffect,
     useMemo,
     useCallback,
-    useRef,
 } from "react";
 import type {
     HouseholdMember,
@@ -34,6 +33,7 @@ import {
     THEME_STORAGE_KEY,
     applyThemeClass,
     readStoredTheme,
+    startThemeTransition,
 } from "../lib/theme";
 import { setHouseholdLocale } from "../lib/householdLocale";
 import { useAuth } from "./AuthContext";
@@ -177,29 +177,9 @@ function HouseholdProviderInner({
         [members, effectivePerspective],
     );
 
-    const themeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-    useEffect(() => {
-        return () => {
-            if (themeTimerRef.current) {
-                clearTimeout(themeTimerRef.current);
-            }
-        };
-    }, []);
-
     // Theme toggle action
     const toggleTheme = useCallback(() => {
-        if (typeof document !== "undefined") {
-            const root = document.documentElement;
-            root.classList.add("theme-transition");
-            if (themeTimerRef.current) {
-                clearTimeout(themeTimerRef.current);
-            }
-            themeTimerRef.current = setTimeout(() => {
-                root.classList.remove("theme-transition");
-                themeTimerRef.current = null;
-            }, 200);
-        }
+        startThemeTransition();
         setTheme((prev) => (prev === "light" ? "dark" : "light"));
     }, []);
 

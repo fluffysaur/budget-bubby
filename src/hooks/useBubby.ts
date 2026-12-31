@@ -37,7 +37,7 @@ import {
     type Quest,
 } from "../lib/bubby/quests";
 import { isSleepy, REACTION_MS } from "../lib/bubby/moods";
-import { scarfFor } from "../lib/bubby/anchors";
+import { scarfFor } from "../lib/personalColours";
 import { addPet, readBubbyStore, type SnackEntry } from "../lib/bubby/storage";
 import {
     getOnboardingTasks,
@@ -338,10 +338,7 @@ export function useBubby(): UseBubbyResult {
             member,
             isMe: member.id === me?.id,
             condition: deriveCondition(events, today, member.id),
-            scarf:
-                members.length > 1
-                    ? scarfFor(members.findIndex((m) => m.id === member.id))
-                    : undefined,
+            scarf: scarfFor(member, members),
         }));
     }, [events, today, members, me?.id]);
     const penguins = useMemo<BubbyPenguin[]>(

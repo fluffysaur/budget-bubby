@@ -239,7 +239,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
         >
             <div className="my-auto w-full max-w-xs flex flex-col items-center">
                 {/* App Branding & Icon */}
-                <div className="flex h-16 w-16 items-end justify-center rounded-3xl bg-(--pastel-lilac-light) text-(--text-ink) mb-4 overflow-hidden pt-1">
+                <div className="flex h-16 w-16 items-end justify-center rounded-3xl bg-(--selected-light) text-(--text-ink) mb-4 overflow-hidden pt-1">
                     <BubbyIcon className="h-14 w-14" />
                 </div>
 
@@ -251,7 +251,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         <button
                             type="button"
                             onClick={() => processPinSubmission("000000")}
-                            className="font-semibold underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink) cursor-pointer"
+                            className="font-semibold underline decoration-(--selected) decoration-2 underline-offset-2 hover:text-(--text-ink) cursor-pointer"
                         >
                             Demo PIN: 000000
                         </button>
@@ -344,7 +344,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                             disabled={authLoading}
                             onClick={() => handleDigit(digit)}
                             aria-label={`Digit ${digit}`}
-                            className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
+                            className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--selected-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
                         >
                             {digit}
                         </button>
@@ -367,7 +367,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         disabled={authLoading}
                         onClick={() => handleDigit("0")}
                         aria-label="Digit 0"
-                        className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--pastel-lilac-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
+                        className="h-16 rounded-2xl bg-(--bg-card) border border-(--border-slab) text-2xl font-extrabold font-display text-(--text-ink) shadow-slab hover:brightness-98 active:scale-[0.97] active:bg-(--selected-light) transition-press focus:outline-none focus-visible:ring-2 focus-visible:ring-(--peony) disabled:opacity-50 cursor-pointer"
                     >
                         0
                     </button>
@@ -404,13 +404,13 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 >
                     <a
                         href="/privacy"
-                        className="inline-flex min-h-11 items-center underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink)"
+                        className="inline-flex min-h-11 items-center underline decoration-(--selected) decoration-2 underline-offset-2 hover:text-(--text-ink)"
                     >
                         Privacy
                     </a>
                     <a
                         href="/terms"
-                        className="inline-flex min-h-11 items-center underline decoration-(--pastel-lilac) decoration-2 underline-offset-2 hover:text-(--text-ink)"
+                        className="inline-flex min-h-11 items-center underline decoration-(--selected) decoration-2 underline-offset-2 hover:text-(--text-ink)"
                     >
                         Terms
                     </a>
@@ -424,7 +424,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 maxWidth="max-w-sm"
             >
                 <div className="flex flex-col min-h-0 flex-1 overflow-hidden p-6 text-center items-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-(--pastel-lilac-light) text-(--text-ink) mb-4">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-(--selected-light) text-(--text-ink) mb-4">
                         <Fingerprint className="h-8 w-8" strokeWidth={2.5} />
                     </div>
 

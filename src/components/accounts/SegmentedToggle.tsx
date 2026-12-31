@@ -64,7 +64,7 @@ export function ToolbarPill({
             // Fixed width so "Edit" -> "Done" doesn't move the other controls
             className={`relative inline-flex min-h-10 min-w-20 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-sm font-bold transition-colors after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] ${
                 active
-                    ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
+                    ? "bg-(--selected) text-(--text-on-pastel)"
                     : "bg-(--control) text-(--text-ink) hover:brightness-97 dark:hover:brightness-115"
             }`}
         >

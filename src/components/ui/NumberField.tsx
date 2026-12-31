@@ -386,7 +386,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
                             disabled={isLocked}
                             onMouseDown={keepFocus}
                             onClick={toggleSign}
-                            className={`${END_CLASS} border-r font-num text-sm font-semibold ${isNegative ? "bg-(--pastel-lilac) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
+                            className={`${END_CLASS} border-r font-num text-sm font-semibold ${isNegative ? "bg-(--selected) text-(--text-on-pastel)!" : "bg-(--bg-card)"}`}
                         >
                             +/−
                         </button>

@@ -102,3 +102,8 @@ export function getSettlementMembers(
     });
     return [ordered[0], ordered[1]];
 }
+
+/** First letter of a name, whole even when it is an emoji. */
+export function initialOf(name: string): string {
+    return ([...name.trim()][0] ?? "?").toUpperCase();
+}

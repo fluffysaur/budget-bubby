@@ -14,9 +14,9 @@ import {
     INK,
     PINK,
     SIGN,
-    scarfFor,
     shade,
 } from "../../lib/bubby/anchors";
+import { scarfFor } from "../../lib/personalColours";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import type { Category, HouseholdMember } from "../../types/finance";
 import { Bubby } from "../bubby/Bubby";
@@ -379,10 +379,7 @@ function ScenePenguin({
 }) {
     const bubby = useOptionalBubby();
     const penguin = bubby?.penguins.find((p) => p.member.id === member?.id);
-    const index = members.findIndex((m) => m.id === member?.id);
-    const scarf =
-        penguin?.scarf ??
-        (members.length > 1 && index >= 0 ? scarfFor(index) : undefined);
+    const scarf = penguin?.scarf ?? scarfFor(member, members);
     return (
         <div className={`absolute aspect-square ${className}`}>
             <Bubby

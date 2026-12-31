@@ -745,7 +745,7 @@ export function BubbyChatDrawer({ isOpen, onClose }: BubbyChatDrawerProps) {
                                 <div
                                     className={`${msg.role === "user" ? "max-w-[88%]" : "max-w-full"} rounded-[22px] border px-3.5 py-2.5 text-sm leading-relaxed wrap-break-word ${
                                         msg.role === "user"
-                                            ? "whitespace-pre-wrap border-transparent bg-(--pastel-lilac) text-(--text-on-pastel) font-medium"
+                                            ? "whitespace-pre-wrap border-transparent bg-(--selected) text-(--text-on-pastel) font-medium"
                                             : "border-(--border-slab) bg-(--bg-card) text-(--text-ink) font-medium shadow-slab"
                                     }`}
                                 >

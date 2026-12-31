@@ -912,7 +912,7 @@ export function ExpenseListTable({
                                                         className={`relative h-8 w-8 cursor-pointer rounded-full font-num text-xs font-semibold transition-press after:absolute after:-inset-2 after:content-[''] active:scale-[0.94] ${
                                                             p ===
                                                             validCurrentPage
-                                                                ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                                                ? "bg-(--selected) text-(--text-on-pastel)"
                                                                 : "text-(--text-ink) hover:bg-(--bg-cream)"
                                                         }`}
                                                     >
