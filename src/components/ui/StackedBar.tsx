@@ -47,16 +47,16 @@ const BAR_SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg", string> = {
 };
 
 const TONE_CLASSES: Record<StackedBarTone, string> = {
-    ok: "bg-(--tone-ok)",
-    near: "bg-(--tone-near)",
-    over: "bg-(--tone-over)",
+    ok: "bg-(--tone-ok) bg-(image:--bar-grad-ok)",
+    near: "bg-(--tone-near) bg-(image:--bar-grad-near)",
+    over: "bg-(--tone-over) bg-(image:--bar-grad-over)",
     mint: "bg-(--pastel-mint) bg-(image:--bar-grad-save)",
-    lilac: "bg-(--pastel-lilac)",
+    lilac: "bg-(--pastel-lilac) bg-(image:--bar-grad-lilac)",
     butter: "bg-(--pastel-butter) bg-(image:--bar-grad-aside)",
     coral: "bg-(--pastel-coral)",
     pink: "bg-(--pastel-pink) bg-(image:--bar-grad-spend)",
     neutral: "bg-(--bg-cream)",
-    brand: "bg-(--pastel-lilac)",
+    brand: "bg-(--pastel-lilac) bg-(image:--bar-grad-lilac)",
 };
 
 const FALLBACK_TONES: StackedBarTone[] = [

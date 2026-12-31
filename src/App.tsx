@@ -50,6 +50,7 @@ import { useCategoriesQuery } from "./hooks/finance/categories";
 import { useInvalidateFinance } from "./hooks/finance/shared";
 import { DesktopSidebar } from "./components/layout/DesktopSidebar";
 import { AppHeader } from "./components/layout/AppHeader";
+import { SectionSky } from "./components/layout/SectionSky";
 import { MobileBottomNav } from "./components/layout/MobileBottomNav";
 import {
     ExpenseFormModal,
@@ -291,11 +292,18 @@ function AppLayoutInner() {
     const { minutes: sgtMinutes } = useSgtClock();
     const homeBand = timeBandKey(sgtMinutes);
 
+    // Section pages open under a sky in their dock colour
+    const openSection = sectionLocation?.section;
+
     // Keep the mobile status bar colour matched to the active top surface
     useEffect(() => {
-        const cssVar = isHomeRoute ? `--band-${homeBand}-tint` : "--bg-canvas";
+        const cssVar = isHomeRoute
+            ? `--band-${homeBand}-tint`
+            : openSection
+              ? `--pill-${openSection}`
+              : "--bg-canvas";
         setBaseThemeColor(cssVar);
-    }, [isHomeRoute, homeBand]);
+    }, [isHomeRoute, homeBand, openSection]);
 
     // Extract active tab id from route path
     const activeTab = useMemo(() => {
@@ -527,6 +535,7 @@ function AppLayoutInner() {
                     <AppHeader
                         className={isSettingsRoute ? "max-md:hidden" : ""}
                         band={isHomeRoute ? homeBand : undefined}
+                        section={openSection}
                         onOpenQuickAdd={handleOpenQuickAdd}
                         onNavigateTab={handleSelectTab}
                         onOpenBubbyChat={() => setIsBubbyChatOpen(true)}
@@ -536,6 +545,9 @@ function AppLayoutInner() {
                     <PullToRefresh
                         as="main"
                         band={isHomeRoute ? homeBand : undefined}
+                        backdrop={
+                            openSection && <SectionSky section={openSection} />
+                        }
                         onRefresh={refreshData}
                         className={`[--main-inset:var(--header-h)] scroll-pt-(--main-inset) md:pb-10 ${
                             isSettingsRoute

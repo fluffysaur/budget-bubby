@@ -2,8 +2,9 @@ import React from "react";
 import { Shield } from "lucide-react";
 import { MeterBar } from "../ui";
 import { CurrencyText } from "../ui/CurrencyText";
-import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { StickerChip } from "../ui/stickers/StickerChip";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { formatLeft } from "../../lib/currency";
 import type { SpendableCategoryStatus } from "../../lib/financialFormulas";
 
 export interface CategoryMeterCardProps {
@@ -41,23 +42,18 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
     const isWarning =
         status === "buffer_depleted" || (remaining < 0 && !isCovered);
 
+    const { figure, word } = formatLeft(remaining);
+
     const content = (
         <>
             <span className="flex w-full min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
                 {icon ? (
-                    <span
-                        aria-hidden="true"
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl sm:h-8 sm:w-8"
-                        style={{
-                            backgroundColor: `color-mix(in srgb, ${color} 16%, var(--bg-card))`,
-                        }}
-                    >
-                        <StickerIcon
-                            icon={getCategoryIconComponent(icon)}
-                            tint={color}
-                            className="h-4.5 w-4.5 sm:h-5 sm:w-5"
-                        />
-                    </span>
+                    <StickerChip
+                        icon={getCategoryIconComponent(icon)}
+                        tint={color}
+                        className="h-7 w-7 sm:h-8 sm:w-8"
+                        iconClassName="h-4.5 w-4.5 sm:h-5 sm:w-5"
+                    />
                 ) : (
                     <span
                         aria-hidden="true"
@@ -81,10 +77,13 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                 }`}
             >
                 <CurrencyText
-                    amount={remaining}
+                    formatted={figure}
                     size="sm"
                     className="block min-w-0 truncate"
-                />
+                />{" "}
+                <span className="shrink-0 text-2xs font-medium text-(--text-muted)">
+                    {word}
+                </span>
                 {showShield && (
                     <Shield
                         className="h-3 w-3 shrink-0 text-(--text-muted)"

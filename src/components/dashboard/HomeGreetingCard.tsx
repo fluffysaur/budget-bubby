@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { m, useReducedMotion } from "motion/react";
+import { CloudShape } from "../ui/CloudShape";
 import { TruncatedText } from "../ui/TruncatedText";
 import { Skeleton } from "../ui/Skeleton";
 import { Bubby } from "../bubby/Bubby";
@@ -287,14 +288,11 @@ function SkyClouds() {
                         className={`animate-cloud-drift absolute cursor-pointer focus:outline-none ${cloud.posClass}`}
                         style={{ animationDelay: cloud.delay }}
                     >
-                        <svg
-                            viewBox="0 0 80 34"
-                            className={`h-full w-full fill-(--sky-cloud) transition-transform duration-150 ${
+                        <CloudShape
+                            className={`h-full w-full transition-transform duration-150 ${
                                 isPuffed ? "scale-110" : "scale-100"
                             }`}
-                        >
-                            <path d="M18 30h44a11 11 0 0 0 2-21.8A15 15 0 0 0 36 4a13 13 0 0 0-12.5 9.2A9 9 0 0 0 18 30Z" />
-                        </svg>
+                        />
                     </button>
                 );
             })}
@@ -452,9 +450,10 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
                                     {`${greeting}, `}
                                 </span>
                                 <TruncatedText text={name} />
+                                <span className="shrink-0">!</span>
                             </>
                         ) : (
-                            greeting
+                            `${greeting}!`
                         )}
                     </div>
                     {figure}

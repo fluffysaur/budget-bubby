@@ -84,7 +84,7 @@ export function GeneralSettingsSection({ notif }: GeneralSettingsSectionProps) {
                 <SettingsRow
                     icon={Music}
                     title="UI Tap Sounds"
-                    hint="Nav, keypad and switch pops"
+                    hint="Everyday taps and switches"
                     control={
                         <SwitchButton
                             checked={prefs.sound_enabled && uiTapSounds}

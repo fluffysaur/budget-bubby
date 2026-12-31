@@ -278,11 +278,7 @@
     --bar-grad-spend: linear-gradient(90deg, #fdd5fb 0%, #f59be9 100%);
     --bar-grad-aside: linear-gradient(90deg, #fcf2b8 0%, #f5d86e 100%);
     --bar-grad-save: linear-gradient(90deg, #cef9de 0%, #7ee3ad 100%);
-    --blush-veil: linear-gradient(
-        180deg,
-        rgba(252, 239, 238, 0.72) 0%,
-        rgba(253, 248, 246, 0) 100%
-    );
+    --bar-grad-lilac: linear-gradient(90deg, #f3cef3 0%, #d9a6ec 100%);
     --sky-cloud: rgba(255, 255, 255, 0.78);
 }
 
@@ -412,11 +408,7 @@
     --bar-grad-spend: linear-gradient(90deg, #a864a8 0%, #f59bf2 100%);
     --bar-grad-aside: linear-gradient(90deg, #b89135 0%, #fcd34d 100%);
     --bar-grad-save: linear-gradient(90deg, #3b8a60 0%, #86efac 100%);
-    --blush-veil: linear-gradient(
-        180deg,
-        rgba(59, 42, 49, 0.55) 0%,
-        rgba(32, 28, 29, 0) 100%
-    );
+    --bar-grad-lilac: linear-gradient(90deg, #8558bd 0%, #c49bff 100%);
     --sky-cloud: rgba(255, 255, 255, 0.08);
 }
 
@@ -1659,6 +1651,17 @@ html.theme-transition *::after {
 [data-band="night"] {
     --band-bg: var(--band-night);
     --band-tint: var(--band-night-tint);
+}
+
+/* Section pages: the sky and the header veil share the section's dock colour */
+[data-section="spend"] {
+    --band-tint: var(--pill-spend);
+}
+[data-section="accounts"] {
+    --band-tint: var(--pill-accounts);
+}
+[data-section="plan"] {
+    --band-tint: var(--pill-plan);
 }
 
 /* Overlay scroll host: native scrollbar hidden, <OverlayScrollbar /> draws a

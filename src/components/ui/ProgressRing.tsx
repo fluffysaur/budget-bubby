@@ -19,7 +19,7 @@ export interface ProgressRingProps {
 
 const TONE_STROKE_CLASSES: Record<ProgressRingTone, string> = {
     fill: "stroke-(--pastel-lilac-dark)",
-    spend: "stroke-green-400",
+    spend: "stroke-(--tone-ok)",
     ok: "stroke-(--tone-ok)",
     near: "stroke-(--tone-near)",
     over: "stroke-(--tone-over)",

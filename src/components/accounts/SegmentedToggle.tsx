@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  */
 
 const WELL =
-    "flex h-9 items-center gap-0.5 rounded-xl border border-(--border-subtle) bg-(--bg-cream) p-0.5";
+    "flex h-9 items-center gap-0.5 rounded-full border border-(--border-subtle) bg-(--bg-cream) p-0.5";
 
 export interface SegmentedToggleProps<T extends string> {
     /** Accessible name for the group. */
@@ -16,7 +16,7 @@ export interface SegmentedToggleProps<T extends string> {
     options: { value: T; label: string; content: ReactNode }[];
 }
 
-/** Two or more segments in a cream well; the selected one is a raised chip. */
+/** Two or more segments in a cream well; the selected one is a lilac pill, as in `SegmentedTabs`. */
 export function SegmentedToggle<T extends string>({
     label,
     value,
@@ -32,10 +32,10 @@ export function SegmentedToggle<T extends string>({
                     onClick={() => onChange(option.value)}
                     aria-label={option.label}
                     aria-pressed={value === option.value}
-                    className={`relative inline-flex h-7 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] ${
+                    className={`relative inline-flex h-7 min-w-8 cursor-pointer items-center justify-center gap-1 rounded-full px-2 text-xs transition-colors after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] ${
                         value === option.value
-                            ? "border border-(--border-field) bg-(--bg-card) text-(--text-ink)"
-                            : "text-(--text-muted) hover:text-(--text-ink)"
+                            ? "bg-(--pastel-lilac) font-bold text-(--text-on-pastel)"
+                            : "font-semibold text-(--text-muted) hover:text-(--text-ink)"
                     }`}
                 >
                     {option.content}
@@ -62,7 +62,7 @@ export function ToolbarPill({
             type="button"
             onClick={onClick}
             // Fixed width so "Edit" -> "Done" doesn't move the other controls
-            className={`relative inline-flex h-9 w-20 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-(--border-subtle) px-3 text-xs font-bold transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${
+            className={`relative inline-flex h-9 w-20 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-(--border-subtle) px-3 text-xs font-bold transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${
                 active
                     ? "bg-(--pastel-butter) text-(--text-on-pastel) hover:bg-(--accent-butter)"
                     : "bg-(--bg-cream) text-(--text-ink) hover:bg-(--bg-card)"

@@ -13,23 +13,32 @@
  */
 
 import { haptics } from "../haptics";
+import { markSoundCue } from "./cueClock";
 import {
     playBubbyChirp,
+    playCelebration,
     playChaChingSound,
     playChomp,
     playCloudPuff,
+    playDeleteThud,
+    playErrorNudge,
     playHeadPatCoo,
     playKeypadBackspace,
     playKeypadTap,
     playNoSpendStamp,
     playOrbPluck,
     playQuestCheck,
+    playSaveChime,
     playSnackHop,
     playSoftPop,
     playStarTwinkle,
     playSuccessSound,
     playSwitchClick,
+    playSwitchOff,
+    playSwitchOn,
     playTabPop,
+    playWhisperClose,
+    playWhisperOpen,
 } from "../soundEffects";
 import {
     emitAppEvent,
@@ -39,7 +48,24 @@ import {
 } from "../appEvents";
 import { hasCelebrated, markCelebrated } from "../bubby/storage";
 
+/**
+ * The ladder, weakest to strongest, so small actions stay small:
+ * 1 whisper: open, close, refresh, press (haptic only, the save chimes)
+ * 2 tap: tab, chip, switch-on, switch-off, keypad, backspace
+ * 3 action: fab, save, edit, triage
+ * 4 reward: add, no-spend, bill-paid, quest-done
+ * 5 celebration: goal-complete, inbox-zero, body-change
+ * ! careful: delete, error
+ * `tapFeedback` gives every control rung 1 or 2 unless it plays its own cue.
+ */
 export type RoutineKind =
+    | "open"
+    | "close"
+    | "press"
+    | "refresh"
+    | "switch-on"
+    | "switch-off"
+    | "error"
     | "add"
     | "edit"
     | "delete"
@@ -61,12 +87,14 @@ export type RoutineKind =
     | "snack-hop";
 
 type HapticName =
+    | "whisper"
     | "tick"
     | "lightTap"
     | "success"
     | "celebrate"
     | "sweep"
     | "goalMilestone"
+    | "warning"
     | "destructive";
 type SoundName =
     | "chaChing"
@@ -84,7 +112,15 @@ type SoundName =
     | "bubbyChirp"
     | "headPatCoo"
     | "noSpendStamp"
-    | "questCheck";
+    | "questCheck"
+    | "whisperOpen"
+    | "whisperClose"
+    | "switchOn"
+    | "switchOff"
+    | "saveChime"
+    | "deleteThud"
+    | "errorNudge"
+    | "celebration";
 
 interface Cue {
     haptic?: HapticName;
@@ -93,9 +129,16 @@ interface Cue {
 }
 
 const ROUTINE_CUES: Record<RoutineKind, Cue> = {
+    open: { haptic: "whisper", sound: "whisperOpen" },
+    close: { haptic: "whisper", sound: "whisperClose" },
+    press: { haptic: "whisper" },
+    refresh: { haptic: "lightTap", sound: "whisperOpen" },
+    "switch-on": { haptic: "tick", sound: "switchOn" },
+    "switch-off": { haptic: "tick", sound: "switchOff" },
+    error: { haptic: "warning", sound: "errorNudge" },
     add: { haptic: "success", sound: "chaChing", react: "cheer" },
     edit: { haptic: "lightTap", sound: "softPop", react: "nod" },
-    delete: { haptic: "destructive", react: "poof" },
+    delete: { haptic: "destructive", sound: "deleteThud", react: "poof" },
     "no-spend": { haptic: "celebrate", sound: "noSpendStamp", react: "munch" },
     // A pretend treat from the collection: no food, just a munch
     snack: { haptic: "lightTap", sound: "chomp", react: "munch" },
@@ -108,9 +151,9 @@ const ROUTINE_CUES: Record<RoutineKind, Cue> = {
         react: "cheer",
     },
     acknowledge: { sound: "softPop", react: "cheer" },
-    fab: { haptic: "tick", sound: "orbPluck" },
-    tab: { haptic: "lightTap", sound: "tabPop" },
-    save: { haptic: "lightTap", sound: "switchClick" },
+    fab: { haptic: "lightTap", sound: "orbPluck" },
+    tab: { haptic: "tick", sound: "tabPop" },
+    save: { haptic: "lightTap", sound: "saveChime" },
     chip: { haptic: "tick", sound: "switchClick" },
     cloud: { haptic: "tick", sound: "cloudPuff" },
     star: { haptic: "tick", sound: "starTwinkle" },
@@ -127,7 +170,7 @@ interface MilestoneCue extends Cue {
 const MILESTONE_CUES: Record<MilestoneKind, MilestoneCue> = {
     "inbox-zero": {
         haptic: "celebrate",
-        sound: "success",
+        sound: "celebration",
         react: "celebrate",
         big: true,
     },
@@ -159,7 +202,7 @@ const MILESTONE_CUES: Record<MilestoneKind, MilestoneCue> = {
     },
     "body-change": {
         haptic: "celebrate",
-        sound: "success",
+        sound: "celebration",
         react: "celebrate",
         big: true,
     },
@@ -171,7 +214,7 @@ const MILESTONE_CUES: Record<MilestoneKind, MilestoneCue> = {
     },
     "goal-complete": {
         haptic: "goalMilestone",
-        sound: "success",
+        sound: "celebration",
         react: "celebrate",
         big: true,
     },
@@ -199,6 +242,10 @@ export const BIG_CELEBRATION_COOLDOWN_MS = 8000;
 
 let lastBigAt = -Infinity;
 let lastMilestoneAt = -Infinity;
+let lastErrorAt = -Infinity;
+
+/** One failure can be reported twice (form and toast): play it once. */
+const ERROR_REPEAT_MS = 400;
 
 function now(): number {
     return typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -242,10 +289,19 @@ const SOUND_DISPATCH: Record<SoundName, (memberId?: string) => void> = {
     headPatCoo: (memberId) => playHeadPatCoo(getVoiceIndex(memberId)),
     noSpendStamp: () => playNoSpendStamp(),
     questCheck: () => playQuestCheck(),
+    whisperOpen: () => playWhisperOpen(),
+    whisperClose: () => playWhisperClose(),
+    switchOn: () => playSwitchOn(),
+    switchOff: () => playSwitchOff(),
+    saveChime: () => playSaveChime(),
+    deleteThud: () => playDeleteThud(),
+    errorNudge: () => playErrorNudge(),
+    celebration: () => playCelebration(),
 };
 
 function playSound(name: SoundName | undefined, memberId?: string): void {
     if (!name) return;
+    markSoundCue();
     try {
         SOUND_DISPATCH[name](memberId);
     } catch (err) {
@@ -286,11 +342,32 @@ export interface MilestoneOptions {
     big?: boolean;
 }
 
+export function isRoutineKind(kind: string): kind is RoutineKind {
+    return Object.hasOwn(ROUTINE_CUES, kind);
+}
+
 export const feedback = {
-    /** Everyday actions: subtle haptic, small sound, small Bubby reaction. */
-    /** `memberId` aims Bubby's reaction at that member's penguin only. */
+    /**
+     * Everyday actions: subtle haptic, small sound, small Bubby reaction.
+     * `memberId` aims Bubby's reaction at that member's penguin only.
+     */
     routine(kind: RoutineKind, memberId?: string): void {
+        if (kind === "error") {
+            const t = now();
+            if (t - lastErrorAt < ERROR_REPEAT_MS) return;
+            lastErrorAt = t;
+        }
         runCue(ROUTINE_CUES[kind], memberId);
+    },
+
+    /** Plays only the asked-for parts of a cue, never a Bubby reaction. */
+    fill(
+        kind: RoutineKind,
+        parts: { sound: boolean; haptic: boolean },
+    ): void {
+        const cue = ROUTINE_CUES[kind];
+        if (parts.haptic) playHaptic(cue.haptic);
+        if (parts.sound) playSound(cue.sound);
     },
 
     /** Real milestones: chime, haptic, Bubby celebrate, optional confetti and toast. */
@@ -340,4 +417,5 @@ export const feedback = {
 export function resetFeedbackState(): void {
     lastBigAt = -Infinity;
     lastMilestoneAt = -Infinity;
+    lastErrorAt = -Infinity;
 }

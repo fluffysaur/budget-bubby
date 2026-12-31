@@ -31,6 +31,7 @@ const JSDOM_TS_TESTS = [
     "tests/inboxUndo.test.ts",
     "tests/sendReminders.test.ts",
     "tests/soundEffects.test.ts",
+    "tests/tapFeedback.test.ts",
 ];
 
 export default defineConfig({

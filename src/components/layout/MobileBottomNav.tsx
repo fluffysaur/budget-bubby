@@ -143,7 +143,8 @@ export function MobileBottomNav({
             <div className="grid h-full grid-cols-5">
                 {LEFT_TABS.map(renderTab)}
 
-                {/* Raised Peony Satin Add button with a halo in the page colour */}
+                {/* Raised Peony Satin Add button with a halo in the page colour.
+                    Above the tabs, so the active pill glides behind it */}
                 <button
                     type="button"
                     onClick={() => {
@@ -151,7 +152,7 @@ export function MobileBottomNav({
                         onQuickAdd?.();
                     }}
                     aria-label="Add"
-                    className="group relative h-full cursor-pointer focus:outline-none"
+                    className="group relative z-20 h-full cursor-pointer focus:outline-none"
                 >
                     <span
                         aria-hidden="true"

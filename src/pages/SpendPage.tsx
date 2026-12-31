@@ -180,10 +180,6 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
 
     return (
         <div className={`relative space-y-5 pb-20 md:pb-12 ${className}`}>
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-4 -top-6 h-36 bg-(image:--blush-veil) sm:-inset-x-6"
-            />
             {/* Phones take the page name and back link from the app header */}
             <div className={isPhone ? "relative empty:hidden" : "relative"}>
                 {!isPhone && <PageHeader title="Spend" actions={monthPicker} />}

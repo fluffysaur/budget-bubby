@@ -545,13 +545,13 @@ describe("CategoryProgressList Warning Badges", () => {
 
         // Streamlined remaining text on category meter
         expect(
-            screen.getByText(withText(/S\$80\.00 left/i)),
+            screen.getByText(withText(/S\$80 left/i)),
         ).toBeInTheDocument();
         expect(screen.queryByText("Amber Guardrail")).not.toBeInTheDocument();
 
         // The coral amount is the only over-cap signal without a Buffer
         expect(
-            screen.getByText(withText(/S\$50\.00 over/i)),
+            screen.getByText(withText(/S\$50 over/i)),
         ).toBeInTheDocument();
         expect(
             screen.queryByRole("button", { name: "Over budget" }),

@@ -182,7 +182,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
 
     describe("1. Tab Switches", () => {
         it("MobileBottomNav: fires light haptic on switching primary tabs, skips on currently active tab", () => {
-            const lightTapSpy = vi.spyOn(haptics, "lightTap");
+            const tickSpy = vi.spyOn(haptics, "tick");
             const onSelectTab = vi.fn();
 
             const { rerender } = render(
@@ -192,13 +192,13 @@ describe("Haptics on Key Actions (Issue #49)", () => {
             // Click already active tab "dashboard" -> no haptic
             const homeBtn = screen.getByRole("button", { name: "Home" });
             fireEvent.click(homeBtn);
-            expect(lightTapSpy).not.toHaveBeenCalled();
+            expect(tickSpy).not.toHaveBeenCalled();
             expect(onSelectTab).toHaveBeenCalledWith("dashboard");
 
             // Click different tab "spend" -> fires haptic
             const spendBtn = screen.getByRole("button", { name: "Spend" });
             fireEvent.click(spendBtn);
-            expect(lightTapSpy).toHaveBeenCalledTimes(1);
+            expect(tickSpy).toHaveBeenCalledTimes(1);
             expect(onSelectTab).toHaveBeenCalledWith("spend");
 
             // Re-render with activeTab="spend"
@@ -206,21 +206,21 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                 <MobileBottomNav activeTab="spend" onSelectTab={onSelectTab} />,
             );
             fireEvent.click(spendBtn);
-            expect(lightTapSpy).toHaveBeenCalledTimes(1); // Still 1, skipped because already active
+            expect(tickSpy).toHaveBeenCalledTimes(1); // Still 1, skipped because already active
 
             // Click "accounts" -> fires haptic
             const accountsBtn = screen.getByRole("button", { name: "Accounts" });
             fireEvent.click(accountsBtn);
-            expect(lightTapSpy).toHaveBeenCalledTimes(2);
+            expect(tickSpy).toHaveBeenCalledTimes(2);
 
             // Click "plan" -> fires haptic
             const planBtn = screen.getByRole("button", { name: "Plan" });
             fireEvent.click(planBtn);
-            expect(lightTapSpy).toHaveBeenCalledTimes(3);
+            expect(tickSpy).toHaveBeenCalledTimes(3);
         });
 
         it("DesktopSidebar: fires light haptic on tab switch, skips on active tab", () => {
-            const lightTapSpy = vi.spyOn(haptics, "lightTap");
+            const tickSpy = vi.spyOn(haptics, "tick");
             const onSelectTab = vi.fn();
 
             renderWithProviders(
@@ -230,17 +230,17 @@ describe("Haptics on Key Actions (Issue #49)", () => {
             // Click Home (already active) -> no haptic
             const homeBtn = screen.getByRole("button", { name: /home/i });
             fireEvent.click(homeBtn);
-            expect(lightTapSpy).not.toHaveBeenCalled();
+            expect(tickSpy).not.toHaveBeenCalled();
 
             // Click Spend -> fires haptic
             const spendBtn = screen.getByRole("button", { name: /spend/i });
             fireEvent.click(spendBtn);
-            expect(lightTapSpy).toHaveBeenCalledTimes(1);
+            expect(tickSpy).toHaveBeenCalledTimes(1);
             expect(onSelectTab).toHaveBeenCalledWith("spend");
         });
 
         it("SpendPage: fires light haptic when switching sub-tabs", async () => {
-            const lightTapSpy = vi.spyOn(haptics, "lightTap");
+            const tickSpy = vi.spyOn(haptics, "tick");
             renderWithProviders(<SpendPage />, {
                 initialEntry: "/spend",
                 path: "/spend/*",
@@ -250,17 +250,17 @@ describe("Haptics on Key Actions (Issue #49)", () => {
             await act(async () => {
                 fireEvent.click(budgetSubTab);
             });
-            expect(lightTapSpy).toHaveBeenCalledTimes(1);
+            expect(tickSpy).toHaveBeenCalledTimes(1);
 
             // Clicking budget again -> skips haptic
             await act(async () => {
                 fireEvent.click(budgetSubTab);
             });
-            expect(lightTapSpy).toHaveBeenCalledTimes(1);
+            expect(tickSpy).toHaveBeenCalledTimes(1);
         });
 
         it("PlanPage: fires light haptic when switching sub-tabs", async () => {
-            const lightTapSpy = vi.spyOn(haptics, "lightTap");
+            const tickSpy = vi.spyOn(haptics, "tick");
             renderWithProviders(<PlanPage />, {
                 initialEntry: "/plan",
                 path: "/plan/*",
@@ -270,13 +270,13 @@ describe("Haptics on Key Actions (Issue #49)", () => {
             await act(async () => {
                 fireEvent.click(recurringSubTab);
             });
-            expect(lightTapSpy).toHaveBeenCalledTimes(1);
+            expect(tickSpy).toHaveBeenCalledTimes(1);
 
             // Clicking recurring again -> skips haptic
             await act(async () => {
                 fireEvent.click(recurringSubTab);
             });
-            expect(lightTapSpy).toHaveBeenCalledTimes(1);
+            expect(tickSpy).toHaveBeenCalledTimes(1);
         });
 
         it("Tab switches respect haptics_enabled=false and prefers-reduced-motion", () => {
@@ -749,7 +749,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
         });
 
         describe("Settings", () => {
-            it("Settings page triggers feedback.routine('save') on updating preference", async () => {
+            it("Settings page leaves a switch to its own click, without a save cue on top", async () => {
                 const saveSpy = vi.spyOn(feedback, "routine");
                 const mockPrefs: NotificationPreferences = {
                     household_id: "hh-1",
@@ -783,7 +783,10 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                     fireEvent.click(soundToggle);
                 });
 
-                expect(saveSpy).toHaveBeenCalledWith("save");
+                expect(
+                    financeService.updateNotificationPreferences,
+                ).toHaveBeenCalled();
+                expect(saveSpy).not.toHaveBeenCalledWith("save");
             });
 
             it("AiSettingsSection triggers routine('save') on key save and routine('delete') on clear", async () => {

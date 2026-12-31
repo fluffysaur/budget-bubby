@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Tag, X } from "lucide-react";
+import { feedback } from "../../lib/delight/feedback";
 import { haptics } from "../../lib/haptics";
 import type { SwipeDirection } from "../../lib/inbox/swipeDecision";
 import { type SortGroup, type SortView } from "../../lib/inbox/sortViews";
@@ -215,7 +216,7 @@ function SortRow({
             if (!direction) return paint(0, ROW_BACK);
             if (direction === "right" && blocker) {
                 paint(0, ROW_BACK);
-                haptics.warning();
+                feedback.routine("error");
                 onBlocked(item.id);
                 return;
             }

@@ -4,21 +4,29 @@ vi.mock("../src/lib/soundEffects", () => ({
     playBubbyChirp: vi.fn(),
     playBudgetExceededSound: vi.fn(),
     playBudgetWarningSound: vi.fn(),
+    playCelebration: vi.fn(),
     playChaChingSound: vi.fn(),
     playChomp: vi.fn(),
     playCloudPuff: vi.fn(),
+    playDeleteThud: vi.fn(),
+    playErrorNudge: vi.fn(),
     playHeadPatCoo: vi.fn(),
     playKeypadBackspace: vi.fn(),
     playKeypadTap: vi.fn(),
     playNoSpendStamp: vi.fn(),
     playOrbPluck: vi.fn(),
     playQuestCheck: vi.fn(),
+    playSaveChime: vi.fn(),
     playSnackHop: vi.fn(),
     playSoftPop: vi.fn(),
     playStarTwinkle: vi.fn(),
     playSuccessSound: vi.fn(),
     playSwitchClick: vi.fn(),
+    playSwitchOff: vi.fn(),
+    playSwitchOn: vi.fn(),
     playTabPop: vi.fn(),
+    playWhisperClose: vi.fn(),
+    playWhisperOpen: vi.fn(),
     initAudioUnlock: vi.fn(),
 }));
 
@@ -67,7 +75,7 @@ describe("delight feedback", () => {
         feedback.routine("add");
         off();
         expect(sounds.playChaChingSound).toHaveBeenCalledTimes(1);
-        expect(vibrate).toHaveBeenCalledWith(25);
+        expect(vibrate).toHaveBeenCalledWith([25, 40, 30]);
         expect(reactions).toEqual(["cheer"]);
     });
 
@@ -75,7 +83,7 @@ describe("delight feedback", () => {
         // The mute gate lives inside soundEffects; feedback always delegates to it
         feedback.routine("edit");
         expect(sounds.playSoftPop).toHaveBeenCalledTimes(1);
-        expect(vibrate).toHaveBeenCalledWith(12);
+        expect(vibrate).toHaveBeenCalledWith(18);
     });
 
     it("reduced motion skips confetti and haptics", () => {
@@ -89,7 +97,7 @@ describe("delight feedback", () => {
         expect(result).toBe("milestone");
         expect(milestones[0].confetti).toBe(false);
         expect(vibrate).not.toHaveBeenCalled();
-        expect(sounds.playSuccessSound).toHaveBeenCalledTimes(1);
+        expect(sounds.playCelebration).toHaveBeenCalledTimes(1);
     });
 
     it("rate limit degrades a second big milestone within 8s", () => {
@@ -99,7 +107,7 @@ describe("delight feedback", () => {
         expect(feedback.milestone("inbox-zero")).toBe("degraded");
         off();
         expect(milestones.map((m) => m.confetti)).toEqual([true, false]);
-        expect(sounds.playSuccessSound).toHaveBeenCalledTimes(1);
+        expect(sounds.playCelebration).toHaveBeenCalledTimes(1);
         expect(sounds.playSoftPop).toHaveBeenCalledTimes(1);
     });
 
@@ -134,10 +142,10 @@ describe("delight feedback", () => {
         expect(spy).toHaveBeenCalledTimes(1);
     });
 
-    it("routine tab triggers lightTap haptic and playTabPop without Bubby reaction", () => {
+    it("routine tab triggers tick haptic and playTabPop without Bubby reaction", () => {
         const reactions: string[] = [];
         const off = onAppEvent("bubby:react", (d) => reactions.push(d.kind));
-        const spy = vi.spyOn(haptics, "lightTap");
+        const spy = vi.spyOn(haptics, "tick");
 
         feedback.routine("tab");
         off();
@@ -150,7 +158,7 @@ describe("delight feedback", () => {
         expect(reactions).toHaveLength(0);
     });
 
-    it("routine save triggers lightTap haptic and playSwitchClick without Bubby reaction", () => {
+    it("routine save triggers lightTap haptic and playSaveChime without Bubby reaction", () => {
         const reactions: string[] = [];
         const off = onAppEvent("bubby:react", (d) => reactions.push(d.kind));
         const spy = vi.spyOn(haptics, "lightTap");
@@ -159,7 +167,7 @@ describe("delight feedback", () => {
         off();
 
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(sounds.playSwitchClick).toHaveBeenCalledTimes(1);
+        expect(sounds.playSaveChime).toHaveBeenCalledTimes(1);
         expect(sounds.playChaChingSound).not.toHaveBeenCalled();
         expect(sounds.playSoftPop).not.toHaveBeenCalled();
         expect(sounds.playSuccessSound).not.toHaveBeenCalled();

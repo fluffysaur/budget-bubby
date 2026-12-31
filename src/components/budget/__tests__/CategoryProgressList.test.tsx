@@ -46,7 +46,7 @@ describe("CategoryProgressList spend rows", () => {
         renderList();
         const row = screen.getByTestId("budget-row-food");
         expect(within(row).getByTestId("budget-figure")).toHaveTextContent(
-            "S$500.00 left",
+            "S$500 left",
         );
         expect(row).not.toHaveTextContent("of S$");
         expect(within(row).getByRole("progressbar")).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("CategoryProgressList spend rows", () => {
         renderList();
         const row = screen.getByTestId("budget-row-fun");
         const figure = within(row).getByTestId("budget-figure");
-        expect(figure).toHaveTextContent("S$25.00 over");
+        expect(figure).toHaveTextContent("S$25 over");
         expect(figure.className).toContain("text-(--tone-over-text)");
         expect(row.className).not.toContain("coral");
     });

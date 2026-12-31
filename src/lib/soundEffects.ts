@@ -12,6 +12,7 @@
  */
 
 import { z } from "zod";
+import { markSoundCue } from "./delight/cueClock";
 import { parseJson } from "./schemas/storage";
 import { notifPrefsPeekSchema } from "./schemas/stores";
 
@@ -58,6 +59,7 @@ function scheduleTone(ctx: AudioContext, opts: ToneOptions): void {
 }
 
 function getAudioContext(): AudioContext | null {
+    markSoundCue();
     if (typeof window === "undefined") return null;
     // Stay silent under browser automation (Playwright e2e sets webdriver).
     if (navigator.webdriver) return null;
@@ -411,7 +413,7 @@ export function playTabPop(step?: number): void {
             endFreq: freq * 0.85,
             startTime: ctx.currentTime,
             duration: 0.075,
-            gain: 0.07,
+            gain: 0.055,
             stopPadding: 0.01,
         });
     } catch (err) {
@@ -420,7 +422,7 @@ export function playTabPop(step?: number): void {
 }
 
 /**
- * Play a soft muted woodblock click for toggles, chips, and save confirmations.
+ * Play a soft muted woodblock click for chips.
  */
 export function playSwitchClick(): void {
     if (!isUiTapSoundsEnabled()) return;
@@ -431,10 +433,10 @@ export function playSwitchClick(): void {
         scheduleTone(ctx, {
             type: "triangle",
             startFreq: jitter(420),
-            endFreq: jitter(280),
+            endFreq: jitter(300),
             startTime: ctx.currentTime,
-            duration: 0.045,
-            gain: 0.065,
+            duration: 0.04,
+            gain: 0.045,
             stopPadding: 0.01,
         });
     } catch (err) {
@@ -538,7 +540,7 @@ export function playKeypadTap(digit?: number): void {
             startFreq: jitter(baseFreq, 0.025),
             startTime: ctx.currentTime,
             duration: 0.055,
-            gain: 0.065,
+            gain: 0.05,
             stopPadding: 0.01,
         });
     } catch (err) {
@@ -561,7 +563,7 @@ export function playKeypadBackspace(): void {
             endFreq: jitter(240),
             startTime: ctx.currentTime,
             duration: 0.05,
-            gain: 0.055,
+            gain: 0.045,
             stopPadding: 0.01,
         });
     } catch (err) {
@@ -714,6 +716,215 @@ export function playQuestCheck(): void {
         });
     } catch (err) {
         console.debug("Quest check skipped:", err);
+    }
+}
+
+/**
+ * Play a barely-there upward breath for opening a row, card or sheet.
+ */
+export function playWhisperOpen(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(300, 0.025),
+            endFreq: 370,
+            startTime: now,
+            duration: 0.035,
+            gain: 0.028,
+        });
+    } catch (err) {
+        console.debug("Whisper open skipped:", err);
+    }
+}
+
+/**
+ * Play a barely-there downward breath for closing or going back.
+ */
+export function playWhisperClose(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(330, 0.025),
+            endFreq: 250,
+            startTime: now,
+            duration: 0.035,
+            gain: 0.024,
+        });
+    } catch (err) {
+        console.debug("Whisper close skipped:", err);
+    }
+}
+
+/**
+ * Play a small rising click for turning a switch on.
+ */
+export function playSwitchOn(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(380, 0.025),
+            endFreq: 520,
+            startTime: now,
+            duration: 0.05,
+            gain: 0.05,
+        });
+    } catch (err) {
+        console.debug("Switch on skipped:", err);
+    }
+}
+
+/**
+ * Play a small falling click for turning a switch off.
+ */
+export function playSwitchOff(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(420, 0.025),
+            endFreq: 280,
+            startTime: now,
+            duration: 0.05,
+            gain: 0.045,
+        });
+    } catch (err) {
+        console.debug("Switch off skipped:", err);
+    }
+}
+
+/**
+ * Play a warm rising two-note confirmation once a save goes through.
+ */
+export function playSaveChime(): void {
+    if (!isUiTapSoundsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(392, 0.025),
+            startTime: now,
+            duration: 0.09,
+            gain: 0.07,
+        });
+        scheduleTone(ctx, {
+            type: "sine",
+            startFreq: jitter(523.25, 0.025),
+            startTime: now + 0.06,
+            duration: 0.13,
+            gain: 0.07,
+        });
+    } catch (err) {
+        console.debug("Save chime skipped:", err);
+    }
+}
+
+/**
+ * Play a soft falling two-note thud for a delete.
+ */
+export function playDeleteThud(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(330, 0.025),
+            endFreq: 300,
+            startTime: now,
+            duration: 0.1,
+            gain: 0.07,
+        });
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(247, 0.025),
+            endFreq: 200,
+            startTime: now + 0.08,
+            duration: 0.15,
+            gain: 0.07,
+        });
+    } catch (err) {
+        console.debug("Delete thud skipped:", err);
+    }
+}
+
+/**
+ * Play a low two-note nudge when something failed or is blocked.
+ */
+export function playErrorNudge(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(294, 0.025),
+            startTime: now,
+            duration: 0.12,
+            gain: 0.07,
+        });
+        scheduleTone(ctx, {
+            type: "triangle",
+            startFreq: jitter(277, 0.025),
+            startTime: now + 0.11,
+            duration: 0.2,
+            gain: 0.07,
+        });
+    } catch (err) {
+        console.debug("Error nudge skipped:", err);
+    }
+}
+
+/**
+ * Play the top of the ladder: a six-note kalimba run for a goal reached or an
+ * empty inbox.
+ */
+export function playCelebration(): void {
+    if (!isSoundEffectsEnabled()) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    try {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach(
+            (freq, i) => {
+                scheduleTone(ctx, {
+                    type: i % 2 ? "sine" : "triangle",
+                    startFreq: jitter(freq, 0.015),
+                    startTime: now + i * 0.085,
+                    duration: 0.4,
+                    gain: 0.13,
+                    stopPadding: 0.02,
+                });
+            },
+        );
+    } catch (err) {
+        console.debug("Celebration skipped:", err);
     }
 }
 

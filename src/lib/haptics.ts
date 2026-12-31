@@ -1,15 +1,12 @@
 /**
  * Haptic Feedback Engine for Budget Bubby.
- * Provides tactile vibration patterns for:
- * - Pull-to-refresh trigger (lightTap: 12ms)
- * - Expense logged (success: 25ms)
- * - No-spend check-in, full belly (celebrate: [30, 45, 50]ms)
- * - Surplus sweep to goals (sweep: [35, 50, 65]ms)
- * - Budget cap warning 80% (warning: [35, 45, 35]ms)
- * - Budget cap exceeded 100%+ (alert: [65, 45, 65]ms)
- * - Goal milestone or deposit (goalMilestone: [30, 40, 50]ms)
- * - Destructive action confirmation (destructive: [50, 50]ms)
- * - Tiny press tick on the Quick Add FAB (tick: 8ms, Android only in practice)
+ * Vibration patterns, from smallest to strongest:
+ * - Open, close, press (whisper)
+ * - Tabs, chips, switches, keypad (tick)
+ * - Save, edit, Quick Add, pull-to-refresh (lightTap)
+ * - Expense logged (success), goal deposit (goalMilestone)
+ * - No-spend check-in, full belly (celebrate), surplus sweep (sweep)
+ * - Delete (destructive), form errors and 80% of a cap (warning), over a cap (alert)
  *
  * iOS Safari has no navigator.vibrate, so every call is a no-op on iPhones and
  * the visual and audio cues carry the feedback there.
@@ -18,21 +15,24 @@
  * and respects system 'prefers-reduced-motion'.
  */
 
+import { markHapticCue } from "./delight/cueClock";
 import { parseJson } from "./schemas/storage";
 import { notifPrefsPeekSchema } from "./schemas/stores";
 
 export type HapticPattern = number | number[] | readonly number[];
 
+/** Weakest to strongest: whisper, tap, action, reward, celebration, careful. */
 export const HAPTIC_PATTERNS = {
-    tick: 8,
-    lightTap: 12,
-    success: 25,
-    celebrate: [30, 45, 50],
+    whisper: 6,
+    tick: 10,
+    lightTap: 18,
+    success: [25, 40, 30],
+    celebrate: [30, 45, 50, 45, 70],
     sweep: [35, 50, 65],
     goalMilestone: [30, 40, 50],
     warning: [35, 45, 35],
     alert: [65, 45, 65],
-    destructive: [50, 50],
+    destructive: [35, 45, 35],
 } as const;
 
 /**
@@ -93,6 +93,7 @@ export function isHapticsEnabled(): boolean {
  * Returns true if vibration was accepted, false otherwise.
  */
 export function triggerHaptic(pattern: HapticPattern): boolean {
+    markHapticCue();
     if (!isHapticsSupported() || !isHapticsEnabled()) return false;
     try {
         return navigator.vibrate(pattern as number | number[]);
@@ -106,6 +107,7 @@ export function triggerHaptic(pattern: HapticPattern): boolean {
  * High-level semantic haptic triggers for Budget Bubby.
  */
 export const haptics = {
+    whisper: () => triggerHaptic(HAPTIC_PATTERNS.whisper),
     tick: () => triggerHaptic(HAPTIC_PATTERNS.tick),
     lightTap: () => triggerHaptic(HAPTIC_PATTERNS.lightTap),
     success: () => triggerHaptic(HAPTIC_PATTERNS.success),

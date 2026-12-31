@@ -405,7 +405,7 @@ describe("CategoryProgressList", () => {
 
         // Food category check
         expect(screen.getByText("Food")).toBeInTheDocument();
-        expect(screen.getByText("S$346.25")).toBeInTheDocument();
+        expect(screen.getByText("S$346")).toBeInTheDocument();
         expect(screen.getAllByText(/left/i).length).toBeGreaterThanOrEqual(1);
     });
 

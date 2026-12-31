@@ -19,7 +19,7 @@ import { Button, DetailRows, DetailSheet, MeterBar, Sparkline } from "../ui";
 import { CurrencyText } from "../ui/CurrencyText";
 import type { SpendableCategoryItem } from "./LeftToSpendHero";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
-import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { StickerChip } from "../ui/stickers/StickerChip";
 
 export interface CategoryDetailSheetProps {
     /** Keep the last category while closing, so the sheet doesn't empty out. */
@@ -169,9 +169,10 @@ export function CategoryDetailSheet({
             title={category.name}
             subtitle={category.ownerName}
             icon={
-                <StickerIcon
+                <StickerChip
                     icon={getCategoryIconComponent(category.icon)}
                     tint={category.color}
+                    iconClassName="h-7 w-7"
                 />
             }
             iconBgColor="bg-transparent"

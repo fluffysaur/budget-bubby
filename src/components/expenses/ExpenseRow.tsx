@@ -25,6 +25,7 @@ import type {
 } from "../../types/finance";
 import { LEDGER_COLUMNS } from "./ledgerColumns";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { stickerWash } from "../../lib/stickerWash";
 
 export interface ExpenseRowProps {
     expense: Expense;
@@ -95,7 +96,7 @@ export function ExpenseRow({
             role="row"
             data-testid="expense-row"
             onClick={() => {
-                feedback.routine("chip");
+                feedback.routine("open");
                 onOpen(expense);
             }}
             className={`group grid min-h-14 cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 border-t border-(--border-subtle) px-3 py-2.5 transition-press hover:bg-(--pastel-butter-light)/40 active:scale-[0.99] active:bg-(--pastel-lilac-light) sm:px-4 ${LEDGER_COLUMNS}`}
@@ -109,11 +110,9 @@ export function ExpenseRow({
                                   backgroundColor:
                                       "color-mix(in srgb, var(--pastel-lilac) 28%, var(--bg-card))",
                               }
-                            : !isGoalSpend && category?.color
-                              ? {
-                                    backgroundColor: `color-mix(in srgb, ${category.color} 16%, var(--bg-card))`,
-                                }
-                              : undefined
+                            : isGoalSpend
+                              ? undefined
+                              : stickerWash(category?.color)
                     }
                 >
                     {isGoalSpend ? (

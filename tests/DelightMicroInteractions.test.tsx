@@ -11,8 +11,8 @@ describe("delight micro-interactions", () => {
         resetFeedbackState();
     });
 
-    it("ticks on the Quick Add FAB and still opens Quick Add", () => {
-        const tick = vi.spyOn(haptics, "tick");
+    it("taps firmly on the Quick Add FAB and still opens Quick Add", () => {
+        const tap = vi.spyOn(haptics, "lightTap");
         const onQuickAdd = vi.fn();
         render(
             <MobileBottomNav activeTab="dashboard" onQuickAdd={onQuickAdd} />,
@@ -20,7 +20,7 @@ describe("delight micro-interactions", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
-        expect(tick).toHaveBeenCalledTimes(1);
+        expect(tap).toHaveBeenCalledTimes(1);
         expect(onQuickAdd).toHaveBeenCalledTimes(1);
     });
 });

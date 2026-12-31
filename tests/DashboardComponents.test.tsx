@@ -630,7 +630,7 @@ describe("DashboardPage", () => {
                 />,
             );
             expect(screen.getByText("Coffee")).toBeInTheDocument();
-            expect(screen.getByText("-S$15.00")).toBeInTheDocument();
+            expect(amountRow()).toHaveTextContent("S$15 over");
         });
 
         it("shows a covered overspend in neutral ink with a Buffer shield", () => {
@@ -644,7 +644,7 @@ describe("DashboardPage", () => {
                     status="covered"
                 />,
             );
-            expect(amountRow()).toHaveTextContent("-S$50.00");
+            expect(amountRow()).toHaveTextContent("S$50 over");
             expect(amountRow()).toHaveClass("text-(--text-ink)");
             expect(
                 screen.getByLabelText("Covered by Buffer"),

@@ -80,14 +80,14 @@ describe("HomeGreetingCard", () => {
     });
 
     it.each([
-        [4 * 60 + 59, "Good night, Sam"],
-        [5 * 60, "Good morning, Sam"],
-        [11 * 60 + 59, "Good morning, Sam"],
-        [12 * 60, "Good afternoon, Sam"],
-        [17 * 60 + 59, "Good afternoon, Sam"],
-        [18 * 60, "Good evening, Sam"],
-        [21 * 60 + 59, "Good evening, Sam"],
-        [22 * 60, "Good night, Sam"],
+        [4 * 60 + 59, "Good night, Sam!"],
+        [5 * 60, "Good morning, Sam!"],
+        [11 * 60 + 59, "Good morning, Sam!"],
+        [12 * 60, "Good afternoon, Sam!"],
+        [17 * 60 + 59, "Good afternoon, Sam!"],
+        [18 * 60, "Good evening, Sam!"],
+        [21 * 60 + 59, "Good evening, Sam!"],
+        [22 * 60, "Good night, Sam!"],
     ])("greets by time band (%i min)", (minutes, text) => {
         setBubby({ minutes });
         renderCard();
@@ -118,7 +118,7 @@ describe("HomeGreetingCard", () => {
         setBubby({ me: { id: "m1", display_name: "" } as never });
         const { unmount } = renderCard();
         expect(screen.getByTestId("home-greeting-text").textContent).toBe(
-            "Good morning",
+            "Good morning!",
         );
         unmount();
         setBubby({
@@ -127,7 +127,7 @@ describe("HomeGreetingCard", () => {
         });
         renderCard();
         expect(screen.getByTestId("home-greeting-text").textContent).toBe(
-            "Good night",
+            "Good night!",
         );
     });
 
@@ -354,7 +354,7 @@ describe("HomeGreetingCard", () => {
             screen.getByLabelText("2 quests left! 1 of 3 starter quests done"),
         ).toBeInTheDocument();
         expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
-            "Good morning, Sam",
+            "Good morning, Sam!",
         );
     });
 

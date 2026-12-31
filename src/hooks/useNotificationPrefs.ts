@@ -86,7 +86,10 @@ export function useNotificationPrefs(memberId: string): NotificationPrefsState {
                     memberId,
                     updates,
                 );
-                feedback.routine("save");
+                // A switch already clicked when it was tapped
+                if (Object.values(updates).some((v) => typeof v !== "boolean")) {
+                    feedback.routine("save");
+                }
             } catch (err) {
                 restore(previousPrefs);
                 setErrorMessage(

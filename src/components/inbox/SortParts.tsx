@@ -8,6 +8,7 @@ import { formatForeignAmount } from "../../lib/currencyConverter";
 import type { Category } from "../../types/finance";
 import { CurrencyText, type CurrencySize } from "../ui/CurrencyText";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { stickerWash } from "../../lib/stickerWash";
 
 /** An amount in the currency it was captured in. */
 export function CapturedAmount({
@@ -57,6 +58,7 @@ export function CategoryTile({
     return (
         <span
             aria-hidden="true"
+            style={isBill || isGoal ? undefined : stickerWash(category?.color)}
             className={`flex shrink-0 items-center justify-center rounded-xl text-(--text-on-pastel) ${
                 icon ? "" : "bg-(--pastel-butter)"
             } ${className}`}
