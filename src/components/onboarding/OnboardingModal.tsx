@@ -193,8 +193,8 @@ export function OnboardingModal({
 
             <ModalFooter className="justify-between">
                 <Button
-                    variant="ghost"
-                    size="sm"
+                    variant="secondary"
+                    size="md"
                     disabled={stepIndex === 0}
                     leftIcon={
                         <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
@@ -207,7 +207,7 @@ export function OnboardingModal({
                     {!isLast ? (
                         <Button
                             variant="primary"
-                            size="sm"
+                            size="md"
                             rightIcon={
                                 <ChevronRight
                                     className="h-4 w-4"
@@ -225,7 +225,7 @@ export function OnboardingModal({
                     ) : (
                         <Button
                             variant="primary"
-                            size="sm"
+                            size="md"
                             rightIcon={
                                 <Sparkles
                                     className="h-4 w-4"

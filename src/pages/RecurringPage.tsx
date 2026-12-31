@@ -199,7 +199,6 @@ export function RecurringPage({
         <div className="flex items-center justify-end w-full">
             <Button
                 variant="primary"
-                className="min-h-11"
                 leftIcon={<Plus className="w-3.5 h-3.5" strokeWidth={2.5} />}
                 onClick={handleOpenAddModal}
             >
@@ -219,6 +218,7 @@ export function RecurringPage({
                     actions={
                         <Button
                             variant="primary"
+                            size="lg"
                             className="w-full sm:w-auto"
                             leftIcon={
                                 <Plus className="w-4 h-4" strokeWidth={2.5} />

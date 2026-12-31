@@ -201,7 +201,6 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
                             };
                         })}
                         activeTab={activeTab}
-                        accent="butter"
                         onChange={handleTabChange}
                     />
                     <div

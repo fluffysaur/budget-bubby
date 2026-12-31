@@ -27,7 +27,6 @@ import {
 import {
     Plus,
     Save,
-    Trash2,
     ChevronDown,
     ChevronUp,
     Coins,
@@ -793,9 +792,6 @@ export function ExpenseFormModal({
                             aria-label={`Delete ${expense.item}`}
                             disabled={isSubmitting}
                             onClick={() => onDelete(expense)}
-                            leftIcon={
-                                <Trash2 className="h-4 w-4" strokeWidth={2.5} />
-                            }
                         >
                             Delete
                         </Button>
@@ -810,15 +806,6 @@ export function ExpenseFormModal({
                         isLoading={isSubmitting}
                         data-testid={
                             isPiggyMode ? "confirm-drop-coin-btn" : undefined
-                        }
-                        leftIcon={
-                            isEditMode ? (
-                                <Save className="h-4 w-4" strokeWidth={2.5} />
-                            ) : isPiggyMode ? (
-                                <Coins className="h-4 w-4" strokeWidth={2.5} />
-                            ) : (
-                                <Plus className="h-4 w-4" strokeWidth={2.5} />
-                            )
                         }
                     >
                         {isSubmitting

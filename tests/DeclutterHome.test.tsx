@@ -35,7 +35,7 @@ vi.mock("../src/lib/soundEffects", () => ({
 
 /** Settle sheet, then Settle Up, which asks before settling. */
 async function openSettleUp() {
-    const sheet = await openSheet(/^Settle S\$/, "Settle");
+    const sheet = await openSheet(/^Settle, money owed$/, "Settle");
     fireEvent.click(within(sheet).getByRole("button", { name: "Settle Up" }));
 }
 

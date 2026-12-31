@@ -460,7 +460,7 @@ export function UpdateMilesBalancesModal({
                 <ModalFooter>
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={bulkMutation.isPending}
                     >

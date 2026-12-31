@@ -22,7 +22,7 @@ import {
 } from "../src/lib/motion";
 
 describe("Motion Foundation & Touch Ergonomics", () => {
-    it("gives Button size='sm' and size='icon-sm' a 44px hit area via after:-inset-2", () => {
+    it("gives Button size='sm' and size='icon-sm' a 44px hit area", () => {
         render(
             <div>
                 <Button size="sm">Small Button</Button>
@@ -37,11 +37,15 @@ describe("Motion Foundation & Touch Ergonomics", () => {
         const iconSmBtn = screen.getByRole("button", { name: "Small Icon" });
         const mdBtn = screen.getByRole("button", { name: "Medium Button" });
 
-        expect(smBtn.className).toContain("after:-inset-2");
+        // 40px + 2px each side
+        expect(smBtn).toHaveClass("min-h-10", "after:-inset-y-0.5");
         expect(smBtn.className).toContain("transition-press");
-        expect(iconSmBtn.className).toContain("after:-inset-2");
+        // 36px + 4px each side
+        expect(iconSmBtn).toHaveClass("min-h-9", "after:-inset-1");
         expect(iconSmBtn.className).not.toContain("transition-all");
-        expect(mdBtn.className).not.toContain("after:-inset-2");
+        // Already taller than 44px
+        expect(mdBtn).toHaveClass("min-h-12");
+        expect(mdBtn.className).not.toContain("after:");
     });
 
     it("gives SegmentedTabs buttons a 44px hit area and active press feedback", () => {
@@ -57,7 +61,8 @@ describe("Motion Foundation & Touch Ergonomics", () => {
         );
 
         const tab = screen.getByRole("tab", { name: "Expenses" });
-        expect(tab.className).toContain("after:-inset-2");
+        // 36px + 4px each side
+        expect(tab).toHaveClass("min-h-9", "after:-inset-1");
         expect(tab.className).toContain("transition-press");
     });
 

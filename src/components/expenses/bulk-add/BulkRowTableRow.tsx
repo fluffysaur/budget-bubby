@@ -118,7 +118,7 @@ export const BulkRowTableRow = memo(function BulkRowTableRow({
                                 <Button
                                     variant="ghost"
                                     size="md"
-                                    className="min-h-11 text-(--accent-coral)!"
+                                    className="text-(--accent-coral)!"
                                     leftIcon={
                                         <Trash2
                                             className="h-4 w-4"

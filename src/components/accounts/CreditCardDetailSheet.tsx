@@ -195,7 +195,7 @@ export function CreditCardDetailSheet({
                         variant="ghost"
                         size="icon-md"
                         aria-label={`Delete ${card.name}`}
-                        className="mr-auto min-h-11 min-w-11 shrink-0"
+                        className="mr-auto shrink-0"
                         onClick={() => onDeleteCard(shown)}
                     >
                         <Trash2 className="h-4 w-4" />
@@ -203,7 +203,6 @@ export function CreditCardDetailSheet({
                     <Button
                         variant="secondary"
                         aria-label={`Edit ${card.name}`}
-                        className="min-h-11"
                         leftIcon={<Pencil className="h-4 w-4" />}
                         onClick={() => onEditCard(shown)}
                     >
@@ -216,7 +215,6 @@ export function CreditCardDetailSheet({
                                 ? `Edit ${card.name} statement`
                                 : `Log statement for ${card.name}`
                         }
-                        className="min-h-11"
                         onClick={() => onEditStatement(shown)}
                     >
                         {stmt ? "Edit Statement" : "Log Statement"}

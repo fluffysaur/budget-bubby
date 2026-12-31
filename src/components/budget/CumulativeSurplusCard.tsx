@@ -242,7 +242,7 @@ function CumulativeSurplusView({
                     action={
                         <Button
                             variant="primary"
-                            size="sm"
+                            size="md"
                             leftIcon={<Plus className="h-4 w-4 stroke-3" />}
                             onClick={() =>
                                 window.dispatchEvent(new Event("openQuickAdd"))

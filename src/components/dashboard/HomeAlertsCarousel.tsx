@@ -293,8 +293,8 @@ function AlertSlide({
                     <Button
                         type="button"
                         variant="primary"
-                        size="md"
-                        className="min-h-11 w-full shrink-0 sm:w-auto sm:min-w-36"
+                        size="lg"
+                        className="w-full shrink-0 sm:w-auto sm:min-w-36"
                         onClick={() => onAction(alert)}
                     >
                         {alert.cta}

@@ -214,9 +214,10 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                 <h2 className="section-title">Bonuses</h2>
                 <Button
                     variant="primary"
+                    size="lg"
                     leftIcon={<Plus className="h-4 w-4" strokeWidth={2.5} />}
                     onClick={openNew}
-                    className="w-full min-h-11 sm:w-auto"
+                    className="w-full sm:w-auto"
                 >
                     Log Bonus
                 </Button>
@@ -230,7 +231,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                     title="No Bonuses"
                     description="Log a bonus to track it."
                     action={
-                        <Button variant="primary" size="sm" onClick={openNew}>
+                        <Button variant="primary" size="md" onClick={openNew}>
                             Log Bonus
                         </Button>
                     }
@@ -253,7 +254,7 @@ export function BonusLogPanel({ className = "" }: BonusLogPanelProps) {
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="min-h-11 shrink-0"
+                                className="shrink-0"
                                 aria-haspopup="dialog"
                                 rightIcon={<ChevronRight className="h-4 w-4" />}
                                 onClick={() => setIsBreakdownOpen(true)}

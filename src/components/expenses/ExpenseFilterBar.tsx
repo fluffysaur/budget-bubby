@@ -36,6 +36,7 @@ import { getFilterCategoryIds, getFilterTags } from "../../lib/expenseFilter";
 import type { TagAggregate } from "../../lib/spendTags";
 import { CurrencyText } from "../ui/CurrencyText";
 import { Input } from "../ui/Input";
+import { ActionStrip, ActionStripButton } from "../ui/ActionStrip";
 import { Button } from "../ui/Button";
 import { DetailSheet } from "../ui/DetailSheet";
 
@@ -381,36 +382,22 @@ export function ExpenseFilterBar({
 
     return (
         <div className={`min-w-0 space-y-2.5 ${className}`.trim()}>
-            {/* Phones: one row that scrolls sideways, padded so shadows show */}
-            <div className="flex flex-wrap items-center gap-2 max-md:-mx-4 max-md:-my-1 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:no-scrollbar max-md:*:shrink-0">
-                <Button
-                    variant="secondary"
+            <ActionStrip>
+                <ActionStripButton
                     aria-haspopup="dialog"
                     aria-label={
                         activeFilterCount > 0
                             ? `Filter, ${activeFilterCount} on`
                             : "Filter"
                     }
-                    className="min-h-11 px-3 sm:px-4"
-                    leftIcon={
-                        <SlidersHorizontal
-                            className="h-4 w-4"
-                            strokeWidth={2.5}
-                        />
-                    }
-                    rightIcon={
-                        activeFilterCount > 0 ? (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-(--pastel-lilac) px-1 text-xs font-semibold tabular-nums text-(--text-on-pastel)">
-                                {activeFilterCount}
-                            </span>
-                        ) : undefined
-                    }
+                    icon={<SlidersHorizontal strokeWidth={2.5} />}
+                    count={activeFilterCount}
                     onClick={() => setIsSheetOpen(true)}
                 >
                     Filter
-                </Button>
+                </ActionStripButton>
                 {actions}
-            </div>
+            </ActionStrip>
 
             {showClearAll && (
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -437,7 +424,7 @@ export function ExpenseFilterBar({
                         size="sm"
                         onClick={handleResetClick}
                         aria-label="Clear all filters and sort"
-                        className="ml-auto min-h-11"
+                        className="ml-auto"
                     >
                         Clear all
                     </Button>
@@ -461,7 +448,7 @@ export function ExpenseFilterBar({
                     <Button
                         variant="primary"
                         size="lg"
-                        className="min-h-11 w-full"
+                        className="w-full"
                         onClick={() => setIsSheetOpen(false)}
                     >
                         Done

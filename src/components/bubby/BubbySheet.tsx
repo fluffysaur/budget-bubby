@@ -10,10 +10,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
 import {
-    BookOpen,
     Check,
     ChevronRight,
-    HelpCircle,
     Lock,
     Sparkles,
 } from "lucide-react";
@@ -234,15 +232,13 @@ function GrowTips() {
                     type="button"
                     aria-expanded={isOpen}
                     {...props}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border-subtle) px-2.5 text-xs font-bold text-(--text-ink) hover:bg-(--pastel-lilac-light) active:scale-[0.97] transition-press cursor-pointer ${
-                        isOpen ? "bg-(--pastel-lilac-light)" : "bg-(--bg-cream)"
+                    className={`inline-flex min-h-10 items-center rounded-full px-3 text-sm font-bold active:scale-[0.97] transition-press cursor-pointer ${
+                        isOpen
+                            ? "bg-(--pastel-lilac) text-(--text-on-pastel)"
+                            : "bg-(--oat) text-(--text-ink)"
                     }`}
                 >
-                    <HelpCircle
-                        className="h-3.5 w-3.5 shrink-0"
-                        aria-hidden="true"
-                    />
-                    <span>How it grows</span>
+                    <span>Growth</span>
                 </button>
             )}
         >
@@ -503,12 +499,8 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                                     onClose();
                                     emitAppEvent("onboarding:open", {});
                                 }}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-(--border-subtle) bg-(--bg-cream) px-2.5 text-xs font-bold text-(--text-ink) hover:bg-(--pastel-lilac-light) active:scale-[0.97] transition-press cursor-pointer"
+                                className="inline-flex min-h-10 items-center rounded-full bg-(--oat) px-3 text-sm font-bold text-(--text-ink) hover:brightness-97 dark:hover:brightness-115 active:scale-[0.97] transition-press cursor-pointer"
                             >
-                                <BookOpen
-                                    className="h-3.5 w-3.5 shrink-0"
-                                    aria-hidden="true"
-                                />
                                 <span>Guide</span>
                             </button>
                             <GrowTips />
@@ -599,7 +591,7 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                                 {readyToHatch && (
                                     <Button
                                         variant="primary"
-                                        size="md"
+                                        size="lg"
                                         leftIcon={
                                             <Sparkles
                                                 className="h-4 w-4"
@@ -814,7 +806,6 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                             </div>
 
                             <SegmentedTabs<"quests" | "snacks">
-                                accent="lilac"
                                 ariaLabel="Bubby Sanctuary sections"
                                 layoutId="bubby-sanctuary-tabs"
                                 activeTab={activeTab}

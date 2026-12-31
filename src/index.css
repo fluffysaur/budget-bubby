@@ -108,7 +108,6 @@
 
     --shadow-slab: var(--shadow-slab);
     --shadow-dock: var(--shadow-dock);
-    --shadow-satin: var(--shadow-satin);
 
     --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-in-fast: cubic-bezier(0.4, 0, 1, 1);
@@ -138,8 +137,6 @@
     /* Ink on solid pastel or accent fills: stays dark in both themes */
     --text-on-pastel: #241b20;
     --text-on-pastel-muted: #66565e;
-    /* Text on --accent-coral: white in light, ink in dark */
-    --text-on-accent: #ffffff;
 
     --border-subtle: #ece0dd;
     /* Edge of form fields: 3:1 on white, softer than ink */
@@ -205,12 +202,16 @@
     /* Slab edge: none in light (the shadow does it), a hairline in dark */
     --border-slab: transparent;
 
-    /* Peony satin: primary buttons and the Add orb */
     --peony: #de68b5;
-    --satin-peony: linear-gradient(155deg, #ea84c6 0%, #de68b5 100%);
-    --shadow-satin:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
-        0 4px 12px rgba(45, 25, 38, 0.14);
+
+    /* Buttons: flat peony for the main one. Neutral ones use --control, which
+       is white on coloured pages and oat on white surfaces (see @layer base) */
+    --button-main: #f19cd2;
+    --button-danger: #fdd8d1;
+    --button-danger-ink: #9f1f12;
+    --tab-on: #ffffff;
+    --oat: #f3e8e5;
+    --control: var(--bg-card);
 
     /* Category washes behind icons */
     --wash-food: #fff7d6;
@@ -296,7 +297,6 @@
     --text-faint: #ab9ba2;
     --text-on-pastel: #241b20;
     --text-on-pastel-muted: #3d3633;
-    --text-on-accent: #1a1a1a;
 
     --border-subtle: #3d3438;
     --border-field: #857480;
@@ -352,6 +352,12 @@
     --accent-coral: #fca5a5;
     --accent-coral-subtle: #3d1c1a;
     --accent-coral-ink: #fecdd3;
+
+    --button-main: #ee9bd1;
+    --button-danger: #5a2a26;
+    --button-danger-ink: #ffc9c1;
+    --tab-on: #5d4f55;
+    --oat: #3b3236;
 
     --shadow-slab: 0 2px 10px rgba(0, 0, 0, 0.25);
     --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.5);
@@ -667,6 +673,24 @@ html.theme-transition *::after {
 
 /* Global Interactive Cursor & Touch States */
 @layer base {
+    /* Neutral buttons turn oat on white surfaces... */
+    [class~="bg-(--bg-card)"] {
+        --control: var(--oat);
+    }
+
+    /* ...and back to white on tinted panels inside them */
+    [class~="bg-(--pastel-lilac-light)"],
+    [class~="bg-(--pastel-butter-light)"],
+    [class~="bg-(--pastel-mint-light)"],
+    [class~="bg-(--pastel-coral-light)"],
+    [class~="bg-(--pastel-pink-light)"],
+    [class~="bg-(--accent-coral-subtle)"],
+    [class~="bg-(--wash-food)"],
+    [class~="bg-(--tone-near-bg)"],
+    [class~="bg-(--tone-ok-bg)"] {
+        --control: var(--bg-card);
+    }
+
     button,
     a,
     input,

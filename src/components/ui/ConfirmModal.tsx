@@ -116,7 +116,7 @@ export function ConfirmModal({
 
                 <ModalFooter>
                     <Button
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={isSubmitting}
                     >

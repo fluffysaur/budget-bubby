@@ -90,12 +90,6 @@ describe("theme contrast tokens", () => {
         },
     );
 
-    it("on-accent text reaches 4.5:1 on coral in dark mode", () => {
-        expect(
-            contrast(dark, "--text-on-accent", "--accent-coral"),
-        ).toBeGreaterThanOrEqual(4.5);
-    });
-
     it.each([
         ["--text-ink", "--bg-card"],
         ["--text-ink", "--pill-home"],
@@ -107,6 +101,11 @@ describe("theme contrast tokens", () => {
         ["--text-faint", "--bg-cream"],
         ["--text-faint", "--bg-card"],
         ["--text-on-pastel", "--peony"],
+        ["--text-ink", "--tab-on"],
+        ["--text-on-pastel", "--button-main"],
+        ["--button-danger-ink", "--button-danger"],
+        ["--text-ink", "--oat"],
+        ["--text-muted", "--oat"],
         ["--tone-ok-text", "--tone-ok-bg"],
         ["--tone-near-text", "--tone-near-bg"],
         ["--tone-over-text", "--tone-over-bg"],
@@ -129,9 +128,6 @@ describe("theme contrast tokens", () => {
         );
         expect(resolve(light, "--text-on-pastel-muted")).toBe(
             resolve(light, "--text-muted"),
-        );
-        expect(resolve(light, "--text-on-accent").toLowerCase()).toBe(
-            "#ffffff",
         );
     });
 

@@ -32,7 +32,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 onClick={promptInstall}
                 title="Install"
                 aria-label="Install"
-                className={`flex items-center justify-center rounded-full bg-(--pastel-mint) text-(--text-on-pastel) shadow-slab transition-press hover:bg-(--pastel-mint-dark) active:scale-[0.97] cursor-pointer font-bold text-xs ${
+                className={`flex items-center justify-center rounded-full bg-(--oat) text-(--text-ink) transition-press hover:brightness-97 dark:hover:brightness-115 active:scale-[0.95] cursor-pointer font-bold text-sm ${
                     collapsed ? "h-11 w-11" : "min-h-11 gap-1.5 px-3"
                 } ${className}`}
             >

@@ -54,7 +54,7 @@ export function SideSheetHeader({
                     aria-label={closeAriaLabel}
                     data-testid={closeTestId}
                     onClick={onClose}
-                    className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-(--border-subtle)/60 text-(--text-ink) after:absolute after:-inset-2 after:content-[''] hover:bg-(--border-subtle) active:scale-[0.94] transition-press"
+                    className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-(--oat) text-(--text-ink) hover:brightness-97 dark:hover:brightness-115 md:h-10 md:w-10 active:scale-[0.94] transition-press"
                 >
                     <X className="h-4 w-4" strokeWidth={2.5} />
                 </button>

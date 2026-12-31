@@ -343,7 +343,6 @@ export function BonusFormModal({
                 <ModalBody className="space-y-4">
                     <SegmentedTabs
                         ariaLabel="Bonus steps"
-                        size="sm"
                         tabs={[
                             { id: "details", label: "Details" },
                             { id: "split", label: "Split" },
@@ -624,7 +623,7 @@ export function BonusFormModal({
                         <>
                             <Button
                                 type="button"
-                                variant="ghost"
+                                variant="secondary"
                                 onClick={onClose}
                             >
                                 Cancel
@@ -641,7 +640,7 @@ export function BonusFormModal({
                         <>
                             <Button
                                 type="button"
-                                variant="ghost"
+                                variant="secondary"
                                 onClick={() => setStep("details")}
                             >
                                 Back

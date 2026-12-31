@@ -1,4 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
+
+/** Height that answers a tap: small buttons are drawn 40px, with 2px more each side. */
+const tapHeight = (button: Locator) =>
+    button.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const x = box.x + box.width / 2;
+        const hits = (y: number) => el.contains(document.elementFromPoint(x, y));
+        let top = box.y + box.height / 2;
+        let bottom = top;
+        while (hits(top - 0.5)) top -= 0.5;
+        while (hits(bottom + 0.5)) bottom += 0.5;
+        return Math.round(bottom - top);
+    });
 
 test.describe("Mobile header layout", () => {
     test.beforeEach(async ({ page }) => {
@@ -29,7 +42,7 @@ test.describe("Mobile header layout", () => {
             .getByTestId("budget-left-amount")
             .boundingBox())!;
         expect(figureBox.x + figureBox.width).toBeLessThanOrEqual(pickerBox.x);
-        expect(Math.round(editBox.height)).toBeGreaterThanOrEqual(44);
+        expect(await tapHeight(edit)).toBeGreaterThanOrEqual(44);
     });
 
     test("expenses: actions share one row that scrolls sideways", async ({
@@ -77,7 +90,7 @@ test.describe("Mobile header layout", () => {
         const addBox = (await addButton.boundingBox())!;
         const containerBox = (await actions.boundingBox())!;
 
-        // Same row, stepper first, nothing spilling out, 44px button
+        // Same row, stepper first, nothing spilling out, 44px to tap
         expect(addBox.x).toBeGreaterThanOrEqual(
             stepperBox.x + stepperBox.width - 1,
         );
@@ -91,6 +104,6 @@ test.describe("Mobile header layout", () => {
         expect(addBox.x + addBox.width).toBeLessThanOrEqual(
             containerBox.x + containerBox.width + 1,
         );
-        expect(addBox.height).toBeGreaterThanOrEqual(44);
+        expect(await tapHeight(addButton)).toBeGreaterThanOrEqual(44);
     });
 });

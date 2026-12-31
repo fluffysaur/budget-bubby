@@ -171,7 +171,7 @@ export function AllocationRow({
                     >
                         Delete
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={onCancelDelete}>
+                    <Button variant="secondary" size="sm" onClick={onCancelDelete}>
                         Cancel
                     </Button>
                 </div>

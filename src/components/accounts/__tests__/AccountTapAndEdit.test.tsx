@@ -173,7 +173,7 @@ describe("UpdateBalanceModal header Edit button", () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 
-    it("prompts discard confirm when dirty, stays on Keep editing, and switches on Discard changes", () => {
+    it("prompts discard confirm when dirty, stays on Keep editing, and switches on Discard", () => {
         const onClose = vi.fn();
         const onEditAccount = vi.fn();
 
@@ -209,7 +209,7 @@ describe("UpdateBalanceModal header Edit button", () => {
         fireEvent.click(editBtn);
         expect(screen.getByText("Discard unsaved changes?")).toBeInTheDocument();
         fireEvent.click(
-            screen.getByRole("button", { name: "Discard changes" }),
+            screen.getByRole("button", { name: "Discard" }),
         );
 
         expect(onEditAccount).toHaveBeenCalledTimes(1);

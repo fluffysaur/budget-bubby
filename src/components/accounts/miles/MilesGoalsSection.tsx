@@ -162,7 +162,7 @@ export function MilesGoalsSection({
                     action={
                         <Button
                             variant="primary"
-                            size="sm"
+                            size="md"
                             leftIcon={<Plus className="h-3.5 w-3.5" />}
                             onClick={onAddGoal}
                         >
@@ -180,7 +180,8 @@ export function MilesGoalsSection({
                 footer={
                     <Button
                         variant="primary"
-                        className="min-h-11 w-full"
+                        size="lg"
+                        className="w-full"
                         leftIcon={<Plus className="h-4 w-4" />}
                         onClick={onAddGoal}
                     >

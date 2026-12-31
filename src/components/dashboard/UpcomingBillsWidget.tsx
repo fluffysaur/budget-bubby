@@ -156,7 +156,7 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
                     action={
                         <Button
                             variant="primary"
-                            size="sm"
+                            size="md"
                             type="button"
                             onClick={() => {
                                 if (onAdd) {

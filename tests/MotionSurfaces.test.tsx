@@ -56,7 +56,7 @@ describe("PR #7 Motion Surfaces & UI Polish", () => {
         // Active tab renders indicator pill inside
         expect(tab1.querySelector(".absolute.inset-0")).not.toBeNull();
         expect(tab1.querySelector(".absolute.inset-0")).toHaveClass(
-            "bg-(--pastel-lilac)",
+            "bg-(--tab-on)",
         );
     });
 

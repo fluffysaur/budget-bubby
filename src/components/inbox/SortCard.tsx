@@ -593,7 +593,7 @@ function BillCard({
                 {canSwitchKind(item) && (
                     <Button
                         variant="ghost"
-                        className="min-h-11 self-center text-sm underline underline-offset-4"
+                        className="self-center underline underline-offset-4"
                         onClick={() => onKind("expense")}
                     >
                         It&apos;s a spend

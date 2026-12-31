@@ -117,8 +117,11 @@ describe("Expenses summary line and sheets", () => {
         renderPage();
         await findSummary(/spent/);
         const button = await screen.findByRole("button", {
-            name: /^Settle S\$\d/,
+            name: "Settle, money owed",
         });
+        // A dot, not the amount: that leads the sheet
+        expect(button).not.toHaveTextContent("S$");
+        expect(within(button).getByTestId("action-dot")).toBeInTheDocument();
         fireEvent.click(button);
         const sheet = await screen.findByRole("dialog", { name: "Settle" });
         expect(sheet).toHaveTextContent(SHARED_ROW);

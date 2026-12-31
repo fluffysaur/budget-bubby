@@ -7,12 +7,7 @@
  *   isn't counted as savings.
  */
 
-const CHIP_CLASS =
-    "inline-flex min-h-11 items-center justify-center rounded-full border px-2.5 py-1.5 text-xs font-bold transition-press active:scale-[0.97] cursor-pointer";
-const CHIP_ON =
-    "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)";
-const CHIP_OFF =
-    "border-(--border-subtle) bg-(--bg-card) text-(--text-ink) hover:border-(--border-field)";
+import { CHIP_CLASS, CHIP_OFF, CHIP_ON } from "../ui/chipStyles";
 
 export interface AccountOriginChoiceProps {
     /** true = new account, false = existing, null = not chosen yet. */

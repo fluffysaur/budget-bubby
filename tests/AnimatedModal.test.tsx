@@ -243,9 +243,9 @@ describe("AnimatedModal - Swipe Down to Close & Discard Confirmation", () => {
 
         expect(screen.getByRole("alertdialog")).toBeInTheDocument();
 
-        // Click Discard changes
+        // Click Discard
         const discardBtn = screen.getByRole("button", {
-            name: /discard changes/i,
+            name: /^discard$/i,
         });
         fireEvent.click(discardBtn);
 
@@ -537,7 +537,7 @@ describe("AnimatedModal - Focus Trap, Initial Focus, and Restore", () => {
 
         const keepBtn = screen.getByRole("button", { name: "Keep editing" });
         const discardBtn = screen.getByRole("button", {
-            name: "Discard changes",
+            name: "Discard",
         });
         expect(document.activeElement).toBe(keepBtn);
 

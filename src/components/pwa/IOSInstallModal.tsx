@@ -67,6 +67,7 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({
                 <ModalFooter>
                     <Button
                         variant="primary"
+                        size="lg"
                         type="button"
                         onClick={onClose}
                         className="w-full"

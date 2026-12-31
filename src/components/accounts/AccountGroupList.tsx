@@ -221,15 +221,15 @@ export function AccountGroupList({
             }
         >
             {/* List header: label, change mode, view mode, Edit */}
-            <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                    <p className="truncate text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="shrink-0">
+                    <p className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
                         Holdings
                     </p>
                     {/* The change period, shown once instead of on every row */}
                     <p
                         aria-hidden="true"
-                        className={`truncate text-2xs font-medium text-(--text-faint) transition-opacity ${editing ? "opacity-0" : "opacity-100"}`}
+                        className={`text-2xs font-medium text-(--text-faint) transition-opacity ${editing ? "opacity-0" : "opacity-100"}`}
                     >
                         {TREND_MONTHS}m change
                     </p>

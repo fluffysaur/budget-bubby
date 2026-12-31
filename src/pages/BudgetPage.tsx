@@ -17,7 +17,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Settings, Tag } from "lucide-react";
+import { Pencil, Tag } from "lucide-react";
 import { useHousehold } from "../context/HouseholdContext";
 import {
     PageHeader,
@@ -411,14 +411,15 @@ export function BudgetPage({
 
                             <Button
                                 variant="secondary"
+                                size="lg"
                                 leftIcon={
-                                    <Settings
-                                        className="h-4 w-4 text-slate-500"
+                                    <Pencil
+                                        className="h-4 w-4"
                                         strokeWidth={2.5}
                                     />
                                 }
                                 onClick={() => handleOpenEditor()}
-                                className="w-full sm:w-auto min-h-11 sm:min-h-0 shrink-0 justify-center"
+                                className="w-full sm:w-auto shrink-0 justify-center"
                             >
                                 Edit Budget
                             </Button>
@@ -433,13 +434,13 @@ export function BudgetPage({
                         variant="secondary"
                         size="sm"
                         leftIcon={
-                            <Settings
-                                className="h-3.5 w-3.5 text-slate-500"
+                            <Pencil
+                                className="h-3.5 w-3.5"
                                 strokeWidth={2.5}
                             />
                         }
                         onClick={() => handleOpenEditor()}
-                        className="min-h-11 sm:min-h-0 shrink-0 justify-center"
+                        className="shrink-0 justify-center"
                     >
                         Edit Budget
                     </Button>,
@@ -479,7 +480,7 @@ export function BudgetPage({
                                         variant="secondary"
                                         size="sm"
                                         aria-label="Edit Budget"
-                                        className="min-h-11 px-4"
+                                        leftIcon={<Pencil strokeWidth={2.5} />}
                                         onClick={() => handleOpenEditor()}
                                     >
                                         Edit
@@ -524,7 +525,7 @@ export function BudgetPage({
                                             <div className="flex items-center justify-center gap-2.5">
                                                 <Button
                                                     variant="primary"
-                                                    size="sm"
+                                                    size="md"
                                                     onClick={() =>
                                                         handleOpenEditor()
                                                     }

@@ -11,7 +11,6 @@ import { useState, useEffect, useMemo, useRef, useId } from "react";
 import {
     CheckCircle2,
     AlertCircle,
-    Save,
     RotateCcw,
     Plus,
     Scale,
@@ -869,8 +868,6 @@ export function BudgetEditorModal({
                 <div className="shrink-0 px-4 pb-1 pt-3 sm:px-5">
                     <SegmentedTabs<EditorTab>
                         ariaLabel="Budget sections"
-                        accent="lilac"
-                        size="sm"
                         tabs={[
                             {
                                 id: "allocations",
@@ -1074,7 +1071,7 @@ export function BudgetEditorModal({
                                                             title={item.label}
                                                             className={`relative p-1.5 rounded-full after:absolute after:-inset-1 after:content-[''] border transition-press active:scale-[0.94] cursor-pointer ${
                                                                 isSelected
-                                                                    ? "border-(--peony) bg-(--pastel-lilac) text-(--text-on-pastel)"
+                                                                    ? "border-transparent bg-(--pastel-lilac) text-(--text-on-pastel)"
                                                                     : "border-transparent bg-(--bg-canvas) text-(--text-muted) hover:text-(--text-ink)"
                                                             }`}
                                                         >
@@ -1211,7 +1208,7 @@ export function BudgetEditorModal({
                                 </Button>
                             ) : (
                                 <Button
-                                    variant="butter"
+                                    variant="secondary"
                                     size="sm"
                                     onClick={handleAutoBalance}
                                     title="Adjust unlocked categories to reach 100%"
@@ -1236,7 +1233,6 @@ export function BudgetEditorModal({
                                 type="submit"
                                 disabled={!isValidTotal || isSubmitting}
                                 isLoading={isSubmitting}
-                                leftIcon={<Save className="h-3.5 w-3.5" />}
                                 className="flex-1 sm:flex-none"
                             >
                                 {isSubmitting ? "Saving..." : "Save"}

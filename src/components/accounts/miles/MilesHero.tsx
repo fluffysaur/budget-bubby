@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, RefreshCw } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import type {
     AirlineOverviewRow,
     BalanceFreshness,
@@ -46,7 +46,6 @@ export function MilesHero({
     onUpdate,
     actionsDisabled = false,
 }: MilesHeroProps) {
-    const isStale = freshness?.isStale ?? false;
 
     return (
         <div data-testid="miles-hero" className="@container px-0.5 py-1">
@@ -120,7 +119,7 @@ export function MilesHero({
             <div className="mt-3 flex items-center gap-2">
                 <Button
                     variant="secondary"
-                    className="min-h-11 flex-1 whitespace-nowrap"
+                    className="flex-1 px-3"
                     leftIcon={<Plus className="h-4 w-4" strokeWidth={2.5} />}
                     onClick={onAddPool}
                     disabled={actionsDisabled}
@@ -128,9 +127,8 @@ export function MilesHero({
                     Add Pool
                 </Button>
                 <Button
-                    variant={isStale ? "butter" : "primary"}
-                    className="min-h-11 flex-1 whitespace-nowrap"
-                    leftIcon={<RefreshCw className="h-4 w-4" />}
+                    variant="primary"
+                    className="flex-1 px-3"
                     onClick={onUpdate}
                     disabled={actionsDisabled}
                 >

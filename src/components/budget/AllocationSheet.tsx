@@ -230,7 +230,7 @@ export function AllocationSheet({
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                className="min-h-11 shrink-0"
+                                className="shrink-0"
                                 onClick={() =>
                                     openEditor(
                                         people[0]?.member.id ?? members[0]?.id,
@@ -317,10 +317,11 @@ export function AllocationSheet({
                 {showSteppers && (
                     <ModalFooter>
                         <Button
+                            size="lg"
                             type="submit"
                             isLoading={isSaving}
                             disabled={isInvalid}
-                            className="min-h-11 w-full"
+                            className="w-full"
                         >
                             Done
                         </Button>

@@ -143,7 +143,7 @@ export function MobileBottomNav({
             <div className="grid h-full grid-cols-5">
                 {LEFT_TABS.map(renderTab)}
 
-                {/* Raised Peony Satin Add button with a halo in the page colour.
+                {/* Raised flat peony Add button with a halo in the page colour.
                     Above the tabs, so the active pill glides behind it */}
                 <button
                     type="button"
@@ -156,7 +156,7 @@ export function MobileBottomNav({
                 >
                     <span
                         aria-hidden="true"
-                        className="absolute -top-4 left-1/2 -ml-6.75 flex h-13.5 w-13.5 items-center justify-center rounded-full bg-(image:--satin-peony) text-(--text-on-pastel) shadow-satin ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.92] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
+                        className="absolute -top-4 left-1/2 -ml-6.75 flex h-13.5 w-13.5 items-center justify-center rounded-full bg-(--button-main) text-(--text-on-pastel) ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.92] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
                     >
                         <svg
                             aria-hidden="true"

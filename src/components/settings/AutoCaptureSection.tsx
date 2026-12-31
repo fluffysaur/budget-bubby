@@ -359,7 +359,7 @@ export function AutoCaptureSection({
                         <>
                             <Button
                                 type="button"
-                                variant="ghost"
+                                variant="secondary"
                                 onClick={closeCreate}
                             >
                                 Done
@@ -376,7 +376,7 @@ export function AutoCaptureSection({
                         <>
                             <Button
                                 type="button"
-                                variant="ghost"
+                                variant="secondary"
                                 onClick={closeCreate}
                             >
                                 Cancel

@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { Check, X, Receipt, Wallet, SlidersHorizontal } from "lucide-react";
+import { Receipt, Wallet, SlidersHorizontal } from "lucide-react";
 import type { ProposedAction } from "../../services/ai/aiTools";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -234,14 +234,11 @@ export function ActionConfirmationCard({
                 <div className="flex items-center justify-end gap-2 pt-1">
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         size="sm"
                         disabled={isSubmitting}
                         onClick={() => onCancel(action.id)}
                         data-testid="action-cancel-btn"
-                        leftIcon={
-                            <X className="h-3.5 w-3.5" strokeWidth={2.5} />
-                        }
                     >
                         Cancel
                     </Button>
@@ -252,7 +249,6 @@ export function ActionConfirmationCard({
                         isLoading={isSubmitting}
                         onClick={handleConfirm}
                         data-testid="action-confirm-btn"
-                        leftIcon={<Check className="h-3.5 w-3.5 stroke-3" />}
                     >
                         Confirm
                     </Button>

@@ -143,7 +143,7 @@ export function DropCoinModal({
                     <Button
                         type="button"
                         variant="secondary"
-                        size="sm"
+                        size="md"
                         onClick={onClose}
                     >
                         Cancel
@@ -151,7 +151,7 @@ export function DropCoinModal({
                     <Button
                         type="submit"
                         variant="primary"
-                        size="sm"
+                        size="md"
                         isLoading={isSubmitting}
                         data-testid="confirm-drop-coin-btn"
                     >

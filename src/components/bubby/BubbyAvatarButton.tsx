@@ -89,7 +89,7 @@ export function BubbyAvatarButton({ className = "" }: BubbyAvatarButtonProps) {
                 if (isMemberLoading) return;
                 emitAppEvent("bubby:open-sheet", {});
             }}
-            className={`relative flex h-8.5 w-8.5 shrink-0 items-end justify-center rounded-full border border-(--border-slab) bg-(--pill-home) shadow-slab after:absolute after:-inset-1.25 after:content-[''] cursor-pointer active:scale-[0.94] transition-press ${className}`}
+            className={`relative flex h-11 w-11 shrink-0 items-end justify-center rounded-full bg-(--pill-home) md:h-10 md:w-10 cursor-pointer active:scale-[0.94] transition-press ${className}`}
         >
             <span className="flex h-full w-full items-end justify-center overflow-hidden rounded-full pt-0.5">
                 {isMemberLoading ? (

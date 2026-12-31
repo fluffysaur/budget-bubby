@@ -511,7 +511,7 @@ export function PiggyBankPage({
                             action={
                                 <Button
                                     variant="primary"
-                                    size="sm"
+                                    size="md"
                                     leftIcon={<Plus className="h-4 w-4" />}
                                     onClick={handleOpenCreate}
                                 >
@@ -619,7 +619,7 @@ export function PiggyBankPage({
                                             <Button
                                                 variant="primary"
                                                 size="md"
-                                                className="min-h-11 flex-1 bg-none bg-(--pastel-mint) hover:bg-(--accent-mint)"
+                                                className="flex-1"
                                                 leftIcon={
                                                     <Hammer className="h-4 w-4" />
                                                 }
@@ -639,8 +639,8 @@ export function PiggyBankPage({
                                     ) : (
                                         <Button
                                             variant="primary"
-                                            size="md"
-                                            className="min-h-11 w-full"
+                                            size="lg"
+                                            className="w-full"
                                             aria-label={`Drop Coin into ${stage.piggy.name}`}
                                             leftIcon={
                                                 <Plus className="h-4 w-4" />

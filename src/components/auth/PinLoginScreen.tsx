@@ -264,7 +264,7 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                 {biometricsEnrolled && (
                     <Button
                         size="lg"
-                        className="mb-6 min-h-12 w-full"
+                        className="mb-6 w-full"
                         data-testid="biometric-unlock-btn"
                         onClick={handleBiometricUnlock}
                         disabled={authLoading}
@@ -451,7 +451,8 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
 
                     <div className="w-full flex flex-col gap-2.5">
                         <Button
-                            className="min-h-11 w-full"
+                            size="lg"
+                            className="w-full"
                             data-testid="confirm-enroll-biometrics-btn"
                             isLoading={isEnrolling}
                             onClick={handleConfirmEnrollment}
@@ -468,7 +469,8 @@ export function PinLoginScreen({ onSuccess }: PinLoginScreenProps) {
                         </Button>
                         <Button
                             variant="secondary"
-                            className="min-h-11 w-full"
+                            size="lg"
+                            className="w-full"
                             data-testid="skip-enroll-biometrics-btn"
                             disabled={isEnrolling}
                             onClick={handleSkipEnrollment}

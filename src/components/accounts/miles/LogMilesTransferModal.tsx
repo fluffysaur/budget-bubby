@@ -292,9 +292,8 @@ export function LogMilesTransferModal({
                                 </div>
                                 <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="secondary"
                                     size="sm"
-                                    className="min-h-12"
                                     onClick={() =>
                                         setPointsSpent(
                                             String(transferOptions.maxPoints),
@@ -403,7 +402,7 @@ export function LogMilesTransferModal({
                 <ModalFooter>
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         onClick={onClose}
                         disabled={logTransferMutation.isPending}
                     >

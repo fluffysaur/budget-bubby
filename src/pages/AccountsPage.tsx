@@ -11,7 +11,7 @@
 
 import { useState, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CalendarCheck, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { m } from "motion/react";
 import { getFadeRise } from "../lib/motion";
 import { useHousehold } from "../context/HouseholdContext";
@@ -241,7 +241,7 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                         <div className="flex items-center justify-end gap-2">
                             <Button
                                 variant="secondary"
-                                className="min-h-11"
+                                className="px-4 md:px-5"
                                 leftIcon={
                                     <Plus
                                         className="h-4 w-4"
@@ -254,13 +254,7 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                             </Button>
                             <Button
                                 variant="primary"
-                                className="min-h-11"
-                                leftIcon={
-                                    <CalendarCheck
-                                        className="h-4 w-4"
-                                        strokeWidth={2.5}
-                                    />
-                                }
+                                className="px-4 md:px-5"
                                 onClick={handleOpenBulkUpdate}
                             >
                                 Update Balances

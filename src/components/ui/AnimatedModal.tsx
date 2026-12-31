@@ -1087,7 +1087,7 @@ export function AnimatedModal({
                         <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-(--border-subtle)">
                             <Button
                                 variant="secondary"
-                                size="sm"
+                                size="md"
                                 onClick={() => {
                                     setShowDiscardConfirm(false);
                                     onCancelDiscard?.();
@@ -1097,10 +1097,10 @@ export function AnimatedModal({
                             </Button>
                             <Button
                                 variant="danger"
-                                size="sm"
+                                size="md"
                                 onClick={handleConfirmDiscard}
                             >
-                                Discard changes
+                                Discard
                             </Button>
                         </div>
                     </div>
@@ -1202,7 +1202,7 @@ export function ModalHeader({
                     type="button"
                     onClick={handleClose}
                     aria-label={closeAriaLabel}
-                    className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-(--border-subtle)/60 text-(--text-ink) after:absolute after:-inset-2 after:content-[''] hover:bg-(--border-subtle) active:scale-[0.94] transition-press"
+                    className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-(--oat) text-(--text-ink) hover:brightness-97 dark:hover:brightness-115 md:h-10 md:w-10 active:scale-[0.94] transition-press"
                 >
                     <X className="h-4 w-4" strokeWidth={2.5} />
                 </button>

@@ -406,11 +406,11 @@ export function CreditCardTrackerSection({
 
             {/* Month Navigation & Add Card Action */}
             <div
-                className="flex items-center justify-between gap-2"
+                className="flex flex-wrap items-center justify-between gap-2"
                 data-testid="credit-card-header-actions"
             >
                 {/* Cycle / Month Stepper */}
-                <div className="flex min-w-0 flex-1 sm:flex-none items-center justify-between gap-1 rounded-full border border-(--border-subtle) bg-(--bg-card)">
+                <div className="flex min-w-fit flex-1 sm:flex-none items-center justify-between gap-1 rounded-full bg-(--control)">
                     <button
                         type="button"
                         aria-label="Previous Month"
@@ -429,7 +429,7 @@ export function CreditCardTrackerSection({
                     </button>
                     <div
                         data-testid="credit-card-period-label"
-                        className="min-w-0 truncate px-1 text-xs font-num font-bold text-(--text-ink) sm:min-w-28 text-center"
+                        className="whitespace-nowrap px-1 text-sm font-num font-bold text-(--text-ink) sm:min-w-28 text-center"
                     >
                         {viewMode === "active"
                             ? "Current"
@@ -459,7 +459,7 @@ export function CreditCardTrackerSection({
                     variant="secondary"
                     size="sm"
                     aria-label="Add Credit Card"
-                    className="min-h-11 shrink-0 justify-center whitespace-nowrap"
+                    className="shrink-0 justify-center whitespace-nowrap"
                     leftIcon={<Plus className="h-4 w-4 stroke-3" />}
                     onClick={() => openCardModal(null)}
                 >
@@ -489,8 +489,8 @@ export function CreditCardTrackerSection({
                             </p>
                             <Button
                                 variant="primary"
-                                size="sm"
-                                className="mt-4 min-h-11"
+                                size="md"
+                                className="mt-4"
                                 leftIcon={<Plus className="h-4 w-4" />}
                                 onClick={() => openCardModal(null)}
                             >

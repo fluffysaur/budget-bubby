@@ -78,9 +78,8 @@ export function BonusRow({
             <div className="flex shrink-0 items-center">
                 <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon-md"
                     aria-label="Edit bonus"
-                    className="min-h-11 min-w-11"
                     onClick={(e) => {
                         e.stopPropagation();
                         onEdit(event);
@@ -90,9 +89,8 @@ export function BonusRow({
                 </Button>
                 <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon-md"
                     aria-label="Delete bonus"
-                    className="min-h-11 min-w-11"
                     onClick={(e) => {
                         e.stopPropagation();
                         onDelete(event);
