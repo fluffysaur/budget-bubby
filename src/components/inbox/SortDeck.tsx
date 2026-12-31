@@ -19,6 +19,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { Check, SlidersHorizontal, Tag, Undo2, X } from "lucide-react";
+import { feedback } from "../../lib/delight/feedback";
 import { haptics } from "../../lib/haptics";
 import {
     SWIPE_COMMIT_PX,
@@ -225,7 +226,7 @@ export function SortDeck({
     );
 
     const ask = useCallback(() => {
-        haptics.warning();
+        feedback.routine("error");
         latest.current.onBlocked(latest.current.id);
     }, []);
 

@@ -28,7 +28,7 @@ export function SortAlertCard({
                             role="group"
                             aria-label={`${count} to sort`}
                             data-testid="sort-alert"
-                            className="flex items-center gap-2.5 rounded-[22px] bg-(--wash-food) p-1.5 pl-3 text-(--text-ink)"
+                            className="flex items-center gap-2.5 rounded-[22px] border border-(--border-slab) bg-(--wash-food) p-1.5 pl-3 text-(--text-ink) shadow-slab"
                         >
                             <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full bg-(--pastel-butter) px-1.5 text-sm font-bold tabular-nums text-(--text-on-pastel)">
                                 {formatBadgeCount(count)}

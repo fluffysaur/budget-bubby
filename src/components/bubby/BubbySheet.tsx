@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { m, useReducedMotion } from "motion/react";
 import {
     BookOpen,
     Check,
@@ -17,6 +18,7 @@ import {
     Sparkles,
 } from "lucide-react";
 import { emitAppEvent } from "../../lib/appEvents";
+import { feedback } from "../../lib/delight/feedback";
 import type { OnboardingTask, OnboardingTaskId } from "../../lib/onboarding";
 import { yawnTarget } from "../../lib/bubby/moods";
 
@@ -24,6 +26,7 @@ import { AnimatedModal, ModalBody, ModalHeader } from "../ui/AnimatedModal";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { MeterBar } from "../ui/MeterBar";
+import { SegmentedTabs } from "../ui/SegmentedTabs";
 import { TooltipPopover } from "../ui/TooltipPopover";
 import { TruncatedText } from "../ui/TruncatedText";
 import { useBubby, type BubbyPenguin } from "../../hooks/useBubby";
@@ -49,27 +52,168 @@ export interface BubbySheetProps {
     onClose: () => void;
 }
 
+/** Duration to hold a penguin before triggering a pat reaction. */
+const HOLD_PAT_MS = 420;
+const BURST_LIFETIME_MS = 850;
+
+interface PetBurstParticle {
+    id: number;
+    glyph: string;
+    colorClass: string;
+    posClass: string;
+    delay: string;
+}
+
+const PET_BURST_SPECS: Omit<PetBurstParticle, "id">[] = [
+    {
+        glyph: "♥",
+        colorClass: "text-(--peony)",
+        posClass: "left-1 -top-1",
+        delay: "0ms",
+    },
+    {
+        glyph: "✦",
+        colorClass: "text-(--tone-near)",
+        posClass: "left-1/2 -translate-x-1/2 -top-3",
+        delay: "60ms",
+    },
+    {
+        glyph: "♥",
+        colorClass: "text-(--pastel-lilac-dark)",
+        posClass: "right-1 -top-1",
+        delay: "120ms",
+    },
+];
+
+function PetButton({
+    ariaLabel,
+    memberId,
+    isSnackTarget,
+    onPet,
+    className = "",
+    children,
+}: {
+    ariaLabel: string;
+    memberId?: string;
+    isSnackTarget?: boolean;
+    onPet: () => void;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    const reduce = useReducedMotion();
+    const [bursts, setBursts] = useState<PetBurstParticle[]>([]);
+    const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const holdFiredRef = useRef(false);
+    const burstIdRef = useRef(0);
+    const burstTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(
+        new Set(),
+    );
+
+    const clearHoldTimer = useCallback(() => {
+        if (holdTimerRef.current !== null) {
+            clearTimeout(holdTimerRef.current);
+            holdTimerRef.current = null;
+        }
+    }, []);
+
+    useEffect(() => {
+        const timers = burstTimersRef.current;
+        return () => {
+            clearHoldTimer();
+            timers.forEach((t) => clearTimeout(t));
+            timers.clear();
+        };
+    }, [clearHoldTimer]);
+
+    const spawnBurst = useCallback(() => {
+        if (reduce) return;
+        const created = PET_BURST_SPECS.map((spec) => ({
+            ...spec,
+            id: ++burstIdRef.current,
+        }));
+        const ids = new Set(created.map((p) => p.id));
+        setBursts((prev) => [...prev.slice(-3), ...created].slice(-3));
+        const timer = setTimeout(() => {
+            setBursts((prev) => prev.filter((p) => !ids.has(p.id)));
+            burstTimersRef.current.delete(timer);
+        }, BURST_LIFETIME_MS);
+        burstTimersRef.current.add(timer);
+    }, [reduce]);
+
+    return (
+        <div className="relative inline-flex">
+            {bursts.map((particle) => (
+                <span
+                    key={particle.id}
+                    aria-hidden="true"
+                    className={`animate-float-burst pointer-events-none absolute z-10 text-sm leading-none ${particle.colorClass} ${particle.posClass}`}
+                    style={{ animationDelay: particle.delay }}
+                >
+                    {particle.glyph}
+                </span>
+            ))}
+            <button
+                type="button"
+                aria-label={ariaLabel}
+                data-snack-target={isSnackTarget ? "" : undefined}
+                onPointerDown={() => {
+                    clearHoldTimer();
+                    holdFiredRef.current = false;
+                    holdTimerRef.current = setTimeout(() => {
+                        holdFiredRef.current = true;
+                        holdTimerRef.current = null;
+                        feedback.routine("pat", memberId);
+                        spawnBurst();
+                    }, HOLD_PAT_MS);
+                }}
+                onPointerUp={clearHoldTimer}
+                onPointerLeave={clearHoldTimer}
+                onPointerCancel={clearHoldTimer}
+                onClick={() => {
+                    clearHoldTimer();
+                    if (holdFiredRef.current) {
+                        holdFiredRef.current = false;
+                        return;
+                    }
+                    onPet();
+                    spawnBurst();
+                }}
+                className={className}
+            >
+                {children}
+            </button>
+        </div>
+    );
+}
+
 function Meter({
+    kind,
     value,
     icon,
     label,
 }: {
+    kind: "food" | "exercise";
     value: number;
     icon: string;
     label: string;
 }) {
+    const fillClass =
+        kind === "food"
+            ? "bg-(--tone-near) bg-(image:--bar-grad-food)"
+            : "bg-(--tone-ok) bg-(image:--bar-grad-exercise)";
     return (
         <div
             className="flex min-w-0 items-center gap-2"
             role="img"
             aria-label={label}
+            data-meter-kind={kind}
         >
             <span aria-hidden="true" className="w-5 text-center text-sm">
                 {icon}
             </span>
             <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-(--meter-track)">
                 <div
-                    className="h-full rounded-full bg-(--pastel-lilac) progress-fill"
+                    className={`h-full rounded-full progress-fill ${fillClass}`}
                     style={{
                         width: `${Math.round(Math.max(0.04, value) * 100)}%`,
                     }}
@@ -150,11 +294,11 @@ function PenguinCard({
             data-body={penguin.body}
             data-mood={penguin.mood}
         >
-            <button
-                type="button"
-                aria-label={`Pet ${whose} Bubby`}
-                onClick={onPet}
-                data-snack-target={isMe ? "" : undefined}
+            <PetButton
+                ariaLabel={`Pet ${whose} Bubby`}
+                memberId={member.id}
+                isSnackTarget={isMe}
+                onPet={onPet}
                 className="min-h-11 rounded-3xl cursor-pointer transition-press active:scale-[0.97]"
             >
                 <Bubby
@@ -167,7 +311,7 @@ function PenguinCard({
                     sleepy={penguin.sleepy}
                     decorative
                 />
-            </button>
+            </PetButton>
             <div className="flex w-full min-w-0 items-center justify-center gap-1.5">
                 <span
                     aria-hidden="true"
@@ -188,11 +332,13 @@ function PenguinCard({
             </div>
             <div className="w-full space-y-1.5">
                 <Meter
+                    kind="food"
                     value={condition.nourishment}
                     icon="🍤"
                     label={`Nourishment, ${whose} Bubby`}
                 />
                 <Meter
+                    kind="exercise"
                     value={condition.fitness}
                     icon="💪"
                     label={`Fitness, ${whose} Bubby`}
@@ -267,14 +413,19 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
         hatch = NOOP,
     } = useBubby();
     const navigate = useOptionalNavigate();
+    const reduce = useReducedMotion();
     const paired = penguins.length > 1;
     const myPenguin = penguins.find((p) => p.isMe) ?? penguins[0];
     const [isHatching, setIsHatching] = useState(false);
     const [eggWobbling, setEggWobbling] = useState(false);
+    const [activeTab, setActiveTab] = useState<"quests" | "snacks">("quests");
     const wobbleTimerRef = useRef<number | undefined>(undefined);
 
     useEffect(() => {
-        if (!isOpen) setIsHatching(false);
+        if (!isOpen) {
+            setIsHatching(false);
+            setActiveTab("quests");
+        }
     }, [isOpen]);
 
     const handleTapEgg = useCallback(() => {
@@ -557,147 +708,253 @@ export function BubbySheet({ isOpen, onClose }: BubbySheetProps) {
                         </>
                     ) : (
                         <>
-                            {paired ? (
-                                <div className="flex flex-col items-center gap-3">
-                                    <ul
-                                        aria-label="Penguins"
-                                        className="grid w-full grid-cols-2 gap-3"
-                                    >
-                                        {penguins.map((p) =>
-                                            p.hatched === false ? (
-                                                <EggCard
-                                                    key={p.member.id}
-                                                    penguin={p}
-                                                    cracks={0}
-                                                    wobbling={eggWobbling}
-                                                    onTap={handleTapEgg}
+                            <div className="relative -mx-4 -mt-4 overflow-hidden bg-(image:--band-bg) px-4 pt-4 pb-7 sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5">
+                                <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 80 34"
+                                    fill="var(--sky-cloud)"
+                                    className="animate-cloud-drift pointer-events-none absolute left-3 top-2 h-7 w-16"
+                                >
+                                    <path d="M18 30h44a11 11 0 0 0 2-21.8A15 15 0 0 0 36 4a13 13 0 0 0-12.5 9.2A9 9 0 0 0 18 30Z" />
+                                </svg>
+                                <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 80 34"
+                                    fill="var(--sky-cloud)"
+                                    className="animate-cloud-drift pointer-events-none absolute right-4 top-5 h-6 w-14"
+                                    style={{ animationDelay: "-5s" }}
+                                >
+                                    <path d="M18 30h44a11 11 0 0 0 2-21.8A15 15 0 0 0 36 4a13 13 0 0 0-12.5 9.2A9 9 0 0 0 18 30Z" />
+                                </svg>
+                                <div className="relative z-10">
+                                    {paired ? (
+                                        <div className="flex flex-col items-center gap-3">
+                                            <ul
+                                                aria-label="Penguins"
+                                                className="grid w-full grid-cols-2 gap-3"
+                                            >
+                                                {penguins.map((p) =>
+                                                    p.hatched === false ? (
+                                                        <EggCard
+                                                            key={p.member.id}
+                                                            penguin={p}
+                                                            cracks={0}
+                                                            wobbling={
+                                                                eggWobbling
+                                                            }
+                                                            onTap={handleTapEgg}
+                                                        />
+                                                    ) : (
+                                                        <PenguinCard
+                                                            key={p.member.id}
+                                                            penguin={p}
+                                                            fed={fedToday.has(
+                                                                p.member.id,
+                                                            )}
+                                                            onPet={() =>
+                                                                pet([
+                                                                    p.member.id,
+                                                                ])
+                                                            }
+                                                        />
+                                                    ),
+                                                )}
+                                            </ul>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col items-center gap-3">
+                                            <PetButton
+                                                ariaLabel="Pet Bubby"
+                                                memberId={myPenguin?.member.id}
+                                                isSnackTarget
+                                                onPet={() => pet()}
+                                                className="rounded-3xl cursor-pointer transition-press active:scale-[0.97]"
+                                            >
+                                                <Bubby
+                                                    body={body}
+                                                    mood={mood}
+                                                    reaction={reaction}
+                                                    size="lg"
+                                                    idle
+                                                    sleepy={sleepy}
+                                                    decorative
                                                 />
-                                            ) : (
-                                                <PenguinCard
-                                                    key={p.member.id}
-                                                    penguin={p}
-                                                    fed={fedToday.has(
-                                                        p.member.id,
-                                                    )}
-                                                    onPet={() =>
-                                                        pet([p.member.id])
+                                            </PetButton>
+                                            <div className="w-full max-w-xs space-y-1.5">
+                                                <Meter
+                                                    kind="food"
+                                                    value={
+                                                        condition.nourishment
                                                     }
+                                                    icon="🍤"
+                                                    label="Nourishment"
                                                 />
-                                            ),
-                                        )}
-                                    </ul>
+                                                <Meter
+                                                    kind="exercise"
+                                                    value={condition.fitness}
+                                                    icon="💪"
+                                                    label="Fitness"
+                                                />
+                                            </div>
+                                            <FedTodayDots
+                                                members={members}
+                                                fedToday={fedToday}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
-                            ) : (
-                                <div className="flex flex-col items-center gap-3">
-                                    <button
-                                        type="button"
-                                        aria-label="Pet Bubby"
-                                        onClick={() => pet()}
-                                        data-snack-target=""
-                                        className="rounded-3xl cursor-pointer transition-press active:scale-[0.97]"
+                                <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 360 20"
+                                    preserveAspectRatio="none"
+                                    className="pointer-events-none absolute inset-x-0 bottom-0 h-5 w-full fill-(--bg-card)"
+                                >
+                                    <path d="M0 12 Q30 0 60 10 T120 10 T180 10 T240 10 T300 10 T360 10 L360 20 L0 20 Z" />
+                                </svg>
+                            </div>
+
+                            <SegmentedTabs<"quests" | "snacks">
+                                accent="lilac"
+                                ariaLabel="Bubby Sanctuary sections"
+                                layoutId="bubby-sanctuary-tabs"
+                                activeTab={activeTab}
+                                onChange={(tab) => {
+                                    if (tab !== activeTab) {
+                                        feedback.routine("tab");
+                                    }
+                                    setActiveTab(tab);
+                                }}
+                                tabs={[
+                                    { id: "quests", label: "Quests" },
+                                    {
+                                        id: "snacks",
+                                        label: "Snacks",
+                                        badge:
+                                            snacks.length > 0 ? (
+                                                <Badge
+                                                    variant="butter"
+                                                    size="sm"
+                                                >
+                                                    {snacks.length}
+                                                </Badge>
+                                            ) : undefined,
+                                    },
+                                ]}
+                            />
+
+                            {activeTab === "quests" ? (
+                                <m.div
+                                    key="quests"
+                                    role="tabpanel"
+                                    aria-label="Quests"
+                                    initial={
+                                        reduce
+                                            ? false
+                                            : { opacity: 0, y: 4 }
+                                    }
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{
+                                        duration: 0.16,
+                                        ease: "easeOut",
+                                    }}
+                                >
+                                    <section
+                                        aria-label="Quests"
+                                        className="space-y-3"
                                     >
-                                        <Bubby
-                                            body={body}
-                                            mood={mood}
-                                            reaction={reaction}
-                                            size="lg"
-                                            idle
-                                            sleepy={sleepy}
-                                            decorative
-                                        />
-                                    </button>
-                                    <div className="w-full max-w-xs space-y-1.5">
-                                        <Meter
-                                            value={condition.nourishment}
-                                            icon="🍤"
-                                            label="Nourishment"
-                                        />
-                                        <Meter
-                                            value={condition.fitness}
-                                            icon="💪"
-                                            label="Fitness"
-                                        />
-                                    </div>
-                                    <FedTodayDots
-                                        members={members}
-                                        fedToday={fedToday}
-                                    />
-                                </div>
-                            )}
-
-                            <section aria-label="Quests" className="space-y-3">
-                                <div>
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                        Today
-                                    </h3>
-                                    <QuestList
-                                        quests={dailyQuests}
-                                        label="Today's quests"
-                                        onSelect={onSelectQuest}
-                                        isSelectable={isQuestSelectable}
-                                        renderExtra={(q) =>
-                                            q.id === "log" && !q.done ? (
-                                                <div className="px-3 pb-2.5 pl-10">
-                                                    <NoSpendButton />
-                                                </div>
-                                            ) : null
-                                        }
-                                        className="mt-1.5"
-                                    />
-                                </div>
-                                <div>
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                        This Week
-                                    </h3>
-                                    <QuestList
-                                        quests={weeklyQuests}
-                                        label="This week's quests"
-                                        onSelect={onSelectQuest}
-                                        isSelectable={isQuestSelectable}
-                                        className="mt-1.5"
-                                    />
-                                </div>
-                                {monthlyQuests.length > 0 && (
-                                    <div>
+                                        <div>
+                                            <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                                Today
+                                            </h3>
+                                            <QuestList
+                                                quests={dailyQuests}
+                                                label="Today's quests"
+                                                onSelect={onSelectQuest}
+                                                isSelectable={isQuestSelectable}
+                                                renderExtra={(q) =>
+                                                    q.id === "log" &&
+                                                    !q.done ? (
+                                                        <div className="px-3 pb-2.5 pl-10">
+                                                            <NoSpendButton />
+                                                        </div>
+                                                    ) : null
+                                                }
+                                                className="mt-1.5"
+                                            />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                                This Week
+                                            </h3>
+                                            <QuestList
+                                                quests={weeklyQuests}
+                                                label="This week's quests"
+                                                onSelect={onSelectQuest}
+                                                isSelectable={isQuestSelectable}
+                                                className="mt-1.5"
+                                            />
+                                        </div>
+                                        {monthlyQuests.length > 0 && (
+                                            <div>
+                                                <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
+                                                    This Month
+                                                </h3>
+                                                <QuestList
+                                                    quests={monthlyQuests}
+                                                    label="This month's quests"
+                                                    onSelect={onSelectQuest}
+                                                    isSelectable={
+                                                        isQuestSelectable
+                                                    }
+                                                    className="mt-1.5"
+                                                />
+                                            </div>
+                                        )}
+                                    </section>
+                                </m.div>
+                            ) : (
+                                <m.div
+                                    key="snacks"
+                                    role="tabpanel"
+                                    aria-label="Snacks"
+                                    initial={
+                                        reduce
+                                            ? false
+                                            : { opacity: 0, y: 4 }
+                                    }
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{
+                                        duration: 0.16,
+                                        ease: "easeOut",
+                                    }}
+                                >
+                                    <section aria-label="Snacks">
                                         <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                            This Month
+                                            Snacks
                                         </h3>
-                                        <QuestList
-                                            quests={monthlyQuests}
-                                            label="This month's quests"
-                                            onSelect={onSelectQuest}
-                                            isSelectable={isQuestSelectable}
-                                            className="mt-1.5"
-                                        />
-                                    </div>
-                                )}
-                            </section>
-
-                            <section aria-label="Snacks">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-(--text-muted)">
-                                    Snacks
-                                </h3>
-                                {snacks.length === 0 ? (
-                                    <div className="mt-1.5 space-y-0.5">
-                                        <p className="text-xs font-semibold text-(--text-ink)">
-                                            No Snacks
-                                        </p>
-                                        <p className="text-xs font-medium text-(--text-muted)">
-                                            Finish a week's quests to earn a
-                                            treat.
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <SnackShelf
-                                        snacks={snacks}
-                                        meId={myPenguin?.member.id}
-                                        canFeed={
-                                            hatched &&
-                                            myPenguin?.hatched !== false
-                                        }
-                                    />
-                                )}
-                            </section>
+                                        {snacks.length === 0 ? (
+                                            <div className="mt-1.5 space-y-0.5">
+                                                <p className="text-xs font-semibold text-(--text-ink)">
+                                                    No Snacks
+                                                </p>
+                                                <p className="text-xs font-medium text-(--text-muted)">
+                                                    Finish a week's quests to
+                                                    earn a treat.
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <SnackShelf
+                                                snacks={snacks}
+                                                meId={myPenguin?.member.id}
+                                                canFeed={
+                                                    hatched &&
+                                                    myPenguin?.hatched !== false
+                                                }
+                                            />
+                                        )}
+                                    </section>
+                                </m.div>
+                            )}
                         </>
                     )}
                 </ModalBody>

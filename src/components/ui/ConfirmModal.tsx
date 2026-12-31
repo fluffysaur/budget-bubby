@@ -125,6 +125,8 @@ export function ConfirmModal({
                     <Button
                         variant={buttonVariant}
                         onClick={handleConfirm}
+                        // The action makes the sound once it succeeds
+                        data-feel="press"
                         isLoading={isSubmitting}
                     >
                         {confirmLabel}

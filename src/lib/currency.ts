@@ -164,6 +164,21 @@ export function ceilToDollar(amount: number): number {
 }
 
 /**
+ * What a category has left, for cards and rows: whole dollars and the word
+ * that goes with them. Rounded against the user (left down, over up), so it
+ * never promises more than there is.
+ */
+export function formatLeft(remaining: number): {
+    figure: string;
+    word: "left" | "over";
+} {
+    const cents = Math.round(remaining * 100);
+    return cents < 0
+        ? { figure: formatSGDEstimate(ceilToDollar(-remaining)), word: "over" }
+        : { figure: formatSGDEstimate(Math.floor(cents / 100)), word: "left" };
+}
+
+/**
  * Goal target amount: whole units when the target is a whole number
  * (S$55,000), otherwise full cents (S$5,000.50) so nothing is hidden.
  */

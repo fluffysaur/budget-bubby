@@ -250,3 +250,77 @@ describe("BubbySheet unhatched egg & Starter Quests", () => {
         expect(screen.getAllByTestId("bubby-egg-card")).toHaveLength(1);
     });
 });
+
+describe("BubbySheet S2 Pocket Meadow & Tabbed Sanctuary", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it("selects Quests tab by default, displays Today's quests, and renders flat 2D food and exercise meters", () => {
+        mockUseBubby.mockReturnValue(
+            makeBubbyState([makePenguin("m1", "Alex", true)]),
+        );
+
+        render(<BubbySheet isOpen onClose={vi.fn()} />);
+
+        const questsTab = screen.getByRole("tab", { name: "Quests" });
+        const snacksTab = screen.getByRole("tab", { name: "Snacks" });
+        expect(questsTab).toHaveAttribute("aria-selected", "true");
+        expect(snacksTab).toHaveAttribute("aria-selected", "false");
+        expect(
+            screen.getByRole("list", { name: "Today's quests" }),
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByRole("img", { name: "Nourishment" }),
+        ).toHaveAttribute("data-meter-kind", "food");
+        expect(screen.getByRole("img", { name: "Fitness" })).toHaveAttribute(
+            "data-meter-kind",
+            "exercise",
+        );
+    });
+
+    it("switches to Snacks tab and renders empty state when snacks are empty", () => {
+        mockUseBubby.mockReturnValue(
+            makeBubbyState([makePenguin("m1", "Alex", true)]),
+        );
+
+        render(<BubbySheet isOpen onClose={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole("tab", { name: "Snacks" }));
+
+        expect(screen.getByRole("tab", { name: "Snacks" })).toHaveAttribute(
+            "aria-selected",
+            "true",
+        );
+        expect(screen.getByText("No Snacks")).toBeInTheDocument();
+        expect(
+            screen.queryByRole("list", { name: "Today's quests" }),
+        ).not.toBeInTheDocument();
+    });
+
+    it("shows snack badge and snack shelf when Snacks tab is selected and snacks exist", () => {
+        mockUseBubby.mockReturnValue({
+            ...makeBubbyState([makePenguin("m1", "Alex", true)]),
+            snacks: [
+                {
+                    id: "dumpling",
+                    week: "2026-11-09",
+                    earnedAt: "2026-11-11",
+                    quests: ["balances"],
+                },
+            ],
+        });
+
+        render(<BubbySheet isOpen onClose={vi.fn()} />);
+
+        const snacksTab = screen.getByRole("tab", { name: /Snacks/i });
+        expect(snacksTab).toHaveTextContent("1");
+
+        fireEvent.click(snacksTab);
+
+        expect(
+            screen.getByRole("listitem", { name: "Dumpling" }),
+        ).toBeInTheDocument();
+    });
+});

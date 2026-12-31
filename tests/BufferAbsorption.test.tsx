@@ -7,7 +7,7 @@ import type {
     MonthlyBudgetCategoryDetail,
 } from "../src/types/finance";
 
-/** The figure on a category's row, e.g. "S$100.00 over". */
+/** The figure on a category's row, e.g. "S$100 over". */
 const figure = (id: string) =>
     within(screen.getByTestId(`budget-row-${id}`)).getByTestId("budget-figure")
         .textContent;
@@ -106,7 +106,7 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         render(<CategoryProgressList categories={categories} />);
 
         // Food keeps showing its overage, without the alert tint
-        expect(figure("cat-food")).toBe("S$100.00 over");
+        expect(figure("cat-food")).toBe("S$100 over");
         expect(isAlert("cat-food")).toBe(false);
         expect(sheetDetails(categories, "cat-food")).toMatchObject({
             "Covered by Buffer": "S$100.00",
@@ -114,7 +114,7 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         });
 
         // Allocated $300 - direct $50 - absorbed $100 = $150 remaining
-        expect(figure("cat-buf")).toBe("S$150.00 left");
+        expect(figure("cat-buf")).toBe("S$150 left");
         expect(sheetDetails(categories, "cat-buf")).toMatchObject({
             Spent: "S$50.00",
             "Covering Food": "S$100.00",
@@ -158,7 +158,7 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         expect(isAlert("cat-food")).toBe(false);
         expect(isAlert("cat-transport")).toBe(false);
         // Buffer allocated $400 - direct $100 - absorbed $120 = $180 remaining
-        expect(figure("cat-buf")).toBe("S$180.00 left");
+        expect(figure("cat-buf")).toBe("S$180 left");
         expect(sheetDetails(categories, "cat-buf")).toMatchObject({
             "Covering Food": "S$80.00",
             "Covering Transport": "S$40.00",
@@ -199,7 +199,7 @@ describe("Buffer Overspending Auto-Absorption (Issue #141)", () => {
         render(<CategoryProgressList categories={categories} />);
 
         // Buffer is used up, so it and both categories are flagged
-        expect(figure("cat-buf")).toBe("S$0.00 left");
+        expect(figure("cat-buf")).toBe("S$0 left");
         for (const id of ["cat-buf", "cat-food", "cat-transport"]) {
             expect(isAlert(id)).toBe(true);
         }

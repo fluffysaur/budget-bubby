@@ -76,6 +76,13 @@ export function Eyes({
                                     r="4.5"
                                     fill="#ffffff"
                                 />
+                                <circle
+                                    cx={cx - 5}
+                                    cy="-9"
+                                    r="2"
+                                    fill="#fce7f3"
+                                    opacity="0.85"
+                                />
                             </g>
                         );
                 }

@@ -2,12 +2,16 @@ import React from "react";
 import { Shield } from "lucide-react";
 import { MeterBar } from "../ui";
 import { CurrencyText } from "../ui/CurrencyText";
+import { StickerChip } from "../ui/stickers/StickerChip";
+import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { formatLeft } from "../../lib/currency";
 import type { SpendableCategoryStatus } from "../../lib/financialFormulas";
 
 export interface CategoryMeterCardProps {
     id: string;
     name: string;
     color: string;
+    icon?: string;
     remaining: number;
     pct: number;
     status?: SpendableCategoryStatus;
@@ -19,12 +23,13 @@ export interface CategoryMeterCardProps {
 }
 
 const CARD_CLASS =
-    "flex min-w-0 flex-col overflow-hidden rounded-2xl border border-(--border-slab) bg-(--bg-card) p-2.5 text-left shadow-slab";
+    "flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-[20px] border border-(--border-slab) bg-(--bg-card) p-2.5 text-left shadow-slab sm:gap-2 sm:p-3.5";
 
 export const CategoryMeterCard = React.memo(function CategoryMeterCard({
     id,
     name,
     color,
+    icon,
     remaining,
     pct,
     status = "normal",
@@ -37,15 +42,26 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
     const isWarning =
         status === "buffer_depleted" || (remaining < 0 && !isCovered);
 
+    const { figure, word } = formatLeft(remaining);
+
     const content = (
         <>
-            <span className="flex w-full min-w-0 items-center gap-1.5">
-                <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: color }}
-                />
-                <span className="min-w-0 flex-1 truncate text-xs font-medium text-(--text-muted)">
+            <span className="flex w-full min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                {icon ? (
+                    <StickerChip
+                        icon={getCategoryIconComponent(icon)}
+                        tint={color}
+                        className="h-7 w-7 sm:h-8 sm:w-8"
+                        iconClassName="h-4.5 w-4.5 sm:h-5 sm:w-5"
+                    />
+                ) : (
+                    <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: color }}
+                    />
+                )}
+                <span className="w-full min-w-0 truncate text-xs font-medium text-(--text-muted) sm:flex-1">
                     {name}
                 </span>
             </span>
@@ -56,15 +72,18 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
             )}
             <span
                 data-testid="category-meter-amount"
-                className={`mt-auto flex w-full min-w-0 items-center gap-1 pt-1 ${
+                className={`mt-auto flex w-full min-w-0 items-center gap-1 ${
                     isWarning ? "text-(--tone-over-text)" : "text-(--text-ink)"
                 }`}
             >
                 <CurrencyText
-                    amount={remaining}
+                    formatted={figure}
                     size="sm"
                     className="block min-w-0 truncate"
-                />
+                />{" "}
+                <span className="shrink-0 text-2xs font-medium text-(--text-muted)">
+                    {word}
+                </span>
                 {showShield && (
                     <Shield
                         className="h-3 w-3 shrink-0 text-(--text-muted)"
@@ -78,7 +97,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                     />
                 )}
             </span>
-            <span className="mt-1.5 block w-full">
+            <span className="block w-full">
                 <MeterBar
                     value={pct}
                     max={100}

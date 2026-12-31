@@ -19,6 +19,7 @@ import {
     findScrollableAncestor,
     getFocusableElements,
 } from "../../lib/domUtils";
+import { feedback } from "../../lib/delight/feedback";
 import { prefersReducedMotion } from "../../lib/motion";
 import {
     isModalHistoryState,
@@ -507,6 +508,7 @@ export function AnimatedModal({
                 setShowDiscardConfirm(true);
             } else {
                 setIsSlidingOut(true);
+                feedback.routine("close");
                 handleRequestClose(true);
             }
         } else {
@@ -998,6 +1000,7 @@ export function AnimatedModal({
                     !startedInside &&
                     e.target === e.currentTarget
                 ) {
+                    feedback.routine("close");
                     handleRequestClose();
                 }
             }}

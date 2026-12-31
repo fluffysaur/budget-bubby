@@ -112,7 +112,7 @@ test.describe("Mobile Drawer Scrolling & Viewport Layout", () => {
 
         // Verify scrolling
         const scrollContainer = dialog.locator("form > div.overflow-y-auto");
-        await scrollContainer.hover();
+        // No hover: it can open a help tooltip, which then takes the Escape below
         await scrollContainer.evaluate((el) => {
             const htmlEl = el as HTMLElement;
             htmlEl.scrollTop = 200;

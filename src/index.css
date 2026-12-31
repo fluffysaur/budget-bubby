@@ -268,6 +268,18 @@
     --space-10: 40px;
     --space-12: 48px;
     --space-16: 64px;
+
+    /* Flat 2D pastel-gradient bar tokens + dreamy sky pocket */
+    --bar-grad-ok: linear-gradient(90deg, #9be7bf 0%, #5dc592 100%);
+    --bar-grad-near: linear-gradient(90deg, #fbd788 0%, #f0ae5c 100%);
+    --bar-grad-over: linear-gradient(90deg, #f3a1d3 0%, #de68b5 100%);
+    --bar-grad-food: linear-gradient(90deg, #ffd4a8 0%, #f59e42 100%);
+    --bar-grad-exercise: linear-gradient(90deg, #b8f2d0 0%, #5dc592 100%);
+    --bar-grad-spend: linear-gradient(90deg, #fdd5fb 0%, #f59be9 100%);
+    --bar-grad-aside: linear-gradient(90deg, #fcf2b8 0%, #f5d86e 100%);
+    --bar-grad-save: linear-gradient(90deg, #cef9de 0%, #7ee3ad 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #f3cef3 0%, #d9a6ec 100%);
+    --sky-cloud: rgba(255, 255, 255, 0.78);
 }
 
 .dark {
@@ -386,6 +398,18 @@
     --tone-over-bg: #45243b;
     --tone-over-text: #fbd0ea;
     --tone-over-rim: 0 0 #0000;
+
+    /* Flat 2D pastel-gradient bar tokens + dreamy sky pocket */
+    --bar-grad-ok: linear-gradient(90deg, #4da67b 0%, #78dca8 100%);
+    --bar-grad-near: linear-gradient(90deg, #c98f3f 0%, #f7cb74 100%);
+    --bar-grad-over: linear-gradient(90deg, #b85696 0%, #ef86c9 100%);
+    --bar-grad-food: linear-gradient(90deg, #c77b36 0%, #f7b86e 100%);
+    --bar-grad-exercise: linear-gradient(90deg, #3e8f69 0%, #78dca8 100%);
+    --bar-grad-spend: linear-gradient(90deg, #a864a8 0%, #f59bf2 100%);
+    --bar-grad-aside: linear-gradient(90deg, #b89135 0%, #fcd34d 100%);
+    --bar-grad-save: linear-gradient(90deg, #3b8a60 0%, #86efac 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #8558bd 0%, #c49bff 100%);
+    --sky-cloud: rgba(255, 255, 255, 0.08);
 }
 
 @media (min-width: 640px) {
@@ -556,6 +580,37 @@ html.theme-transition *::after {
 }
 .animate-hero-sparkle {
     animation: heroSparkle 3.6s ease-in-out infinite;
+}
+
+@keyframes cloudDrift {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+    50% {
+        transform: translate3d(10px, 0, 0);
+    }
+}
+.animate-cloud-drift {
+    animation: cloudDrift 14s ease-in-out infinite;
+}
+
+@keyframes floatBurst {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 4px, 0) scale(0.75);
+    }
+    20% {
+        opacity: 1;
+        transform: translate3d(0, -4px, 0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(0, -28px, 0) scale(0.95);
+    }
+}
+.animate-float-burst {
+    animation: floatBurst 750ms var(--ease-out-soft) forwards;
 }
 
 /* Shared Motion Utilities */
@@ -1002,6 +1057,22 @@ html.theme-transition *::after {
     }
 }
 
+@keyframes bubbyPat {
+    0%,
+    100% {
+        transform: scale(1, 1) rotate(0deg);
+    }
+    25% {
+        transform: scale(1.06, 0.91) rotate(-2.5deg);
+    }
+    55% {
+        transform: scale(0.96, 1.03) rotate(2.5deg);
+    }
+    80% {
+        transform: scale(1.02, 0.97) rotate(-1deg);
+    }
+}
+
 @keyframes bubbyMunch {
     0%,
     100% {
@@ -1063,9 +1134,11 @@ html.theme-transition *::after {
 .bubby[data-reaction="reunion"] .bubby-body {
     animation: bubbyHop var(--duration-slow) var(--ease-spring);
 }
-.bubby[data-reaction="poof"] .bubby-body,
-.bubby[data-reaction="pat"] .bubby-body {
+.bubby[data-reaction="poof"] .bubby-body {
     animation: bubbySquash var(--duration-slow) var(--ease-out-soft);
+}
+.bubby[data-reaction="pat"] .bubby-body {
+    animation: bubbyPat 400ms var(--ease-out-soft);
 }
 .bubby[data-reaction="wave"] .bubby-flipper-l,
 .bubby[data-reaction="cheer"] .bubby-flipper-l,
@@ -1516,6 +1589,8 @@ html.theme-transition *::after {
     .animate-piggy-left,
     .animate-piggy-right,
     .animate-piggy-crack,
+    .animate-cloud-drift,
+    .animate-float-burst,
     .animate-enter {
         animation: none !important;
         transition: none !important;
@@ -1576,6 +1651,17 @@ html.theme-transition *::after {
 [data-band="night"] {
     --band-bg: var(--band-night);
     --band-tint: var(--band-night-tint);
+}
+
+/* Section pages: the sky and the header veil share the section's dock colour */
+[data-section="spend"] {
+    --band-tint: var(--pill-spend);
+}
+[data-section="accounts"] {
+    --band-tint: var(--pill-accounts);
+}
+[data-section="plan"] {
+    --band-tint: var(--pill-plan);
 }
 
 /* Overlay scroll host: native scrollbar hidden, <OverlayScrollbar /> draws a

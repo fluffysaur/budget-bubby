@@ -42,6 +42,7 @@ import {
     filterCategoriesForMember,
     isGuessableCategory,
 } from "../../lib/financialFormulas";
+import { feedback } from "../../lib/delight/feedback";
 import { haptics } from "../../lib/haptics";
 import { emitAppEvent } from "../../lib/appEvents";
 import {
@@ -472,7 +473,7 @@ export function SortSession({
             entry.kind === "discarded" ? "Couldn't discard" : "Couldn't save";
         reportIfClosed(title, message);
         const ids = entry.items.map((i) => i.id);
-        haptics.warning();
+        feedback.routine("error");
         setHistory((prev) => prev.filter((d) => d.key !== entry.key));
         if (error instanceof InboxUndoConflictError) {
             // Its earlier save was edited since, so that one stays
@@ -842,7 +843,7 @@ export function SortSession({
                 "Couldn't undo",
                 isFinal ? error.message : "Try again in Spend.",
             );
-            haptics.warning();
+            feedback.routine("error");
             showToast(
                 {
                     text: isFinal ? error.message : "Couldn't undo. Try again.",

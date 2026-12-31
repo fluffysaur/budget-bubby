@@ -15,9 +15,11 @@ function subscribe(onChange: () => void): () => void {
     return () => document.removeEventListener("scroll", onChange, options);
 }
 
-const isScrolled = () =>
-    (document.querySelector("main")?.scrollTop ?? 0) > THRESHOLD_PX;
-
-export function useMainScrolled(): boolean {
-    return useSyncExternalStore(subscribe, isScrolled, () => false);
+/** `past` is how far, in px, counts as scrolled. */
+export function useMainScrolled(past = THRESHOLD_PX): boolean {
+    return useSyncExternalStore(
+        subscribe,
+        () => (document.querySelector("main")?.scrollTop ?? 0) > past,
+        () => false,
+    );
 }

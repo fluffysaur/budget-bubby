@@ -44,6 +44,9 @@ export function CategoryBadge({
     return (
         <span
             className={`inline-flex items-center font-semibold rounded-full bg-(--bg-canvas) text-(--text-ink) border border-(--border-subtle) max-w-full ${sizeStyles} ${className}`}
+            style={{
+                backgroundColor: `color-mix(in srgb, ${color} 12%, var(--bg-card))`,
+            }}
         >
             {renderIcon()}
             <span className="min-w-0 truncate">

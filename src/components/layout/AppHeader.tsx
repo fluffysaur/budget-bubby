@@ -3,7 +3,7 @@
  * Features:
  * - Unified dropdown perspective switcher (all viewports): Combined + dynamic household members
  * - Phone inner pages (Expenses, Miles, Goals...): back link with the page
- *   name, the docked month pill and an avatar for the perspective menu
+ *   name, the docked month pill and the small perspective pill
  * - Floats over the page: content scrolls under a soft veil (HeaderVeil)
  * - Aligned horizontal spacing (px-4 sm:px-6)
  * - Connection status: Demo Mock vs Live Supabase
@@ -49,7 +49,6 @@ import { NotificationCenterPopover } from "./NotificationCenterPopover";
 import { useSettings } from "../../hooks/useSettings";
 import { usePrivacy } from "../../context/PrivacyContext";
 import { Button } from "../ui/Button";
-import { AvatarDot } from "../ui/AvatarDot";
 import { BubbyAvatarButton } from "../bubby/BubbyAvatarButton";
 import { SignOutConfirm } from "../auth/SignOutConfirm";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
@@ -67,13 +66,15 @@ import { useSpendMonthDockState } from "../../hooks/useSpendMonthDock";
 import type { BandKey } from "../../lib/bubby/greeting";
 import { usePhoneLayout } from "../../hooks/usePhoneLayout";
 import { SECTIONS } from "../../lib/sectionNav";
-import { resolveSection } from "../../lib/sectionPaths";
+import { resolveSection, type SectionId } from "../../lib/sectionPaths";
 
 export interface AppHeaderProps {
     className?: string;
     /** Home only: the scroll veil starts in the time-of-day band's tint, then
         turns to the page colour once the band has scrolled under it. */
     band?: BandKey;
+    /** Spend, Accounts and Plan: the veil starts in the section's colour. */
+    section?: SectionId;
     onOpenQuickAdd?: () => void;
     onNavigateTab?: (tab: string) => void;
     onOpenBubbyChat?: () => void;
@@ -91,6 +92,13 @@ const MEMBER_COLOR_PALETTE = [
     "bg-(--pastel-mint)",
 ];
 
+/** By here the section sky has faded into the page behind the header. */
+const SKY_PAST_PX = 80;
+
+/** First letter of a name, whole even when it is an emoji. */
+const initialOf = (name: string) =>
+    ([...name.trim()][0] ?? "?").toUpperCase();
+
 /** Round chrome buttons: 34px to look at, 44px to tap. */
 const ROUND_BTN =
     "relative flex h-8.5 w-8.5 shrink-0 cursor-pointer items-center justify-center rounded-full after:absolute after:-inset-1.25 after:content-[''] transition-press active:scale-[0.94]";
@@ -98,6 +106,7 @@ const ROUND_BTN =
 export function AppHeader({
     className = "",
     band,
+    section,
     onOpenQuickAdd,
     onNavigateTab,
     onOpenBubbyChat,
@@ -137,9 +146,10 @@ export function AppHeader({
     const docked = useHomeBubbyDocked();
     const bandPast = useHomeBandPast();
     const scrolled = useMainScrolled();
+    const skyPast = useMainScrolled(SKY_PAST_PX);
     const veil: VeilSurface = !scrolled
         ? "none"
-        : band && !bandPast
+        : (band && !bandPast) || (section && !skyPast)
           ? "band"
           : "page";
     const isDesktop = useMediaQuery("(min-width: 768px)");
@@ -363,7 +373,8 @@ export function AppHeader({
         setIsDropdownOpen(false);
     };
 
-    // The pill on the left; on inner phone pages, the avatar on the right
+    // A full pill on desktop. Phones get a small one, left on tabs and right on
+    // inner pages. It shows an icon or initial, never a penguin: Bubby is quests.
     const perspectiveSwitcher = (
         <div
             className="relative"
@@ -379,42 +390,42 @@ export function AppHeader({
                 aria-expanded={isDropdownOpen}
                 aria-controls={isDropdownOpen ? dropdownId : undefined}
                 aria-label={
-                    inner
+                    isPhone
                         ? `Select Financial Perspective, now ${currentOption.label}`
                         : "Select Financial Perspective"
                 }
                 className={
-                    inner
-                        ? `${ROUND_BTN} border border-(--border-slab) bg-(--bg-card) shadow-slab`
+                    isPhone
+                        ? "relative flex h-8.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-(--border-slab) bg-(--bg-card) px-2 text-(--text-ink) shadow-slab transition-press active:scale-[0.97] after:absolute after:-inset-1.25 after:content-['']"
                         : "flex items-center relative min-h-8.5 gap-2 rounded-full border border-(--border-slab) bg-(--bg-card) pl-3.5 pr-2.5 text-xs font-bold text-(--text-ink) shadow-slab transition-press active:scale-[0.97] cursor-pointer after:absolute after:-inset-1.25 after:content-['']"
                 }
             >
-                {inner ? (
-                    <AvatarDot
-                        size="md"
-                        decorative
-                        member={members.find(
-                            (member) => member.id === currentOption.memberId,
-                        )}
-                        members={members}
-                        icon={
-                            currentOption.memberId ? undefined : (
-                                <Users className="h-4 w-4" strokeWidth={2.5} />
-                            )
-                        }
-                    />
-                ) : (
-                    <>
-                        <span>{currentOption.label}</span>
-                        <ChevronDown
-                            strokeWidth={2.5}
+                {isPhone ? (
+                    currentOption.memberId ? (
+                        <span
                             aria-hidden="true"
-                            className={`h-4 w-4 text-(--text-muted) transition-transform duration-150 ${
-                                isDropdownOpen ? "rotate-180" : ""
-                            }`}
+                            data-testid="perspective-initial"
+                            className={`flex h-5.5 w-5.5 items-center justify-center rounded-full text-xs font-bold text-(--text-on-pastel) ${currentOption.activeBg}`}
+                        >
+                            {initialOf(currentOption.label)}
+                        </span>
+                    ) : (
+                        <Users
+                            aria-hidden="true"
+                            className="mx-0.5 h-4.5 w-4.5"
+                            strokeWidth={2.5}
                         />
-                    </>
+                    )
+                ) : (
+                    <span>{currentOption.label}</span>
                 )}
+                <ChevronDown
+                    strokeWidth={2.5}
+                    aria-hidden="true"
+                    className={`text-(--text-muted) transition-transform duration-150 ${
+                        isPhone ? "h-3.5 w-3.5" : "h-4 w-4"
+                    } ${isDropdownOpen ? "rotate-180" : ""}`}
+                />
             </button>
 
             <AnimatePresence>
@@ -620,6 +631,7 @@ export function AppHeader({
     return (
         <header
             data-band={band}
+            data-section={section}
             className={`absolute inset-x-0 top-0 z-40 h-(--header-h) ${className}`}
         >
             <HeaderVeil surface={veil} />
@@ -769,7 +781,7 @@ export function AppHeader({
                         <m.div
                             layout={glide}
                             title="Demo Mode"
-                            className="flex items-center gap-1.5 rounded-full bg-(--pill-spend) px-2.5 py-1 text-xs font-semibold text-(--text-ink)"
+                            className="flex items-center gap-1.5 rounded-full bg-(--bg-card) px-2.5 py-1 text-xs font-semibold text-(--text-ink)"
                         >
                             <span className="h-2 w-2 rounded-full bg-(--tone-near) animate-pulse" />
                             <span className="hidden xs:inline">Demo Mode</span>

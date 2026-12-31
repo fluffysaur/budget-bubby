@@ -442,6 +442,7 @@ export function DelightHost() {
         });
         const offError = onAppEvent("app:error", (detail) => {
             if (detail.title) {
+                feedback.routine("error");
                 enqueueToast({
                     variant: "error",
                     title: detail.title,

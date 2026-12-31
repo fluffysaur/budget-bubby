@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import type { z } from "zod";
+import { feedback } from "../lib/delight/feedback";
 import { toFieldErrors, type FieldErrors } from "../lib/schemas/issues";
 
 export interface FieldErrorsState {
@@ -32,6 +33,7 @@ export function useFieldErrors(
     const report = useCallback(
         (error: z.ZodError, form?: HTMLFormElement | null) => {
             setErrors(toFieldErrors(error));
+            feedback.routine("error");
             if (!form) return;
             requestAnimationFrame(() => {
                 const invalid = form.querySelector<HTMLElement>(

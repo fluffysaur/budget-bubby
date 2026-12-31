@@ -110,6 +110,7 @@ describe("SnackShelf", () => {
         fireEvent.click(screen.getByRole("button", { name: "Treat Bubby" }));
 
         expect(screen.getByTestId("snack-hop")).toBeInTheDocument();
+        expect(reactions).toEqual([]);
         expect(scroll).toHaveBeenCalledWith({
             behavior: "smooth",
             block: "center",

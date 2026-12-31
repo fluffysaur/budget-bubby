@@ -96,7 +96,7 @@ describe("Haptics Engine (src/lib/haptics.ts)", () => {
         );
         expect(isHapticsEnabled()).toBe(true);
         expect(triggerHaptic(HAPTIC_PATTERNS.success)).toBe(true);
-        expect(vibrateSpy).toHaveBeenCalledWith(25);
+        expect(vibrateSpy).toHaveBeenCalledWith([25, 40, 30]);
     });
 
     it("triggers correct semantic patterns for each interaction tier", () => {
@@ -108,14 +108,17 @@ describe("Haptics Engine (src/lib/haptics.ts)", () => {
         });
         window.matchMedia = vi.fn().mockReturnValue({ matches: false });
 
+        haptics.whisper();
+        expect(vibrateSpy).toHaveBeenLastCalledWith(6);
+
         haptics.lightTap();
-        expect(vibrateSpy).toHaveBeenLastCalledWith(12);
+        expect(vibrateSpy).toHaveBeenLastCalledWith(18);
 
         haptics.success();
-        expect(vibrateSpy).toHaveBeenLastCalledWith(25);
+        expect(vibrateSpy).toHaveBeenLastCalledWith([25, 40, 30]);
 
         haptics.celebrate();
-        expect(vibrateSpy).toHaveBeenLastCalledWith([30, 45, 50]);
+        expect(vibrateSpy).toHaveBeenLastCalledWith([30, 45, 50, 45, 70]);
 
         haptics.sweep();
         expect(vibrateSpy).toHaveBeenLastCalledWith([35, 50, 65]);
@@ -130,10 +133,10 @@ describe("Haptics Engine (src/lib/haptics.ts)", () => {
         expect(vibrateSpy).toHaveBeenLastCalledWith([65, 45, 65]);
 
         haptics.destructive();
-        expect(vibrateSpy).toHaveBeenLastCalledWith([50, 50]);
+        expect(vibrateSpy).toHaveBeenLastCalledWith([35, 45, 35]);
 
         haptics.tick();
-        expect(vibrateSpy).toHaveBeenLastCalledWith(8);
+        expect(vibrateSpy).toHaveBeenLastCalledWith(10);
     });
 
     it("gates the tick on the haptics preference", () => {

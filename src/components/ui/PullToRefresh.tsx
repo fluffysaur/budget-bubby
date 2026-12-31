@@ -7,7 +7,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { RotateCw, ArrowDown } from "lucide-react";
 import { m, AnimatePresence } from "motion/react";
-import { haptics } from "../../lib/haptics";
+import { feedback } from "../../lib/delight/feedback";
 import { prefersReducedMotion } from "../../lib/motion";
 import { OverlayScrollbar } from "./OverlayScrollbar";
 
@@ -20,6 +20,8 @@ export interface PullToRefreshProps {
     as?: "main" | "div";
     /** Optional time-of-day band key so Home's pull-to-refresh gap matches the header wash. */
     band?: string;
+    /** Decoration behind the content. It scrolls, but stays put while pulling. */
+    backdrop?: React.ReactNode;
 }
 
 const DEFAULT_THRESHOLD = 64;
@@ -53,6 +55,7 @@ export function PullToRefresh({
     disabled = false,
     as: Component = "main",
     band,
+    backdrop,
 }: PullToRefreshProps) {
     const [pullDistance, setPullDistance] = useState<number>(0);
     const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -195,7 +198,7 @@ export function PullToRefresh({
                 const startTime = Date.now();
 
                 try {
-                    haptics.lightTap();
+                    feedback.routine("refresh");
                     await onRefreshRef.current();
                 } finally {
                     const elapsed = Date.now() - startTime;
@@ -264,6 +267,8 @@ export function PullToRefresh({
                 ref={containerRef as unknown as React.RefObject<HTMLDivElement>}
                 className={`overlay-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain ${className}`}
             >
+                {backdrop}
+
                 {/* Keep Home's header-to-greeting band seamless while pulling */}
                 {band && contentOffset > 0 && (
                     <div
@@ -340,6 +345,7 @@ export function PullToRefresh({
 
                 {/* Main Content with smooth transform during active pull */}
                 <div
+                    className="relative"
                     style={{
                         transform:
                             contentOffset > 0

@@ -42,7 +42,7 @@ const ROW_FIT = 3;
    card shadows and focus rings from being clipped. Focus scrolls a card in,
    as browsers leave a partly shown one where it is. */
 const ROW_CLASS =
-    "-mx-4 mt-2 flex items-stretch gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar px-4 py-1 scroll-px-4 sm:-mx-6 sm:gap-3 sm:px-6 sm:scroll-px-6 lg:-mx-1 lg:px-1 lg:scroll-px-1";
+    "-mx-4 mt-3 flex items-stretch gap-2.5 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar px-4 py-1 scroll-px-4 sm:-mx-6 sm:gap-3.5 sm:px-6 sm:scroll-px-6 lg:-mx-1 lg:px-1 lg:scroll-px-1";
 
 export const LeftToSpendFigure = React.memo(function LeftToSpendFigure({
     summary,
@@ -108,8 +108,8 @@ export const LeftToSpendPulse = React.memo(function LeftToSpendPulse({
     const { categories } = summary;
     const cardClass =
         categories.length > ROW_FIT
-            ? "shrink-0 snap-start basis-[calc((100%-1.75rem)/3)] sm:basis-44 sm:grow"
-            : "shrink-0 snap-start basis-[calc((100%-1rem)/3)] sm:basis-[calc((100%-1.5rem)/3)]";
+            ? "shrink-0 snap-start basis-[calc((100%-2.5rem)/3)] sm:basis-44 sm:grow"
+            : "shrink-0 snap-start basis-[calc((100%-1.25rem)/3)] sm:basis-[calc((100%-1.75rem)/3)]";
 
     return (
         <div>
@@ -142,6 +142,7 @@ export const LeftToSpendPulse = React.memo(function LeftToSpendPulse({
                             id={cat.id}
                             name={cat.name}
                             color={cat.color}
+                            icon={cat.icon}
                             remaining={cat.remaining}
                             pct={cat.pct}
                             status={cat.status}

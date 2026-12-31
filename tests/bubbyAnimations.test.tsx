@@ -128,6 +128,49 @@ describe("Bubby", () => {
         // A looping penguin does not also run the idle cycle
         expect(looping.hasAttribute("data-idle")).toBe(false);
     });
+
+    it("renders happy arc eyes, open beak, and hearts for reaction='pat'", () => {
+        const { container } = render(
+            <Bubby mood="teary" reaction="pat" decorative />,
+        );
+        const svg = container.querySelector("svg.bubby")!;
+        expect(svg.getAttribute("data-reaction")).toBe("pat");
+        expect(svg.querySelector("[data-overlay='tears']")).toBeNull();
+        // Happy arc eyes render two curved paths with fill="none"
+        const eyePaths = svg.querySelectorAll(".bubby-eyes path");
+        expect(eyePaths).toHaveLength(2);
+        eyePaths.forEach((p) => {
+            expect(p.getAttribute("fill")).toBe("none");
+        });
+        // Hearts overlay is rendered in fx-front
+        const fxFront = svg.querySelector("[data-layer='fx-front']");
+        expect(fxFront).not.toBeNull();
+        expect(fxFront!.querySelectorAll(".bubby-sparkles path")).toHaveLength(
+            2,
+        );
+    });
+
+    it("assigns distinct gradient IDs to sibling Bubby instances", () => {
+        const { container } = render(
+            <>
+                <Bubby decorative />
+                <Bubby decorative />
+            </>,
+        );
+        const gradients = Array.from(
+            container.querySelectorAll("svg.bubby defs linearGradient"),
+        ).map((g) => g.getAttribute("id"));
+        expect(gradients).toHaveLength(4);
+        const featherIds = gradients.filter((id) =>
+            id?.startsWith("bubby-feather-"),
+        );
+        const bellyIds = gradients.filter((id) =>
+            id?.startsWith("bubby-belly-"),
+        );
+        expect(featherIds).toHaveLength(2);
+        expect(bellyIds).toHaveLength(2);
+        expect(new Set(gradients).size).toBe(4);
+    });
 });
 
 describe("BubbyLoadingScreen", () => {

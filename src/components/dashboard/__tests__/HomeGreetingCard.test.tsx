@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { LazyMotion, domAnimation } from "motion/react";
 import { HomeGreetingCard } from "../HomeGreetingCard";
 import { onAppEvent } from "../../../lib/appEvents";
+import { feedback } from "../../../lib/delight/feedback";
 import type { UseBubbyResult } from "../../../hooks/useBubby";
 
 const pet = vi.fn();
@@ -79,14 +80,14 @@ describe("HomeGreetingCard", () => {
     });
 
     it.each([
-        [4 * 60 + 59, "Good night, Sam"],
-        [5 * 60, "Good morning, Sam"],
-        [11 * 60 + 59, "Good morning, Sam"],
-        [12 * 60, "Good afternoon, Sam"],
-        [17 * 60 + 59, "Good afternoon, Sam"],
-        [18 * 60, "Good evening, Sam"],
-        [21 * 60 + 59, "Good evening, Sam"],
-        [22 * 60, "Good night, Sam"],
+        [4 * 60 + 59, "Good night, Sam!"],
+        [5 * 60, "Good morning, Sam!"],
+        [11 * 60 + 59, "Good morning, Sam!"],
+        [12 * 60, "Good afternoon, Sam!"],
+        [17 * 60 + 59, "Good afternoon, Sam!"],
+        [18 * 60, "Good evening, Sam!"],
+        [21 * 60 + 59, "Good evening, Sam!"],
+        [22 * 60, "Good night, Sam!"],
     ])("greets by time band (%i min)", (minutes, text) => {
         setBubby({ minutes });
         renderCard();
@@ -117,7 +118,7 @@ describe("HomeGreetingCard", () => {
         setBubby({ me: { id: "m1", display_name: "" } as never });
         const { unmount } = renderCard();
         expect(screen.getByTestId("home-greeting-text").textContent).toBe(
-            "Good morning",
+            "Good morning!",
         );
         unmount();
         setBubby({
@@ -126,7 +127,7 @@ describe("HomeGreetingCard", () => {
         });
         renderCard();
         expect(screen.getByTestId("home-greeting-text").textContent).toBe(
-            "Good night",
+            "Good night!",
         );
     });
 
@@ -353,7 +354,7 @@ describe("HomeGreetingCard", () => {
             screen.getByLabelText("2 quests left! 1 of 3 starter quests done"),
         ).toBeInTheDocument();
         expect(screen.getByTestId("home-greeting-text")).toHaveTextContent(
-            "Good morning, Sam",
+            "Good morning, Sam!",
         );
     });
 
@@ -375,5 +376,60 @@ describe("HomeGreetingCard", () => {
         );
         expect(opened).toHaveBeenCalledTimes(1);
         off();
+    });
+
+    it("renders soft sky clouds that puff on click without opening the sheet", () => {
+        const opened = vi.fn();
+        const off = onAppEvent("bubby:open-sheet", opened);
+        const routineSpy = vi.spyOn(feedback, "routine");
+        renderCard();
+
+        const clouds = screen.getAllByTestId("home-sky-cloud");
+        expect(clouds).toHaveLength(2);
+        clouds.forEach((cloud) => {
+            expect(cloud).toHaveAttribute("aria-hidden", "true");
+            expect(cloud).toHaveAttribute("tabindex", "-1");
+        });
+
+        fireEvent.click(clouds[0]);
+        expect(routineSpy).toHaveBeenCalledWith("cloud");
+        expect(opened).not.toHaveBeenCalled();
+        expect(pet).not.toHaveBeenCalled();
+
+        routineSpy.mockRestore();
+        off();
+    });
+
+    it("supports hold-to-pat and spawns floating pastel particles", () => {
+        vi.useFakeTimers();
+        const routineSpy = vi.spyOn(feedback, "routine");
+        renderCard();
+
+        const petBtn = screen.getByLabelText("Pet your Bubby");
+        fireEvent.pointerDown(petBtn);
+
+        act(() => {
+            vi.advanceTimersByTime(420);
+        });
+
+        expect(routineSpy).toHaveBeenCalledWith("pat", "m1");
+        expect(screen.getAllByTestId("home-pet-burst")).toHaveLength(3);
+
+        // Subsequent click after hold-to-pat should not double-fire pet()
+        fireEvent.pointerUp(petBtn);
+        fireEvent.click(petBtn);
+        expect(pet).not.toHaveBeenCalled();
+
+        // Normal tap still calls pet(["m1"]) synchronously
+        fireEvent.click(petBtn);
+        expect(pet).toHaveBeenCalledTimes(1);
+        expect(pet).toHaveBeenCalledWith(["m1"]);
+
+        act(() => {
+            vi.advanceTimersByTime(900);
+        });
+
+        routineSpy.mockRestore();
+        vi.useRealTimers();
     });
 });

@@ -14,8 +14,9 @@ import {
     computeSpendableCategoryViews,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
-import { formatSGDEstimate } from "../../lib/currency";
+import { formatLeft, formatSGDEstimate } from "../../lib/currency";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { feedback } from "../../lib/delight/feedback";
 import { TruncatedText } from "../ui/TruncatedText";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { MeterBar } from "../ui/MeterBar";
@@ -24,7 +25,7 @@ import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
 import type { MonthlyBudgetCategoryDetail } from "../../types/finance";
-import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { StickerChip } from "../ui/stickers/StickerChip";
 
 export interface CategoryProgressListProps {
     categories: MonthlyBudgetCategoryDetail[];
@@ -99,35 +100,33 @@ export function CategoryProgressList({
                     const isSpendable = isSpendableCategory(
                         detail.category ?? detail.category_id,
                     );
-                    const remaining = view?.remaining ?? 0;
+                    const left = formatLeft(view?.remaining ?? 0);
 
                     return (
                         <li
                             key={detail.id || id}
                             data-testid={`budget-row-${id}`}
-                            className={`relative flex min-h-16 items-center gap-3 px-3.5 py-2.5 transition-colors ${
+                            className={`relative flex min-h-16 items-center gap-3 px-4 py-3 transition-colors ${
                                 onCategoryClick
                                     ? "hover:bg-(--bg-cream)/60"
                                     : ""
                             }`}
                         >
-                            <span
-                                aria-hidden="true"
+                            <StickerChip
+                                icon={getCategoryIconComponent(icon)}
+                                tint={detail.category?.color}
                                 data-testid="category-tile"
-                                className="flex w-10 shrink-0 items-center justify-center"
-                            >
-                                <StickerIcon
-                                    icon={getCategoryIconComponent(icon)}
-                                    tint={detail.category?.color}
-                                />
-                            </span>
+                            />
                             <div className="min-w-0 flex-1">
                                 <div className="flex min-w-0 items-center gap-1.5">
                                     {onCategoryClick ? (
                                         <button
                                             type="button"
                                             aria-haspopup="dialog"
-                                            onClick={() => onCategoryClick(id)}
+                                            onClick={() => {
+                                                feedback.routine("open");
+                                                onCategoryClick(id);
+                                            }}
                                             // Covers the row, so all of it is tappable
                                             className="min-w-0 cursor-pointer truncate text-left text-sm font-semibold text-(--text-ink) after:absolute after:inset-0 after:z-10 after:content-['']"
                                         >
@@ -163,7 +162,7 @@ export function CategoryProgressList({
                             </div>
                             <span
                                 data-testid="budget-figure"
-                                className={`shrink-0 text-sm font-bold ${
+                                className={`shrink-0 text-right text-sm font-bold ${
                                     isAlert
                                         ? "text-(--tone-over-text)"
                                         : "text-(--text-ink)"
@@ -175,17 +174,10 @@ export function CategoryProgressList({
                                     />
                                 ) : (
                                     <>
-                                        <CurrencyText
-                                            amount={Math.abs(remaining)}
-                                        />
-                                        {remaining < 0 ? (
-                                            " over"
-                                        ) : (
-                                            <span className="sr-only">
-                                                {" "}
-                                                left
-                                            </span>
-                                        )}
+                                        <CurrencyText formatted={left.figure} />{" "}
+                                        <span className="block text-xs font-medium text-(--text-muted)">
+                                            {left.word}
+                                        </span>
                                     </>
                                 )}
                             </span>

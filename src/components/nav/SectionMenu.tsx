@@ -135,7 +135,7 @@ function MenuList({ section, figures, pills }: MenuListProps) {
                             <Link
                                 to={sectionPagePath(section, id)}
                                 replace
-                                onClick={() => feedback.routine("tab")}
+                                onClick={() => feedback.routine("open")}
                                 className="flex min-h-16 items-center gap-3 text-(--text-ink) transition-press active:scale-[0.99]"
                             >
                                 <RowContent

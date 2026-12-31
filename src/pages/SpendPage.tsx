@@ -179,9 +179,9 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
     );
 
     return (
-        <div className={`space-y-5 pb-20 md:pb-12 ${className}`}>
+        <div className={`relative space-y-5 pb-20 md:pb-12 ${className}`}>
             {/* Phones take the page name and back link from the app header */}
-            <div className={isPhone ? "empty:hidden" : undefined}>
+            <div className={isPhone ? "relative empty:hidden" : "relative"}>
                 {!isPhone && <PageHeader title="Spend" actions={monthPicker} />}
                 {isPhone && activeTab === "expenses" && (
                     <SortAlertCard className="pb-1" />
@@ -190,7 +190,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
 
             {/* Sub-tabs, with the open tab's actions beside them */}
             {!isPhone && (
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <SegmentedTabs
                         tabs={SPEND_PAGES.map((tab) => {
                             const Icon = tab.icon;
@@ -213,7 +213,7 @@ export function SpendPage({ onNavigateTab, className = "" }: SpendPageProps) {
             )}
 
             {/* Embedded Sub-Tab Content: mounted once visited, animated cleanly on switch */}
-            <div className={isPhone ? undefined : "pt-1"}>
+            <div className={isPhone ? "relative" : "relative pt-1"}>
                 {(visitedTabs.expenses || activeTab === "expenses") && (
                     <m.div
                         initial={false}

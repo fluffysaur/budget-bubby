@@ -3,6 +3,7 @@ import { getCategoryIconComponent } from "../../../lib/categoryPresets";
 import type { BulkRow } from "../../../lib/bulkAddRows";
 import type { Category, SavingsGoal } from "../../../types/finance";
 import { StickerIcon } from "../../ui/stickers/StickerIcon";
+import { stickerWash } from "../../../lib/stickerWash";
 
 interface RowCategoryIconProps {
     row: BulkRow;
@@ -30,7 +31,7 @@ export function RowCategoryIcon({
         <StickerIcon
             icon={getCategoryIconComponent(category.icon)}
             tint={category.color}
-            className={bare ? "h-5 w-5" : "h-7 w-7"}
+            className={bare ? "h-5 w-5" : "h-6 w-6"}
         />
     ) : (
         <Tag className="h-4 w-4" strokeWidth={2.5} />
@@ -40,6 +41,7 @@ export function RowCategoryIcon({
     return (
         <span
             aria-hidden="true"
+            style={stickerWash(category?.color)}
             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
                 category
                     ? "border-transparent"

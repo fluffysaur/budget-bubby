@@ -25,7 +25,7 @@ import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import { toSgtDateString } from "../../lib/bubby/dates";
 import type { Category, Expense, ExpenseFilter } from "../../types/finance";
-import { StickerIcon } from "../ui/stickers/StickerIcon";
+import { StickerChip } from "../ui/stickers/StickerChip";
 
 export const RECENT_LIMIT = 5;
 const EMPTY_EXPENSES: Expense[] = [];
@@ -43,18 +43,16 @@ function shortDate(date: string): string {
 
 /** The category's sticker, as on the Expenses ledger. */
 function RowTile({ expense, cat }: { expense: Expense; cat?: Category }) {
-    const icon = expense.goal_id ? Target : getCategoryIconComponent(cat?.icon);
     return (
-        <span
-            aria-hidden="true"
+        <StickerChip
+            icon={
+                expense.goal_id ? Target : getCategoryIconComponent(cat?.icon)
+            }
+            tint={expense.goal_id ? undefined : cat?.color}
+            className="h-9 w-9"
+            iconClassName="h-7 w-7"
             data-testid="recent-tile"
-            className="flex h-9 w-9 shrink-0 items-center justify-center"
-        >
-            <StickerIcon
-                icon={icon}
-                tint={expense.goal_id ? undefined : cat?.color}
-            />
-        </span>
+        />
     );
 }
 

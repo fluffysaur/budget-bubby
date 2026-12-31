@@ -85,6 +85,7 @@ export function Bubby({
     loop,
 }: BubbyProps) {
     const instanceId = useId();
+    const uid = instanceId.replace(/[^a-zA-Z0-9_-]/g, "");
     const compact = size === "xs" || size === "mini";
     const idleAct = useBubbyIdle(idle && !loop && !compact, sleepy);
     // Feedback wins over the idle cycle
@@ -98,6 +99,9 @@ export function Bubby({
     let beak: BeakShape = face.beak;
     if (active === "celebrate") {
         eyes = "sparkle";
+        beak = "open";
+    } else if (active === "pat") {
+        eyes = "arc";
         beak = "open";
     } else if (active === "munch") {
         beak = "munch";
@@ -140,16 +144,16 @@ export function Bubby({
 
             <g data-layer="idle" className="bubby-idle">
                 <g data-layer="body" className="bubby-body">
-                    <BodyShape body={body} part="body" />
+                    <BodyShape body={body} part="body" uid={uid} />
                     {face.overlay === "rumble" && <Rumble />}
                     {scarf && (
                         <Scarf body={body} color={scarf} compact={compact} />
                     )}
                     <g data-layer="flipper-l" className="bubby-flipper-l">
-                        <BodyShape body={body} part="flipperL" />
+                        <BodyShape body={body} part="flipperL" uid={uid} />
                     </g>
                     <g data-layer="flipper-r">
-                        <BodyShape body={body} part="flipperR" />
+                        <BodyShape body={body} part="flipperR" uid={uid} />
                     </g>
                     <g data-layer="face" transform={FACE_ANCHOR[body]}>
                         <g className="bubby-face">
@@ -171,7 +175,7 @@ export function Bubby({
             {!compact && (
                 <g data-layer="fx-front">
                     {active === "celebrate" && <Sparkles />}
-                    {active === "reunion" && <Hearts />}
+                    {(active === "reunion" || active === "pat") && <Hearts />}
                     {active === "poof" && <Dust />}
                 </g>
             )}

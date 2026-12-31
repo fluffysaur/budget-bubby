@@ -12,25 +12,28 @@ describe("MeterBar", () => {
         expect(bar).toHaveAttribute("aria-valuemax", "100");
     });
 
-    it("uses the dedicated meter track token for the unfilled track", () => {
+    it("uses the flat 2D meter track token for the unfilled track", () => {
         render(<MeterBar value={50} max={100} />);
-        expect(screen.getByRole("progressbar")).toHaveClass(
-            "bg-(--meter-track)",
-        );
+        const bar = screen.getByRole("progressbar");
+        expect(bar).toHaveClass("bg-(--meter-track)");
+        expect(bar.className).not.toContain("shadow-(--meter-track-inset)");
     });
 
-    it("automatically derives spend tone from percentage", () => {
+    it("automatically derives spend tone and pastel gradient from percentage", () => {
         const { rerender } = render(<MeterBar value={50} max={100} />);
         let fill = screen.getByRole("progressbar").firstElementChild;
         expect(fill?.className).toContain("bg-(--tone-ok)");
+        expect(fill?.className).toContain("bg-(image:--bar-grad-ok)");
 
         rerender(<MeterBar value={85} max={100} />);
         fill = screen.getByRole("progressbar").firstElementChild;
         expect(fill?.className).toContain("bg-(--tone-near)");
+        expect(fill?.className).toContain("bg-(image:--bar-grad-near)");
 
         rerender(<MeterBar value={110} max={100} />);
         fill = screen.getByRole("progressbar").firstElementChild;
         expect(fill?.className).toContain("bg-(--tone-over)");
+        expect(fill?.className).toContain("bg-(image:--bar-grad-over)");
     });
 
     it("allows tone prop override", () => {
