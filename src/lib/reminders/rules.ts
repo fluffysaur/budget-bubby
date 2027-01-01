@@ -29,7 +29,10 @@ import {
     formatSGDEstimate,
     formatSGDTarget,
 } from "../currency";
-import { isSpendableCategory } from "../financialFormulas";
+import {
+    getMemberExpenseShare,
+    isSpendableCategory,
+} from "../financialFormulas";
 import { DEFAULT_PAYDAY_DAY, getSetAsideItems } from "../setAside";
 import type { GoalStatusChange } from "../roadmap/alerts";
 import { getUnpaidCardCycles } from "../creditCardCycles";
@@ -507,7 +510,9 @@ export function checkPartnerSharedSpendReminders(
         const partnerName =
             members.find((m) => m.id === payerId)?.display_name || "Partner";
         const yourShare = list.reduce(
-            (sum, exp) => sum + exp.amount * (1 - (exp.split_ratio ?? 0.5)),
+            (sum, exp) =>
+                sum +
+                getMemberExpenseShare(exp, activeMemberId, activeMemberId),
             0,
         );
         const latest = list.reduce((a, b) =>

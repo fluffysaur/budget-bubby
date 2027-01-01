@@ -1,12 +1,17 @@
 /**
  * Weekly recap ("Last Week"), shown on Home from Monday until it is
  * acknowledged or Thursday comes, about the previous Mon-Sun (SGT).
- * Household perspective, because Bubby is shared. There is always a win,
+ * Bubby is shared, so fed days are always the household's; spend follows the
+ * view (pass expenses through `recapExpensesFor`). There is always a win,
  * and the days both partners fed Bubby are shown as a row of dots.
  */
 
 import type { DailyCheckin, Expense } from "../../types/finance";
 import { formatSGD } from "../currency";
+import {
+    getExpenseCategoryForMember,
+    getMemberExpenseShare,
+} from "../financialFormulas";
 import { addDays, daysBetween, mondayOf } from "./dates";
 import { deriveCondition, foodByMemberDay, type BubbyBody } from "./body";
 import type { FeedEvent } from "./sources";
@@ -62,6 +67,7 @@ export interface WeeklyRecap {
 
 export interface RecapInputs {
     week: RecapWeek;
+    /** Already scoped to the view with `recapExpensesFor`. */
     expenses: Expense[];
     checkins: DailyCheckin[];
     /** Feed events (see sources.ts), for body changes and fed days. */
@@ -78,6 +84,22 @@ const BODY_WIN: Record<Exclude<BubbyBody, "regular">, string> = {
 
 function inRange(date: string, start: string, end: string): boolean {
     return date >= start && date <= end;
+}
+
+/**
+ * Expenses as one member sees them: their share, under their category.
+ * Without a member (household view) the list is returned as is.
+ */
+export function recapExpensesFor(
+    expenses: Expense[],
+    memberId?: string,
+): Expense[] {
+    if (!memberId) return expenses;
+    return expenses.map((e) => ({
+        ...e,
+        amount: getMemberExpenseShare(e, memberId, memberId),
+        category_id: getExpenseCategoryForMember(e, memberId) ?? null,
+    }));
 }
 
 export function spendBetween(
@@ -119,6 +141,7 @@ export function buildWeeklyRecap(inputs: RecapInputs): WeeklyRecap {
     }
     let topCategory: WeeklyRecap["topCategory"] = null;
     for (const [categoryId, amount] of byCategory) {
+        if (amount <= 0) continue;
         if (!topCategory || amount > topCategory.amount) {
             topCategory = {
                 categoryId,

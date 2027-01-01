@@ -55,6 +55,7 @@ import {
     onAppEvent,
 } from "../../lib/appEvents";
 import {
+    recapExpensesFor,
     recapMonths,
     spendBetween,
     type RecapWeek,
@@ -174,8 +175,11 @@ export interface HomeAlertsCarouselProps {
     today?: string;
 }
 
-/** Last week's household spend, only fetched while a recap is due. */
-function useRecapSpent(week: RecapWeek | null): {
+/** Last week's spend for the view, only fetched while a recap is due. */
+function useRecapSpent(
+    week: RecapWeek | null,
+    memberId?: string,
+): {
     spent: number | null;
     settled: boolean;
 } {
@@ -200,10 +204,23 @@ function useRecapSpent(week: RecapWeek | null): {
                 ? a.data
                 : [...a.data, ...(b.data ?? NO_EXPENSES)];
         return {
-            spent: spendBetween(all, week.start, week.end),
+            spent: spendBetween(
+                recapExpensesFor(all, memberId),
+                week.start,
+                week.end,
+            ),
             settled: true,
         };
-    }, [week, a.data, a.isError, b.data, b.isError, monthA, monthB]);
+    }, [
+        week,
+        memberId,
+        a.data,
+        a.isError,
+        b.data,
+        b.isError,
+        monthA,
+        monthB,
+    ]);
 }
 
 function AlertSlide({
@@ -328,7 +345,7 @@ export function HomeAlertsCarousel({
     className = "",
     today,
 }: HomeAlertsCarouselProps) {
-    const recap = useRecapSpent(recapWeek);
+    const recap = useRecapSpent(recapWeek, memberId);
     const recapSpent = recap.spent;
 
     const [dismissed, setDismissed] = useState<DismissedAlerts>(() =>
@@ -727,6 +744,7 @@ export function HomeAlertsCarousel({
                         <Suspense fallback={null}>
                             <WeeklyRecapCard
                                 week={recapWeek}
+                                memberId={memberId}
                                 weeklyBudget={weeklyBudget}
                                 onSeeSpend={handleRecapSeeSpend}
                                 onAcknowledged={handleRecapDone}
