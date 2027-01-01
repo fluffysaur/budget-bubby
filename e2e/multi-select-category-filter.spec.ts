@@ -9,6 +9,8 @@ test.describe("Multi-select category filter", () => {
         page,
         isMobile,
     }) => {
+        // Demo spends live in Oct 2026, and the picker opens on the current year
+        await page.clock.setFixedTime(new Date("2026-10-28T12:00:00+08:00"));
         await page.goto("/spend/expenses");
 
         // Switch month to Oct 2026 where mock seed expenses live.
