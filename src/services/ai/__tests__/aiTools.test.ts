@@ -307,6 +307,60 @@ describe("aiTools", () => {
             expect(byAmount.totalCount).toBe(3);
         });
 
+        it("counts a member's share of shared expenses, whoever paid", async () => {
+            vi.spyOn(financeService, "getExpenses").mockResolvedValue([
+                {
+                    ...baseExpense,
+                    id: "exp-partner-shared",
+                    payer_id: "mem-2",
+                    category_id: "cat-other",
+                    partner_category_id: "cat-food",
+                    date: "2026-11-20",
+                    item: "Dinner",
+                    amount: 100,
+                    is_shared: true,
+                    split_ratio: 0.3,
+                },
+                {
+                    ...baseExpense,
+                    id: "exp-partner-own",
+                    payer_id: "mem-2",
+                    category_id: "cat-food",
+                    date: "2026-11-19",
+                    item: "Snack",
+                    amount: 5,
+                },
+                {
+                    ...baseExpense,
+                    id: "exp-own",
+                    category_id: "cat-food",
+                    date: "2026-11-18",
+                    item: "Lunch",
+                    amount: 10,
+                },
+            ]);
+            const read = (perspective: string) =>
+                executeReadTool(
+                    "getExpenses",
+                    { month: "2026-11", categoryId: "cat-food" },
+                    { ...context, perspective, activeMemberId: "mem-1" },
+                );
+
+            const mine = await read("mem-1");
+            expect(mine.totalAmount).toBe(40);
+            expect(rows(mine)).toMatchObject([
+                {
+                    id: "exp-partner-shared",
+                    amount: 30,
+                    fullAmount: 100,
+                    category: "Food & Dining",
+                },
+                { id: "exp-own", amount: 10 },
+            ]);
+
+            expect((await read("household")).totalAmount).toBe(115);
+        });
+
         it("passes goalId through to the finance service filter", async () => {
             const spy = mockExpenses();
             await executeReadTool(

@@ -5,6 +5,11 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { financeService } from "../financeService";
+import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
+import {
+    getExpenseCategoryForMember,
+    getMemberExpenseShare,
+} from "../../lib/financialFormulas";
 import { queryClient as defaultQueryClient } from "../../lib/queryClient";
 import { keys } from "../../lib/queryKeys";
 import { generateUuid } from "../../lib/uuid";
@@ -143,7 +148,7 @@ export const BUBBY_TOOLS: AiToolDefinition[] = [
     {
         name: "getExpenses",
         description:
-            "List expenses for a given month or search query. Defaults to the current month. Expenses funded from a savings goal have goalName set and category null; they are not uncategorised. Use sortBy 'amount' for top or biggest expenses.",
+            "List expenses for a given month or search query. Defaults to the current month. Expenses funded from a savings goal have goalName set and category null; they are not uncategorised. Use sortBy 'amount' for top or biggest expenses. In a member's view, amounts and totals are that member's share of shared expenses; fullAmount is the whole price.",
         parameters: {
             type: "object",
             properties: {
@@ -436,16 +441,17 @@ export async function executeReadTool(
                 100,
             );
 
-            const [expenses, categories, goals] = await Promise.all([
+            // A member's view counts their share, under their own category, so
+            // those filters run here rather than in the query
+            const isMemberView = context.perspective !== "household";
+            const memberId = isMemberView ? context.activeMemberId : undefined;
+
+            const [allExpenses, categories, goals] = await Promise.all([
                 financeService.getExpenses({
                     month,
                     search,
-                    categoryId,
+                    categoryId: isMemberView ? undefined : categoryId,
                     goalId,
-                    payerId:
-                        context.perspective !== "household"
-                            ? context.activeMemberId
-                            : undefined,
                 }),
                 financeService.getCategories(),
                 financeService.getGoals(),
@@ -453,6 +459,29 @@ export async function executeReadTool(
 
             const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
             const goalMap = new Map(goals.map((g) => [g.id, g.title]));
+            const expenses = allExpenses
+                .filter(
+                    (e) =>
+                        isExpenseVisibleForPerspective(
+                            e,
+                            context.perspective,
+                            memberId,
+                        ) &&
+                        (!isMemberView ||
+                            !categoryId ||
+                            getExpenseCategoryForMember(e, memberId) ===
+                                categoryId),
+                )
+                .map((e) => ({
+                    ...e,
+                    category_id: getExpenseCategoryForMember(e, memberId),
+                    amount: getMemberExpenseShare(
+                        e,
+                        memberId,
+                        context.perspective,
+                    ),
+                    fullAmount: e.amount,
+                }));
             const totalAmount = expenses.reduce((sum, e) => sum + e.amount, 0);
             const goalSpendTotal = expenses.reduce(
                 (sum, e) => (e.goal_id ? sum + e.amount : sum),
@@ -481,6 +510,9 @@ export async function executeReadTool(
                         date: e.date,
                         item: e.item,
                         amount: e.amount,
+                        ...(isMemberView && e.is_shared
+                            ? { fullAmount: e.fullAmount }
+                            : {}),
                         category: e.category_id
                             ? (categoryMap.get(e.category_id) ??
                               "Uncategorized")
