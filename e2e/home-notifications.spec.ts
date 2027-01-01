@@ -26,7 +26,8 @@ test.describe("Home notifications", () => {
         const link = slot(page).getByRole("button", {
             name: /^\d+ more notifications$/,
         });
-        const more = parseInt(await link.innerText(), 10);
+        // Not innerText: WebKit reads it as empty while the slot slides open
+        const more = parseInt((await link.textContent()) ?? "", 10);
         const badge = page.getByTestId("notification-badge-count");
         await expect(badge).toHaveText(String(more + 1));
 
