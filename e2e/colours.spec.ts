@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 
-const OCEAN = "rgb(143, 189, 242)";
+const OCEAN = "rgb(31, 95, 168)";
+/** The scarf stays pale in bold themes. */
+const OCEAN_SCARF = "rgb(143, 189, 242)";
 
 test.describe("Colours", () => {
     test.beforeEach(async ({ page }) => {
@@ -70,6 +72,40 @@ test.describe("Colours", () => {
         ).toBeChecked();
     });
 
+    for (const textSize of ["100%", "130%"]) {
+        test(`a bold theme's Home block ends behind the notification at ${textSize} text`, async ({
+            page,
+            isMobile,
+        }) => {
+            if (isMobile)
+                await page.setViewportSize({ width: 360, height: 780 });
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            await page.addInitScript((size) => {
+                localStorage.setItem("budget_buddy_accent", "ocean");
+                document.documentElement.style.fontSize = size;
+            }, textSize);
+            await page.goto("/");
+
+            const slot = page.getByTestId("home-notification");
+            const action = slot.getByRole("button").first();
+            await expect(action).toBeVisible();
+            await expect(action).toHaveCSS("background-color", OCEAN);
+            await expect(action).toHaveCSS("color", "rgb(255, 255, 255)");
+            await expect(page.getByTestId("home-sky-cloud").first()).toBeHidden();
+
+            await expect(async () => {
+                const block = await page.getByTestId("home-block").boundingBox();
+                const row = await slot
+                    .locator('[data-testid^="notification-"]')
+                    .first()
+                    .boundingBox();
+                const end = block!.y + block!.height;
+                expect(end).toBeGreaterThan(row!.y);
+                expect(end).toBeLessThan(row!.y + row!.height);
+            }).toPass();
+        });
+    }
+
     test("the Bubby sheet opens it, and the switcher wears the same colour", async ({
         page,
         isMobile,
@@ -96,7 +132,7 @@ test.describe("Colours", () => {
         await page.getByRole("option", { name: "Alex" }).click();
         await expect(page.getByTestId("perspective-initial")).toHaveCSS(
             "background-color",
-            OCEAN,
+            OCEAN_SCARF,
         );
     });
 });

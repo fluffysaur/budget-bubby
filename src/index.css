@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* The bold App Themes: same list as BOLD_THEMES in lib/personalColours */
+@custom-variant bold (&:where([data-accent="slate"] *, [data-accent="ocean"] *, [data-accent="pine"] *));
 
 /* Self-hosted Variable Fonts */
 @font-face {
@@ -220,6 +222,7 @@
     /* Buttons: flat peony for the main one. Neutral ones use --control, which
        is white on coloured pages and oat on white surfaces (see @layer base) */
     --button-main: #f19cd2;
+    --button-main-ink: var(--text-on-pastel);
     --button-danger: #fdd8d1;
     --button-danger-ink: #9f1f12;
     --tab-on: #ffffff;
@@ -256,6 +259,8 @@
     --pastel-mint-dark: #86efac;
     --pastel-pink: #fcbffa;
     --pastel-pink-light: #fcdef6;
+    /* The piggy bank is pink in every theme */
+    --piggy: #fcbffa;
     --pastel-cream: var(--bg-cream);
 
     /* Tone tokens: sorbet meter fills, their washes, text and inner rims */
@@ -419,6 +424,7 @@
     --pastel-mint-dark: #4ade80;
     --pastel-pink: #f59bf2;
     --pastel-pink-light: #451b43;
+    --piggy: #f59bf2;
     --pastel-cream: var(--bg-cream);
 
     /* Tone tokens: sorbet meter fills, their washes and text */
@@ -449,8 +455,11 @@
 }
 
 /* App Theme: the colour each phone picks (lib/accent). Peony is :root above.
-   Only main buttons, selected states, focus rings and the Home sky change;
-   money, category and section colours stay put. Swatches carry their own
+   Lilac and Honey recolour the page but keep the soft look. Slate, Ocean and
+   Pine are bold: deep buttons with white labels, no clouds, and a solid block
+   behind the top of Home. On track, set aside and category colours stay put.
+   The purple and pink palette steps are overridden for text on tints. A token
+   in a light block needs its dark value too. Swatches carry their own
    data-accent, so Peony needs its fills here too. */
 [data-accent="peony"] {
     --button-main: #f19cd2;
@@ -480,6 +489,41 @@
     --sky-night-1: #e9e8fd;
     --sky-night-2: #eae5fc;
     --sky-night-3: #f1ebfe;
+    --bg-cream: #faf8fe;
+    --oat: #ece7f6;
+    --border-subtle: #e6e0f2;
+    --border-field: #8a80a3;
+    --text-ink: #211c2b;
+    --text-muted: #5d546d;
+    --text-faint: #6c637c;
+    --text-on-pastel: #211c2b;
+    --meter-track: #e4ddf1;
+    --chart-line: #7c3aed;
+    --pastel-lilac: #d9c8f8;
+    --pastel-lilac-light: #eee7fc;
+    --pastel-lilac-dark: #a98ae8;
+    --pastel-pink: #e6d5fa;
+    --pastel-pink-light: #f3ebfd;
+    --accent-lilac: #d9c8f8;
+    --accent-lilac-subtle: #eee7fc;
+    --accent-pink: #e6d5fa;
+    --accent-pink-subtle: #f3ebfd;
+    --wash-transport: #eee7fc;
+    --wash-fun: #f3ebfd;
+    --bar-grad-spend: linear-gradient(90deg, #dccbfa 0%, #b594f0 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #dccbfa 0%, #b594f0 100%);
+    --sticker-lilac: #d9c8f8;
+    --sticker-pink: #e6d5fa;
+    --color-purple-300: #4c2a91;
+    --color-purple-700: #4c2a91;
+    --color-purple-800: #4c2a91;
+    --color-purple-900: #4c2a91;
+    --color-pink-200: #4c2a91;
+    --color-pink-800: #4c2a91;
+    --color-pink-900: #4c2a91;
+    --color-purple-500: #7c3aed;
+    --color-violet-300: #7c3aed;
+    --color-violet-500: #7c3aed;
 }
 
 .dark[data-accent="lilac"],
@@ -501,6 +545,44 @@
     --sky-night-1: #2a2742;
     --sky-night-2: #2a2642;
     --sky-night-3: #2f2742;
+    --bg-cream: #1c1a24;
+    --bg-card: #25222f;
+    --bg-elevated: #2f2b3b;
+    --tab-on: #564d6d;
+    --oat: #37324a;
+    --border-subtle: #393448;
+    --border-field: #857ca0;
+    --text-ink: #f8f5fd;
+    --text-muted: #bab1cc;
+    --text-faint: #a59bb9;
+    --text-on-pastel: #211c2b;
+    --meter-track: #121017;
+    --chart-line: #c4b5fd;
+    --pastel-lilac: #c0a4f0;
+    --pastel-lilac-light: #362a57;
+    --pastel-lilac-dark: #a582e6;
+    --pastel-pink: #cdb4f5;
+    --pastel-pink-light: #3a2f5a;
+    --accent-lilac: #c0a4f0;
+    --accent-lilac-subtle: #362a57;
+    --accent-pink: #cdb4f5;
+    --accent-pink-subtle: #3a2f5a;
+    --wash-transport: #362a57;
+    --wash-fun: #3a2f5a;
+    --bar-grad-spend: linear-gradient(90deg, #7a5cb8 0%, #c0a4f0 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #7a5cb8 0%, #c0a4f0 100%);
+    --sticker-lilac: #d9c8f8;
+    --sticker-pink: #e6d5fa;
+    --color-purple-300: #dccdf8;
+    --color-purple-700: #dccdf8;
+    --color-purple-800: #dccdf8;
+    --color-purple-900: #dccdf8;
+    --color-pink-200: #dccdf8;
+    --color-pink-800: #dccdf8;
+    --color-pink-900: #dccdf8;
+    --color-purple-500: #c4b5fd;
+    --color-violet-300: #c4b5fd;
+    --color-violet-500: #c4b5fd;
 }
 
 [data-accent="honey"] {
@@ -521,6 +603,46 @@
     --sky-night-1: #f0edec;
     --sky-night-2: #f5eae3;
     --sky-night-3: #fff6d8;
+    --bg-cream: #fdf9ef;
+    --oat: #f3ead6;
+    --border-subtle: #ece1c9;
+    --border-field: #8f7e5b;
+    --text-ink: #262014;
+    --text-muted: #64583f;
+    --text-faint: #716549;
+    --text-on-pastel: #262014;
+    --meter-track: #ece0c6;
+    --chart-line: #b5851a;
+    --pastel-lilac: #f6dc96;
+    --pastel-lilac-light: #fdf1cf;
+    --pastel-lilac-dark: #d9a83a;
+    --pastel-pink: #fbd9b5;
+    --pastel-pink-light: #fdeedd;
+    --accent-lilac: #f6dc96;
+    --accent-lilac-subtle: #fdf1cf;
+    --accent-pink: #fbd9b5;
+    --accent-pink-subtle: #fdeedd;
+    --wash-transport: #fdf1cf;
+    --wash-fun: #fdeedd;
+    --bar-grad-spend: linear-gradient(90deg, #fbd3ae 0%, #f0a566 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #fbd3ae 0%, #f0a566 100%);
+    --sticker-lilac: #f6dc96;
+    --sticker-pink: #fbd9b5;
+    --color-purple-300: #5c4310;
+    --color-purple-700: #5c4310;
+    --color-purple-800: #5c4310;
+    --color-purple-900: #5c4310;
+    --color-pink-200: #5c4310;
+    --color-pink-800: #5c4310;
+    --color-pink-900: #5c4310;
+    --color-purple-500: #b5851a;
+    --color-violet-300: #b5851a;
+    --color-violet-500: #b5851a;
+    --tone-over: #d9634a;
+    --tone-over-bg: #fdebe6;
+    --tone-over-text: #7f1d12;
+    --tone-over-rim: inset 0 0 0 1px rgba(127, 29, 18, 0.14);
+    --bar-grad-over: linear-gradient(90deg, #f2a08d 0%, #d9634a 100%);
 }
 
 .dark[data-accent="honey"],
@@ -542,14 +664,57 @@
     --sky-night-1: #302c32;
     --sky-night-2: #31292c;
     --sky-night-3: #3c321e;
+    --bg-cream: #1f1c16;
+    --bg-card: #29251d;
+    --bg-elevated: #332e25;
+    --tab-on: #5f553f;
+    --oat: #3c362a;
+    --border-subtle: #3e382c;
+    --border-field: #897d62;
+    --text-ink: #fcf8ee;
+    --text-muted: #c6baa1;
+    --text-faint: #afa38a;
+    --text-on-pastel: #262014;
+    --meter-track: #14120d;
+    --chart-line: #ecc765;
+    --pastel-lilac: #ecc765;
+    --pastel-lilac-light: #41351a;
+    --pastel-lilac-dark: #c99a33;
+    --pastel-pink: #f0b48e;
+    --pastel-pink-light: #452f22;
+    --accent-lilac: #ecc765;
+    --accent-lilac-subtle: #41351a;
+    --accent-pink: #f0b48e;
+    --accent-pink-subtle: #452f22;
+    --wash-transport: #41351a;
+    --wash-fun: #452f22;
+    --bar-grad-spend: linear-gradient(90deg, #b5764a 0%, #f0b48e 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #b5764a 0%, #f0b48e 100%);
+    --sticker-lilac: #f6dc96;
+    --sticker-pink: #fbd9b5;
+    --color-purple-300: #f8e3ad;
+    --color-purple-700: #f8e3ad;
+    --color-purple-800: #f8e3ad;
+    --color-purple-900: #f8e3ad;
+    --color-pink-200: #f8e3ad;
+    --color-pink-800: #f8e3ad;
+    --color-pink-900: #f8e3ad;
+    --color-purple-500: #ecc765;
+    --color-violet-300: #ecc765;
+    --color-violet-500: #ecc765;
+    --tone-over: #f08a72;
+    --tone-over-bg: #46241d;
+    --tone-over-text: #ffd5ca;
+    --tone-over-rim: 0 0 #0000;
+    --bar-grad-over: linear-gradient(90deg, #a8503d 0%, #f08a72 100%);
 }
 
 [data-accent="ocean"] {
-    --button-main: #8fbdf2;
-    --selected: #c4e8f4;
-    --selected-light: #e2f4fa;
+    --button-main: #1f5fa8;
+    --selected: #b9d6f6;
+    --selected-light: #e1eefc;
     --peony: #4d8dd8;
-    --pill-home: var(--selected-light);
+    --pill-home: #b9d6f6;
     --sky-morning-1: #e6f1fd;
     --sky-morning-2: #e2f6f6;
     --sky-morning-3: #e6e9fd;
@@ -562,15 +727,59 @@
     --sky-night-1: #e4eafd;
     --sky-night-2: #e9e6fc;
     --sky-night-3: #e6f1fd;
+    --bg-cream: #f5f9fd;
+    --oat: #e3edf7;
+    --border-subtle: #d9e5f1;
+    --border-field: #768ba3;
+    --text-ink: #17202b;
+    --text-muted: #495b6f;
+    --text-faint: #5b6c81;
+    --text-on-pastel: #17202b;
+    --meter-track: #d9e5f1;
+    --chart-line: #4d8dd8;
+    --pastel-lilac: #b9d6f6;
+    --pastel-lilac-light: #e1eefc;
+    --pastel-lilac-dark: #73abec;
+    --pastel-pink: #9cc6f3;
+    --pastel-pink-light: #eaf3fd;
+    --accent-lilac: #b9d6f6;
+    --accent-lilac-subtle: #e1eefc;
+    --accent-pink: #9cc6f3;
+    --accent-pink-subtle: #eaf3fd;
+    --wash-transport: #e1eefc;
+    --wash-fun: #eaf3fd;
+    --bar-grad-spend: linear-gradient(90deg, #b5d4f7 0%, #73abec 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #b5d4f7 0%, #73abec 100%);
+    --sticker-lilac: #b9d6f6;
+    --sticker-pink: #9cc6f3;
+    --color-purple-300: #173f6b;
+    --color-purple-700: #173f6b;
+    --color-purple-800: #173f6b;
+    --color-purple-900: #173f6b;
+    --color-pink-200: #173f6b;
+    --color-pink-800: #173f6b;
+    --color-pink-900: #173f6b;
+    --color-purple-500: #4d8dd8;
+    --color-violet-300: #4d8dd8;
+    --color-violet-500: #4d8dd8;
+    --tone-over: #d9634a;
+    --tone-over-bg: #fdebe6;
+    --tone-over-text: #7f1d12;
+    --tone-over-rim: inset 0 0 0 1px rgba(127, 29, 18, 0.14);
+    --bar-grad-over: linear-gradient(90deg, #f2a08d 0%, #d9634a 100%);
+    --home-block: #1f5fa8;
+    --pill-spend: #b9d6f6;
+    --pill-accounts: #b9d6f6;
+    --pill-plan: #b9d6f6;
 }
 
 .dark[data-accent="ocean"],
 .dark [data-accent="ocean"] {
-    --button-main: #8ab8ee;
-    --selected: #8fd3e6;
-    --selected-light: #3a4147;
+    --button-main: #2f74c4;
+    --selected: #8ab8ee;
+    --selected-light: #1f3650;
     --peony: #5a97de;
-    --pill-home: var(--selected-light);
+    --pill-home: #21436b;
     --sky-morning-1: #1f2f42;
     --sky-morning-2: #1c3538;
     --sky-morning-3: #262a45;
@@ -583,14 +792,61 @@
     --sky-night-1: #232b42;
     --sky-night-2: #292843;
     --sky-night-3: #1f2f42;
+    --bg-cream: #151b23;
+    --bg-card: #1c242e;
+    --bg-elevated: #25303c;
+    --tab-on: #415468;
+    --oat: #29343f;
+    --border-subtle: #2c3947;
+    --border-field: #70849a;
+    --text-ink: #f2f7fd;
+    --text-muted: #a5b5c7;
+    --text-faint: #92a4b7;
+    --text-on-pastel: #17202b;
+    --meter-track: #0e1217;
+    --chart-line: #8fc0f5;
+    --pastel-lilac: #8ab8ee;
+    --pastel-lilac-light: #1f3650;
+    --pastel-lilac-dark: #8ab8ee;
+    --pastel-pink: #a3c8f2;
+    --pastel-pink-light: #233849;
+    --accent-lilac: #8ab8ee;
+    --accent-lilac-subtle: #1f3650;
+    --accent-pink: #a3c8f2;
+    --accent-pink-subtle: #233849;
+    --wash-transport: #1f3650;
+    --wash-fun: #233849;
+    --bar-grad-spend: linear-gradient(90deg, #40719f 0%, #8fc0f5 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #40719f 0%, #8fc0f5 100%);
+    --sticker-lilac: #b9d6f6;
+    --sticker-pink: #9cc6f3;
+    --color-purple-300: #cfe4fc;
+    --color-purple-700: #cfe4fc;
+    --color-purple-800: #cfe4fc;
+    --color-purple-900: #cfe4fc;
+    --color-pink-200: #cfe4fc;
+    --color-pink-800: #cfe4fc;
+    --color-pink-900: #cfe4fc;
+    --color-purple-500: #8fc0f5;
+    --color-violet-300: #8fc0f5;
+    --color-violet-500: #8fc0f5;
+    --tone-over: #f08a72;
+    --tone-over-bg: #46241d;
+    --tone-over-text: #ffd5ca;
+    --tone-over-rim: 0 0 #0000;
+    --bar-grad-over: linear-gradient(90deg, #a8503d 0%, #f08a72 100%);
+    --home-block: #183a61;
+    --pill-spend: #21436b;
+    --pill-accounts: #21436b;
+    --pill-plan: #21436b;
 }
 
 [data-accent="pine"] {
-    --button-main: #7fb5ad;
-    --selected: #dfe6b8;
-    --selected-light: #eff2dc;
-    --peony: #4b918a;
-    --pill-home: var(--selected-light);
+    --button-main: #1f5a52;
+    --selected: #b4d8d2;
+    --selected-light: #e0f0ed;
+    --peony: #4f968f;
+    --pill-home: #b4d8d2;
     --sky-morning-1: #e2f3f0;
     --sky-morning-2: #f3f6dc;
     --sky-morning-3: #dfeef3;
@@ -603,15 +859,59 @@
     --sky-night-1: #e3ebf7;
     --sky-night-2: #e5e9f6;
     --sky-night-3: #e2f3f0;
+    --bg-cream: #f5f9f8;
+    --oat: #e2ecea;
+    --border-subtle: #d8e5e2;
+    --border-field: #748c88;
+    --text-ink: #18211f;
+    --text-muted: #485b57;
+    --text-faint: #5c6f6b;
+    --text-on-pastel: #18211f;
+    --meter-track: #d8e5e2;
+    --chart-line: #4b918a;
+    --pastel-lilac: #b4d8d2;
+    --pastel-lilac-light: #e0f0ed;
+    --pastel-lilac-dark: #6fb0a7;
+    --pastel-pink: #97c8c0;
+    --pastel-pink-light: #e9f5f2;
+    --accent-lilac: #b4d8d2;
+    --accent-lilac-subtle: #e0f0ed;
+    --accent-pink: #97c8c0;
+    --accent-pink-subtle: #e9f5f2;
+    --wash-transport: #e0f0ed;
+    --wash-fun: #e9f5f2;
+    --bar-grad-spend: linear-gradient(90deg, #b2d8d2 0%, #6fb0a7 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #b2d8d2 0%, #6fb0a7 100%);
+    --sticker-lilac: #b4d8d2;
+    --sticker-pink: #97c8c0;
+    --color-purple-300: #1a4a44;
+    --color-purple-700: #1a4a44;
+    --color-purple-800: #1a4a44;
+    --color-purple-900: #1a4a44;
+    --color-pink-200: #1a4a44;
+    --color-pink-800: #1a4a44;
+    --color-pink-900: #1a4a44;
+    --color-purple-500: #4b918a;
+    --color-violet-300: #4b918a;
+    --color-violet-500: #4b918a;
+    --tone-over: #d9634a;
+    --tone-over-bg: #fdebe6;
+    --tone-over-text: #7f1d12;
+    --tone-over-rim: inset 0 0 0 1px rgba(127, 29, 18, 0.14);
+    --bar-grad-over: linear-gradient(90deg, #f2a08d 0%, #d9634a 100%);
+    --home-block: #1f5a52;
+    --pill-spend: #b4d8d2;
+    --pill-accounts: #b4d8d2;
+    --pill-plan: #b4d8d2;
 }
 
 .dark[data-accent="pine"],
 .dark [data-accent="pine"] {
-    --button-main: #7cb1a9;
-    --selected: #c9d18b;
-    --selected-light: #444137;
+    --button-main: #2d786e;
+    --selected: #86bdb4;
+    --selected-light: #1f3b37;
     --peony: #569a93;
-    --pill-home: var(--selected-light);
+    --pill-home: #204540;
     --sky-morning-1: #1b3432;
     --sky-morning-2: #2e331f;
     --sky-morning-3: #1d2f38;
@@ -624,14 +924,61 @@
     --sky-night-1: #212d3b;
     --sky-night-2: #242a3c;
     --sky-night-3: #1b3432;
+    --bg-cream: #151c1b;
+    --bg-card: #1c2524;
+    --bg-elevated: #25312f;
+    --tab-on: #40544f;
+    --oat: #293634;
+    --border-subtle: #2c3b38;
+    --border-field: #6d8581;
+    --text-ink: #f2f9f7;
+    --text-muted: #a4b8b4;
+    --text-faint: #91a5a1;
+    --text-on-pastel: #18211f;
+    --meter-track: #0e1312;
+    --chart-line: #8cc5bc;
+    --pastel-lilac: #86bdb4;
+    --pastel-lilac-light: #1f3b37;
+    --pastel-lilac-dark: #86bdb4;
+    --pastel-pink: #9dccc4;
+    --pastel-pink-light: #233b38;
+    --accent-lilac: #86bdb4;
+    --accent-lilac-subtle: #1f3b37;
+    --accent-pink: #9dccc4;
+    --accent-pink-subtle: #233b38;
+    --wash-transport: #1f3b37;
+    --wash-fun: #233b38;
+    --bar-grad-spend: linear-gradient(90deg, #3f7a72 0%, #8cc5bc 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #3f7a72 0%, #8cc5bc 100%);
+    --sticker-lilac: #b4d8d2;
+    --sticker-pink: #97c8c0;
+    --color-purple-300: #cdeae5;
+    --color-purple-700: #cdeae5;
+    --color-purple-800: #cdeae5;
+    --color-purple-900: #cdeae5;
+    --color-pink-200: #cdeae5;
+    --color-pink-800: #cdeae5;
+    --color-pink-900: #cdeae5;
+    --color-purple-500: #8cc5bc;
+    --color-violet-300: #8cc5bc;
+    --color-violet-500: #8cc5bc;
+    --tone-over: #f08a72;
+    --tone-over-bg: #46241d;
+    --tone-over-text: #ffd5ca;
+    --tone-over-rim: 0 0 #0000;
+    --bar-grad-over: linear-gradient(90deg, #a8503d 0%, #f08a72 100%);
+    --home-block: #1a423c;
+    --pill-spend: #204540;
+    --pill-accounts: #204540;
+    --pill-plan: #204540;
 }
 
 [data-accent="slate"] {
-    --button-main: #a9bacd;
-    --selected: #e6dccb;
-    --selected-light: #f2eee5;
+    --button-main: #2f4560;
+    --selected: #c6d3e1;
+    --selected-light: #e6ecf3;
     --peony: #718aa6;
-    --pill-home: var(--selected-light);
+    --pill-home: #c6d3e1;
     --sky-morning-1: #e9eef4;
     --sky-morning-2: #f4efe5;
     --sky-morning-3: #e4e9f2;
@@ -644,15 +991,59 @@
     --sky-night-1: #e6e9f9;
     --sky-night-2: #e8e6f6;
     --sky-night-3: #e9eef4;
+    --bg-cream: #f6f7f9;
+    --oat: #e7ebf0;
+    --border-subtle: #dfe4ea;
+    --border-field: #7f8a98;
+    --text-ink: #1b2026;
+    --text-muted: #4e5965;
+    --text-faint: #626d79;
+    --text-on-pastel: #1b2026;
+    --meter-track: #dfe4ea;
+    --chart-line: #718aa6;
+    --pastel-lilac: #c6d3e1;
+    --pastel-lilac-light: #e6ecf3;
+    --pastel-lilac-dark: #869db8;
+    --pastel-pink: #a9bed4;
+    --pastel-pink-light: #edf1f6;
+    --accent-lilac: #c6d3e1;
+    --accent-lilac-subtle: #e6ecf3;
+    --accent-pink: #a9bed4;
+    --accent-pink-subtle: #edf1f6;
+    --wash-transport: #e6ecf3;
+    --wash-fun: #edf1f6;
+    --bar-grad-spend: linear-gradient(90deg, #b9c8d9 0%, #869db8 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #b9c8d9 0%, #869db8 100%);
+    --sticker-lilac: #c6d3e1;
+    --sticker-pink: #a9bed4;
+    --color-purple-300: #24384d;
+    --color-purple-700: #24384d;
+    --color-purple-800: #24384d;
+    --color-purple-900: #24384d;
+    --color-pink-200: #24384d;
+    --color-pink-800: #24384d;
+    --color-pink-900: #24384d;
+    --color-purple-500: #718aa6;
+    --color-violet-300: #718aa6;
+    --color-violet-500: #718aa6;
+    --tone-over: #d9634a;
+    --tone-over-bg: #fdebe6;
+    --tone-over-text: #7f1d12;
+    --tone-over-rim: inset 0 0 0 1px rgba(127, 29, 18, 0.14);
+    --bar-grad-over: linear-gradient(90deg, #f2a08d 0%, #d9634a 100%);
+    --home-block: #2f4560;
+    --pill-spend: #c6d3e1;
+    --pill-accounts: #c6d3e1;
+    --pill-plan: #c6d3e1;
 }
 
 .dark[data-accent="slate"],
 .dark [data-accent="slate"] {
-    --button-main: #a5b6c9;
-    --selected: #d3c3a6;
-    --selected-light: #463e3c;
+    --button-main: #4f74a3;
+    --selected: #8fa6c0;
+    --selected-light: #2a3542;
     --peony: #7a92ad;
-    --pill-home: var(--selected-light);
+    --pill-home: #31435a;
     --sky-morning-1: #272e37;
     --sky-morning-2: #332f27;
     --sky-morning-3: #242a36;
@@ -665,6 +1056,85 @@
     --sky-night-1: #262a3d;
     --sky-night-2: #28283a;
     --sky-night-3: #272e37;
+    --bg-cream: #181b1f;
+    --bg-card: #20242a;
+    --bg-elevated: #2a2f36;
+    --tab-on: #4a5563;
+    --oat: #2f353d;
+    --border-subtle: #323941;
+    --border-field: #778290;
+    --text-ink: #f4f7fa;
+    --text-muted: #aab4c0;
+    --text-faint: #96a1ad;
+    --text-on-pastel: #1b2026;
+    --meter-track: #101215;
+    --chart-line: #9db2ca;
+    --pastel-lilac: #8fa6c0;
+    --pastel-lilac-light: #2a3542;
+    --pastel-lilac-dark: #8fa6c0;
+    --pastel-pink: #a5b8cd;
+    --pastel-pink-light: #2d3742;
+    --accent-lilac: #8fa6c0;
+    --accent-lilac-subtle: #2a3542;
+    --accent-pink: #a5b8cd;
+    --accent-pink-subtle: #2d3742;
+    --wash-transport: #2a3542;
+    --wash-fun: #2d3742;
+    --bar-grad-spend: linear-gradient(90deg, #5d748e 0%, #9db2ca 100%);
+    --bar-grad-lilac: linear-gradient(90deg, #5d748e 0%, #9db2ca 100%);
+    --sticker-lilac: #c6d3e1;
+    --sticker-pink: #a9bed4;
+    --color-purple-300: #cfdcea;
+    --color-purple-700: #cfdcea;
+    --color-purple-800: #cfdcea;
+    --color-purple-900: #cfdcea;
+    --color-pink-200: #cfdcea;
+    --color-pink-800: #cfdcea;
+    --color-pink-900: #cfdcea;
+    --color-purple-500: #9db2ca;
+    --color-violet-300: #9db2ca;
+    --color-violet-500: #9db2ca;
+    --tone-over: #f08a72;
+    --tone-over-bg: #46241d;
+    --tone-over-text: #ffd5ca;
+    --tone-over-rim: 0 0 #0000;
+    --bar-grad-over: linear-gradient(90deg, #a8503d 0%, #f08a72 100%);
+    --home-block: #2b3d54;
+    --pill-spend: #31435a;
+    --pill-accounts: #31435a;
+    --pill-plan: #31435a;
+}
+
+:is([data-accent="slate"], [data-accent="ocean"], [data-accent="pine"]) {
+    --button-main-ink: #ffffff;
+    --sky-cloud: transparent;
+    /* Home's status bar, pull gap and header match the block */
+    --band-morning-tint: var(--home-block);
+    --band-afternoon-tint: var(--home-block);
+    --band-evening-tint: var(--home-block);
+    --band-night-tint: var(--home-block);
+
+    /* Text and meters that sit straight on the block, not on a card in it */
+    & .on-home-block {
+        --text-ink: #ffffff;
+        --text-muted: #dbe5ee;
+        --text-faint: #dbe5ee;
+        --meter-track: rgba(255, 255, 255, 0.24);
+        color: var(--text-ink);
+    }
+
+    /* A deep button would vanish into the block behind the header */
+    & [data-over-band] {
+        --button-main: var(--bg-card);
+        --button-main-ink: var(--text-ink);
+    }
+
+    /* On Home the header is a plain bar over the block, so what scrolls out
+       from under the block isn't dimmed by a dark fade */
+    & [data-band] .top-veil-band {
+        height: var(--header-h);
+        background: var(--veil);
+    }
 }
 
 @media (min-width: 640px) {

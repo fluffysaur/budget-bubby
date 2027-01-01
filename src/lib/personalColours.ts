@@ -17,6 +17,16 @@ export const COLOUR_IDS = [
 
 export type ColourId = (typeof COLOUR_IDS)[number];
 
+/**
+ * App Themes with the bold look: deep buttons and a solid block on Home. Same
+ * list as the `bold` variant in index.css.
+ */
+export const BOLD_THEMES: readonly ColourId[] = ["slate", "ocean", "pine"];
+
+export function isBoldTheme(id: ColourId): boolean {
+    return BOLD_THEMES.includes(id);
+}
+
 /** What a member can save: a colour, or no scarf at all. */
 export type ProfileColour = ColourId | "none";
 
@@ -29,8 +39,8 @@ export const COLOUR_NAMES: Record<ColourId, string> = {
     slate: "Slate",
 };
 
-/** Scarf colours. The same in both themes, and strong enough to show on the
-    white belly. */
+/** Scarf colours. The same in light and dark, and strong enough to show on the
+    white belly. Bold themes keep a pale scarf beside their deep buttons. */
 export const SCARF_COLOURS: Record<ColourId, string> = {
     peony: "#f19cd2",
     lilac: "#c5a8f5",

@@ -19,7 +19,7 @@ export function HeaderVeil({ surface }: { surface: VeilSurface }) {
             className="pointer-events-none absolute inset-x-0 top-0"
         >
             <div
-                className={`top-veil [--veil:var(--band-tint,var(--bg-cream))] ${layer(surface === "band")}`}
+                className={`top-veil top-veil-band [--veil:var(--band-tint,var(--bg-cream))] ${layer(surface === "band")}`}
             />
             <div
                 className={`top-veil [--veil:var(--bg-cream)] ${layer(surface === "page")}`}

@@ -49,12 +49,13 @@ import {
 } from "lucide-react";
 
 export const STICKER_PAINT = {
-    pink: "#f9a8d4",
-    blush: "#fbbfe0",
+    /* Pink and lilac follow the App Theme (index.css); the piggy never does */
+    pink: "var(--sticker-pink, #f9a8d4)",
+    piggy: "#fbbfe0",
     butter: "#fbe58a",
     mint: "#a7f0c2",
     sky: "#a9d3f5",
-    lilac: "#d9b8fb",
+    lilac: "var(--sticker-lilac, #d9b8fb)",
     coral: "#ffab96",
     brown: "#d9b38c",
     cream: "#fff6e5",
@@ -143,7 +144,7 @@ export const STICKER_ART: ReadonlyMap<LucideIcon, readonly StickerShape[]> =
                 { circle: [37, 11, 7], fill: "butter" },
                 {
                     d: "M27.5 20.2C30.5 18.8 34 18 37.5 18 49 18 57 25.5 57 36c0 6-2.5 10.5-7 13.5V55c0 1.7-1 2.7-2.7 2.7h-3.6c-1.7 0-2.7-1-2.7-2.7v-2h-9v2c0 1.7-1 2.7-2.7 2.7h-3.6c-1.7 0-2.7-1-2.7-2.7v-5.5c-3-1.8-5.2-4-6.5-7H12c-2.7 0-4.5-1.5-4.5-4v-5c0-2.5 1.5-4 4-4h3.2c.8-1.7 1.8-3.2 3.1-4.5L14.8 14.5c-.3-2.8 1.3-3.8 3.7-2.8 4 1.6 7 4.5 9 8.5Z",
-                    fill: "blush",
+                    fill: "piggy",
                 },
                 { dot: [23.5, 33, 2.3] },
                 { cheek: [26, 39.5, 3.2, 2.1] },
@@ -475,7 +476,7 @@ export const STICKER_TINT_PART: ReadonlyMap<LucideIcon, StickerPaint> = new Map<
     [House, "coral"],
     [Wifi, "sky"],
     [TrendingUp, "coral"],
-    [PiggyBank, "blush"],
+    [PiggyBank, "piggy"],
     [Heart, "coral"],
     [Shield, "mint"],
     [Gift, "lilac"],

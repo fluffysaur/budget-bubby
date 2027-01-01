@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+    BOLD_THEMES,
     COLOUR_IDS,
     SCARF_COLOURS,
     type ColourId,
@@ -148,12 +149,18 @@ function withAccent(id: ColourId, mode: "light" | "dark"): Theme {
     if (id === "peony") return base;
     return {
         ...base,
+        ...(BOLD_THEMES.includes(id) ? { "--button-main-ink": "#ffffff" } : {}),
         ...readBlock(`\\[data-accent="${id}"\\]`),
         ...(mode === "dark"
             ? readBlock(`\\.dark \\[data-accent="${id}"\\]`)
             : {}),
     };
 }
+
+/** Bold themes put white on a deep button. */
+const BUTTON_INK: Partial<Record<ColourId, string>> = Object.fromEntries(
+    BOLD_THEMES.map((id) => [id, "--button-main-ink"]),
+);
 
 const BANDS = ["morning", "afternoon", "evening", "night"];
 
@@ -163,7 +170,7 @@ describe.each(COLOUR_IDS)("App Theme %s", (id) => {
 
         it("keeps text readable on buttons and selected states", () => {
             for (const [fg, bg] of [
-                ["--text-on-pastel", "--button-main"],
+                [BUTTON_INK[id] ?? "--text-on-pastel", "--button-main"],
                 ["--text-on-pastel", "--selected"],
                 ["--text-on-pastel", "--peony"],
                 ["--text-ink", "--selected-light"],
@@ -175,6 +182,47 @@ describe.each(COLOUR_IDS)("App Theme %s", (id) => {
                     `${fg} on ${bg}`,
                 ).toBeGreaterThanOrEqual(4.5);
             }
+        });
+
+        it("keeps text readable on the page, cards and tints", () => {
+            for (const [fg, bg] of [
+                ["--text-ink", "--bg-card"],
+                ["--text-muted", "--bg-cream"],
+                ["--text-muted", "--bg-card"],
+                ["--text-faint", "--bg-cream"],
+                ["--text-faint", "--bg-card"],
+                ["--text-ink", "--tab-on"],
+                ["--text-muted", "--oat"],
+                ["--text-ink", "--pastel-lilac-light"],
+                ["--text-muted", "--pastel-lilac-light"],
+                ["--text-ink", "--pastel-pink-light"],
+                ["--text-muted", "--pastel-pink-light"],
+                ["--text-on-pastel", "--pastel-lilac"],
+                ["--text-on-pastel", "--pastel-pink"],
+                ["--text-ink", "--pill-spend"],
+                ["--text-muted", "--pill-spend"],
+                ["--tone-over-text", "--tone-over-bg"],
+            ]) {
+                expect(
+                    contrast(theme, fg, bg),
+                    `${fg} on ${bg}`,
+                ).toBeGreaterThanOrEqual(4.5);
+            }
+            if (id !== "peony") {
+                for (const bg of ["--pastel-lilac-light", "--pastel-pink-light"])
+                    expect(
+                        contrast(theme, "--color-purple-900", bg),
+                        `label on ${bg}`,
+                    ).toBeGreaterThanOrEqual(4.5);
+            }
+        });
+
+        it("keeps form field edges visible", () => {
+            for (const bg of ["--bg-card", "--bg-cream"])
+                expect(
+                    contrast(theme, "--border-field", bg),
+                    bg,
+                ).toBeGreaterThanOrEqual(3);
         });
 
         it("keeps focus rings and dots visible on cards", () => {
@@ -196,10 +244,58 @@ describe.each(COLOUR_IDS)("App Theme %s", (id) => {
         });
     });
 
-    it("uses its main colour for the scarf", () => {
-        expect(SCARF_COLOURS[id]).toBe(
-            resolve(withAccent(id, "light"), "--button-main"),
+    // Bold themes have deep buttons, so their scarf keeps its own pale colour
+    it.skipIf(BOLD_THEMES.includes(id))(
+        "uses its main colour for the scarf",
+        () => {
+            expect(SCARF_COLOURS[id]).toBe(
+                resolve(withAccent(id, "light"), "--button-main"),
+            );
+        },
+    );
+
+    // html carries both, and a light block comes after .dark
+    it("gives every light colour a dark one", () => {
+        if (id === "peony") return;
+        const darkBlock = readBlock(`\\.dark \\[data-accent="${id}"\\]`);
+        const lightOnly = Object.keys(
+            readBlock(`\\[data-accent="${id}"\\]`),
+        ).filter((name) => !(name in darkBlock));
+        expect(lightOnly).toEqual([]);
+    });
+});
+
+describe("bold App Themes", () => {
+    const BOLD_RULE = `:is(${BOLD_THEMES.map((id) => `[data-accent="${id}"]`).join(", ")})`;
+
+    it("lists the same themes in the variant and the shared rules", () => {
+        expect(indexCss).toContain(
+            `@custom-variant bold (&:where(${BOLD_THEMES.map((id) => `[data-accent="${id}"] *`).join(", ")}));`,
         );
+        expect(indexCss).toContain(`${BOLD_RULE} {`);
+    });
+
+    it("keeps text on the Home block readable", () => {
+        const start = indexCss.indexOf("& .on-home-block {");
+        const rule = indexCss.slice(start, indexCss.indexOf("}", start));
+        const onBlock = Object.fromEntries(
+            [...rule.matchAll(/(--text-[\w-]+): (#\w{6});/g)].map((m) => [
+                m[1],
+                m[2],
+            ]),
+        );
+        expect(Object.keys(onBlock)).toHaveLength(3);
+        for (const id of BOLD_THEMES)
+            for (const mode of ["light", "dark"] as const)
+                for (const fg of Object.keys(onBlock))
+                    expect(
+                        contrast(
+                            { ...withAccent(id, mode), ...onBlock },
+                            fg,
+                            "--home-block",
+                        ),
+                        `${fg} on ${id} ${mode}`,
+                    ).toBeGreaterThanOrEqual(4.5);
     });
 });
 

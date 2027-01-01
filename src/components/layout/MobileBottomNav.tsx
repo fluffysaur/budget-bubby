@@ -158,13 +158,13 @@ export function MobileBottomNav({
                 >
                     <span
                         aria-hidden="true"
-                        className="absolute -top-4 left-1/2 -ml-[27px] flex h-[54px] w-[54px] items-center justify-center rounded-full bg-(--button-main) text-(--text-on-pastel) ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.92] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
+                        className="absolute -top-4 left-1/2 -ml-[27px] flex h-[54px] w-[54px] items-center justify-center rounded-full bg-(--button-main) text-(--button-main-ink) ring-[3.5px] ring-(--bg-canvas) transition-press group-active:scale-[0.92] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-(--text-ink)"
                     >
                         <svg
                             aria-hidden="true"
                             viewBox="0 0 12 12"
                             fill="currentColor"
-                            className="pointer-events-none absolute top-[8px] right-[10px] h-[10px] w-[10px] text-white/75"
+                            className="pointer-events-none absolute top-[8px] right-[10px] h-[10px] w-[10px] text-white/75 bold:hidden"
                         >
                             <path d="M6 0L7.4 4.6L12 6L7.4 7.4L6 12L4.6 7.4L0 6L4.6 4.6Z" />
                         </svg>

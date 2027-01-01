@@ -26,7 +26,9 @@ import {
 } from "../../hooks/useHomeBubbyDock";
 import { emitAppEvent } from "../../lib/appEvents";
 import { useBubbyAway } from "../../lib/bubby/away";
+import { useAccent } from "../../lib/accent";
 import { feedback } from "../../lib/delight/feedback";
+import { isBoldTheme } from "../../lib/personalColours";
 import { readBubbyStore, updateBubbyStore } from "../../lib/bubby/storage";
 import { GREETING_COOLDOWN_MS, timeBandKey } from "../../lib/bubby/greeting";
 
@@ -156,7 +158,7 @@ function NightStars() {
                     key={i}
                     aria-hidden="true"
                     data-testid="home-greeting-star"
-                    className={`pointer-events-none absolute leading-none text-(--band-star) ${st.cls}`}
+                    className={`pointer-events-none absolute leading-none text-(--band-star) bold:hidden ${st.cls}`}
                 >
                     ✦
                 </span>
@@ -295,7 +297,7 @@ function SkyClouds() {
                                 puffTimerRef.current = null;
                             }, CLOUD_PUFF_MS);
                         }}
-                        className={`animate-cloud-drift absolute cursor-pointer focus:outline-none ${cloud.posClass}`}
+                        className={`animate-cloud-drift absolute cursor-pointer focus:outline-none bold:hidden ${cloud.posClass}`}
                         style={{ animationDelay: cloud.delay }}
                     >
                         <CloudShape
@@ -319,7 +321,7 @@ function Sparkles() {
                     key={cls}
                     aria-hidden="true"
                     data-testid="home-greeting-sparkle"
-                    className={`animate-hero-sparkle pointer-events-none absolute text-2xs leading-none opacity-60 ${cls}`}
+                    className={`animate-hero-sparkle pointer-events-none absolute text-2xs leading-none opacity-60 bold:hidden ${cls}`}
                     style={{ animationDelay: delay }}
                 >
                     {glyph}
@@ -334,9 +336,15 @@ export interface HomeGreetingCardProps {
     figure?: ReactNode;
     /** Sits full width under both. */
     children?: ReactNode;
+    /** Comes last. In bold themes it overlaps the edge of the colour block. */
+    notification?: ReactNode;
 }
 
-export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
+export function HomeGreetingCard({
+    figure,
+    children,
+    notification,
+}: HomeGreetingCardProps) {
     const {
         isReady,
         body,
@@ -368,7 +376,9 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
     const penguinSlotRef = useRef<HTMLDivElement>(null);
     useObserveHomePenguin(penguinSlotRef);
     const bandRef = useRef<HTMLElement>(null);
-    useObserveHomeBand(bandRef);
+    const blockRef = useRef<HTMLDivElement>(null);
+    // Bold themes: the header follows the block, which ends before the band
+    useObserveHomeBand(isBoldTheme(useAccent()) ? blockRef : bandRef);
     const docked = useHomeBubbyDocked();
     const away = useBubbyAway();
     const myPenguin = penguins.find((p) => p.isMe);
@@ -439,159 +449,175 @@ export function HomeGreetingCard({ figure, children }: HomeGreetingCardProps) {
             data-hatched={hatched ? "true" : "false"}
             data-band={band}
             ref={bandRef}
-            className="relative -mx-4 -mt-[calc(var(--header-h)+1.5rem)] overflow-hidden rounded-b-[28px] bg-(image:--band-bg) px-4 pb-8 pt-[calc(var(--header-h)+1rem)] text-(--text-ink) sm:-mx-6 sm:px-6"
+            className="relative -mx-4 -mt-[calc(var(--header-h)+1.5rem)] overflow-hidden rounded-b-[28px] bg-(image:--band-bg) px-4 pb-8 pt-[calc(var(--header-h)+1rem)] text-(--text-ink) bold:bg-none sm:-mx-6 sm:px-6"
         >
             <h1 className="sr-only">Home</h1>
             <SkyClouds />
             {night ? <NightStars /> : <Sparkles />}
-            <div className="relative mx-auto flex w-full max-w-5xl items-end gap-3">
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <div
-                        data-testid="home-greeting-text"
-                        className="flex min-w-0 text-sm font-medium text-(--text-muted)"
-                    >
+            {/* Takes the height of the greeting and meter, so the block under
+                them ends 2rem into the notification, or at the band's own
+                rounded edge when there is none */}
+            <div className="relative">
+                <div
+                    ref={blockRef}
+                    aria-hidden="true"
+                    data-testid="home-block"
+                    className="absolute -inset-x-4 -top-[calc(var(--header-h)+1rem)] -bottom-12 rounded-b-[28px] bold:bg-(--home-block) sm:-inset-x-6"
+                />
+                <div className="relative mx-auto flex w-full max-w-5xl items-end gap-3">
+                    <div className="on-home-block flex min-w-0 flex-1 flex-col gap-2">
+                        <div
+                            data-testid="home-greeting-text"
+                            className="flex min-w-0 text-sm font-medium text-(--text-muted)"
+                        >
+                            {isMemberLoading ? (
+                                <Skeleton
+                                    data-testid="home-greeting-text-skeleton"
+                                    className="h-5 w-40 max-w-full"
+                                />
+                            ) : name ? (
+                                <>
+                                    <span className="shrink-0 whitespace-pre">
+                                        {`${greeting}, `}
+                                    </span>
+                                    <TruncatedText text={name} />
+                                    <span className="shrink-0">!</span>
+                                </>
+                            ) : (
+                                `${greeting}!`
+                            )}
+                        </div>
+                        {figure}
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
                         {isMemberLoading ? (
                             <Skeleton
-                                data-testid="home-greeting-text-skeleton"
-                                className="h-5 w-40 max-w-full"
+                                data-testid="home-greeting-tasks-skeleton"
+                                className="h-11 w-28 rounded-2xl"
                             />
-                        ) : name ? (
-                            <>
-                                <span className="shrink-0 whitespace-pre">
-                                    {`${greeting}, `}
-                                </span>
-                                <TruncatedText text={name} />
-                                <span className="shrink-0">!</span>
-                            </>
                         ) : (
-                            `${greeting}!`
-                        )}
-                    </div>
-                    {figure}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    {isMemberLoading ? (
-                        <Skeleton
-                            data-testid="home-greeting-tasks-skeleton"
-                            className="h-11 w-28 rounded-2xl"
-                        />
-                    ) : (
-                        // Keeps its place, so nothing moves while Bubby is away
-                        <div className={away ? "invisible" : undefined}>
-                            <SpeechBubble
-                                hatched={hatched}
-                                quests={quests}
-                                line={line?.text ?? null}
-                            />
-                        </div>
-                    )}
-                    <div
-                        ref={penguinSlotRef}
-                        data-testid="home-greeting-slot"
-                        className="relative h-18 w-18"
-                    >
-                        {bursts.map((particle) => (
-                            <span
-                                key={particle.id}
-                                aria-hidden="true"
-                                data-testid="home-pet-burst"
-                                className={`animate-float-burst pointer-events-none absolute z-10 text-sm leading-none ${particle.colorClass} ${particle.posClass}`}
-                                style={{ animationDelay: particle.delay }}
-                            >
-                                {particle.glyph}
-                            </span>
-                        ))}
-                        {isMemberLoading ? (
-                            <div
-                                data-testid="home-greeting-avatar-skeleton"
-                                className="flex h-full w-full items-center justify-center"
-                            >
-                                <Skeleton className="h-16 w-16 rounded-full" />
+                            // Keeps its place, so nothing moves while Bubby is away
+                            <div className={away ? "invisible" : undefined}>
+                                <SpeechBubble
+                                    hatched={hatched}
+                                    quests={quests}
+                                    line={line?.text ?? null}
+                                />
                             </div>
-                        ) : docked || away ? null : hatched ? (
-                            <button
-                                type="button"
-                                aria-label="Pet your Bubby"
-                                data-testid="home-greeting-pet"
-                                onPointerDown={() => {
-                                    clearHoldTimer();
-                                    holdFiredRef.current = false;
-                                    holdTimerRef.current = setTimeout(() => {
-                                        holdFiredRef.current = true;
-                                        holdTimerRef.current = null;
-                                        feedback.routine("pat", me?.id);
-                                        spawnBurst("pat");
-                                    }, HOLD_PAT_MS);
-                                }}
-                                onPointerUp={clearHoldTimer}
-                                onPointerLeave={clearHoldTimer}
-                                onPointerCancel={clearHoldTimer}
-                                onClick={() => {
-                                    clearHoldTimer();
-                                    if (holdFiredRef.current) {
+                        )}
+                        <div
+                            ref={penguinSlotRef}
+                            data-testid="home-greeting-slot"
+                            className="relative h-18 w-18"
+                        >
+                            {bursts.map((particle) => (
+                                <span
+                                    key={particle.id}
+                                    aria-hidden="true"
+                                    data-testid="home-pet-burst"
+                                    className={`animate-float-burst pointer-events-none absolute z-10 text-sm leading-none ${particle.colorClass} ${particle.posClass}`}
+                                    style={{ animationDelay: particle.delay }}
+                                >
+                                    {particle.glyph}
+                                </span>
+                            ))}
+                            {isMemberLoading ? (
+                                <div
+                                    data-testid="home-greeting-avatar-skeleton"
+                                    className="flex h-full w-full items-center justify-center"
+                                >
+                                    <Skeleton className="h-16 w-16 rounded-full" />
+                                </div>
+                            ) : docked || away ? null : hatched ? (
+                                <button
+                                    type="button"
+                                    aria-label="Pet your Bubby"
+                                    data-testid="home-greeting-pet"
+                                    onPointerDown={() => {
+                                        clearHoldTimer();
                                         holdFiredRef.current = false;
-                                        return;
-                                    }
-                                    if (me) pet([me.id]);
-                                    spawnBurst("tap");
-                                }}
-                                className="relative flex h-full w-full cursor-pointer items-end justify-center"
-                            >
-                                <m.span
+                                        holdTimerRef.current = setTimeout(() => {
+                                            holdFiredRef.current = true;
+                                            holdTimerRef.current = null;
+                                            feedback.routine("pat", me?.id);
+                                            spawnBurst("pat");
+                                        }, HOLD_PAT_MS);
+                                    }}
+                                    onPointerUp={clearHoldTimer}
+                                    onPointerLeave={clearHoldTimer}
+                                    onPointerCancel={clearHoldTimer}
+                                    onClick={() => {
+                                        clearHoldTimer();
+                                        if (holdFiredRef.current) {
+                                            holdFiredRef.current = false;
+                                            return;
+                                        }
+                                        if (me) pet([me.id]);
+                                        spawnBurst("tap");
+                                    }}
+                                    className="relative flex h-full w-full cursor-pointer items-end justify-center"
+                                >
+                                    <m.span
+                                        layoutId={
+                                            reduce
+                                                ? undefined
+                                                : HOME_BUBBY_LAYOUT_ID
+                                        }
+                                        whileTap={{ y: -3 }}
+                                        className="flex h-full w-full items-end justify-center"
+                                    >
+                                        <Bubby
+                                            body={myPenguin?.body ?? body}
+                                            mood={myPenguin?.mood ?? mood}
+                                            reaction={
+                                                myPenguin?.reaction ?? reaction
+                                            }
+                                            scarf={myPenguin?.scarf}
+                                            size="sm"
+                                            className="h-18 w-18"
+                                            idle
+                                            sleepy={sleepy}
+                                            decorative
+                                        />
+                                    </m.span>
+                                    {night && <NightZzz />}
+                                </button>
+                            ) : (
+                                <m.div
                                     layoutId={
-                                        reduce
-                                            ? undefined
-                                            : HOME_BUBBY_LAYOUT_ID
+                                        reduce ? undefined : HOME_BUBBY_LAYOUT_ID
                                     }
-                                    whileTap={{ y: -3 }}
+                                    data-testid="home-greeting-egg"
                                     className="flex h-full w-full items-end justify-center"
                                 >
-                                    <Bubby
-                                        body={myPenguin?.body ?? body}
-                                        mood={myPenguin?.mood ?? mood}
-                                        reaction={
-                                            myPenguin?.reaction ?? reaction
-                                        }
-                                        scarf={myPenguin?.scarf}
+                                    <BubbyEgg
+                                        cracks={doneCount}
+                                        accent={myPenguin?.scarf}
                                         size="sm"
                                         className="h-18 w-18"
-                                        idle
-                                        sleepy={sleepy}
                                         decorative
                                     />
-                                </m.span>
-                                {night && <NightZzz />}
-                            </button>
-                        ) : (
-                            <m.div
-                                layoutId={
-                                    reduce ? undefined : HOME_BUBBY_LAYOUT_ID
-                                }
-                                data-testid="home-greeting-egg"
-                                className="flex h-full w-full items-end justify-center"
-                            >
-                                <BubbyEgg
-                                    cracks={doneCount}
-                                    accent={myPenguin?.scarf}
-                                    size="sm"
-                                    className="h-18 w-18"
-                                    decorative
-                                />
-                            </m.div>
-                        )}
+                                </m.div>
+                            )}
+                        </div>
                     </div>
                 </div>
+                {children && (
+                    <div className="on-home-block relative mx-auto mt-4 w-full max-w-5xl">
+                        {children}
+                    </div>
+                )}
             </div>
-            {children && (
-                <div className="relative mx-auto mt-4 w-full max-w-5xl">
-                    {children}
+            {notification && (
+                <div className="relative mx-auto w-full max-w-5xl">
+                    {notification}
                 </div>
             )}
             <svg
                 aria-hidden="true"
                 viewBox="0 0 360 20"
                 preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-5 w-full fill-(--bg-canvas)"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-5 w-full fill-(--bg-canvas) bold:hidden"
             >
                 <path d="M0,12 Q30,2 60,10 Q90,18 120,9 Q150,1 180,10 Q210,18 240,8 Q270,0 300,10 Q330,18 360,9 L360,20 L0,20 Z" />
             </svg>

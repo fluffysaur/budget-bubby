@@ -235,6 +235,13 @@ export function DashboardPage({
                         </div>
                     ) : null
                 }
+                notification={
+                    // Reminders need the budget too, so its error below covers both
+                    <HomeNotification
+                        onOpenPath={onNavigateTab}
+                        hideError={!hasBudget}
+                    />
+                }
             >
                 {isLoading ? (
                     <LeftToSpendPulseSkeleton />
@@ -246,11 +253,6 @@ export function DashboardPage({
                         />
                     </div>
                 ) : null}
-                {/* Reminders need the budget too, so its error below covers both */}
-                <HomeNotification
-                    onOpenPath={onNavigateTab}
-                    hideError={!hasBudget}
-                />
             </HomeGreetingCard>
             <div className="mx-auto w-full max-w-5xl space-y-5">
                 {/* Single mount per page: toast + sound on expenseAdded, even with no notification for it */}
