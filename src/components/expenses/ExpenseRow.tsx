@@ -7,7 +7,6 @@
 import { ChevronRight, Target } from "lucide-react";
 import { m } from "motion/react";
 import { AvatarDot } from "../ui/AvatarDot";
-import { CurrencyText } from "../ui/CurrencyText";
 import { MetaList } from "../ui/MetaList";
 import { TruncatedText } from "../ui/TruncatedText";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
@@ -23,6 +22,7 @@ import type {
     HouseholdMember,
     SavingsGoal,
 } from "../../types/finance";
+import { ExpenseAmount } from "./ExpenseAmount";
 import { LEDGER_COLUMNS } from "./ledgerColumns";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
 import { stickerWash } from "../../lib/stickerWash";
@@ -34,6 +34,8 @@ export interface ExpenseRowProps {
     partnerCategory?: Category;
     goal?: SavingsGoal;
     payer?: HouseholdMember;
+    /** Personal view: show this member's share of a shared expense. */
+    shareMemberId?: string | null;
     /** Tags being filtered on; a matching tag is the one shown. */
     filterTags: string[];
     onOpen: (expense: Expense) => void;
@@ -56,6 +58,7 @@ export function ExpenseRow({
     partnerCategory,
     goal,
     payer,
+    shareMemberId,
     filterTags,
     onOpen,
 }: ExpenseRowProps) {
@@ -198,7 +201,7 @@ export function ExpenseRow({
                 role="cell"
                 className="col-start-3 row-span-2 row-start-1 self-start text-right text-(--text-ink) @min-[45rem]:col-start-6 @min-[45rem]:self-center"
             >
-                <CurrencyText amount={expense.amount} size="md" />
+                <ExpenseAmount expense={expense} memberId={shareMemberId} />
                 {foreignAmount && (
                     <div className="font-num text-2xs font-semibold text-(--text-muted)">
                         {foreignAmount}

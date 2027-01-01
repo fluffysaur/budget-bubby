@@ -9,6 +9,7 @@ import { ChevronDown } from "lucide-react";
 import { CurrencyText } from "../ui/CurrencyText";
 import { MetaList } from "../ui/MetaList";
 import { StackedBar } from "../ui/StackedBar";
+import { getMemberExpenseShare } from "../../lib/financialFormulas";
 import { getFadeRise } from "../../lib/motion";
 import { splitSpendByCategory } from "../../lib/spendTags";
 import type { Category, Expense } from "../../types/finance";
@@ -17,7 +18,7 @@ export interface ActiveTagSummaryProps {
     /** The ledger's filtered list (all pages), so the figures always match it. */
     expenses: Expense[];
     categories?: Category[];
-    /** Personal view: count shared expenses under this member's category. */
+    /** Personal view: count this member's share, under their category. */
     memberId?: string | null;
     scopeLabel?: string;
     className?: string;
@@ -35,9 +36,19 @@ export function ActiveTagSummary({
     const [showAmounts, setShowAmounts] = useState(false);
     const total = useMemo(
         () =>
-            Math.round(expenses.reduce((sum, e) => sum + e.amount, 0) * 100) /
-            100,
-        [expenses],
+            Math.round(
+                expenses.reduce(
+                    (sum, e) =>
+                        sum +
+                        getMemberExpenseShare(
+                            e,
+                            memberId ?? undefined,
+                            memberId ?? "household",
+                        ),
+                    0,
+                ) * 100,
+            ) / 100,
+        [expenses, memberId],
     );
     const slices = useMemo(
         () => splitSpendByCategory(expenses, categories, memberId),

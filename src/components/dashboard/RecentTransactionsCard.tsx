@@ -11,9 +11,9 @@ import { ChevronRight, Plus, Target } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { MetaList } from "../ui/MetaList";
-import { CurrencyText } from "../ui/CurrencyText";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { SkeletonGroup, SkeletonListRow } from "../ui/Skeleton";
+import { ExpenseAmount } from "../expenses/ExpenseAmount";
 import { ExpenseFormModal } from "../expenses/ExpenseFormModal";
 import { useHousehold } from "../../context/HouseholdContext";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
@@ -22,6 +22,7 @@ import { useInvalidateFinance } from "../../hooks/finance/shared";
 import { useCurrentMonth } from "../../hooks/useCurrentMonth";
 import { MONTH_NAMES_SHORT } from "../../lib/dateUtils";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
+import { getExpenseCategoryForMember } from "../../lib/financialFormulas";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import { toSgtDateString } from "../../lib/bubby/dates";
 import type { Category, Expense, ExpenseFilter } from "../../types/finance";
@@ -71,6 +72,8 @@ export function RecentTransactionsCard({
     const { invalidateExpenses } = useInvalidateFinance();
     const [editing, setEditing] = useState<Expense | null>(null);
 
+    // Personal view: shared spends show this member's share and category
+    const memberId = perspective === "household" ? null : activeMember?.id;
     const memberPending = perspective !== "household" && !activeMember;
     const filter = useMemo<ExpenseFilter>(() => ({ month }), [month]);
     const { data, isPending } = useExpensesQuery(filter);
@@ -161,8 +164,12 @@ export function RecentTransactionsCard({
             ) : (
                 <ul className="divide-y divide-(--border-subtle)">
                     {recent.map((e) => {
-                        const cat = e.category_id
-                            ? categoryById.get(e.category_id)
+                        const categoryId = getExpenseCategoryForMember(
+                            e,
+                            memberId,
+                        );
+                        const cat = categoryId
+                            ? categoryById.get(categoryId)
                             : undefined;
                         return (
                             <li key={e.id}>
@@ -188,10 +195,10 @@ export function RecentTransactionsCard({
                                             ]}
                                         />
                                     </div>
-                                    <div className="shrink-0 text-(--text-ink)">
-                                        <CurrencyText
-                                            amount={e.amount}
-                                            size="md"
+                                    <div className="shrink-0 text-right text-(--text-ink)">
+                                        <ExpenseAmount
+                                            expense={e}
+                                            memberId={memberId}
                                         />
                                     </div>
                                 </button>

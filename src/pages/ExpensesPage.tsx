@@ -531,8 +531,13 @@ export function ExpensesPage({
     ]);
 
     const tagAggregates = useMemo(
-        () => aggregateSpendTags(tagSourceExpenses, categories),
-        [tagSourceExpenses, categories],
+        () =>
+            aggregateSpendTags(
+                tagSourceExpenses,
+                categories,
+                perspective === "household" ? null : activeMember?.id,
+            ),
+        [tagSourceExpenses, categories, perspective, activeMember?.id],
     );
 
     const handleListFilterChange = (next: ExpenseFilter) => {

@@ -19,6 +19,7 @@ import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
 import {
     buildWeeklyRecap,
+    recapExpensesFor,
     recapMonths,
     type RecapWeek,
 } from "../../lib/bubby/recap";
@@ -46,6 +47,8 @@ export interface WeeklyRecapCardProps {
     week: RecapWeek;
     /** Pro-rata weekly spendable budget (household), if known. */
     weeklyBudget?: number | null;
+    /** Personal view: count this member's share. Leave out for the household. */
+    memberId?: string;
     onSeeSpend?: () => void;
     /** Called once the recap is acknowledged (either button). */
     onAcknowledged?: () => void;
@@ -56,6 +59,7 @@ export interface WeeklyRecapCardProps {
 export function WeeklyRecapCard({
     week,
     weeklyBudget,
+    memberId,
     onSeeSpend,
     onAcknowledged,
     bare = false,
@@ -83,7 +87,7 @@ export function WeeklyRecapCard({
         });
         return buildWeeklyRecap({
             week,
-            expenses,
+            expenses: recapExpensesFor(expenses, memberId),
             checkins,
             events,
             weeklyBudget,
@@ -97,6 +101,7 @@ export function WeeklyRecapCard({
         checkinsData,
         snapshotsData,
         weeklyBudget,
+        memberId,
     ]);
 
     const topCategory = recap.topCategory

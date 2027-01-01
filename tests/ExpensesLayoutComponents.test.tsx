@@ -249,6 +249,7 @@ describe("splitSpendByCategory", () => {
         const shared = {
             ...exp("1", "2026-11-01", 50, [], "a"),
             is_shared: true,
+            split_ratio: 0.5,
             partner_category_id: "b",
         };
         expect(splitSpendByCategory([shared], many, "m2")[0].name).toBe("B");

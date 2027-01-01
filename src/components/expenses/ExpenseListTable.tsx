@@ -60,7 +60,10 @@ import type {
 import { CurrencyText } from "../ui/CurrencyText";
 import { MetaList } from "../ui/MetaList";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
-import { getExpenseCategoryForMember } from "../../lib/financialFormulas";
+import {
+    getExpenseCategoryForMember,
+    getMemberExpenseShare,
+} from "../../lib/financialFormulas";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 const EMPTY_GOALS: SavingsGoal[] = [];
@@ -168,6 +171,17 @@ export function ExpenseListTable({
             : (household?.activeMember?.id ?? null);
     const isPersonalView =
         resolvedPerspective !== "household" && Boolean(resolvedActiveMemberId);
+    // Personal view counts this member's share; the household counts it all
+    const shareMemberId = isPersonalView ? resolvedActiveMemberId : null;
+    const getAmount = useCallback(
+        (expense: Expense) =>
+            getMemberExpenseShare(
+                expense,
+                shareMemberId ?? undefined,
+                shareMemberId ?? "household",
+            ),
+        [shareMemberId],
+    );
     const { categories: mockCategories, members: mockMembers } =
         useLazyMockDefaults(isMock && (!propCategories || !propMembers));
     const categories = useMemo(
@@ -355,7 +369,7 @@ export function ExpenseListTable({
                     comparison = a.created_at.localeCompare(b.created_at);
                 }
             } else if (activeSortBy === "amount") {
-                comparison = a.amount - b.amount;
+                comparison = getAmount(a) - getAmount(b);
             } else if (activeSortBy === "category") {
                 const catIdA = isPersonalView
                     ? getExpenseCategoryForMember(a, resolvedActiveMemberId)
@@ -386,6 +400,7 @@ export function ExpenseListTable({
         activeSortOrder,
         isPersonalView,
         resolvedActiveMemberId,
+        getAmount,
         getCategory,
         getGoal,
         getMember,
@@ -445,10 +460,10 @@ export function ExpenseListTable({
     const dayTotals = useMemo(() => {
         const totals = new Map<string, number>();
         for (const e of expenses) {
-            totals.set(e.date, (totals.get(e.date) ?? 0) + e.amount);
+            totals.set(e.date, (totals.get(e.date) ?? 0) + getAmount(e));
         }
         return totals;
-    }, [expenses]);
+    }, [expenses, getAmount]);
 
     const dayHeadersByPageIndex = useMemo(() => {
         const map = new Map<number, DayHeaderInfo>();
@@ -585,9 +600,7 @@ export function ExpenseListTable({
                     <ActiveTagSummary
                         expenses={expenses}
                         categories={categories}
-                        memberId={
-                            isPersonalView ? resolvedActiveMemberId : null
-                        }
+                        memberId={shareMemberId}
                         scopeLabel={tagScopeLabel}
                     />
                 )}
@@ -799,6 +812,9 @@ export function ExpenseListTable({
                                                             payer={getMember(
                                                                 expense.payer_id,
                                                             )}
+                                                            shareMemberId={
+                                                                shareMemberId
+                                                            }
                                                             filterTags={
                                                                 selectedTags
                                                             }

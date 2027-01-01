@@ -4,7 +4,10 @@
 
 import type { Category, Expense } from "../types/finance";
 import { normalizeExpenseTag } from "./expenseFormDraft";
-import { getExpenseCategoryForMember } from "./financialFormulas";
+import {
+    getExpenseCategoryForMember,
+    getMemberExpenseShare,
+} from "./financialFormulas";
 
 export interface TagCategoryShare {
     id: string;
@@ -24,13 +27,21 @@ export interface TagAggregate {
 
 const FALLBACK_CATEGORY_COLOR = "var(--text-faint)";
 
+/** The member's share in a personal view, else the full amount. */
+const amountFor = (expense: Expense, memberId?: string | null) =>
+    getMemberExpenseShare(
+        expense,
+        memberId ?? undefined,
+        memberId ?? "household",
+    );
+
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Splits spend into category slices, largest first, that add up to the total.
  * Past `maxSlices`, the smallest fold into "Other", which also takes spend
  * with no known category. In a personal view pass `memberId` so a shared
- * expense counts under that member's category.
+ * expense counts that member's share, under that member's category.
  */
 export function splitSpendByCategory(
     expenses: Expense[],
@@ -44,10 +55,11 @@ export function splitSpendByCategory(
 
     for (const exp of expenses) {
         const id = getExpenseCategoryForMember(exp, memberId);
+        const amount = amountFor(exp, memberId);
         if (id && categoryMap.has(id)) {
-            totals.set(id, (totals.get(id) ?? 0) + exp.amount);
+            totals.set(id, (totals.get(id) ?? 0) + amount);
         } else {
-            otherAmount += exp.amount;
+            otherAmount += amount;
         }
     }
 
@@ -93,11 +105,13 @@ export function isSameTag(a: string | undefined, b: string | undefined) {
 
 /**
  * Aggregates expenses by tag, most recently used first
- * (ties broken by larger total, then name).
+ * (ties broken by larger total, then name). In a personal view pass
+ * `memberId` to count that member's share, under their category.
  */
 export function aggregateSpendTags(
     expenses: Expense[],
     categories: Category[] = [],
+    memberId?: string | null,
 ): TagAggregate[] {
     const categoryMap = new Map(categories.map((c) => [c.id, c]));
     const tagMap = new Map<
@@ -113,6 +127,8 @@ export function aggregateSpendTags(
 
     for (const exp of expenses) {
         if (!exp.tags || exp.tags.length === 0) continue;
+        const amount = amountFor(exp, memberId);
+        const categoryId = getExpenseCategoryForMember(exp, memberId);
         for (const rawTag of exp.tags) {
             const clean = normalizeExpenseTag(rawTag);
             if (!clean) continue;
@@ -128,13 +144,13 @@ export function aggregateSpendTags(
                 };
                 tagMap.set(key, entry);
             }
-            entry.total += exp.amount;
+            entry.total += amount;
             entry.count += 1;
             if (exp.date > entry.lastUsed) entry.lastUsed = exp.date;
-            if (exp.category_id) {
+            if (categoryId) {
                 entry.cats.set(
-                    exp.category_id,
-                    (entry.cats.get(exp.category_id) ?? 0) + exp.amount,
+                    categoryId,
+                    (entry.cats.get(categoryId) ?? 0) + amount,
                 );
             }
         }

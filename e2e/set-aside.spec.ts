@@ -104,6 +104,9 @@ test.describe("Set aside on a phone", () => {
     });
 
     test("a past month dates the entry on its last day", async ({ page }) => {
+        // Early in a month that day can read as "Yesterday", so pin mid-month
+        await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+08:00"));
+        await openBudgetAsAlex(page);
         await page.getByRole("button", { name: /previous month/i }).click();
         await expect(tile(page, "Savings")).toBeVisible();
         await tile(page, "Savings").click();

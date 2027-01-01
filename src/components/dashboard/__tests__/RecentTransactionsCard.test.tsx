@@ -23,7 +23,10 @@ vi.mock("../../../hooks/finance/expenses", () => ({
 }));
 vi.mock("../../../hooks/finance/categories", () => ({
     useCategoriesQuery: () => ({
-        data: [{ id: "c1", name: "Food", color: "#aaaaaa", icon: "" }],
+        data: [
+            { id: "c1", name: "Food", color: "#aaaaaa", icon: "" },
+            { id: "c2", name: "Fun", color: "#bbbbbb", icon: "" },
+        ],
     }),
 }));
 vi.mock("../../../hooks/finance/shared", () => ({
@@ -96,6 +99,24 @@ describe("RecentTransactionsCard", () => {
         expect(useExpensesQuery).toHaveBeenCalledWith({
             month: "2026-11",
         });
+    });
+
+    it("shows your share of a shared expense, with the full price", () => {
+        perspective = "personal";
+        queryState = {
+            data: [
+                {
+                    ...exp(8, "m2", true),
+                    split_ratio: 0.25,
+                    partner_category_id: "c2",
+                },
+            ],
+            isPending: false,
+        };
+        render(<RecentTransactionsCard />);
+        const row = screen.getByRole("button", { name: /^Edit Item 8/ });
+        expect(row).toHaveTextContent(/2of 8$/);
+        expect(row).toHaveTextContent("Fun");
     });
 
     it("includes own and partner-paid shared expenses in personal view, excluding partner personal expenses", () => {
