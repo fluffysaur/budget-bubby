@@ -10,6 +10,7 @@ import {
     isSavingsCategory,
     isGuessableCategory,
     getMemberSpendShare,
+    summarizeGoalSpend,
     computeBufferRemainder,
     computeSavingsBreakdown,
     computeBufferAbsorption,
@@ -622,6 +623,30 @@ describe("buffer and savings helpers", () => {
             expect(
                 getMemberSpendShare(expense({ category_id: null }), cats),
             ).toBe(100);
+        });
+
+        it("leaves goal-funded expenses to the goal summary, by share", () => {
+            const solo = expense({ goal_id: "g1", category_id: null });
+            const shared = expense({
+                goal_id: "g2",
+                amount: 300,
+                is_shared: true,
+                split_ratio: 0.4,
+            });
+            const list = [expense({}), solo, shared];
+            expect(getMemberSpendShare(solo, cats, "a", "a")).toBe(0);
+            expect(getMemberSpendShare(shared, cats)).toBe(0);
+            expect(summarizeGoalSpend(list)).toEqual({
+                total: 400,
+                byGoal: [
+                    { goalId: "g2", amount: 300 },
+                    { goalId: "g1", amount: 100 },
+                ],
+            });
+            expect(summarizeGoalSpend(list, "b", "b")).toEqual({
+                total: 120,
+                byGoal: [{ goalId: "g2", amount: 120 }],
+            });
         });
 
         it("follows each partner's own category on a shared expense", () => {

@@ -44,7 +44,7 @@ describe("ExpensesPage pacing and summary", () => {
         renderWithProviders(<ExpensesPage />);
 
         expect(await screen.findByTestId("expenses-summary")).toHaveTextContent(
-            /spent, \d+ expenses?$/,
+            /spent$/,
         );
         for (const name of [/^Filter$/, /^Trends$/, /^Settle/]) {
             expect(screen.getByRole("button", { name })).toBeInTheDocument();

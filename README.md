@@ -88,7 +88,7 @@
 ### 6. Big-Ticket Goals & Goal-Linked Spending
 
 - **Milestone Couple Goals**: Track HDB Down Payment, Wedding Banquet, Home Renovation, Emergency Fund, and Honeymoon.
-- **Direct Expense Drawdown**: Connect expenses directly to goals (via Quick Add or `SpendFromGoalModal`). Goal-tagged spending counts toward what the goal still needs (target minus goal-tagged spend) and is isolated from monthly budget caps to prevent double-counting. Goal progress is computed from the shared household pool in date order, not from deposits.
+- **Direct Expense Drawdown**: Connect expenses directly to goals (via Quick Add or `SpendFromGoalModal`). Goal-tagged spending counts toward what the goal still needs (target minus goal-tagged spend) and is isolated from monthly budget caps to prevent double-counting. The Expenses total leads with everyday spend and adds goal-tagged spend on a line below. Goal progress is computed from the shared household pool in date order, not from deposits.
 - **Monthly Pacing Badges**: Real-time pacing indicators: _Ahead of Pace_, _On Track_, _Behind Pace_.
 
 ### 7. Spend Tags & Trip Expense Tracking

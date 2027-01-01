@@ -80,10 +80,10 @@ describe("Expenses tag scope", () => {
         );
         // The month query ignores the tag, so the Spent card keeps the month.
         expect(calls.every(([f]) => !f?.tag)).toBe(true);
-        // The month's summary line and the tag summary both read "1 expense"
+        // The month's summary line and the tag summary keep separate totals
         await waitFor(() =>
             expect(screen.getByTestId("expenses-summary")).toHaveTextContent(
-                /1 expense$/,
+                /^S\$12\.34 spent$/,
             ),
         );
 
