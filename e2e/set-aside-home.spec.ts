@@ -46,6 +46,9 @@ test.describe("Set aside on Home", () => {
         await setDay(page, "2026-12-15");
         await openHome(page, "Alex");
         await expect(section(page)).toBeVisible();
+        // Combined's tiles stay up until Alex's budget loads, so wait for
+        // Sam's to go before counting
+        await expect(tile(page, /^Sam,/)).toHaveCount(0);
         const open = section(page).locator("[data-done='false']");
         const total = await open.count();
         expect(total).toBeGreaterThan(1);
