@@ -71,15 +71,29 @@ export function DetailSheet({
 export function DetailRows({
     rows,
 }: {
-    rows: { label: string; value: ReactNode }[];
+    rows: {
+        /** Key for rows whose labels can repeat; defaults to the label. */
+        id?: string;
+        label: string;
+        icon?: ReactNode;
+        value: ReactNode;
+    }[];
 }) {
     return (
         <dl className="divide-y divide-(--border-subtle)">
-            {rows.map(({ label, value }) => (
+            {rows.map(({ id, label, icon, value }) => (
                 <div
-                    key={label}
+                    key={id ?? label}
                     className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
                 >
+                    {icon && (
+                        <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center text-base"
+                            aria-hidden="true"
+                        >
+                            {icon}
+                        </span>
+                    )}
                     <dt className="min-w-0 flex-1 text-(--text-muted)">
                         <TruncatedText text={label} />
                     </dt>

@@ -15,7 +15,7 @@ import { matchesExpenseFilter } from "../src/hooks/finance/expenses";
 import { getCurrentMonth } from "../src/lib/dateUtils";
 import type { Expense } from "../src/types/finance";
 
-/** Waits for the summary line, e.g. "S$140.00 spent, 2 expenses". */
+/** Waits for the summary line, e.g. "S$140.00 spent". */
 const findSummary = (re: RegExp) =>
     waitFor(() => {
         const line = screen.getByTestId("expenses-summary");
@@ -92,9 +92,10 @@ describe("Expenses summary line and sheets", () => {
     });
     afterEach(() => vi.restoreAllMocks());
 
-    it("shows what was spent and how many expenses in one line", async () => {
+    it("shows what was spent, with no goal line when no goal paid", async () => {
         renderPage();
-        await findSummary(/^S\$140(\.00)? spent, 2 expenses$/);
+        await findSummary(/^S\$140(\.00)? spent$/);
+        expect(screen.queryByTestId("goal-spend-line")).not.toBeInTheDocument();
         expect(screen.queryByText(/^Left to Spend$/)).not.toBeInTheDocument();
         expect(screen.queryByText(/^Unsettled$/)).not.toBeInTheDocument();
     });
@@ -133,7 +134,7 @@ describe("Expenses summary line and sheets", () => {
     it("hides Settle with fewer than 2 members and no history", async () => {
         memberLimit.value = 1;
         renderPage();
-        await findSummary(/spent, 2 expenses$/);
+        await findSummary(/spent$/);
         expect(
             screen.queryByRole("button", { name: /^Settle/ }),
         ).not.toBeInTheDocument();
@@ -174,14 +175,42 @@ describe("Expenses summary line and sheets", () => {
             ),
         );
         renderPage();
-        await findSummary(/^S\$140(\.00)? spent, 2 expenses$/);
+        await findSummary(/^S\$140(\.00)? spent$/);
         expect(await screen.findByText("December ETF")).toBeInTheDocument();
         expect(screen.getByText("Emergency Pot")).toBeInTheDocument();
     });
 
+    it("adds goal spend under the spent line and breaks it down in a sheet", async () => {
+        const goals = await financeService.getGoals();
+        vi.mocked(financeService.getExpenses).mockImplementation((filter) =>
+            Promise.resolve(
+                [
+                    ...all,
+                    {
+                        ...make("g", "Cabinet Deposit", 5000, false, ""),
+                        category_id: null,
+                        goal_id: goals[0].id,
+                    },
+                ].filter((e) => matchesExpenseFilter(e, filter)),
+            ),
+        );
+        renderPage();
+        await findSummary(/^S\$140(\.00)? spent$/);
+        expect(await screen.findByText("Cabinet Deposit")).toBeInTheDocument();
+        const line = screen.getByTestId("goal-spend-line");
+        expect(line).toHaveTextContent("+ S$5,000.00 from goals");
+
+        fireEvent.click(line);
+        const sheet = await screen.findByRole("dialog", { name: "Spent" });
+        await within(sheet).findByText(goals[0].title);
+        expect(within(sheet).getByText("S$140.00")).toBeInTheDocument();
+        expect(within(sheet).getByText("S$5,000.00")).toBeInTheDocument();
+        expect(within(sheet).getByText("S$5,140.00")).toBeInTheDocument();
+    });
+
     it("keeps whole-month stats while a search narrows the list", async () => {
         renderPage();
-        await findSummary(/spent, 2 expenses$/);
+        await findSummary(/spent$/);
         await screen.findByText("Beta Dinner");
 
         openFilters();
@@ -194,7 +223,7 @@ describe("Expenses summary line and sheets", () => {
             expect(screen.queryByText("Beta Dinner")).not.toBeInTheDocument(),
         );
         expect(screen.getByText("Alpha Lunch")).toBeInTheDocument();
-        await findSummary(/^S\$140(\.00)? spent, 2 expenses$/);
+        await findSummary(/^S\$140(\.00)? spent$/);
         await closeSheet("Filter");
         const sheet = await openSheet(/^Settle/, "Settle");
         expect(sheet).toHaveTextContent(SHARED_ROW);

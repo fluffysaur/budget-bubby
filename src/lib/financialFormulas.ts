@@ -686,7 +686,8 @@ export function getMemberExpenseShare(
 /**
  * The part of an expense's share that is spending. Set-aside categories count
  * as nothing; when partners file a shared expense under different categories,
- * the household view counts each part by its own category.
+ * the household view counts each part by its own category. Goal-funded expenses
+ * come out of savings, so they count as nothing too (see `summarizeGoalSpend`).
  */
 export function getMemberSpendShare(
     expense: Expense,
@@ -694,6 +695,7 @@ export function getMemberSpendShare(
     memberId?: string,
     perspective: Perspective = "household",
 ): number {
+    if (expense.goal_id) return 0;
     const isSetAside = (categoryId?: string | null) => {
         const category = categories.find((c) => c.id === categoryId);
         return Boolean(category) && !isSpendableCategory(category);
@@ -713,6 +715,39 @@ export function getMemberSpendShare(
         (isSetAside(expense.category_id) ? 0 : share - partnerShare) +
         (isSetAside(expense.partner_category_id) ? 0 : partnerShare);
     return Math.round(spend * 100) / 100;
+}
+
+export interface GoalSpendSummary {
+    total: number;
+    /** Largest first. */
+    byGoal: { goalId: string; amount: number }[];
+}
+
+/** Goal-funded spend in `expenses`, in the member's share when one is in view. */
+export function summarizeGoalSpend(
+    expenses: readonly Expense[],
+    memberId?: string,
+    perspective: Perspective = "household",
+): GoalSpendSummary {
+    const amounts = new Map<string, number>();
+    let total = 0;
+    for (const expense of expenses) {
+        if (!expense.goal_id) continue;
+        const share = getMemberExpenseShare(expense, memberId, perspective);
+        if (share <= 0) continue;
+        total += share;
+        amounts.set(
+            expense.goal_id,
+            (amounts.get(expense.goal_id) ?? 0) + share,
+        );
+    }
+    return {
+        total: Math.round(total * 100) / 100,
+        byGoal: Array.from(amounts, ([goalId, amount]) => ({
+            goalId,
+            amount: Math.round(amount * 100) / 100,
+        })).sort((a, b) => b.amount - a.amount),
+    };
 }
 
 /**

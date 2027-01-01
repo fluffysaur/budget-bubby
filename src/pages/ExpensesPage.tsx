@@ -2,7 +2,7 @@
  * Expenses Page
  * Minimal, Ledger-First Spend Hub:
  * - PageHeader with '+ Bulk Add' and 'Add Expense'
- * - One summary line: spent this month and how many expenses
+ * - Everyday spend this month, with goal-funded spend added below it
  * - Filter, Trends and Settle buttons, each opening its own sheet
  */
 
@@ -17,6 +17,9 @@ import {
     ListPlus,
     PiggyBank,
     TrendingUp,
+    ChevronRight,
+    ReceiptText,
+    Target,
 } from "lucide-react";
 import { ActionStripButton } from "../components/ui/ActionStrip";
 import { MonthPicker } from "../components/budget/MonthPicker";
@@ -28,8 +31,6 @@ import {
     Alert,
     DetailRows,
     DetailSheet,
-    MetaFigure,
-    MetaList,
     Skeleton,
     SkeletonGroup,
 } from "../components/ui";
@@ -73,6 +74,7 @@ import {
     calculateSpendablePacing,
     getMemberExpenseShare,
     getMemberSpendShare,
+    summarizeGoalSpend,
 } from "../lib/financialFormulas";
 import { getSettlementMembers } from "../lib/members";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
@@ -352,9 +354,9 @@ export function ExpensesPage({
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [isBulkAddOpen, setIsBulkAddOpen] = useState<boolean>(false);
     const [isSettleOpen, setIsSettleOpen] = useState<boolean>(false);
-    const [openSheet, setOpenSheet] = useState<"trends" | "settle" | null>(
-        null,
-    );
+    const [openSheet, setOpenSheet] = useState<
+        "trends" | "settle" | "spent" | null
+    >(null);
     const [settleTargetIds, setSettleTargetIds] = useState<
         string[] | undefined
     >(undefined);
@@ -402,29 +404,28 @@ export function ExpensesPage({
         });
     };
 
-    // Spending only: set-aside entries stay in the list but don't count here.
-    // Member's share in single-member view so totals match Left & Trends.
-    const { totalSpent, expenseCount } = useMemo(() => {
-        let total = 0;
-        let count = 0;
-        for (const exp of expenses) {
-            const spend = getMemberSpendShare(
-                exp,
-                categories,
-                activeMember?.id,
-                perspective,
-            );
-            total += spend;
-            const isSetAside =
-                spend === 0 &&
-                getMemberExpenseShare(exp, activeMember?.id, perspective) > 0;
-            if (!isSetAside) count += 1;
-        }
-        return {
-            totalSpent: Math.round(total * 100) / 100,
-            expenseCount: count,
-        };
+    // Spending only: set-aside and goal-funded entries stay in the list but
+    // don't count here. Member's share in single-member view so totals match
+    // Left & Trends.
+    const totalSpent = useMemo(() => {
+        const total = expenses.reduce(
+            (acc, exp) =>
+                acc +
+                getMemberSpendShare(
+                    exp,
+                    categories,
+                    activeMember?.id,
+                    perspective,
+                ),
+            0,
+        );
+        return Math.round(total * 100) / 100;
     }, [expenses, categories, activeMember?.id, perspective]);
+
+    const goalSpend = useMemo(
+        () => summarizeGoalSpend(expenses, activeMember?.id, perspective),
+        [expenses, activeMember?.id, perspective],
+    );
 
     const totalShared = useMemo(() => {
         const sum = expenses
@@ -854,25 +855,41 @@ export function ExpensesPage({
                                 <Skeleton className="h-6 w-48" />
                             </SkeletonGroup>
                         ) : (
-                            <MetaList
-                                data-testid="expenses-summary"
-                                className="text-sm text-(--text-muted)"
-                                items={[
-                                    <>
-                                        <CurrencyText
-                                            amount={totalSpent}
-                                            className="text-lg font-bold text-(--text-ink)"
-                                        />{" "}
-                                        spent
-                                    </>,
-                                    <>
-                                        <MetaFigure>{expenseCount}</MetaFigure>{" "}
-                                        {expenseCount === 1
-                                            ? "expense"
-                                            : "expenses"}
-                                    </>,
-                                ]}
-                            />
+                            <div className="min-w-0">
+                                <p
+                                    data-testid="expenses-summary"
+                                    className="text-sm leading-tight text-(--text-muted)"
+                                >
+                                    <CurrencyText
+                                        amount={totalSpent}
+                                        className="text-xl font-bold text-(--text-ink)"
+                                    />{" "}
+                                    spent
+                                </p>
+                                {goalSpend.total > 0 && (
+                                    <button
+                                        type="button"
+                                        data-testid="goal-spend-line"
+                                        aria-haspopup="dialog"
+                                        onClick={() => setOpenSheet("spent")}
+                                        className="-mb-2.5 flex min-h-11 max-w-full cursor-pointer items-center gap-1 rounded-md text-left text-sm text-(--text-muted) transition-press active:scale-[0.97]"
+                                    >
+                                        <span>
+                                            <span className="font-semibold text-(--text-ink)">
+                                                +{" "}
+                                                <CurrencyText
+                                                    amount={goalSpend.total}
+                                                />
+                                            </span>{" "}
+                                            from goals
+                                        </span>
+                                        <ChevronRight
+                                            className="h-4 w-4 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                )}
+                            </div>
                         )}
                         {!spendablePacing.isCurrentMonth &&
                             !isSpendableLoading &&
@@ -1016,6 +1033,54 @@ export function ExpensesPage({
                     />
                 )}
                 <ExpenseTrendsCard trends={trendsSummary} />
+            </DetailSheet>
+
+            <DetailSheet
+                isOpen={isActive && openSheet === "spent"}
+                onClose={() => setOpenSheet(null)}
+                title="Spent"
+                subtitle={formatShortMonth(statsMonth)}
+                icon={<ReceiptText className="h-4 w-4" strokeWidth={2.5} />}
+                data-testid="spent-sheet"
+            >
+                <DetailRows
+                    rows={[
+                        {
+                            id: "everyday",
+                            label: "Everyday",
+                            icon: (
+                                <ReceiptText
+                                    className="h-4 w-4"
+                                    strokeWidth={2.5}
+                                />
+                            ),
+                            value: <CurrencyText amount={totalSpent} />,
+                        },
+                        ...goalSpend.byGoal.map(({ goalId, amount }) => {
+                            const goal = goals.find((g) => g.id === goalId);
+                            return {
+                                id: goalId,
+                                label: goal?.title || "Goal",
+                                icon: goal?.emoji || (
+                                    <Target
+                                        className="h-4 w-4"
+                                        strokeWidth={2.5}
+                                    />
+                                ),
+                                value: <CurrencyText amount={amount} />,
+                            };
+                        }),
+                        {
+                            id: "total",
+                            label: "Total",
+                            value: (
+                                <CurrencyText
+                                    amount={totalSpent + goalSpend.total}
+                                />
+                            ),
+                        },
+                    ]}
+                />
             </DetailSheet>
 
             <DetailSheet
