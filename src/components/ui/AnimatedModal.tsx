@@ -25,6 +25,7 @@ import { prefersReducedMotion } from "../../lib/motion";
 import {
     isModalHistoryState,
     isProgrammaticBack,
+    markDialogClosing,
     markModalHandledPopstate,
     popModalHistoryState,
     pushModalHistoryState,
@@ -838,6 +839,11 @@ export function AnimatedModal({
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isActive, showDiscardConfirm, closeOnEscape, handleRequestClose]);
+
+    useLayoutEffect(
+        () => markDialogClosing(modalHistoryKey, !isOpen),
+        [isOpen, modalHistoryKey],
+    );
 
     // Push a history entry while open so native back closes the top-most modal.
     // Deferring popModalHistoryState to a macrotask lets React StrictMode

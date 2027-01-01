@@ -210,6 +210,7 @@ class MockFinanceServiceImpl implements FinanceService {
     // recurring
     getRecurringItems: FinanceService["getRecurringItems"] = (...args) =>
         this.recurring.getRecurringItems(...args);
+    supportsSpendLinks: FinanceService["supportsSpendLinks"] = async () => true;
     addRecurringItem: FinanceService["addRecurringItem"] = (...args) =>
         this.recurring.addRecurringItem(...args);
     updateRecurringItem: FinanceService["updateRecurringItem"] = (...args) =>

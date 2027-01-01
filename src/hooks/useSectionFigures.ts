@@ -41,6 +41,7 @@ import {
     getRecurringMonthlyShare,
     isDeductionType,
 } from "../lib/recurringItems";
+import { withoutPlannedPayments } from "../lib/recurringLinks";
 import { baselineMonths } from "../lib/roadmap";
 import type {
     AccountsSubTab,
@@ -146,6 +147,7 @@ export function useSpendFigures(): {
     const expensesFilter = useMemo(() => ({ month }), [month]);
     const expenses = useExpensesQuery(expensesFilter);
     const categories = useCategoriesQuery();
+    const recurring = useRecurringItemsQuery();
     const inbox = useInboxSummary();
     const hasMembers = memberIds.length > 0;
     const budget = useBudgetDetailQuery(
@@ -157,7 +159,7 @@ export function useSpendFigures(): {
     );
 
     const spent = sum(
-        (expenses.data ?? [])
+        withoutPlannedPayments(expenses.data ?? [], recurring.data)
             .filter((e) =>
                 isExpenseVisibleForPerspective(
                     e,

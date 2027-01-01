@@ -19,6 +19,7 @@ import {
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import { calculateRecurringCategorySpend } from "../../lib/recurringItems";
+import { withoutPlannedPayments } from "../../lib/recurringLinks";
 import { addMonths, getCurrentMonth } from "../../lib/dateUtils";
 import { isValidUuid } from "../../lib/uuid";
 import { summarizeBonusesForMonth } from "../../lib/bonusFormulas";
@@ -579,6 +580,10 @@ export class BudgetStore {
         }
         budget = { ...budget, bonus: bonusSummary.gross };
 
+        const countedExpenses = withoutPlannedPayments(
+            expenses,
+            recurringItems || [],
+        );
         // Recurring subscription/bill/other spend for this member and month, by category
         const recurringSpend = calculateRecurringCategorySpend(
             recurringItems || [],
@@ -597,7 +602,7 @@ export class BudgetStore {
             const catObj: Category | undefined = row.categories;
 
             // Exclude goal-funded expenses from normal monthly spendable category caps
-            const expenseShareSum = expenses
+            const expenseShareSum = countedExpenses
                 .filter(
                     (e) =>
                         getExpenseCategoryForMember(e, budget.owner_id) ===

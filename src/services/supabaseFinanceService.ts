@@ -229,6 +229,8 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     // recurring
     getRecurringItems: FinanceService["getRecurringItems"] = (...args) =>
         this.recurring.getRecurringItems(...args);
+    supportsSpendLinks: FinanceService["supportsSpendLinks"] = () =>
+        this.recurring.supportsSpendLinks();
     addRecurringItem: FinanceService["addRecurringItem"] = (...args) =>
         this.recurring.addRecurringItem(...args);
     updateRecurringItem: FinanceService["updateRecurringItem"] = (...args) =>

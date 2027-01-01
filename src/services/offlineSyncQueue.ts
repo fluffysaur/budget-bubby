@@ -24,6 +24,8 @@ import type { FinanceService } from "./financeService";
 import { PartialBulkAddError } from "./bulkAddError";
 import { queryClient } from "../lib/queryClient";
 import { normalizeExpenseTags } from "../lib/expenseFormDraft";
+import { recurringLinkFields } from "../lib/recurringLinks";
+import { cachePayment, uncachePayment } from "../lib/recurringPaymentCache";
 import { getCurrentSingaporeTime, getTodayDateString } from "../lib/dateUtils";
 import { z } from "zod";
 import { parseJson } from "../lib/schemas/storage";
@@ -403,6 +405,7 @@ function buildOptimisticExpense(
         settled: false,
         tags: normalizeExpenseTags(input.tags),
         goal_id: input.goal_id || null,
+        ...recurringLinkFields(input),
         original_amount:
             input.original_amount !== undefined ? input.original_amount : null,
         original_currency: input.original_currency || "SGD",
@@ -428,6 +431,7 @@ function patchExpenseCacheOnAdd(added: Expense[]): void {
             { queryKey: ["finance", "all-expenses"] },
             mergeNew,
         );
+        for (const expense of added) cachePayment(queryClient, expense);
     } catch {
         // Ignore if queryClient is unavailable
     }
@@ -458,6 +462,7 @@ function patchExpenseCacheOnUpdate(
             { queryKey: ["finance", "all-expenses"] },
             applyUpdate,
         );
+        if (matched) cachePayment(queryClient, matched);
     } catch {
         // Ignore
     }
@@ -476,6 +481,7 @@ function patchExpenseCacheOnDelete(id: string): void {
             { queryKey: ["finance", "all-expenses"] },
             removeById,
         );
+        uncachePayment(queryClient, id);
     } catch {
         // Ignore
     }

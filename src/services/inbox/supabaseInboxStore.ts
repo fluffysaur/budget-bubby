@@ -20,6 +20,7 @@ import type {
 } from "../../types/finance";
 import { isMissingRelationError } from "../../lib/supabaseErrors";
 import { generateCaptureToken } from "../../lib/capture/token";
+import { recurringLinkFields } from "../../lib/recurringLinks";
 import type { InboxService } from "./inboxService";
 import {
     CaptureTokenLimitError,
@@ -54,6 +55,7 @@ export function toConfirmPayload(
         split_ratio: input.is_shared ? (input.split_ratio ?? 0.5) : 0,
         tags: input.tags || [],
         goal_id: input.goal_id || null,
+        ...recurringLinkFields(input),
         original_amount: input.original_amount ?? null,
         original_currency: input.original_currency || "SGD",
         exchange_rate: input.exchange_rate ?? null,

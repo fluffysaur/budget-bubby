@@ -83,6 +83,8 @@ export interface AddRecurringModalProps {
         itemData: CreateRecurringItemInput & { id?: string },
     ) => void | Promise<void>;
     initialItem?: RecurringItem | null;
+    /** Add mode: starting values, e.g. from a spend. Keep it stable while open. */
+    prefill?: Partial<CreateRecurringItemInput> | null;
     /** Budget categories for the spend category picker (subscription/bill/other) */
     categories?: Category[];
     /** Household savings goals for optional goal-linked start date */
@@ -123,6 +125,7 @@ export function AddRecurringModal({
     onClose,
     onSave,
     initialItem = null,
+    prefill = null,
     categories = EMPTY_CATEGORIES,
     goals = EMPTY_GOALS,
 }: AddRecurringModalProps) {
@@ -190,17 +193,17 @@ export function AddRecurringModal({
                 setGoalId(initialItem.goal_id ?? "");
                 setGoalOffsetMonths(initialItem.goal_offset_months ?? 0);
             } else {
-                setName("");
-                setType("insurance");
-                setOwnerId(defaultOwnerId);
-                setAmount("");
-                setFrequency("annually");
-                setPaymentMonth(1);
-                setDueDay("");
-                setStartDate("");
+                setName(prefill?.name ?? "");
+                setType(prefill?.type ?? "insurance");
+                setOwnerId(prefill?.owner_id ?? defaultOwnerId);
+                setAmount(prefill?.amount ? String(prefill.amount) : "");
+                setFrequency(prefill?.frequency ?? "annually");
+                setPaymentMonth(prefill?.payment_month ?? 1);
+                setDueDay(prefill?.due_day ? String(prefill.due_day) : "");
+                setStartDate(prefill?.start_date ?? "");
                 setEndDate("");
                 setNotes("");
-                setCategoryId(null);
+                setCategoryId(prefill?.category_id ?? null);
                 setPaidFromCpfOa(false);
                 setGoalId("");
                 setGoalOffsetMonths(0);
@@ -209,7 +212,7 @@ export function AddRecurringModal({
             resetErrors();
             setIsSubmitting(false);
         }
-    }, [isOpen, initialItem, defaultOwnerId, resetErrors]);
+    }, [isOpen, initialItem, prefill, defaultOwnerId, resetErrors]);
 
     const scopedCategories = useMemo(
         () =>
@@ -226,8 +229,13 @@ export function AddRecurringModal({
     );
 
     const ownerOptions = useMemo<SelectOption[]>(
-        () => members.map(memberToSelectOption),
-        [members],
+        () => [
+            ...members.map(memberToSelectOption),
+            ...(ownerId === "joint"
+                ? [{ value: "joint", label: "Joint" }]
+                : []),
+        ],
+        [members, ownerId],
     );
 
     const goalOptions = useMemo<SelectOption[]>(

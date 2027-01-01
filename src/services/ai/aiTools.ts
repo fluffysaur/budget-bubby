@@ -10,6 +10,7 @@ import {
     getExpenseCategoryForMember,
     getMemberExpenseShare,
 } from "../../lib/financialFormulas";
+import { plannedPaymentCheck } from "../../lib/recurringLinks";
 import { queryClient as defaultQueryClient } from "../../lib/queryClient";
 import { keys } from "../../lib/queryKeys";
 import { generateUuid } from "../../lib/uuid";
@@ -148,7 +149,7 @@ export const BUBBY_TOOLS: AiToolDefinition[] = [
     {
         name: "getExpenses",
         description:
-            "List expenses for a given month or search query. Defaults to the current month. Expenses funded from a savings goal have goalName set and category null; they are not uncategorised. Use sortBy 'amount' for top or biggest expenses. In a member's view, amounts and totals are that member's share of shared expenses; fullAmount is the whole price.",
+            "List expenses for a given month or search query. Defaults to the current month. Expenses funded from a savings goal have goalName set and category null; they are not uncategorised. Expenses with alreadyPlanned pay a yearly, insurance or tax item the budget already counts, so they are left out of budgetSpendTotal. Use sortBy 'amount' for top or biggest expenses. In a member's view, amounts and totals are that member's share of shared expenses; fullAmount is the whole price.",
         parameters: {
             type: "object",
             properties: {
@@ -446,17 +447,20 @@ export async function executeReadTool(
             const isMemberView = context.perspective !== "household";
             const memberId = isMemberView ? context.activeMemberId : undefined;
 
-            const [allExpenses, categories, goals] = await Promise.all([
-                financeService.getExpenses({
-                    month,
-                    search,
-                    categoryId: isMemberView ? undefined : categoryId,
-                    goalId,
-                }),
-                financeService.getCategories(),
-                financeService.getGoals(),
-            ]);
+            const [allExpenses, categories, goals, recurringItems] =
+                await Promise.all([
+                    financeService.getExpenses({
+                        month,
+                        search,
+                        categoryId: isMemberView ? undefined : categoryId,
+                        goalId,
+                    }),
+                    financeService.getCategories(),
+                    financeService.getGoals(),
+                    financeService.getRecurringItems(),
+                ]);
 
+            const isPlanned = plannedPaymentCheck(recurringItems);
             const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
             const goalMap = new Map(goals.map((g) => [g.id, g.title]));
             const expenses = allExpenses
@@ -487,6 +491,10 @@ export async function executeReadTool(
                 (sum, e) => (e.goal_id ? sum + e.amount : sum),
                 0,
             );
+            const alreadyPlannedTotal = expenses.reduce(
+                (sum, e) => (isPlanned(e) ? sum + e.amount : sum),
+                0,
+            );
 
             const sorted = [...expenses].sort((a, b) =>
                 sortBy === "amount"
@@ -499,8 +507,11 @@ export async function executeReadTool(
                 sortBy,
                 totalCount: expenses.length,
                 totalAmount,
-                budgetSpendTotal: totalAmount - goalSpendTotal,
+                budgetSpendTotal:
+                    totalAmount - goalSpendTotal - alreadyPlannedTotal,
                 goalSpendTotal,
+                // Yearly, insurance and tax payments the budget already counts
+                alreadyPlannedTotal,
                 expenses: sorted.slice(0, limit).map((e) => {
                     const goalName = e.goal_id
                         ? (goalMap.get(e.goal_id) ?? "Savings goal")
@@ -521,6 +532,7 @@ export async function executeReadTool(
                               : "Uncategorized",
                         goalId: e.goal_id ?? null,
                         goalName,
+                        ...(isPlanned(e) ? { alreadyPlanned: true } : {}),
                         isShared: e.is_shared,
                         remarks: e.remarks ?? null,
                     };

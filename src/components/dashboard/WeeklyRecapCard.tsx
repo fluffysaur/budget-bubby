@@ -16,6 +16,7 @@ import { FedTodayDots } from "../bubby/FedTodayDots";
 import { useBubby, useHouseholdCheckinsQuery } from "../../hooks/useBubby";
 import { useAccountSnapshotsQuery } from "../../hooks/finance/accounts";
 import { useCategoriesQuery } from "../../hooks/finance/categories";
+import { useRecurringItemsQuery } from "../../hooks/finance/budget";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
 import {
     buildWeeklyRecap,
@@ -72,6 +73,7 @@ export function WeeklyRecapCard({
     const { data: expensesA } = useExpensesQuery({ month: monthA });
     const { data: expensesB } = useExpensesQuery({ month: monthB });
     const { data: categories } = useCategoriesQuery();
+    const { data: recurringItems } = useRecurringItemsQuery();
 
     const recap = useMemo(() => {
         const a = expensesA ?? NO_EXPENSES;
@@ -87,7 +89,7 @@ export function WeeklyRecapCard({
         });
         return buildWeeklyRecap({
             week,
-            expenses: recapExpensesFor(expenses, memberId),
+            expenses: recapExpensesFor(expenses, memberId, recurringItems),
             checkins,
             events,
             weeklyBudget,
@@ -102,6 +104,7 @@ export function WeeklyRecapCard({
         snapshotsData,
         weeklyBudget,
         memberId,
+        recurringItems,
     ]);
 
     const topCategory = recap.topCategory

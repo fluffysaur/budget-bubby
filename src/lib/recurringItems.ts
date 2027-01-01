@@ -191,6 +191,19 @@ export function getRecurringMonthlyShare(
     return fullAmount;
 }
 
+/**
+ * True when a linked spend pays this monthly item's due date in `month`. The
+ * real amount then counts instead of the planned one.
+ */
+export function isRecurringItemPaidInMonth(
+    item: RecurringItem,
+    month: string,
+): boolean {
+    return (item.payments ?? []).some(
+        (p) => (p.due_on ?? p.date).slice(0, 7) === month,
+    );
+}
+
 export interface RecurringSpendBucket {
     total: number;
     items: RecurringItem[];
@@ -210,6 +223,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * Groups a member's active subscription/bill/other items by spend category
  * for one month, skipping items paid from CPF OA (not cash spend). Monthly items count in full (or 50% for joint items in a
  * single-member view); annual items count their amortized monthly share.
+ * A monthly item paid by a linked spend is skipped, as that spend counts.
  */
 export function calculateRecurringCategorySpend(
     items: RecurringItem[] = [],
@@ -232,6 +246,12 @@ export function calculateRecurringCategorySpend(
         if (item.paid_from_cpf_oa) continue;
         if (!isRecurringItemOwnedBy(item, options.ownerId)) continue;
         if (!isRecurringItemActiveInMonth(item, month)) continue;
+        if (
+            item.frequency === "monthly" &&
+            isRecurringItemPaidInMonth(item, month)
+        ) {
+            continue;
+        }
 
         const amount = getRecurringMonthlyShare(item, options.ownerId);
         total += amount;

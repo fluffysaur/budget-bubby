@@ -44,17 +44,22 @@ import {
     getCurrentSingaporeTime,
 } from "../../lib/dateUtils";
 import {
+    filterCategoriesForMember,
     isGuessableCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import { useLazyMockDefaults } from "../../hooks/useLazyMockDefaults";
-import { formatForeignAmount } from "../../lib/currencyConverter";
+import { convertToSGD, formatForeignAmount } from "../../lib/currencyConverter";
+import { isJointRecurringItem } from "../../lib/recurringItems";
+import { nearestDueDate, payableItems } from "../../lib/recurringLinks";
 import type {
     Category,
     HouseholdMember,
     Expense,
     CreateExpenseInput,
+    CreateRecurringItemInput,
     UpdateExpenseInput,
+    RecurringItem,
     SavingsGoal,
     InboxItem,
 } from "../../types/finance";
@@ -75,6 +80,11 @@ import {
 import { normalizeMerchant } from "../../lib/capture/merchant";
 import { TruncatedText } from "../ui/TruncatedText";
 import { useAddExpenseMutation } from "../../hooks/finance/expenses";
+import {
+    useAddRecurringItemMutation,
+    useRecurringItemsQuery,
+    useSpendLinkSupportQuery,
+} from "../../hooks/finance/budget";
 import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useGoalsQuery } from "../../hooks/finance/goals";
 import {
@@ -87,7 +97,10 @@ import {
     storeRecentTags,
     type ExpenseFormDraft,
 } from "../../lib/expenseFormDraft";
+import { AddRecurringModal } from "../recurring/AddRecurringModal";
 import { ExpenseFormFields } from "./ExpenseFormFields";
+import { PaysForField } from "./PaysForField";
+import { PaysForSheet } from "./PaysForSheet";
 import { PiggyArt } from "../piggy/PiggyArt";
 import { makeExpenseFormSchema } from "../../lib/schemas/expenses";
 import { useFieldErrors } from "../../hooks/useFieldErrors";
@@ -95,6 +108,7 @@ import { useFieldErrors } from "../../hooks/useFieldErrors";
 const EMPTY_CATEGORIES: Category[] = [];
 const EMPTY_GOALS: SavingsGoal[] = [];
 const EMPTY_INBOX_ITEMS: InboxItem[] = [];
+const EMPTY_RECURRING: RecurringItem[] = [];
 const INLINE_FIELDS = ["amount", "item", "date"] as const;
 
 export interface ExpenseFormModalProps {
@@ -246,6 +260,15 @@ export function ExpenseFormModal({
     );
     const goalsError = goalsQuery.error;
 
+    // Recurring item this spend pays for
+    const [paysForView, setPaysForView] = useState<"pick" | "create" | null>(
+        null,
+    );
+    const [newItemPrefill, setNewItemPrefill] =
+        useState<Partial<CreateRecurringItemInput> | null>(null);
+    // Kept here until the refetched list includes it
+    const [createdItem, setCreatedItem] = useState<RecurringItem | null>(null);
+
     // Submission State
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -276,6 +299,10 @@ export function ExpenseFormModal({
             const touched = Object.keys(patch);
             // Switching goal/budget changes which of these is required.
             if ("isGoalSpend" in patch) {
+                // Paid from a goal, so it can't pay a recurring item too
+                if (patch.isGoalSpend) {
+                    setDraft((prev) => ({ ...prev, recurringItemId: "" }));
+                }
                 touched.push("categoryId", "selectedGoalId");
             }
             clearErrors(...touched);
@@ -393,10 +420,12 @@ export function ExpenseFormModal({
                 tags: normalizeExpenseTags(expense.tags),
                 selectedGoalId: expense.goal_id || "",
                 isGoalSpend: Boolean(expense.goal_id),
+                recurringItemId: expense.recurring_item_id || "",
             });
             setErrorMessage(null);
             resetErrors();
             setIsSubmitting(false);
+            setPaysForView(null);
         } else if (isOpen) {
             const prefilled = categories.find(
                 (c) => c.id === initialValues?.category_id,
@@ -455,6 +484,7 @@ export function ExpenseFormModal({
             setIsSubmitting(false);
             setLinkedInboxId(inboxItemId ?? null);
             setShowInboxChips(false);
+            setPaysForView(null);
         }
     }, [
         sessionKey,
@@ -517,6 +547,95 @@ export function ExpenseFormModal({
         me,
     ]);
 
+    const canLinkRecurring =
+        useSpendLinkSupportQuery({ enabled: isOpen }).data === true &&
+        !isPiggyMode;
+    const { data: recurringData } = useRecurringItemsQuery({
+        enabled: isOpen && canLinkRecurring,
+    });
+    const addRecurringMutation = useAddRecurringItemMutation();
+    const recurringItems = useMemo(() => {
+        const items = recurringData ?? EMPTY_RECURRING;
+        return createdItem && !items.some((i) => i.id === createdItem.id)
+            ? [...items, createdItem]
+            : items;
+    }, [recurringData, createdItem]);
+    const linkedItem =
+        canLinkRecurring && !draft.isGoalSpend && draft.recurringItemId
+            ? (recurringItems.find((i) => i.id === draft.recurringItemId) ??
+              null)
+            : null;
+    const spendDate = draft.date || getTodayDateString();
+    // A saved payment keeps its due date unless the item or date changes
+    const keepsSavedLink = Boolean(
+        expense?.recurring_item_id &&
+        expense.recurring_item_id === draft.recurringItemId &&
+        expense.date === spendDate,
+    );
+    const linkedDueOn = linkedItem
+        ? keepsSavedLink
+            ? (expense?.recurring_due_on ?? null)
+            : nearestDueDate(linkedItem, spendDate)
+        : null;
+    const amountInSGD = convertToSGD(
+        draft.amount,
+        draft.currencyCode,
+        draft.customExchangeRate,
+    ).amountInSGD;
+
+    const handlePickRecurring = (item: RecurringItem) => {
+        const category = filterCategoriesForMember(
+            categories,
+            draft.payerId || activeMember?.id,
+        ).find((c) => c.id === item.category_id);
+        if (category && !isSpendableCategory(category)) {
+            setInitialShowMoreCategories(true);
+        }
+        patchDraft({
+            recurringItemId: item.id,
+            isShared: isJointRecurringItem(item),
+            ...(category
+                ? { categoryId: category.id, categoryManuallySelected: true }
+                : {}),
+            ...(draft.item.trim() ? {} : { item: item.name }),
+        });
+        setPaysForView(null);
+    };
+
+    const handleCreateRecurring = () => {
+        setNewItemPrefill({
+            name: draft.item.trim(),
+            type: "subscription",
+            amount: amountInSGD,
+            frequency: "monthly",
+            owner_id: draft.isShared ? "joint" : draft.payerId || undefined,
+            due_day: Number(spendDate.slice(8, 10)),
+            // From this charge on, so earlier months don't gain a planned cost
+            start_date: spendDate,
+            category_id: draft.categoryId || null,
+        });
+        setPaysForView("create");
+    };
+
+    /** The link columns to save, or nothing when the link is unchanged. */
+    const recurringLinkChange = (): Pick<
+        Expense,
+        "recurring_item_id" | "recurring_due_on"
+    > => {
+        if (linkedItem) {
+            return keepsSavedLink
+                ? {}
+                : {
+                      recurring_item_id: linkedItem.id,
+                      recurring_due_on: linkedDueOn,
+                  };
+        }
+        const wasUnlinked = draft.isGoalSpend || !draft.recurringItemId;
+        return expense?.recurring_item_id && wasUnlinked
+            ? { recurring_item_id: null, recurring_due_on: null }
+            : {};
+    };
+
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setErrorMessage(null);
@@ -536,7 +655,10 @@ export function ExpenseFormModal({
         }
         resetErrors();
 
-        const builtInput = buildExpenseInputFromDraft(draft);
+        const builtInput = {
+            ...buildExpenseInputFromDraft(draft),
+            ...recurringLinkChange(),
+        };
 
         try {
             setIsSubmitting(true);
@@ -626,203 +748,251 @@ export function ExpenseFormModal({
     };
 
     return (
-        <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
-            <form
-                onSubmit={handleSubmit}
-                noValidate
-                className="flex flex-col min-h-0 flex-1 overflow-hidden"
-            >
-                <ModalHeader
-                    title={
-                        isEditMode
-                            ? "Edit Expense"
-                            : isPiggyMode
-                              ? "Deposit"
-                              : "Add Expense"
-                    }
-                    icon={
-                        isEditMode ? (
-                            <Save className="h-4.5 w-4.5" strokeWidth={2.5} />
-                        ) : isPiggyMode ? (
-                            <Coins className="h-4.5 w-4.5" strokeWidth={2.5} />
-                        ) : (
-                            <Plus className="h-4.5 w-4.5" strokeWidth={2.5} />
-                        )
-                    }
-                    iconBgColor={
-                        isEditMode || isPiggyMode
-                            ? "bg-(--pastel-butter-light)"
-                            : "bg-(--selected-light)"
-                    }
-                    onClose={onClose}
-                />
-
-                <ModalBody>
-                    {isPiggyMode && piggyTarget && (
-                        <div className="flex items-center gap-3 rounded-2xl bg-(--bg-cream) px-3 py-2">
-                            <PiggyArt
-                                mood={piggyTarget.isFull ? "full" : "idle"}
-                                size="sm"
-                                className="h-12 w-12 shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium text-(--text-muted)">
-                                    Deposit into
-                                </p>
-                                <p className="text-sm font-semibold font-display text-(--text-ink)">
-                                    <TruncatedText text={piggyTarget.name} />
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Error Alert */}
-                    {(errorMessage ?? fieldErrors.formError) && (
-                        <Alert variant="danger">
-                            {errorMessage ?? fieldErrors.formError}
-                        </Alert>
-                    )}
-
-                    {/* From Inbox: confirm a captured purchase instead of adding a duplicate */}
-                    {!isEditMode && !inboxItemId && inboxChips.length > 0 && (
-                        <div>
-                            <button
-                                type="button"
-                                aria-expanded={
-                                    showInboxChips || Boolean(linkedInboxId)
-                                }
-                                onClick={() =>
-                                    setShowInboxChips((prev) => !prev)
-                                }
-                                className="flex items-center gap-1 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
-                            >
-                                {`Auto-logged (${inboxItems.length})`}
-                                {showInboxChips || linkedInboxId ? (
-                                    <ChevronUp
-                                        className="h-3.5 w-3.5"
-                                        strokeWidth={2.5}
-                                    />
-                                ) : (
-                                    <ChevronDown
-                                        className="h-3.5 w-3.5"
-                                        strokeWidth={2.5}
-                                    />
-                                )}
-                            </button>
-                            {(showInboxChips || linkedInboxId) && (
-                                <div
-                                    className="flex flex-wrap gap-1.5"
-                                    aria-label="From auto-logged items"
-                                >
-                                    {inboxChips.map((chip) => {
-                                        const isLinked =
-                                            chip.id === linkedInboxId;
-                                        return (
-                                            <button
-                                                key={chip.id}
-                                                type="button"
-                                                aria-pressed={isLinked}
-                                                onClick={() => {
-                                                    if (isLinked) {
-                                                        setLinkedInboxId(null);
-                                                        return;
-                                                    }
-                                                    setLinkedInboxId(chip.id);
-                                                    applyPrefill(
-                                                        inboxItemFormValues(
-                                                            chip,
-                                                            {
-                                                                categoryId:
-                                                                    chip.suggested_category_id ??
-                                                                    null,
-                                                                isShared: null,
-                                                            },
-                                                        ),
-                                                    );
-                                                }}
-                                                className={`flex min-h-10 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-press active:scale-[0.97] cursor-pointer ${
-                                                    isLinked
-                                                        ? "border-(--tone-ok) bg-(--tone-ok-bg)"
-                                                        : "border-(--border-subtle) bg-(--bg-card) hover:bg-(--bg-cream)"
-                                                }`}
-                                            >
-                                                <TruncatedText
-                                                    text={chip.merchant}
-                                                    className="min-w-0 max-w-32"
-                                                />
-                                                <span className="shrink-0 font-num text-(--text-muted)">
-                                                    {formatForeignAmount(
-                                                        chip.amount,
-                                                        chip.currency,
-                                                    )}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    <ExpenseFormFields
-                        draft={draft}
-                        onChange={patchDraft}
-                        categories={categories}
-                        members={members}
-                        goals={goals}
-                        onNavigateToGoals={onClose}
-                        // Editing on touch starts by reading, not typing
-                        autoFocusAmount={!isEditMode || !isTouchDevice()}
-                        initialShowMoreCategories={initialShowMoreCategories}
-                        resetKey={`${isOpen}-${expense?.id ?? "new"}-${inboxItemId ?? ""}-${piggyTarget?.id ?? ""}`}
-                        isEditMode={isEditMode}
-                        activeMemberId={activeMember?.id ?? null}
-                        hideGoalFunding={isPiggyMode}
-                        hideSharedSplit={isPiggyMode}
-                        errors={errors}
-                    />
-                </ModalBody>
-
-                <ModalFooter>
-                    {expense && onDelete && (
-                        <Button
-                            variant="ghost"
-                            type="button"
-                            className="mr-auto text-(--accent-coral-ink)"
-                            aria-label={`Delete ${expense.item}`}
-                            disabled={isSubmitting}
-                            onClick={() => onDelete(expense)}
-                        >
-                            Delete
-                        </Button>
-                    )}
-                    <Button variant="secondary" type="button" onClick={onClose}>
-                        Cancel
-                    </Button>
-                    <Button
-                        variant="primary"
-                        type="submit"
-                        disabled={isSubmitting}
-                        isLoading={isSubmitting}
-                        data-testid={
-                            isPiggyMode ? "confirm-drop-coin-btn" : undefined
+        <>
+            <AnimatedModal isOpen={isOpen} onClose={onClose} maxWidth="max-w-md">
+                <form
+                    onSubmit={handleSubmit}
+                    noValidate
+                    className="flex flex-col min-h-0 flex-1 overflow-hidden"
+                >
+                    <ModalHeader
+                        title={
+                            isEditMode
+                                ? "Edit Expense"
+                                : isPiggyMode
+                                  ? "Deposit"
+                                  : "Add Expense"
                         }
-                    >
-                        {isSubmitting
-                            ? isPiggyMode
-                                ? "Depositing..."
-                                : "Saving..."
-                            : isEditMode
-                              ? "Save"
-                              : isPiggyMode
-                                ? "Deposit"
-                                : linkedInboxId
-                                  ? "Confirm"
-                                  : "Add"}
-                    </Button>
-                </ModalFooter>
-            </form>
-        </AnimatedModal>
+                        icon={
+                            isEditMode ? (
+                                <Save className="h-4.5 w-4.5" strokeWidth={2.5} />
+                            ) : isPiggyMode ? (
+                                <Coins className="h-4.5 w-4.5" strokeWidth={2.5} />
+                            ) : (
+                                <Plus className="h-4.5 w-4.5" strokeWidth={2.5} />
+                            )
+                        }
+                        iconBgColor={
+                            isEditMode || isPiggyMode
+                                ? "bg-(--pastel-butter-light)"
+                                : "bg-(--selected-light)"
+                        }
+                        onClose={onClose}
+                    />
+
+                    <ModalBody>
+                        {isPiggyMode && piggyTarget && (
+                            <div className="flex items-center gap-3 rounded-2xl bg-(--bg-cream) px-3 py-2">
+                                <PiggyArt
+                                    mood={piggyTarget.isFull ? "full" : "idle"}
+                                    size="sm"
+                                    className="h-12 w-12 shrink-0"
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-medium text-(--text-muted)">
+                                        Deposit into
+                                    </p>
+                                    <p className="text-sm font-semibold font-display text-(--text-ink)">
+                                        <TruncatedText text={piggyTarget.name} />
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Error Alert */}
+                        {(errorMessage ?? fieldErrors.formError) && (
+                            <Alert variant="danger">
+                                {errorMessage ?? fieldErrors.formError}
+                            </Alert>
+                        )}
+
+                        {/* From Inbox: confirm a captured purchase instead of adding a duplicate */}
+                        {!isEditMode && !inboxItemId && inboxChips.length > 0 && (
+                            <div>
+                                <button
+                                    type="button"
+                                    aria-expanded={
+                                        showInboxChips || Boolean(linkedInboxId)
+                                    }
+                                    onClick={() =>
+                                        setShowInboxChips((prev) => !prev)
+                                    }
+                                    className="flex items-center gap-1 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-(--text-muted) hover:text-(--text-ink) cursor-pointer"
+                                >
+                                    {`Auto-logged (${inboxItems.length})`}
+                                    {showInboxChips || linkedInboxId ? (
+                                        <ChevronUp
+                                            className="h-3.5 w-3.5"
+                                            strokeWidth={2.5}
+                                        />
+                                    ) : (
+                                        <ChevronDown
+                                            className="h-3.5 w-3.5"
+                                            strokeWidth={2.5}
+                                        />
+                                    )}
+                                </button>
+                                {(showInboxChips || linkedInboxId) && (
+                                    <div
+                                        className="flex flex-wrap gap-1.5"
+                                        aria-label="From auto-logged items"
+                                    >
+                                        {inboxChips.map((chip) => {
+                                            const isLinked =
+                                                chip.id === linkedInboxId;
+                                            return (
+                                                <button
+                                                    key={chip.id}
+                                                    type="button"
+                                                    aria-pressed={isLinked}
+                                                    onClick={() => {
+                                                        if (isLinked) {
+                                                            setLinkedInboxId(null);
+                                                            return;
+                                                        }
+                                                        setLinkedInboxId(chip.id);
+                                                        applyPrefill(
+                                                            inboxItemFormValues(
+                                                                chip,
+                                                                {
+                                                                    categoryId:
+                                                                        chip.suggested_category_id ??
+                                                                        null,
+                                                                    isShared: null,
+                                                                },
+                                                            ),
+                                                        );
+                                                    }}
+                                                    className={`flex min-h-10 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-press active:scale-[0.97] cursor-pointer ${
+                                                        isLinked
+                                                            ? "border-(--tone-ok) bg-(--tone-ok-bg)"
+                                                            : "border-(--border-subtle) bg-(--bg-card) hover:bg-(--bg-cream)"
+                                                    }`}
+                                                >
+                                                    <TruncatedText
+                                                        text={chip.merchant}
+                                                        className="min-w-0 max-w-32"
+                                                    />
+                                                    <span className="shrink-0 font-num text-(--text-muted)">
+                                                        {formatForeignAmount(
+                                                            chip.amount,
+                                                            chip.currency,
+                                                        )}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        <ExpenseFormFields
+                            draft={draft}
+                            onChange={patchDraft}
+                            categories={categories}
+                            members={members}
+                            goals={goals}
+                            onNavigateToGoals={onClose}
+                            // Editing on touch starts by reading, not typing
+                            autoFocusAmount={!isEditMode || !isTouchDevice()}
+                            initialShowMoreCategories={initialShowMoreCategories}
+                            resetKey={`${isOpen}-${expense?.id ?? "new"}-${inboxItemId ?? ""}-${piggyTarget?.id ?? ""}`}
+                            isEditMode={isEditMode}
+                            activeMemberId={activeMember?.id ?? null}
+                            hideGoalFunding={isPiggyMode}
+                            hideSharedSplit={isPiggyMode}
+                            paysFor={
+                                canLinkRecurring && !draft.isGoalSpend ? (
+                                    <PaysForField
+                                        item={linkedItem}
+                                        dueOn={linkedDueOn}
+                                        amount={amountInSGD}
+                                        date={spendDate}
+                                        expenseId={expense?.id}
+                                        onOpenPicker={() => setPaysForView("pick")}
+                                        onRemove={() =>
+                                            patchDraft({ recurringItemId: "" })
+                                        }
+                                    />
+                                ) : undefined
+                            }
+                            errors={errors}
+                        />
+                    </ModalBody>
+
+                    <ModalFooter>
+                        {expense && onDelete && (
+                            <Button
+                                variant="ghost"
+                                type="button"
+                                className="mr-auto text-(--accent-coral-ink)"
+                                aria-label={`Delete ${expense.item}`}
+                                disabled={isSubmitting}
+                                onClick={() => onDelete(expense)}
+                            >
+                                Delete
+                            </Button>
+                        )}
+                        <Button variant="secondary" type="button" onClick={onClose}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            type="submit"
+                            disabled={isSubmitting}
+                            isLoading={isSubmitting}
+                            data-testid={
+                                isPiggyMode ? "confirm-drop-coin-btn" : undefined
+                            }
+                        >
+                            {isSubmitting
+                                ? isPiggyMode
+                                    ? "Depositing..."
+                                    : "Saving..."
+                                : isEditMode
+                                  ? "Save"
+                                  : isPiggyMode
+                                    ? "Deposit"
+                                    : linkedInboxId
+                                      ? "Confirm"
+                                      : "Add"}
+                        </Button>
+                    </ModalFooter>
+                </form>
+            </AnimatedModal>
+
+            {/* Outside the form: a portal's submit still bubbles to it */}
+            {isOpen && canLinkRecurring && (
+                <>
+                    <PaysForSheet
+                        isOpen={paysForView === "pick"}
+                        onClose={() => setPaysForView(null)}
+                        options={payableItems(
+                            recurringItems,
+                            spendDate,
+                            draft.recurringItemId,
+                        )}
+                        categories={categories}
+                        onPick={handlePickRecurring}
+                        onCreate={handleCreateRecurring}
+                    />
+                    <AddRecurringModal
+                        isOpen={paysForView === "create"}
+                        onClose={() => setPaysForView(null)}
+                        prefill={newItemPrefill}
+                        categories={categories}
+                        goals={goals}
+                        onSave={async (input) => {
+                            const created =
+                                await addRecurringMutation.mutateAsync(input);
+                            setCreatedItem(created);
+                            handlePickRecurring(created);
+                        }}
+                    />
+                </>
+            )}
+        </>
     );
 }
 

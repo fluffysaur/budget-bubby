@@ -20,6 +20,8 @@ export interface ExpenseFormDraft {
     categoryManuallySelected: boolean;
     isGoalSpend: boolean;
     selectedGoalId: string;
+    /** The recurring item this spend pays for. Never with isGoalSpend. */
+    recurringItemId?: string;
     payerId: string;
     isShared: boolean;
     splitRatio: number;

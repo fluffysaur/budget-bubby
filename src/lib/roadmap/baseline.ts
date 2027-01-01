@@ -15,6 +15,7 @@
 import { addMonths, getPastMonthsList } from "../dateUtils";
 import { isSpendableCategory } from "../financialFormulas";
 import { calculateRecurringCategorySpend } from "../recurringItems";
+import { withoutPlannedPayments } from "../recurringLinks";
 import type {
     Category,
     Expense,
@@ -123,7 +124,7 @@ function spendableSpendFor(
         return !cat || isSpendableCategory(cat);
     };
     let spent = 0;
-    for (const e of expenses) {
+    for (const e of withoutPlannedPayments(expenses, recurringItems)) {
         if (!e.date?.startsWith(month) || e.goal_id) continue;
         if (spendable(e.category_id)) spent += Number(e.amount) || 0;
     }
@@ -159,7 +160,7 @@ function spendableSpendByCategoryFor(
     categoryById: Map<string, Category>,
 ): Map<string, number> {
     const map = new Map<string, number>();
-    for (const e of expenses) {
+    for (const e of withoutPlannedPayments(expenses, recurringItems)) {
         if (!e.date?.startsWith(month) || e.goal_id || !e.category_id) continue;
         const cat = categoryById.get(e.category_id);
         if (!cat || !isSpendableCategory(cat)) continue;

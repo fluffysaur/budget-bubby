@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useRecurringItemsQuery } from "./finance/budget";
 import { useExpensesQuery } from "./finance/expenses";
 import {
     recapExpensesFor,
@@ -19,6 +20,7 @@ export function useRecapSpent(
         { month: monthB },
         { enabled: enabled && monthB !== monthA },
     );
+    const { data: recurringItems } = useRecurringItemsQuery();
     return useMemo(() => {
         if (!week) return { spent: null, settled: true };
         const needsB = monthB !== monthA;
@@ -31,11 +33,21 @@ export function useRecapSpent(
         const all = needsB ? [...a.data, ...(b.data ?? [])] : a.data;
         return {
             spent: spendBetween(
-                recapExpensesFor(all, memberId),
+                recapExpensesFor(all, memberId, recurringItems),
                 week.start,
                 week.end,
             ),
             settled: true,
         };
-    }, [week, memberId, a.data, a.isError, b.data, b.isError, monthA, monthB]);
+    }, [
+        week,
+        memberId,
+        recurringItems,
+        a.data,
+        a.isError,
+        b.data,
+        b.isError,
+        monthA,
+        monthB,
+    ]);
 }

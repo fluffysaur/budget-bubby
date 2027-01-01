@@ -4,7 +4,7 @@
  * Tapping anywhere on the row opens the editor.
  */
 
-import { ChevronRight, Target } from "lucide-react";
+import { ChevronRight, Repeat, Target } from "lucide-react";
 import { m } from "motion/react";
 import { AvatarDot } from "../ui/AvatarDot";
 import { MetaList } from "../ui/MetaList";
@@ -34,6 +34,8 @@ export interface ExpenseRowProps {
     partnerCategory?: Category;
     goal?: SavingsGoal;
     payer?: HouseholdMember;
+    /** Pays a recurring item; "planned" ones add nothing to spending. */
+    recurring?: "counted" | "planned";
     /** Personal view: show this member's share of a shared expense. */
     shareMemberId?: string | null;
     /** Tags being filtered on; a matching tag is the one shown. */
@@ -58,6 +60,7 @@ export function ExpenseRow({
     partnerCategory,
     goal,
     payer,
+    recurring,
     shareMemberId,
     filterTags,
     onOpen,
@@ -165,9 +168,26 @@ export function ExpenseRow({
                     <div
                         role="cell"
                         title={categoryLabel}
-                        className={`${FACT} @min-[45rem]:col-start-3 @min-[45rem]:row-start-1 @min-[45rem]:text-(--text-ink)`}
+                        className={`${FACT} flex items-center gap-1.5 @min-[45rem]:col-start-3 @min-[45rem]:row-start-1 @min-[45rem]:text-(--text-ink)`}
                     >
-                        {categoryLabel}
+                        <span className="min-w-0 truncate">
+                            {categoryLabel}
+                        </span>
+                        {recurring && (
+                            <span
+                                data-testid="expense-recurring-mark"
+                                className="inline-flex shrink-0 items-center gap-1 text-(--text-muted)"
+                            >
+                                <Repeat
+                                    className="h-3 w-3"
+                                    strokeWidth={2.5}
+                                    aria-hidden="true"
+                                />
+                                {recurring === "planned"
+                                    ? "Already planned"
+                                    : "Recurring"}
+                            </span>
+                        )}
                     </div>
                     <div
                         role="cell"
@@ -199,7 +219,7 @@ export function ExpenseRow({
 
             <div
                 role="cell"
-                className="col-start-3 row-span-2 row-start-1 self-start text-right text-(--text-ink) @min-[45rem]:col-start-6 @min-[45rem]:self-center"
+                className={`col-start-3 row-span-2 row-start-1 self-start text-right @min-[45rem]:col-start-6 @min-[45rem]:self-center ${recurring === "planned" ? "text-(--text-muted)" : "text-(--text-ink)"}`}
             >
                 <ExpenseAmount expense={expense} memberId={shareMemberId} />
                 {foreignAmount && (

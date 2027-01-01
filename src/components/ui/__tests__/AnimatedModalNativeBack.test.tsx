@@ -4,6 +4,10 @@ import { AnimatedModal } from "../AnimatedModal";
 import {
     isDialogOpen,
     isModalHandledPopstate,
+    isModalHistoryState,
+    markDialogClosing,
+    pushModalHistoryState,
+    registerOpenDialog,
     resetNativeBackState,
 } from "../../../lib/nativeBack";
 
@@ -149,5 +153,29 @@ describe("AnimatedModal native back navigation", () => {
         expect(onClose).not.toHaveBeenCalled();
         fireEvent.keyDown(window, { key: "Escape" });
         expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("gives a closing dialog's history entry to the one replacing it", () => {
+        pushModalHistoryState("form");
+        registerOpenDialog("form");
+        pushModalHistoryState("picker");
+        const unregisterPicker = registerOpenDialog("picker");
+        const entries = window.history.length;
+
+        // The picker is still playing its exit as the next dialog opens
+        markDialogClosing("picker", true);
+        pushModalHistoryState("create");
+        unregisterPicker();
+
+        expect(window.history.length).toBe(entries);
+        expect(isModalHistoryState("create")).toBe(true);
+    });
+
+    it("stacks a dialog opened over one that stays open", () => {
+        pushModalHistoryState("form");
+        registerOpenDialog("form");
+        const entries = window.history.length;
+        pushModalHistoryState("picker");
+        expect(window.history.length).toBe(entries + 1);
     });
 });

@@ -19,6 +19,7 @@ import {
     TrendingUp,
     ChevronRight,
     ReceiptText,
+    Repeat,
     Target,
 } from "lucide-react";
 import { ActionStripButton } from "../components/ui/ActionStrip";
@@ -77,6 +78,10 @@ import {
     summarizeGoalSpend,
 } from "../lib/financialFormulas";
 import { getSettlementMembers } from "../lib/members";
+import {
+    plannedPaymentCheck,
+    withoutPlannedPayments,
+} from "../lib/recurringLinks";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
 import { ExpenseFormModal } from "../components/expenses/ExpenseFormModal";
 import { BulkAddExpenseModal } from "../components/expenses/BulkAddExpenseModal";
@@ -408,7 +413,7 @@ export function ExpensesPage({
     // don't count here. Member's share in single-member view so totals match
     // Left & Trends.
     const totalSpent = useMemo(() => {
-        const total = expenses.reduce(
+        const total = withoutPlannedPayments(expenses, recurringItems).reduce(
             (acc, exp) =>
                 acc +
                 getMemberSpendShare(
@@ -420,12 +425,26 @@ export function ExpensesPage({
             0,
         );
         return Math.round(total * 100) / 100;
-    }, [expenses, categories, activeMember?.id, perspective]);
+    }, [expenses, recurringItems, categories, activeMember?.id, perspective]);
 
     const goalSpend = useMemo(
         () => summarizeGoalSpend(expenses, activeMember?.id, perspective),
         [expenses, activeMember?.id, perspective],
     );
+
+    // Payments for yearly items, insurance and tax: their plan counts them
+    const plannedSpend = useMemo(() => {
+        const total = expenses
+            .filter(plannedPaymentCheck(recurringItems))
+            .reduce(
+                (acc, exp) =>
+                    acc +
+                    getMemberExpenseShare(exp, activeMember?.id, perspective),
+                0,
+            );
+        return Math.round(total * 100) / 100;
+    }, [expenses, recurringItems, activeMember?.id, perspective]);
+    const keptApart = goalSpend.total + plannedSpend;
 
     const totalShared = useMemo(() => {
         const sum = expenses
@@ -675,6 +694,7 @@ export function ExpensesPage({
             perspective,
             expenses,
             categories,
+            recurringItems,
             baseProfiles,
             baseAllocations,
             monthlyBudget: pacingBudget ?? undefined,
@@ -685,6 +705,7 @@ export function ExpensesPage({
         perspective,
         expenses,
         categories,
+        recurringItems,
         baseProfiles,
         baseAllocations,
         pacingBudget,
@@ -871,7 +892,7 @@ export function ExpensesPage({
                                     />{" "}
                                     spent
                                 </p>
-                                {goalSpend.total > 0 && (
+                                {keptApart > 0 && (
                                     <button
                                         type="button"
                                         data-testid="goal-spend-line"
@@ -883,10 +904,14 @@ export function ExpensesPage({
                                             <span className="font-semibold text-(--text-ink)">
                                                 +{" "}
                                                 <CurrencyText
-                                                    amount={goalSpend.total}
+                                                    amount={keptApart}
                                                 />
                                             </span>{" "}
-                                            from goals
+                                            {plannedSpend === 0
+                                                ? "from goals"
+                                                : goalSpend.total === 0
+                                                  ? "already planned"
+                                                  : "goals and planned"}
                                         </span>
                                         <ChevronRight
                                             className="h-4 w-4 shrink-0"
@@ -933,6 +958,7 @@ export function ExpensesPage({
                         categories={categories}
                         members={members}
                         goals={goals}
+                        recurringItems={recurringItems}
                         perspective={perspective}
                         activeMemberId={activeMember?.id ?? null}
                         filter={filter}
@@ -1075,13 +1101,28 @@ export function ExpensesPage({
                                 value: <CurrencyText amount={amount} />,
                             };
                         }),
+                        ...(plannedSpend > 0
+                            ? [
+                                  {
+                                      id: "planned",
+                                      label: "Already planned",
+                                      icon: (
+                                          <Repeat
+                                              className="h-4 w-4"
+                                              strokeWidth={2.5}
+                                          />
+                                      ),
+                                      value: (
+                                          <CurrencyText amount={plannedSpend} />
+                                      ),
+                                  },
+                              ]
+                            : []),
                         {
                             id: "total",
                             label: "Total",
                             value: (
-                                <CurrencyText
-                                    amount={totalSpent + goalSpend.total}
-                                />
+                                <CurrencyText amount={totalSpent + keptApart} />
                             ),
                         },
                     ]}

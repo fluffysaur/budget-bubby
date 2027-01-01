@@ -45,12 +45,17 @@ import { Card } from "../ui/Card";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { ActiveTagSummary } from "./ActiveTagSummary";
 import { getFilterTags } from "../../lib/expenseFilter";
+import {
+    plannedPaymentCheck,
+    withoutPlannedPayments,
+} from "../../lib/recurringLinks";
 import type { TagAggregate } from "../../lib/spendTags";
 import { isMockModeActive } from "../../services/financeService";
 import type {
     Expense,
     Category,
     HouseholdMember,
+    RecurringItem,
     SavingsGoal,
     ExpenseSortField,
     SortDirection,
@@ -67,6 +72,7 @@ import {
 import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 const EMPTY_GOALS: SavingsGoal[] = [];
+const EMPTY_RECURRING: RecurringItem[] = [];
 
 interface DayHeaderInfo {
     isSplit: boolean;
@@ -113,6 +119,8 @@ export interface ExpenseListTableProps {
     categories?: Category[];
     members?: HouseholdMember[];
     goals?: SavingsGoal[];
+    /** Marks spends that pay one, and keeps planned ones out of day totals. */
+    recurringItems?: RecurringItem[];
     perspective?: Perspective;
     activeMemberId?: string | null;
     onDeleteExpense?: (id: string) => Promise<void> | void;
@@ -141,6 +149,7 @@ export function ExpenseListTable({
     categories: propCategories,
     members: propMembers,
     goals: propGoals,
+    recurringItems = EMPTY_RECURRING,
     perspective: propPerspective,
     activeMemberId: propActiveMemberId,
     onDeleteExpense,
@@ -459,11 +468,21 @@ export function ExpenseListTable({
     // Totals cover the whole day, including rows on other pages
     const dayTotals = useMemo(() => {
         const totals = new Map<string, number>();
-        for (const e of expenses) {
+        for (const e of withoutPlannedPayments(expenses, recurringItems)) {
             totals.set(e.date, (totals.get(e.date) ?? 0) + getAmount(e));
         }
         return totals;
-    }, [expenses, getAmount]);
+    }, [expenses, recurringItems, getAmount]);
+
+    const getRecurringMark = useMemo(() => {
+        const ids = new Set(recurringItems.map((item) => item.id));
+        const isPlanned = plannedPaymentCheck(recurringItems);
+        return (expense: Expense) => {
+            const id = expense.recurring_item_id;
+            if (!id || expense.goal_id || !ids.has(id)) return undefined;
+            return isPlanned(expense) ? "planned" : "counted";
+        };
+    }, [recurringItems]);
 
     const dayHeadersByPageIndex = useMemo(() => {
         const map = new Map<number, DayHeaderInfo>();
@@ -811,6 +830,9 @@ export function ExpenseListTable({
                                                             )}
                                                             payer={getMember(
                                                                 expense.payer_id,
+                                                            )}
+                                                            recurring={getRecurringMark(
+                                                                expense,
                                                             )}
                                                             shareMemberId={
                                                                 shareMemberId

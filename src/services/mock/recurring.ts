@@ -9,6 +9,7 @@ import {
     resolveDueDay,
     resolveGoalLinkedStartDate,
 } from "../../lib/recurringItems";
+import { attachPayments } from "../../lib/recurringLinks";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
 
@@ -16,7 +17,12 @@ export class RecurringStore {
     constructor(private readonly ctx: MockContext) {}
 
     async getRecurringItems(): Promise<RecurringItem[]> {
-        return cloneDeep(this.ctx.state.recurringItems);
+        return cloneDeep(
+            attachPayments(
+                this.ctx.state.recurringItems,
+                this.ctx.state.expenses,
+            ),
+        );
     }
 
     async addRecurringItem(
@@ -82,6 +88,7 @@ export class RecurringStore {
         }
 
         Object.assign(recurringItem, updates);
+        delete recurringItem.payments; // read-only, built from the spends
         // Insurance/tax reduce take-home pay and never count toward a spend category
         if (!isSpendType(recurringItem.type)) {
             recurringItem.category_id = null;
@@ -122,6 +129,12 @@ export class RecurringStore {
         this.ctx.state.recurringItems = this.ctx.state.recurringItems.filter(
             (p) => p.id !== id,
         );
+        // As the database does: its spends stay, no longer linked
+        for (const expense of this.ctx.state.expenses) {
+            if (expense.recurring_item_id === id) {
+                expense.recurring_item_id = null;
+            }
+        }
         this.ctx.syncUnlockedBudgetsForOwner();
         this.ctx.persist();
     }

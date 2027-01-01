@@ -41,11 +41,29 @@ export function useBudgetHistoryQuery(months: string[]) {
     });
 }
 
-export function useRecurringItemsQuery() {
-    return useQuery<RecurringItem[]>({
-        queryKey: keys.recurring.all,
-        queryFn: () => financeService.getRecurringItems(),
-    });
+export function useRecurringItemsQuery(options?: { enabled?: boolean }) {
+    const queryClient = useSafeQueryClient();
+    return useQuery<RecurringItem[]>(
+        {
+            queryKey: keys.recurring.all,
+            queryFn: () => financeService.getRecurringItems(),
+            enabled: options?.enabled ?? true,
+        },
+        queryClient,
+    );
+}
+
+/** Linking spends to items stays hidden until the migration is applied. */
+export function useSpendLinkSupportQuery(options?: { enabled?: boolean }) {
+    const queryClient = useSafeQueryClient();
+    return useQuery<boolean>(
+        {
+            queryKey: keys.recurring.linkSupport,
+            queryFn: () => financeService.supportsSpendLinks(),
+            enabled: options?.enabled ?? true,
+        },
+        queryClient,
+    );
 }
 
 /**

@@ -16,6 +16,7 @@ const EXPECTED: Record<InvalidationDomain, string[]> = {
         "expenses",
         "settle-ups",
         "all-expenses",
+        "recurringItems",
         "household-overview",
         "monthly-budget",
         "budget-detail",

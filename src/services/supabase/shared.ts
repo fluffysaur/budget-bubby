@@ -12,11 +12,13 @@ export const columnSupport: {
     categoryGroup: boolean | undefined;
     categoryMemberId: boolean | undefined;
     expensePartnerCategory: boolean | undefined;
+    expenseRecurringLink: boolean | undefined;
     notificationFundingPrefs: boolean | undefined;
 } = {
     categoryGroup: undefined,
     categoryMemberId: undefined,
     expensePartnerCategory: undefined,
+    expenseRecurringLink: undefined,
     notificationFundingPrefs: undefined,
 };
 
@@ -138,6 +140,7 @@ export function resetCategoryGroupColumnSupport(): void {
     columnSupport.categoryGroup = undefined;
     columnSupport.categoryMemberId = undefined;
     columnSupport.expensePartnerCategory = undefined;
+    columnSupport.expenseRecurringLink = undefined;
     columnSupport.notificationFundingPrefs = undefined;
 }
 

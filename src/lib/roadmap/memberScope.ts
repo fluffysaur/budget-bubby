@@ -9,6 +9,7 @@ import {
     getMemberExpenseShare,
 } from "../financialFormulas";
 import { goalVisibleToMember, memberSharePct } from "../goalShares";
+import { withoutPlannedPayments } from "../recurringLinks";
 import type {
     Account,
     AccountSnapshot,
@@ -106,7 +107,11 @@ export function scopeRoadmapToMember(
             (s) => s.card?.owner_id === memberId,
         ),
         goals: scopeGoalsToMember(data.goals, memberId, memberIds),
-        expenses: scopeExpensesToMember(data.expenses, memberId),
+        // Before the items are narrowed, or a payment for a joint item would count
+        expenses: scopeExpensesToMember(
+            withoutPlannedPayments(data.expenses, data.recurringItems),
+            memberId,
+        ),
         recurringItems: data.recurringItems.filter(
             (r) => r.owner_id === memberId,
         ),

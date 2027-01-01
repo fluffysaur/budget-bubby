@@ -6,12 +6,17 @@
  * and the days both partners fed Bubby are shown as a row of dots.
  */
 
-import type { DailyCheckin, Expense } from "../../types/finance";
+import type {
+    DailyCheckin,
+    Expense,
+    RecurringItem,
+} from "../../types/finance";
 import { formatSGD } from "../currency";
 import {
     getExpenseCategoryForMember,
     getMemberExpenseShare,
 } from "../financialFormulas";
+import { withoutPlannedPayments } from "../recurringLinks";
 import { addDays, daysBetween, mondayOf } from "./dates";
 import { deriveCondition, foodByMemberDay, type BubbyBody } from "./body";
 import type { FeedEvent } from "./sources";
@@ -88,12 +93,15 @@ function inRange(date: string, start: string, end: string): boolean {
 
 /**
  * Expenses as one member sees them: their share, under their category.
- * Without a member (household view) the list is returned as is.
+ * Without a member (household view) amounts stay as they are. Payments already
+ * counted by their recurring item are left out.
  */
 export function recapExpensesFor(
-    expenses: Expense[],
+    allExpenses: Expense[],
     memberId?: string,
+    recurringItems: RecurringItem[] = [],
 ): Expense[] {
+    const expenses = withoutPlannedPayments(allExpenses, recurringItems);
     if (!memberId) return expenses;
     return expenses.map((e) => ({
         ...e,

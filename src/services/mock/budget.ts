@@ -17,6 +17,10 @@ import {
     isSpendableCategory,
 } from "../../lib/financialFormulas";
 import { calculateRecurringCategorySpend } from "../../lib/recurringItems";
+import {
+    attachPayments,
+    withoutPlannedPayments,
+} from "../../lib/recurringLinks";
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { summarizeBonusesForMonth } from "../../lib/bonusFormulas";
 import { cloneDeep } from "./context";
@@ -231,8 +235,12 @@ export class BudgetStore {
         }
 
         // Recurring subscription/bill/other spend for this member and month, by category
-        const recurringSpend = calculateRecurringCategorySpend(
+        const recurringItems = attachPayments(
             this.ctx.state.recurringItems,
+            this.ctx.state.expenses,
+        );
+        const recurringSpend = calculateRecurringCategorySpend(
+            recurringItems,
             month,
             {
                 ownerId: budget!.owner_id,
@@ -241,7 +249,10 @@ export class BudgetStore {
         );
 
         // Calculate actual spent per category for this owner and month (including 50% share of shared expenses)
-        const sourceExpenses = options?.expenses ?? this.ctx.state.expenses;
+        const sourceExpenses = withoutPlannedPayments(
+            options?.expenses ?? this.ctx.state.expenses,
+            recurringItems,
+        );
         const categoryDetails: MonthlyBudgetCategoryDetail[] =
             budgetCategories.map((bc) => {
                 const category = this.ctx.state.categories.find(

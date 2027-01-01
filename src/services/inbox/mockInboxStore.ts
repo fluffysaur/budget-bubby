@@ -33,6 +33,7 @@ import {
 } from "./inboxErrors";
 import { summarizeInbox } from "./inboxSummary";
 import { isPartialPayment } from "../../lib/creditCardPayments";
+import { recurringLinkFields } from "../../lib/recurringLinks";
 import { paidStatementFields } from "../../lib/capture/cardPaymentMatch";
 
 /** The demo's statements, for confirming card payments. */
@@ -94,6 +95,8 @@ function editableFields(e: Expense): string {
         e.split_ratio ?? null,
         e.partner_category_id ?? null,
         e.goal_id ?? null,
+        e.recurring_item_id ?? null,
+        e.recurring_due_on ?? null,
         e.tags ?? [],
     ]);
 }
@@ -440,6 +443,7 @@ export class MockInboxStore implements InboxService {
 
         await this.expenses?.update(expenseId, {
             ...replacedFields(input),
+            ...(logged.goal_id ? {} : recurringLinkFields(input)),
             category_id: logged.goal_id
                 ? logged.category_id
                 : (input.category_id ?? logged.category_id),
@@ -448,7 +452,11 @@ export class MockInboxStore implements InboxService {
         item.expense_id = expenseId;
         item.previous_state = {
             action: "replace",
-            expense: replacedFields(logged),
+            expense: {
+                ...replacedFields(logged),
+                recurring_item_id: logged.recurring_item_id ?? null,
+                recurring_due_on: logged.recurring_due_on ?? null,
+            },
         };
         item.resolved_at = new Date().toISOString();
         this.persist();

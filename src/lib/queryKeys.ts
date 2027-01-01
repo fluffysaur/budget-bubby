@@ -38,6 +38,8 @@ export const keys = {
     },
     recurring: {
         all: ["finance", "recurringItems"] as const,
+        /** Whether the database can link spends to items yet. */
+        linkSupport: ["finance", "spend-link-support"] as const,
     },
     budget: {
         /** Monthly budgets, including the history rows. */
@@ -153,6 +155,8 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
             keys.expenses.all,
             keys.settleUps.all,
             keys.expenses.every,
+            // Recurring items carry the spends linked to them
+            keys.recurring.all,
             keys.overview.all,
             keys.budget.monthlyAll,
             keys.budget.detailAll,
