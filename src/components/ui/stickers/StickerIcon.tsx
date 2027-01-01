@@ -1,5 +1,6 @@
 /**
- * StickerIcon - a little pastel sticker (dark outline, white edge) for icons
+ * StickerIcon - a little pastel sticker (dark outline, white edge, flat in the
+ * bold App Themes) for icons
  * that name something: a category, a menu page, an alert, a setting. Actions
  * such as arrows, plus and close stay plain lucide icons.
  */
@@ -125,11 +126,16 @@ export function StickerIcon({
                         stroke={INK}
                         strokeWidth={14}
                         opacity={0.12}
+                        className="bold:hidden"
                         transform="translate(0 2.5)"
                     >
                         <Silhouette art={art} colour={INK} />
                     </g>
-                    <g stroke={EDGE} strokeWidth={13}>
+                    <g
+                        stroke={EDGE}
+                        strokeWidth={13}
+                        className="bold:hidden"
+                    >
                         <Silhouette art={art} colour={EDGE} />
                     </g>
                 </>

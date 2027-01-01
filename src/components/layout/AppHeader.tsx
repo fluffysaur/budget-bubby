@@ -639,6 +639,7 @@ export function AppHeader({
     return (
         <header
             data-band={band}
+            data-over-band={band && !bandPast ? "" : undefined}
             data-section={section}
             className={`absolute inset-x-0 top-0 z-40 h-(--header-h) ${className}`}
         >

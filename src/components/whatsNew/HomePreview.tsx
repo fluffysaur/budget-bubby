@@ -18,7 +18,7 @@ export function HomePreview({ band, greeting }: HomePreviewProps) {
             data-testid="home-preview"
             className="pointer-events-none h-full w-full overflow-hidden rounded-t-[26px] border-4 border-b-0 border-(--bg-card) bg-(--bg-canvas) shadow-dock"
         >
-            <div data-band={band} className="bg-(image:--band-bg) p-4">
+            <div data-band={band} className="on-home-block bg-(image:--band-bg) p-4 bold:mb-4 bold:rounded-b-2xl bold:bg-(--home-block) bold:bg-none">
                 <TruncatedText
                     text={greeting}
                     className="text-xs text-(--text-muted)"
