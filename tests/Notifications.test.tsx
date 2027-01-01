@@ -51,6 +51,7 @@ import {
     checkAndPromptInitialNotificationPermission,
 } from "../src/lib/notificationScheduler";
 import { getDefaultNotificationPreferences } from "../src/data/mockSeedData";
+import { onAppEvent } from "../src/lib/appEvents";
 import { isSoundEffectsEnabled } from "../src/lib/soundEffects";
 import * as pushSubscriptionModule from "../src/lib/pushSubscription";
 import { getTodayDateString, getCurrentMonth } from "../src/lib/dateUtils";
@@ -464,15 +465,11 @@ describe("Notifications Engine", () => {
                     type: "no_spend",
                 });
 
-            // "Add Expense" opens the add-expense flow and does NOT record a check-in
+            // "Add" opens the add-expense flow and does NOT record a check-in
             const quickAddListener = vi.fn();
             window.addEventListener("openQuickAdd", quickAddListener);
-            const checkinActionBtn = screen.getByTestId(
-                "reminder-action-check_in",
-            );
-            expect(checkinActionBtn.textContent).toContain("Add Expense");
             await act(async () => {
-                fireEvent.click(checkinActionBtn);
+                fireEvent.click(screen.getByRole("button", { name: /^Add: / }));
             });
             window.removeEventListener("openQuickAdd", quickAddListener);
             expect(quickAddListener).toHaveBeenCalledTimes(1);
@@ -483,7 +480,9 @@ describe("Notifications Engine", () => {
                 fireEvent.click(bellBtn);
             });
             await act(async () => {
-                fireEvent.click(screen.getByTestId("reminder-action-no-spend"));
+                fireEvent.click(
+                    screen.getByRole("button", { name: "No Spend" }),
+                );
             });
             expect(recordSpy).toHaveBeenCalledWith(
                 "mem-00000000-0011",
@@ -492,14 +491,17 @@ describe("Notifications Engine", () => {
             );
 
             // Check CC Action button
-            const ccActionBtns = screen.getAllByTestId(
-                "reminder-action-view_cc",
-            );
-            expect(ccActionBtns.length).toBeGreaterThanOrEqual(1);
+            const onPay = vi.fn();
+            onTestFinished(onAppEvent("card:pay", onPay));
             await act(async () => {
-                fireEvent.click(ccActionBtns[0]);
+                fireEvent.click(
+                    screen.getByRole("button", { name: "Pay: DBS Altitude" }),
+                );
             });
-            expect(onNavigateTab).toHaveBeenCalledWith("/accounts/cards");
+            expect(onPay).toHaveBeenCalledWith({
+                cardId: "card-1",
+                month: "2026-10",
+            });
         });
 
         it("renders mobile full-screen notification overlay on mobile viewports, does NOT close when clicking inside, and allows closing via close button", async () => {
@@ -833,9 +835,9 @@ describe("Notifications Engine", () => {
                 );
             });
 
-            const noSpendBtn = await screen.findByTestId(
-                "reminder-action-no-spend",
-            );
+            const noSpendBtn = await screen.findByRole("button", {
+                name: "No Spend",
+            });
             await act(async () => {
                 fireEvent.click(noSpendBtn);
             });

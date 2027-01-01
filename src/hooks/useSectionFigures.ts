@@ -263,7 +263,7 @@ export function useAccountsFigures(): {
 
     const pills: SectionPills<AccountsSubTab> = {};
     if (!pending(cards, statements)) {
-        // Same bills and dates as the Home alerts and Credit Cards
+        // Same bills and dates as the notifications and Credit Cards
         const bills = getUnpaidCardCycles(
             visibleCards,
             statements.data ?? [],

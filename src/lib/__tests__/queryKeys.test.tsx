@@ -91,16 +91,19 @@ describe("query key registry", () => {
         },
     );
 
-    it("invalidateDomain calls invalidateQueries once per key with refetchType all", () => {
+    it("invalidateDomain refreshes each key, then the reminders worked out from them", () => {
         const qc = new QueryClient();
         const spy = vi.spyOn(qc, "invalidateQueries");
         invalidateDomain(qc, "goals");
         expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
             ...INVALIDATION_MAP.goals,
+            keys.notifications.remindersAll,
         ]);
-        expect(spy.mock.calls.every((c) => c[0]?.refetchType === "all")).toBe(
-            true,
-        );
+        expect(
+            spy.mock.calls
+                .slice(0, -1)
+                .every((c) => c[0]?.refetchType === "all"),
+        ).toBe(true);
     });
 
     it.each(Object.keys(HOOK_FOR) as InvalidationDomain[])(
@@ -119,6 +122,7 @@ describe("query key registry", () => {
             (result.current[HOOK_FOR[domain]] as () => void)();
             expect(spy.mock.calls.map((c) => c[0]?.queryKey)).toEqual([
                 ...INVALIDATION_MAP[domain],
+                keys.notifications.remindersAll,
             ]);
         },
     );

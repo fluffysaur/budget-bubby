@@ -1,8 +1,8 @@
 /**
  * CategoryProgressList Component
  * One group of budget categories as compact rows in a single card:
- * - Spendable: sticker, name over a slim meter, and what's left (or over);
- *   the cap is in the sheet a row opens
+ * - Spendable: sticker, name over a slim meter with "spent / budget" below,
+ *   and what's left (or over)
  * - Set aside: the allocated amount
  * - Categories over cap and not fully covered by Buffer listed first
  * Tapping a row opens its details and amount (AllocationSheet).
@@ -20,6 +20,7 @@ import { feedback } from "../../lib/delight/feedback";
 import { TruncatedText } from "../ui/TruncatedText";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { MeterBar } from "../ui/MeterBar";
+import { SpentOfBudget } from "../ui/SpentOfBudget";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -63,6 +64,7 @@ export function CategoryProgressList({
                         detail,
                         view,
                         allocated,
+                        actual,
                         needsAttention,
                         // An overspend Buffer covers stays in ink, as on Home
                         isAlert:
@@ -92,7 +94,7 @@ export function CategoryProgressList({
     return (
         <Card padding="none" className={`overflow-hidden ${className}`.trim()}>
             <ul className="divide-y divide-(--border-subtle)">
-                {rows.map(({ detail, view, allocated, isAlert }) => {
+                {rows.map(({ detail, view, allocated, actual, isAlert }) => {
                     const id = idOf(detail);
                     const name = detail.category?.name || "Category";
                     const memberId = detail.category?.member_id;
@@ -151,13 +153,20 @@ export function CategoryProgressList({
                                     )}
                                 </div>
                                 {isSpendable && (
-                                    <MeterBar
-                                        size="sm"
-                                        value={view?.meterValue ?? 0}
-                                        max={allocated}
-                                        className="mt-1.5"
-                                        aria-label={`${name} spending progress`}
-                                    />
+                                    <>
+                                        <MeterBar
+                                            size="sm"
+                                            value={view?.meterValue ?? 0}
+                                            max={allocated}
+                                            className="mt-1.5"
+                                            aria-label={`${name} spending progress`}
+                                        />
+                                        <SpentOfBudget
+                                            spent={view?.meterValue ?? actual}
+                                            budget={allocated}
+                                            className="mt-1"
+                                        />
+                                    </>
                                 )}
                             </div>
                             <span

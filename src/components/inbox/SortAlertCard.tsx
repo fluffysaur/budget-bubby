@@ -1,7 +1,6 @@
 /**
- * A slim bar with the number of captures to sort, on Home and Expenses until
- * the Inbox is empty (no dismiss). It keeps its own
- * gap (`className`) so the page doesn't jump as it opens and closes.
+ * A slim bar with the number of captures to sort, on Expenses until the Inbox
+ * is empty (no dismiss). Home has a notification for them. It keeps its own gap (`className`) so the page doesn't jump as it opens and closes.
  */
 
 import { AnimatePresence, m } from "motion/react";

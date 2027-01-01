@@ -10,12 +10,11 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CreditCardTrackerSection } from "../src/components/accounts/CreditCardTrackerSection";
-import { HomeAlertsCarousel } from "../src/components/dashboard/HomeAlertsCarousel";
-import {
-    useCreditCardsQuery,
-    useCreditCardStatementsQuery,
-} from "../src/hooks/finance/cards";
-import { useInvalidateFinance } from "../src/hooks/finance/shared";
+import { NotificationHost } from "../src/components/notifications/NotificationHost";
+import { NotificationRow } from "../src/components/notifications/NotificationRow";
+import { HouseholdProvider } from "../src/context/HouseholdContext";
+import { useNotifications } from "../src/hooks/useNotifications";
+import { openNotification } from "../src/lib/openNotification";
 import { financeService } from "../src/services/financeService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import type { HouseholdMember } from "../src/types/finance";
@@ -29,23 +28,20 @@ const testMembers: HouseholdMember[] = [
     },
 ];
 
-function HomePaymentsHarness({ today }: { today: string }) {
-    const { data: cards = [] } = useCreditCardsQuery();
-    const { data: statements = [] } = useCreditCardStatementsQuery();
-    const { invalidateCreditCards } = useInvalidateFinance();
-
+/** Every notification, with the sheets they open. */
+function NotificationsHarness() {
+    const { notifications } = useNotifications();
     return (
-        <HomeAlertsCarousel
-            categories={[]}
-            cards={cards}
-            statements={statements}
-            month="2026-11"
-            perspectiveKey="household"
-            ready
-            recapWeek={null}
-            today={today}
-            onPaid={invalidateCreditCards}
-        />
+        <>
+            {notifications.map((n) => (
+                <NotificationRow
+                    key={n.id}
+                    notification={n}
+                    onAct={({ action }) => openNotification(action)}
+                />
+            ))}
+            <NotificationHost onOpenPath={() => {}} />
+        </>
     );
 }
 
@@ -118,7 +114,7 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
         await expectCycles(current);
     });
 
-    it("syncs paid and unpaid status bidirectionally between Credit Cards tab and Home alerts across different billing days", async () => {
+    it("syncs paid and unpaid status bidirectionally between Credit Cards tab and notifications across different billing days", async () => {
         vi.setSystemTime(new Date("2026-11-12T04:00:00.000Z"));
 
         // Clear seed cards/statements by marking or adding fresh cards with distinct billing_days
@@ -132,7 +128,7 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
             name: "Early Cycle Card",
             bank: "DBS",
             billing_day: 10,
-            due_day: 28,
+            due_day: 15,
         });
         const cardLate = await financeService.addCreditCard({
             owner_id: testMembers[0].id,
@@ -148,7 +144,7 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
             card_id: cardEarly.id,
             month: "2026-11",
             statement_amount: 150,
-            due_date: "2026-11-28",
+            due_date: "2026-11-15",
             is_paid: false,
         });
         await financeService.upsertCreditCardStatement({
@@ -165,25 +161,23 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
 
         render(
             <QueryClientProvider client={queryClient}>
-                <HomePaymentsHarness today="2026-11-12" />
-                <CreditCardTrackerSection
-                    members={testMembers}
-                    perspective="household"
-                />
+                <HouseholdProvider>
+                    <NotificationsHarness />
+                    <CreditCardTrackerSection
+                        members={testMembers}
+                        perspective="household"
+                    />
+                </HouseholdProvider>
             </QueryClientProvider>,
         );
 
-        // Both cards appear in Home alerts & Credit Cards tab on their respective cycles
+        // Both cards appear in notifications & Credit Cards tab on their respective cycles
         await waitFor(() => {
             expect(
-                screen.getByTestId(
-                    `home-alert-bill:household:${cardEarly.id}:2026-11`,
-                ),
+                screen.getByRole("button", { name: "Pay: Early Cycle Card" }),
             ).toBeInTheDocument();
             expect(
-                screen.getByTestId(
-                    `home-alert-bill:household:${cardLate.id}:2026-10`,
-                ),
+                screen.getByRole("button", { name: "Pay: Late Cycle Card" }),
             ).toBeInTheDocument();
         });
         for (const [name, label] of [
@@ -197,7 +191,7 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
             await closeSheet(name);
         }
 
-        // 1. Mark Late Cycle Card paid in Credit Cards tab -> disappears from Home alerts
+        // 1. Mark Late Cycle Card paid in Credit Cards tab -> disappears from notifications
         fireEvent.click(
             screen.getByRole("button", {
                 name: /Mark Late Cycle Card statement as Paid/i,
@@ -207,9 +201,7 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
 
         await waitFor(() => {
             expect(
-                screen.queryByTestId(
-                    `home-alert-bill:household:${cardLate.id}:2026-10`,
-                ),
+                screen.queryByRole("button", { name: "Pay: Late Cycle Card" }),
             ).not.toBeInTheDocument();
             expect(
                 screen.getByRole("button", {
@@ -218,7 +210,7 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
             ).toBeInTheDocument();
         });
 
-        // 2. Mark Late Cycle Card unpaid in Credit Cards tab -> reappears in Home alerts
+        // 2. Mark Late Cycle Card unpaid in Credit Cards tab -> reappears in notifications
         fireEvent.click(
             screen.getByRole("button", {
                 name: /Mark Late Cycle Card statement as Unpaid/i,
@@ -227,19 +219,13 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
 
         await waitFor(() => {
             expect(
-                screen.getByTestId(
-                    `home-alert-bill:household:${cardLate.id}:2026-10`,
-                ),
+                screen.getByRole("button", { name: "Pay: Late Cycle Card" }),
             ).toBeInTheDocument();
         });
 
-        // 3. Mark both cards paid from Home alerts -> Credit Cards tab updates & Home shows settled state
+        // 3. Mark both cards paid from notifications -> Credit Cards tab updates & no bill is left
         fireEvent.click(
-            within(
-                screen.getByTestId(
-                    `home-alert-bill:household:${cardEarly.id}:2026-11`,
-                ),
-            ).getByRole("button", { name: "Pay" }),
+            screen.getByRole("button", { name: "Pay: Early Cycle Card" }),
         );
         fireEvent.click(
             await screen.findByRole("button", { name: "Mark Paid" }),
@@ -257,11 +243,7 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
         );
 
         fireEvent.click(
-            within(
-                screen.getByTestId(
-                    `home-alert-bill:household:${cardLate.id}:2026-10`,
-                ),
-            ).getByRole("button", { name: "Pay" }),
+            screen.getByRole("button", { name: "Pay: Late Cycle Card" }),
         );
         fireEvent.click(
             await screen.findByRole("button", { name: "Mark Paid" }),
@@ -274,9 +256,9 @@ describe("Credit Card Active Cycle & Bidirectional Sync", () => {
                         name: /Mark Late Cycle Card statement as Unpaid/i,
                     }),
                 ).toBeInTheDocument();
-                // Nothing left to pay: no bill slides remain
+                // Nothing left to pay: no bills remain
                 expect(
-                    screen.queryByTestId(/^home-alert-bill:/),
+                    screen.queryByRole("button", { name: /^Pay: / }),
                 ).not.toBeInTheDocument();
             },
             { timeout: 5000 },

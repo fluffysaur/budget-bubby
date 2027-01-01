@@ -53,7 +53,7 @@ export function useRecurringItemsQuery() {
  * cached history query that covers that month but doesn't hold the row yet,
  * so read-only views (Surplus card, sweep) see it without a reload.
  */
-function refreshHistoryForNewRows(
+export function refreshHistoryForNewRows(
     queryClient: QueryClient,
     details: (MonthlyBudgetDetail | null | undefined)[],
 ) {

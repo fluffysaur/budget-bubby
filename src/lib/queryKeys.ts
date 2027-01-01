@@ -97,6 +97,14 @@ export const keys = {
         member: (memberId: string) =>
             ["finance", "notification-prefs", memberId] as const,
     },
+    notifications: {
+        /** Every member's computed reminders (not the log). */
+        remindersAll: ["finance", "reminders"] as const,
+        reminders: (memberId: string, today: string) =>
+            ["finance", "reminders", memberId, today] as const,
+        log: (memberId: string) =>
+            ["finance", "notification-log", memberId] as const,
+    },
     inbox: {
         all: ["finance", "inbox"] as const,
         items: ["finance", "inbox", "items", "pending"] as const,
@@ -185,7 +193,11 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
         piggy: [keys.piggy.all],
     };
 
-/** Invalidate a domain and everything that depends on it (including inactive cached queries). */
+/**
+ * Invalidate a domain and everything that depends on it (including inactive
+ * cached queries). Reminders are computed from every domain's queries, so they
+ * go last, once those are marked stale.
+ */
 export function invalidateDomain(
     queryClient: QueryClient,
     domain: InvalidationDomain,
@@ -193,4 +205,7 @@ export function invalidateDomain(
     for (const queryKey of INVALIDATION_MAP[domain]) {
         void queryClient.invalidateQueries({ queryKey, refetchType: "all" });
     }
+    void queryClient.invalidateQueries({
+        queryKey: keys.notifications.remindersAll,
+    });
 }

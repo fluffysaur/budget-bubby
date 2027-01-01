@@ -1,10 +1,10 @@
 /**
  * DashboardPage Component
  * Home screen focused on the daily question "how much can I still spend?":
- * - Greeting band: Left to Spend beside your Bubby, a pace meter and a card
- *   per category (tap one for its detail)
- * - Alerts carousel (category caps, card bills, piggy news, weekly recap)
- * - Captures to sort, set aside tiles from payday, recent expenses, bills
+ * - Greeting band: Left to Spend beside your Bubby, a pace meter and your most
+ *   urgent notification (the rest are behind the bell)
+ * - A tile per category (tap one for its detail)
+ * - Set aside tiles from payday, recent expenses, bills
  *
  * Net worth lives on Accounts, goals and piggies on Plan, settlement on
  * Spend > Expenses, and the live Bubby in the header.
@@ -17,31 +17,19 @@ import {
     useRecurringItemsQuery,
     useBudgetDetailQuery,
 } from "../hooks/finance/budget";
-import {
-    useCreditCardStatementsQuery,
-    useCreditCardsQuery,
-} from "../hooks/finance/cards";
-import { useInvalidateFinance } from "../hooks/finance/shared";
-import { usePiggyBanksQuery } from "../hooks/finance/piggy";
-import { useLoggedInMember } from "../hooks/useLoggedInMember";
-import { useNotificationPrefsRead } from "../hooks/useNotificationPrefsRead";
 import { useCurrentMonth, useToday } from "../hooks/useCurrentMonth";
-import {
-    readSweptMonth,
-    useMonthEndSurplus,
-    writeSweptMonth,
-} from "../hooks/useMonthEndSurplus";
 import { useLazyMockDefaults } from "../hooks/useLazyMockDefaults";
 import {
     computeSpendableCategoryViews,
-    filterStatementsForPerspective,
     isSpendableCategory,
 } from "../lib/financialFormulas";
-import { filterPiggiesForPerspective } from "../lib/piggyBank";
 import { isRecurringItemOwnedBy } from "../lib/recurringItems";
 import { UpcomingBillsWidget } from "../components/dashboard/UpcomingBillsWidget";
 import { CategoryLimitToastHost } from "../components/budget/CategoryLimitToast";
-import { HomeAlertsCarousel } from "../components/dashboard/HomeAlertsCarousel";
+import {
+    CategoryTiles,
+    CategoryTilesSkeleton,
+} from "../components/dashboard/CategoryTiles";
 import { HomeGreetingCard } from "../components/dashboard/HomeGreetingCard";
 import { RecentTransactionsCard } from "../components/dashboard/RecentTransactionsCard";
 import {
@@ -51,24 +39,12 @@ import {
     LeftToSpendPulseSkeleton,
 } from "../components/dashboard/LeftToSpendHero";
 import { CategoryDetailSheet } from "../components/dashboard/CategoryDetailSheet";
-import { SortAlertCard } from "../components/inbox/SortAlertCard";
+import { HomeNotification } from "../components/notifications/HomeNotification";
 import { SetAsideHomeCard } from "../components/dashboard/SetAsideHomeCard";
-import { recapWeekFor } from "../lib/bubby/recap";
 import { getMonthPace } from "../lib/spendPace";
 import { expensesPath } from "../lib/sectionPaths";
-import { readBubbyStore } from "../lib/bubby/storage";
-import type {
-    CreditCard,
-    CreditCardStatement,
-    PiggyBank,
-    PiggyCoin,
-} from "../types/finance";
-import { daysInMonthOf, toSgtDateString } from "../lib/bubby/dates";
-
-const NO_CARDS: CreditCard[] = [];
-const NO_STATEMENTS: CreditCardStatement[] = [];
-const NO_PIGGIES: PiggyBank[] = [];
-const NO_PIGGY_COINS: PiggyCoin[] = [];
+import { keys } from "../lib/queryKeys";
+import { useSafeQueryClient } from "../hooks/finance/shared";
 
 export interface DashboardPageProps {
     className?: string;
@@ -105,15 +81,6 @@ export function DashboardPage({
 
     // TanStack Query Cached Data Hooks
     const { data: recurringItemsData } = useRecurringItemsQuery();
-    const statementsQuery = useCreditCardStatementsQuery();
-    const cardsQuery = useCreditCardsQuery();
-    const statementsData = statementsQuery.data;
-    const cardsData = cardsQuery.data;
-    const { me } = useLoggedInMember();
-    const { prefs: notificationPrefs, isReady: prefsReady } =
-        useNotificationPrefsRead(me?.id ?? "");
-    const { data: piggyData } = usePiggyBanksQuery();
-    const { invalidateCreditCards } = useInvalidateFinance();
     // Combined view shows the household total, same as Budget
     const {
         data: budgetData,
@@ -129,32 +96,6 @@ export function DashboardPage({
         memberIds,
     );
 
-    // Last month's leftover, until it is banked
-    const surplusState = useMonthEndSurplus(currentMonth, {
-        perspective,
-        memberId: activeMember?.id,
-    });
-    const [sweptMonth, setSweptMonth] = useState(readSweptMonth);
-    const surplus = useMemo(
-        () =>
-            surplusState.pending && sweptMonth !== surplusState.lastMonth
-                ? {
-                      month: surplusState.lastMonth,
-                      amount: surplusState.surplusAmount,
-                  }
-                : null,
-        [
-            surplusState.pending,
-            surplusState.lastMonth,
-            surplusState.surplusAmount,
-            sweptMonth,
-        ],
-    );
-    const handleSurplusBanked = useCallback((month: string) => {
-        writeSweptMonth(month);
-        setSweptMonth(month);
-    }, []);
-
     const recurringItems = useMemo(() => {
         const all = recurringItemsData || [];
         if (perspective === "household") return all;
@@ -163,41 +104,8 @@ export function DashboardPage({
             isRecurringItemOwnedBy(item, activeMember.id),
         );
     }, [recurringItemsData, perspective, activeMember]);
-    const visiblePiggies = useMemo(
-        () =>
-            filterPiggiesForPerspective(
-                piggyData?.piggies ?? NO_PIGGIES,
-                perspective,
-                activeMember?.id,
-            ),
-        [piggyData?.piggies, perspective, activeMember?.id],
-    );
-    const creditCardStatements = useMemo(
-        () =>
-            filterStatementsForPerspective(
-                statementsData ?? [],
-                perspective,
-                activeMember?.id,
-            ),
-        [statementsData, perspective, activeMember?.id],
-    );
-    const creditCards = useMemo(() => cardsData ?? [], [cardsData]);
-    const cardMemberId =
-        perspective === "household" ? undefined : activeMember?.id;
+    const queryClient = useSafeQueryClient();
     const monthlyBudget = budgetData || null;
-
-    // Bills need both card queries; a failed one drops bills rather than
-    // blocking the other alerts
-    const billsReady = cardsQuery.isSuccess && statementsQuery.isSuccess;
-    const cardsSettled =
-        (cardsQuery.isSuccess || cardsQuery.isError) &&
-        (statementsQuery.isSuccess || statementsQuery.isError);
-    const alertsReady =
-        Boolean(budgetData) &&
-        !budgetPlaceholder &&
-        cardsSettled &&
-        prefsReady &&
-        surplusState.settled;
 
     const isMembersPending = !isMockMode && members.length === 0;
     const isLoading = isMembersPending || (budgetPending && !budgetData);
@@ -239,6 +147,7 @@ export function DashboardPage({
                 color: bc.category?.color || "var(--tone-ok)",
                 icon: bc.category?.icon,
                 spent: Math.round(spent * 100) / 100,
+                used: Math.round(meterValue * 100) / 100,
                 allocated: Math.round(allocated * 100) / 100,
                 remaining: Math.round(remaining * 100) / 100,
                 pct,
@@ -269,16 +178,6 @@ export function DashboardPage({
         };
     }, [monthlyBudget, members]);
 
-    // Weekly recap: decided once per visit (Mon-Wed, until acknowledged)
-    const [recapWeek] = useState(() =>
-        recapWeekFor(toSgtDateString(), readBubbyStore().recapSeenWeek),
-    );
-    const weeklyBudget =
-        perspective === "household" && spendableSummary.totalAllocated > 0
-            ? (spendableSummary.totalAllocated * 7) /
-              daysInMonthOf(toSgtDateString())
-            : null;
-
     const handleNavigateBudget = useCallback(
         () => onNavigateTab?.("budget"),
         [onNavigateTab],
@@ -291,11 +190,6 @@ export function DashboardPage({
         () => onNavigateTab?.("recurring"),
         [onNavigateTab],
     );
-    const handleNavigatePiggy = useCallback(
-        () => onNavigateTab?.("piggy"),
-        [onNavigateTab],
-    );
-
     // Tapped category. The id stays while its sheet closes, so it doesn't empty
     const [detail, setDetail] = useState({ id: "", isOpen: false });
     const openDetail = useCallback(
@@ -319,6 +213,13 @@ export function DashboardPage({
         [monthlyBudget?.categories],
     );
 
+    const retryBudget = () => {
+        void refetchBudget().then(() =>
+            queryClient.invalidateQueries({
+                queryKey: keys.notifications.remindersAll,
+            }),
+        );
+    };
     const hasBudget = !budgetError || Boolean(budgetData);
     const dimClass = `transition-opacity ${budgetPlaceholder ? "opacity-60" : ""}`;
 
@@ -342,62 +243,46 @@ export function DashboardPage({
                         <LeftToSpendPulse
                             summary={spendableSummary}
                             elapsed={pace?.elapsed}
-                            onSelectCategory={openDetail}
-                            onNavigateBudget={
-                                onNavigateTab ? handleNavigateBudget : undefined
-                            }
                         />
                     </div>
                 ) : null}
+                {/* Reminders need the budget too, so its error below covers both */}
+                <HomeNotification
+                    onOpenPath={onNavigateTab}
+                    hideError={!hasBudget}
+                />
             </HomeGreetingCard>
-            {/* Alerts: caps, card bills, piggies, recap (full-bleed scroller) */}
-            {!isLoading && hasBudget && (
-                <div className={dimClass}>
-                    <HomeAlertsCarousel
-                        categories={categoriesList}
-                        cards={billsReady ? creditCards : NO_CARDS}
-                        statements={
-                            billsReady ? creditCardStatements : NO_STATEMENTS
-                        }
-                        memberId={cardMemberId}
-                        month={currentMonth}
-                        perspectiveKey={perspective}
-                        ready={alertsReady}
-                        warningPct={notificationPrefs.budget_warning_pct}
-                        recapWeek={recapWeek}
-                        weeklyBudget={weeklyBudget}
-                        onNavigateCategory={handleNavigateBudget}
-                        onOpenPiggy={handleNavigatePiggy}
-                        onSeeSpend={handleNavigateExpenses}
-                        onPaid={invalidateCreditCards}
-                        piggies={visiblePiggies}
-                        piggyCoins={piggyData?.coins ?? NO_PIGGY_COINS}
-                        currentMemberId={me?.id ?? null}
-                        surplus={surplus}
-                        onSurplusBanked={handleSurplusBanked}
-                    />
-                </div>
-            )}
             <div className="mx-auto w-full max-w-5xl space-y-5">
-                {/* Single mount per page: toast + sound on expenseAdded, even when no alert slide exists */}
+                {/* Single mount per page: toast + sound on expenseAdded, even with no notification for it */}
                 <CategoryLimitToastHost categories={categoriesList} />
 
                 {budgetError && (
                     <QueryErrorAlert
                         error={budgetErrorObj}
-                        onRetry={() => void refetchBudget()}
+                        onRetry={retryBudget}
                     />
                 )}
 
                 {isLoading ? (
-                    <DashboardSkeleton />
+                    <>
+                        <CategoryTilesSkeleton />
+                        <DashboardSkeleton />
+                    </>
                 ) : (
                     hasBudget && (
                         <div className={`space-y-5 ${dimClass}`}>
-                            {/* One child, so each gap collapses with its card */}
-                            <div>
-                                <SortAlertCard className="pb-5" />
+                            <CategoryTiles
+                                categories={spendableSummary.categories}
+                                onSelectCategory={openDetail}
+                                onNavigateBudget={
+                                    onNavigateTab
+                                        ? handleNavigateBudget
+                                        : undefined
+                                }
+                            />
 
+                            {/* One child, so the gap collapses with its card */}
+                            <div>
                                 {/* Payday checklist */}
                                 <SetAsideHomeCard
                                     budget={monthlyBudget}

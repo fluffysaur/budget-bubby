@@ -30,11 +30,7 @@ export type BubbyReaction =
     | "yawn";
 
 export type ExpenseAddedSource =
-    | "form"
-    | "bulk"
-    | "inbox"
-    | "fast-log"
-    | "set-aside";
+    "form" | "bulk" | "inbox" | "fast-log" | "set-aside";
 
 /** `expenseAdded` detail: the created expense, plus where it came from. */
 export type ExpenseAddedDetail = Expense & { source?: ExpenseAddedSource };
@@ -92,8 +88,14 @@ export interface AppEventMap {
     "inbox:closed": Record<string, never>;
     /** Open the sheet for one set-aside item. */
     "setAside:open": SetAsideTarget;
-    /** Open the Last Week recap sheet on Home (needs a recap week to exist). */
-    "home:open-recap": Record<string, never>;
+    /** Open the list behind the bell. */
+    "notifications:open": Record<string, never>;
+    /** Open the payment sheet for one card's statement month ('YYYY-MM'). */
+    "card:pay": { cardId: string; month: string };
+    /** Open the sheet that banks a month's unspent budget. */
+    "surplus:bank": { month: string; amount: number };
+    /** Open the Last Week recap sheet (needs a recap week to exist). */
+    "recap:open": Record<string, never>;
     /** Open the onboarding guide modal on demand. */
     "onboarding:open": Record<string, never>;
     /** Local onboarding state (guide seen, starter tasks, egg hatch) changed. */
@@ -157,23 +159,3 @@ export function onAppEvent<K extends AppEventType>(
 /** Aliases with the names used in docs/plans/capture-inbox.md. */
 export const emitLoggingEvent = emitAppEvent;
 export const onLoggingEvent = onAppEvent;
-
-// A recap request made while Home is not mounted (the quest navigates there
-// first). Home's alerts carousel consumes it on mount.
-let pendingHomeRecap = false;
-
-/** Ask Home to open the Last Week recap, now or as soon as it mounts. */
-export function requestHomeRecap(): void {
-    pendingHomeRecap = true;
-    emitAppEvent("home:open-recap", {});
-}
-
-/** Marks the request handled (the carousel opened or ignored it). */
-export function clearHomeRecapRequest(): void {
-    pendingHomeRecap = false;
-}
-
-/** Whether a recap request is waiting for Home to mount. */
-export function hasPendingHomeRecap(): boolean {
-    return pendingHomeRecap;
-}

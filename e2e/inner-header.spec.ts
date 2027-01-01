@@ -72,7 +72,7 @@ test.describe("Inner page header on phones", () => {
         expect(Math.round(next.height)).toBeGreaterThanOrEqual(44);
     });
 
-    test("last month's surplus is banked from Home", async ({ page }) => {
+    test("last month's surplus is banked from the bell", async ({ page }) => {
         await page.clock.setFixedTime(new Date("2026-11-20T12:00:00+08:00"));
         // Opening last month saves its budget row, which the check needs
         await page.goto("/spend/budget");
@@ -85,14 +85,20 @@ test.describe("Inner page header on phones", () => {
             .getByRole("button", { name: /^Home/ })
             .click();
 
-        const slide = page.getByTestId("home-alert-surplus:household");
-        await expect(slide).toContainText("unspent");
-        await expect(slide).toContainText("October 2026");
-        await slide.getByRole("button", { name: "Bank Surplus" }).click();
+        await expect(page.getByTestId("home-notification")).toBeVisible();
+        await page.getByTestId("notification-bell-btn").click();
+        const row = page.getByTestId(/^notification-surplus-/);
+        await expect(row).toContainText(/S\$[\d,.]+ from Oct/);
+        await row.getByRole("button", { name: /^Bank:/ }).click();
         await page
             .getByRole("dialog")
             .getByRole("button", { name: "Bank Surplus" })
             .click();
-        await expect(slide).toHaveCount(0);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await page.getByTestId("notification-bell-btn").click();
+        await expect(
+            page.getByRole("heading", { name: "Needs you" }),
+        ).toBeVisible();
+        await expect(row).toHaveCount(0);
     });
 });

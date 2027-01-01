@@ -115,7 +115,8 @@ describe("usePartnerRealtimeSync", () => {
         });
 
         expect(mockQueryClient.invalidateQueries).toHaveBeenCalledTimes(
-            INVALIDATION_MAP.expenses.length + 1,
+            // Plus daily check-ins, and the reminders worked out from them all
+            INVALIDATION_MAP.expenses.length + 2,
         );
         for (const queryKey of INVALIDATION_MAP.expenses) {
             expect(mockQueryClient.invalidateQueries).toHaveBeenCalledWith({

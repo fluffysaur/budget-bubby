@@ -18,11 +18,9 @@ import {
     UpcomingBillsWidget,
     UpcomingBillRow,
 } from "../src/components/dashboard/UpcomingBillsWidget";
-import {
-    LeftToSpendFigure,
-    LeftToSpendPulse,
-} from "../src/components/dashboard/LeftToSpendHero";
+import { LeftToSpendFigure } from "../src/components/dashboard/LeftToSpendHero";
 import { CategoryMeterCard } from "../src/components/dashboard/CategoryMeterCard";
+import { CategoryTiles } from "../src/components/dashboard/CategoryTiles";
 import { DashboardPage } from "../src/pages/DashboardPage";
 import { financeService } from "../src/services/financeService";
 import type {
@@ -523,6 +521,7 @@ describe("DashboardPage", () => {
                     name: "Groceries",
                     color: "#10b981",
                     spent: 100,
+                    used: 100,
                     allocated: 200,
                     remaining: 100,
                     pct: 50,
@@ -532,6 +531,7 @@ describe("DashboardPage", () => {
                     name: "Dining Out",
                     color: "#f59e0b",
                     spent: 120,
+                    used: 120,
                     allocated: 150,
                     remaining: 30,
                     pct: 80,
@@ -541,6 +541,7 @@ describe("DashboardPage", () => {
                     name: "Transport",
                     color: "#3b82f6",
                     spent: 50,
+                    used: 50,
                     allocated: 100,
                     remaining: 50,
                     pct: 50,
@@ -550,6 +551,7 @@ describe("DashboardPage", () => {
                     name: "Entertainment",
                     color: "#ec4899",
                     spent: 80,
+                    used: 80,
                     allocated: 100,
                     remaining: 20,
                     pct: 80,
@@ -559,6 +561,7 @@ describe("DashboardPage", () => {
                     name: "Shopping",
                     color: "#8b5cf6",
                     spent: 50,
+                    used: 50,
                     allocated: 50,
                     remaining: 0,
                     pct: 100,
@@ -571,8 +574,8 @@ describe("DashboardPage", () => {
             render(
                 <>
                     <LeftToSpendFigure summary={mockSummary} />
-                    <LeftToSpendPulse
-                        summary={mockSummary}
+                    <CategoryTiles
+                        categories={mockSummary.categories}
                         onNavigateBudget={onBudget}
                     />
                 </>,
@@ -610,13 +613,6 @@ describe("DashboardPage", () => {
             ).toHaveTextContent("S$50.00");
         });
 
-        it("keeps the category cards in one swipeable row", () => {
-            render(<LeftToSpendPulse summary={mockSummary} />);
-            const row = screen.getByTestId("category-row");
-            expect(row).toHaveClass("overflow-x-auto", "snap-x");
-            expect(row.children).toHaveLength(5);
-        });
-
         const amountRow = () => screen.getByTestId("category-meter-amount");
 
         it("renders CategoryMeterCard with correct tone and content", () => {
@@ -625,6 +621,8 @@ describe("DashboardPage", () => {
                     id="cat-1"
                     name="Coffee"
                     color="#f59e0b"
+                    used={100}
+                    allocated={100}
                     remaining={-15}
                     pct={120}
                 />,
@@ -639,6 +637,8 @@ describe("DashboardPage", () => {
                     id="cat-1"
                     name="Lifestyle"
                     color="#f59e0b"
+                    used={100}
+                    allocated={100}
                     remaining={-50}
                     pct={100}
                     status="covered"
@@ -657,6 +657,8 @@ describe("DashboardPage", () => {
                     id="cat-1"
                     name="Lifestyle"
                     color="#f59e0b"
+                    used={100}
+                    allocated={100}
                     remaining={-60}
                     pct={100}
                     status="partially_covered"
@@ -672,6 +674,8 @@ describe("DashboardPage", () => {
                     id="cat-1"
                     name="Buffer"
                     color="#10b981"
+                    used={100}
+                    allocated={100}
                     remaining={0}
                     pct={100}
                     status="buffer_depleted"

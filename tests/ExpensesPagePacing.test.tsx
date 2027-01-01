@@ -6,6 +6,7 @@ import {
     within,
 } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { openSheet } from "./helpers/sheet";
 import { ExpensesPage } from "../src/pages/ExpensesPage";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
@@ -14,11 +15,12 @@ import { financeService } from "../src/services/financeService";
 import { ExpenseFormModal } from "../src/components/expenses/ExpenseFormModal";
 import * as supabaseClientModule from "../src/services/supabaseClient";
 import {
+    MONTH_NAMES_SHORT,
     addMonths,
-    formatDisplayMonth,
     getCurrentMonth,
 } from "../src/lib/dateUtils";
-import { DashboardPage } from "../src/pages/DashboardPage";
+import { NotificationCenterPopover } from "../src/components/layout/NotificationCenterPopover";
+import { NotificationHost } from "../src/components/notifications/NotificationHost";
 
 function renderWithProviders(ui: React.ReactElement) {
     return render(<HouseholdProvider>{ui}</HouseholdProvider>);
@@ -90,7 +92,7 @@ describe("ExpensesPage pacing and summary", () => {
         });
     });
 
-    it("banks last month's surplus from the Home alert", async () => {
+    it("banks last month's surplus from the bell", async () => {
         // Last month: stored budget row (Food cap 1500) and one logged spend of 1000
         const lastMonth = addMonths(getCurrentMonth(), -1);
         vi.spyOn(financeService, "getMonthlyBudgetHistory").mockImplementation(
@@ -140,24 +142,30 @@ describe("ExpensesPage pacing and summary", () => {
             },
         ]);
 
-        renderWithProviders(<DashboardPage />);
-
-        const slide = await screen.findByTestId("home-alert-surplus:household");
-        expect(slide).toHaveTextContent("Month-End Surplus");
-        expect(slide).toHaveTextContent("unspent");
-        expect(slide).toHaveTextContent(formatDisplayMonth(lastMonth));
-        fireEvent.click(
-            within(slide).getByRole("button", { name: "Bank Surplus" }),
+        renderWithProviders(
+            <MemoryRouter>
+                <NotificationCenterPopover />
+                <NotificationHost onOpenPath={() => {}} />
+            </MemoryRouter>,
         );
+        await screen.findByTestId("notification-badge-count");
+        fireEvent.click(screen.getByTestId("notification-bell-btn"));
+
+        const row = await screen.findByTestId(/^notification-surplus-/);
+        expect(row).toHaveTextContent("Month-End Surplus");
+        expect(row).toHaveTextContent(
+            `from ${MONTH_NAMES_SHORT[Number(lastMonth.slice(5)) - 1]}`,
+        );
+        fireEvent.click(within(row).getByRole("button", { name: /^Bank:/ }));
 
         expect(await screen.findByText(/Reserve S\$/i)).toBeInTheDocument();
-        fireEvent.click(
-            screen.getAllByRole("button", { name: "Bank Surplus" }).at(-1)!,
-        );
+        fireEvent.click(screen.getByRole("button", { name: "Bank Surplus" }));
 
+        fireEvent.click(screen.getByTestId("notification-bell-btn"));
+        await screen.findByRole("heading", { name: "Notifications" });
         await waitFor(() =>
             expect(
-                screen.queryByTestId("home-alert-surplus:household"),
+                screen.queryByTestId(/^notification-surplus-/),
             ).not.toBeInTheDocument(),
         );
         expect(localStorage.getItem("budget_bubby_dismissed_sweep")).toBe(

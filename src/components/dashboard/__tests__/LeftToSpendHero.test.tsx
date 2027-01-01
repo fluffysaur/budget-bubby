@@ -1,93 +1,31 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { LeftToSpendPulse } from "../LeftToSpendHero";
-
-const category = (n: number) => ({
-    id: `c${n}`,
-    name: `Category ${n}`,
-    color: "#10b981",
-    spent: 40,
-    allocated: 100,
-    remaining: 60,
-    pct: 40,
-});
 
 const summary = {
     totalAllocated: 1000,
-    totalSpent: 400,
-    totalRemaining: 600,
+    totalSpent: 400.4,
+    totalRemaining: 599.6,
     totalPct: 40,
-    categories: [1, 2].map(category),
+    categories: [],
 };
 
 describe("LeftToSpendPulse", () => {
-    it("shows a View Budget link that navigates", () => {
-        const onNavigateBudget = vi.fn();
-        render(
-            <LeftToSpendPulse
-                summary={summary}
-                onNavigateBudget={onNavigateBudget}
-            />,
-        );
-        fireEvent.click(screen.getByRole("button", { name: "View Budget" }));
-        expect(onNavigateBudget).toHaveBeenCalledTimes(1);
-    });
-
-    it("hides the link without a handler", () => {
-        render(<LeftToSpendPulse summary={summary} />);
-        expect(screen.queryByText("View Budget")).toBeNull();
-    });
-
     it("ticks the meter at how much of the month has passed", () => {
         const { rerender } = render(
-            <LeftToSpendPulse
-                summary={{ ...summary, categories: [] }}
-                elapsed={0.25}
-            />,
+            <LeftToSpendPulse summary={summary} elapsed={0.25} />,
         );
         expect(screen.getByTestId("meter-marker")).toHaveStyle({ left: "25%" });
 
-        rerender(<LeftToSpendPulse summary={{ ...summary, categories: [] }} />);
+        rerender(<LeftToSpendPulse summary={summary} />);
         expect(screen.queryByTestId("meter-marker")).toBeNull();
     });
 
-    it("opens a category's detail when its card is tapped", () => {
-        const onSelectCategory = vi.fn();
-        render(
-            <LeftToSpendPulse
-                summary={summary}
-                onSelectCategory={onSelectCategory}
-            />,
-        );
-        fireEvent.click(screen.getByRole("button", { name: /Category 2/ }));
-        expect(onSelectCategory).toHaveBeenCalledWith("c2");
-    });
-
-    const many = { ...summary, categories: [1, 2, 3, 4, 5].map(category) };
-
-    it("shows every category in one swipeable row, with no More toggle", () => {
-        render(<LeftToSpendPulse summary={many} />);
-        const row = screen.getByTestId("category-row");
-        expect(row).toHaveClass("flex", "overflow-x-auto", "snap-x");
-        expect(row.children).toHaveLength(5);
-        expect(screen.queryByText(/More|Show Less/)).toBeNull();
-    });
-
-    it("narrows the cards to peek at a fourth only when there is one", () => {
-        const peek = "basis-[calc((100%-2.5rem)/3)]";
-        const { rerender } = render(<LeftToSpendPulse summary={many} />);
-        const first = () =>
-            screen.getByTestId("category-row").firstElementChild;
-        expect(first()).toHaveClass(peek);
-        rerender(<LeftToSpendPulse summary={summary} />);
-        expect(first()).not.toHaveClass(peek);
-        expect(first()).toHaveClass("basis-[calc((100%-1.25rem)/3)]");
-    });
-
-    it("keeps only the amount loud on a category card", () => {
+    it("shows what's spent out of the budget, adding up with what's left", () => {
         render(<LeftToSpendPulse summary={summary} />);
-        const name = screen.getByText("Category 1");
-        expect(name).toHaveClass("font-medium", "text-(--text-muted)");
-        expect(name).not.toHaveClass("font-display");
+        // S$599 left + S$401 spent = S$1,000
+        expect(screen.getByTestId("spent-of-budget")).toHaveTextContent(
+            "S$401 / spent of S$1,000",
+        );
     });
 });

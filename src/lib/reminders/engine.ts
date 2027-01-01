@@ -161,6 +161,7 @@ export function getReminderUrl(reminder: AppReminder): string {
             return sectionPagePath("accounts", "accounts");
         case "view_cc":
             return sectionPagePath("accounts", "credit_cards");
+        case "view_settlement":
         case "view_expenses":
             return sectionPagePath("spend", "expenses");
         case "view_budget":
@@ -176,7 +177,6 @@ export function getReminderUrl(reminder: AppReminder): string {
             return goalPath(typeof goalId === "string" ? goalId : undefined);
         }
         case "check_in":
-        case "view_settlement":
         default:
             return "/";
     }

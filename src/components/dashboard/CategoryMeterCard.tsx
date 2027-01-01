@@ -2,6 +2,7 @@ import React from "react";
 import { Shield } from "lucide-react";
 import { MeterBar } from "../ui";
 import { CurrencyText } from "../ui/CurrencyText";
+import { SpentOfBudget } from "../ui/SpentOfBudget";
 import { StickerChip } from "../ui/stickers/StickerChip";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatLeft } from "../../lib/currency";
@@ -12,24 +13,29 @@ export interface CategoryMeterCardProps {
     name: string;
     color: string;
     icon?: string;
+    /** Spent, plus for Buffer what it covered, so it matches the meter. */
+    used: number;
+    allocated: number;
     remaining: number;
     pct: number;
     status?: SpendableCategoryStatus;
     ownerName?: string;
     /** Opens the category's detail, which also shows a cut-off name in full. */
     onSelect?: (id: string) => void;
-    /** Sizing from the row it sits in. */
+    /** Placement in the grid it sits in. */
     className?: string;
 }
 
 const CARD_CLASS =
-    "flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-[20px] border border-(--border-slab) bg-(--bg-card) p-2.5 text-left shadow-slab sm:gap-2 sm:p-3.5";
+    "flex min-w-0 flex-col gap-1.5 overflow-hidden rounded-[22px] border border-(--border-slab) bg-(--bg-card) p-3 text-left shadow-slab sm:p-3.5";
 
 export const CategoryMeterCard = React.memo(function CategoryMeterCard({
     id,
     name,
     color,
     icon,
+    used,
+    allocated,
     remaining,
     pct,
     status = "normal",
@@ -46,13 +52,13 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
 
     const content = (
         <>
-            <span className="flex w-full min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+            <span className="flex w-full min-w-0 items-center gap-2">
                 {icon ? (
                     <StickerChip
                         icon={getCategoryIconComponent(icon)}
                         tint={color}
-                        className="h-7 w-7 sm:h-8 sm:w-8"
-                        iconClassName="h-4.5 w-4.5 sm:h-5 sm:w-5"
+                        className="h-8 w-8"
+                        iconClassName="h-5 w-5"
                     />
                 ) : (
                     <span
@@ -61,7 +67,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                         style={{ backgroundColor: color }}
                     />
                 )}
-                <span className="w-full min-w-0 truncate text-xs font-medium text-(--text-muted) sm:flex-1">
+                <span className="min-w-0 flex-1 truncate text-xs font-medium text-(--text-muted)">
                     {name}
                 </span>
             </span>
@@ -105,6 +111,7 @@ export const CategoryMeterCard = React.memo(function CategoryMeterCard({
                     aria-label={`${name} progress`}
                 />
             </span>
+            <SpentOfBudget spent={used} budget={allocated} className="w-full" />
         </>
     );
 

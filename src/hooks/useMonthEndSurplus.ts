@@ -1,7 +1,7 @@
 /**
  * Whether last month left unspent surplus, for the "Sweep the surplus" quest
- * (household view) and the Home alert (the view on screen). Read-only queries.
- * Banking a month remembers it on this device, which hides the Home alert.
+ * (household view) and the member's notification. Read-only queries.
+ * Banking a month remembers it on this device, which ends both.
  */
 
 import { useMemo } from "react";

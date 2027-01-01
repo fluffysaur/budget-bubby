@@ -20,25 +20,28 @@ test("a category on Home opens its detail, then its spends", async ({
     await expect(page).toHaveURL(/\/spend\/expenses$/);
 });
 
-test("Home categories swipe sideways without widening the page", async ({
+test("Home shows every category in two columns without widening the page", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.clock.setFixedTime(new Date("2026-10-28T12:00:00+08:00"));
     await page.goto("/");
-    const row = page.getByTestId("category-row");
-    const cards = row.getByRole("button");
-    await expect(cards.nth(3)).toBeVisible();
-    // The fourth card peeks in from the right edge
-    const fourth = await cards.nth(3).boundingBox();
-    expect(fourth!.x).toBeLessThan(360);
-    expect(fourth!.x + fourth!.width).toBeGreaterThan(360);
+    const tiles = page.getByTestId("category-tiles").getByRole("button");
+    await expect(tiles.nth(3)).toBeVisible();
+    const [first, second, third] = await Promise.all(
+        [0, 1, 2].map(async (n) => (await tiles.nth(n).boundingBox())!),
+    );
+    expect(second.y).toBe(first.y);
+    expect(second.x + second.width).toBeLessThanOrEqual(360);
+    expect(third.x).toBe(first.x);
+    expect(third.y).toBeGreaterThan(first.y);
+    await expect(tiles.first()).toContainText(/S\$[\d,]+ (left|over)/);
+    await expect(tiles.first().getByTestId("spent-of-budget")).toContainText(
+        /S\$[\d,]+ \/ .*S\$[\d,]+/,
+    );
     expect(
         await page
             .locator("main")
             .evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(0);
-
-    await cards.last().focus();
-    await expect(cards.last()).toBeInViewport({ ratio: 1 });
 });

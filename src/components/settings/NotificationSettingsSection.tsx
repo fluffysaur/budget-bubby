@@ -105,7 +105,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             key: "cc_payment_due",
             testId: "toggle-cc-payment-due",
             title: "Card Due",
-            description: "Alert before statement due date",
+            description: "Before a statement is due",
             icon: CreditCard,
             settings: <CcDueDaysSetting notif={notif} />,
         },
@@ -113,7 +113,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             key: "cc_missing_statement",
             testId: "toggle-cc-missing-statement",
             title: "Card Statement",
-            description: "Alert when statement is not yet logged",
+            description: "When a statement isn't logged yet",
             icon: CreditCard,
         },
         {
@@ -159,7 +159,7 @@ function buildCategories(notif: NotificationPrefsState): CategoryDef[] {
             key: "goal_pacing_alerts",
             testId: "toggle-goal-pacing",
             title: "Goals",
-            description: "Goal pacing and achievement alerts",
+            description: "Goal pace changes and goals reached",
             icon: Target,
         },
         {

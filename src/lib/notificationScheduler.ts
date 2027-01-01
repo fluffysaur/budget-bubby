@@ -21,6 +21,7 @@ import {
 import {
     computeRemindersFrom,
     type ComputeRemindersOptions,
+    type ReminderDataSource,
 } from "./reminders/engine";
 import type { NotificationPreferences } from "../types/finance";
 
@@ -49,11 +50,13 @@ export function clearDismissedReminders(memberId: string): void {
 
 /**
  * Moves legacy localStorage dismissals into the notification log, then
- * removes the legacy key. Best effort.
+ * removes the legacy key. Best effort. Returns whether any were moved.
  */
-export async function migrateLegacyDismissals(memberId: string): Promise<void> {
+export async function migrateLegacyDismissals(
+    memberId: string,
+): Promise<boolean> {
     const legacy = getDismissedReminderIds(memberId);
-    if (legacy.size === 0) return;
+    if (legacy.size === 0) return false;
     try {
         for (const key of legacy) {
             await financeService.dismissNotification(memberId, {
@@ -62,8 +65,10 @@ export async function migrateLegacyDismissals(memberId: string): Promise<void> {
             });
         }
         clearDismissedReminders(memberId);
+        return true;
     } catch (err) {
         console.debug("Failed to migrate legacy dismissals:", err);
+        return false;
     }
 }
 
@@ -71,14 +76,20 @@ export async function migrateLegacyDismissals(memberId: string): Promise<void> {
 // Core Notification Computing & Dispatching Engine
 // =============================================================================
 
+export interface ActiveRemindersOptions extends ComputeRemindersOptions {
+    /** Where to read from, e.g. the query cache. Defaults to the service. */
+    source?: ReminderDataSource;
+}
+
 /**
  * Computes all active, non-dismissed reminders for a member.
  */
-export async function computeActiveReminders(
-    options: ComputeRemindersOptions,
-): Promise<AppReminder[]> {
+export async function computeActiveReminders({
+    source = financeService,
+    ...options
+}: ActiveRemindersOptions): Promise<AppReminder[]> {
     try {
-        return await computeRemindersFrom(financeService, options);
+        return await computeRemindersFrom(source, options);
     } catch (err) {
         console.error("Failed to compute active reminders:", err);
         return [];
@@ -152,10 +163,10 @@ export async function dispatchPWANotification(
  * only if this call wins the claim in the notification log.
  *
  * With server push configured, the send-reminders function sends every push
- * and this only returns the reminders for the bell.
+ * and this only returns the reminders.
  */
 export async function evaluateAndDispatchReminders(
-    options: ComputeRemindersOptions,
+    options: ActiveRemindersOptions,
 ): Promise<AppReminder[]> {
     const memberId = options.memberId;
     if (!memberId) return [];
