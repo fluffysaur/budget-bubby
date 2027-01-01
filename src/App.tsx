@@ -66,6 +66,7 @@ import { PWAUpdateToast } from "./components/pwa/PWAUpdateToast";
 import { WhatsNewHost } from "./components/whatsNew/WhatsNewHost";
 import { PullToRefresh } from "./components/ui/PullToRefresh";
 import { DelightHost } from "./components/bubby/DelightHost";
+import { NotificationHost } from "./components/notifications/NotificationHost";
 import { SetAsideHost } from "./components/budget/SetAsideHost";
 import { KeypadDock } from "./components/ui/KeypadDock";
 import { BubbyLoadingScreen } from "./components/bubby/BubbyLoadingScreen";
@@ -722,6 +723,9 @@ function AppLayoutInner() {
                 categories={categories}
                 onOpenPath={handleSelectTab}
             />
+
+            {/* Sheets opened from a notification, on Home or in the bell */}
+            <NotificationHost onOpenPath={handleSelectTab} />
 
             {/* Number keypad for every amount field on touch devices */}
             <KeypadDock />

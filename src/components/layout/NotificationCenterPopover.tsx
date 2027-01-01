@@ -1,59 +1,48 @@
 /**
- * NotificationCenterPopover Component
+ * The bell and the list behind it: the same notifications as the slot on
+ * Home, grouped into what needs the member and what is just news.
  *
- * Features:
- * - Bell icon with dynamic badge count of active reminders
- * - Responsive presentation:
- *   - Mobile (< sm): Full-screen dedicated overlay portal (prevents edge-clipping on all devices)
- *   - Desktop (>= sm): Anchored floating popover dropdown
- * - Direct deep-links to appropriate tabs (accounts, expenses, budget, recurring, goals)
- * - Read and dismiss state stored per member in the notification log
- * - Badge counts unread reminders; opening the bell marks them read
- * - PWA push permission opt-in banner
+ * - The badge counts what is new since the list was last opened
+ * - A full-screen sheet on phones, a popover on wider screens
+ * - Sends due device notifications and keeps this device's push subscription
+ *   in line with permission and preferences, so it stays mounted when hidden
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { Bell, CheckCircle2 } from "lucide-react";
 import {
-    Bell,
-    Fish,
-    Landmark,
-    CreditCard,
-    CheckCircle2,
-    X,
-    ChevronRight,
-    Users,
-    AlertTriangle,
-    CalendarClock,
-    Target,
-    BookOpen,
-    PiggyBank,
-} from "lucide-react";
-import {
-    computeActiveReminders,
     evaluateAndDispatchReminders,
     migrateLegacyDismissals,
-    type AppReminder,
 } from "../../lib/notificationScheduler";
 import { syncPushSubscription } from "../../lib/pushSubscription";
 import { AnimatedModal } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 import { Alert } from "../ui/Alert";
-import { TruncatedText } from "../ui/TruncatedText";
+import { QueryErrorAlert } from "../ui/QueryErrorAlert";
+import { Skeleton } from "../ui/Skeleton";
 import { OverlayScrollbar } from "../ui/OverlayScrollbar";
-import { emitAppEvent } from "../../lib/appEvents";
+import { NotificationRow } from "../notifications/NotificationRow";
+import { emitAppEvent, onAppEvent } from "../../lib/appEvents";
 import { financeService } from "../../services/financeService";
 import { getTodayDateString } from "../../lib/dateUtils";
+import { keys } from "../../lib/queryKeys";
+import { openNotification } from "../../lib/openNotification";
+import type { AppNotification } from "../../lib/notifications";
 import { playChaChingSound } from "../../lib/soundEffects";
 import { useHousehold } from "../../context/HouseholdContext";
-import { useLoggedInMember } from "../../hooks/useLoggedInMember";
+import { cachedReminderSource } from "../../hooks/finance/reminderSource";
+import { useSafeQueryClient } from "../../hooks/finance/shared";
+import { useNotificationLog } from "../../hooks/useNotificationLog";
+import { useNotifications } from "../../hooks/useNotifications";
 import { useNotificationPermission } from "../../hooks/useNotificationPermission";
 import { SideSheetHeader } from "./SideSheetHeader";
-import {
-    goalPath,
-    sectionPagePath,
-    setAsidePath,
-} from "../../lib/sectionPaths";
+
+const GROUPS = [
+    { id: "needs", title: "Needs You" },
+    { id: "updates", title: "Updates" },
+] as const;
 
 function useIsMobile(breakpoint = 640): boolean {
     const [isMobile, setIsMobile] = useState<boolean>(() => {
@@ -76,26 +65,32 @@ function useIsMobile(breakpoint = 640): boolean {
 
 export interface NotificationCenterPopoverProps {
     className?: string;
+    /** Opens a tab id or a full path. */
     onNavigateTab?: (tab: string) => void;
-    onOpenUpdateBalances?: () => void;
-    onOpenSettings?: () => void;
 }
 
 export function NotificationCenterPopover({
     className = "",
     onNavigateTab,
-    onOpenUpdateBalances,
 }: NotificationCenterPopoverProps) {
-    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const { refreshData } = useHousehold();
-    const { me } = useLoggedInMember();
+    const queryClient = useSafeQueryClient();
+    const {
+        memberId,
+        notifications,
+        unreadIds,
+        isReady,
+        error,
+        retry,
+        dismiss,
+        markAllRead,
+    } = useNotifications();
+    const { markRead } = useNotificationLog(memberId);
     const isMobile = useIsMobile();
     const [isOpen, setIsOpen] = useState<boolean>(false);
-    const [reminders, setReminders] = useState<AppReminder[]>([]);
-    const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
-    const [readIds, setReadIds] = useState<Set<string>>(new Set());
-    const [loadError, setLoadError] = useState<string | null>(null);
+    const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
+    const [syncError, setSyncError] = useState<string | null>(null);
     const {
         permission,
         needsSystemSettings,
@@ -106,98 +101,51 @@ export function NotificationCenterPopover({
     const bellButtonRef = useRef<HTMLButtonElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-    // Reminders belong to the member using this device; none until known
-    const activeMemberId = me?.id ?? "";
     const readParam = searchParams.get("read");
+    const count = notifications.length;
+    const unreadCount = unreadIds.size;
 
-    const loadReadIds = useCallback(async () => {
-        if (!activeMemberId) return new Set<string>();
-        const log = await financeService.getNotificationLog(activeMemberId);
-        return new Set(
-            log
-                .filter((entry) => entry.read_at)
-                .map((entry) => entry.reminder_key),
-        );
-    }, [activeMemberId]);
-
-    // Load active reminders for current member
-    const loadReminders = useCallback(async () => {
-        if (!activeMemberId) return;
-        try {
-            setLoadError(null);
-            const [active, read] = await Promise.all([
-                computeActiveReminders({ memberId: activeMemberId }),
-                loadReadIds(),
-            ]);
-            setReminders(active);
-            setReadIds(read);
-        } catch (err) {
-            setLoadError(
-                err instanceof Error && err.message
-                    ? err.message
-                    : "Could not load reminders.",
-            );
-        }
-    }, [activeMemberId, loadReadIds]);
-
-    // Load reminders and dispatch push notifications cleanly for active member without double-firing
+    // Once per member: move old dismissals over, then send what is due
     useEffect(() => {
-        let isMounted = true;
-
-        // Reset reminders on active member change to prevent cross-user leak
-        setReminders([]);
-        setDismissedIds(new Set());
-        setReadIds(new Set());
-        setLoadError(null);
-        if (!activeMemberId) return;
-
-        migrateLegacyDismissals(activeMemberId)
-            .then(() =>
-                Promise.all([
-                    evaluateAndDispatchReminders({ memberId: activeMemberId }),
-                    loadReadIds(),
-                ]),
-            )
-            .then(([active, read]) => {
-                if (isMounted) {
-                    setReminders(active);
-                    setReadIds(read);
-                }
-            })
-            .catch((err: unknown) => {
-                if (!isMounted) return;
-                setLoadError(
-                    err instanceof Error && err.message
-                        ? err.message
-                        : "Could not load reminders.",
-                );
+        if (!memberId) return;
+        let isCurrent = true;
+        void migrateLegacyDismissals(memberId).then((moved) => {
+            if (!isCurrent) return;
+            if (moved) {
+                void queryClient.invalidateQueries({
+                    queryKey: keys.notifications.log(memberId),
+                });
+            }
+            return evaluateAndDispatchReminders({
+                memberId,
+                source: cachedReminderSource(queryClient),
             });
-
+        });
         return () => {
-            isMounted = false;
+            isCurrent = false;
         };
-    }, [activeMemberId, loadReadIds]);
+    }, [memberId, queryClient]);
 
     // Keep this device's push subscription in line with permission and preferences
     const syncSubscription = useCallback(async () => {
-        if (!activeMemberId) return;
+        if (!memberId) return;
         try {
             const prefs =
-                await financeService.getNotificationPreferences(activeMemberId);
+                await financeService.getNotificationPreferences(memberId);
             if (permission === "unsupported") return;
             await syncPushSubscription(
-                activeMemberId,
+                memberId,
                 prefs.push_enabled,
                 permission,
             );
         } catch (err) {
-            setLoadError(
+            setSyncError(
                 err instanceof Error && err.message
                     ? err.message
-                    : "Could not sync alert settings.",
+                    : "Could not sync notification settings.",
             );
         }
-    }, [activeMemberId, permission]);
+    }, [memberId, permission]);
 
     useEffect(() => {
         syncSubscription();
@@ -205,30 +153,13 @@ export function NotificationCenterPopover({
 
     // A tapped push opens the app with ?read=key1,key2: mark those read, then strip the param
     useEffect(() => {
-        if (!readParam || !activeMemberId) return;
-        const keys = readParam.split(",").filter(Boolean);
-        const known = new Map(reminders.map((r) => [r.id, r.type]));
-        const refs = keys.map((key) => ({
-            key,
-            type: known.get(key) ?? "push",
-        }));
-        setReadIds((prev) => new Set([...prev, ...keys]));
-        financeService
-            .markNotificationsRead(activeMemberId, refs)
-            .catch((err: unknown) => {
-                setReadIds((prev) => {
-                    const next = new Set(prev);
-                    for (const k of keys) next.delete(k);
-                    return next;
-                });
-                emitAppEvent("app:error", {
-                    title: "Update failed",
-                    subtitle:
-                        err instanceof Error && err.message
-                            ? err.message
-                            : "Could not mark reminders read.",
-                });
-            });
+        if (!readParam || !memberId) return;
+        void markRead(
+            readParam
+                .split(",")
+                .filter(Boolean)
+                .map((key) => ({ key, type: "push" })),
+        );
         setSearchParams(
             (prev) => {
                 const next = new URLSearchParams(prev);
@@ -237,13 +168,18 @@ export function NotificationCenterPopover({
             },
             { replace: true },
         );
-    }, [readParam, reminders, activeMemberId, setSearchParams]);
+    }, [readParam, memberId, markRead, setSearchParams]);
 
-    // Listen for global notification preference updates
+    // Preferences decide which reminders there are
     useEffect(() => {
         const handlePreferencesUpdated = () => {
-            loadReminders();
-            syncSubscription();
+            void queryClient.invalidateQueries({
+                queryKey: keys.notificationPrefs.member(memberId),
+            });
+            void queryClient.invalidateQueries({
+                queryKey: keys.notifications.remindersAll,
+            });
+            void syncSubscription();
         };
         window.addEventListener(
             "notificationPreferencesUpdated",
@@ -254,81 +190,34 @@ export function NotificationCenterPopover({
                 "notificationPreferencesUpdated",
                 handlePreferencesUpdated,
             );
-    }, [loadReminders, syncSubscription]);
+    }, [memberId, queryClient, syncSubscription]);
 
-    // Filter out dismissed reminders
-    const visibleReminders = reminders.filter((r) => !dismissedIds.has(r.id));
-    const count = visibleReminders.length;
-    const unreadCount = visibleReminders.filter(
-        (r) => !readIds.has(r.id),
-    ).length;
+    // Opening the list marks everything in it as seen; what was new keeps its
+    // dot until the list is next opened
+    const open = useCallback(() => {
+        setNewIds(unreadIds);
+        setIsOpen(true);
+        markAllRead();
+    }, [markAllRead, unreadIds]);
+    useEffect(() => onAppEvent("notifications:open", open), [open]);
 
-    // Opening the bell marks every visible reminder as read
-    const handleToggleOpen = () => {
-        const opening = !isOpen;
-        setIsOpen(opening);
-        if (!opening) return;
-        const unread = visibleReminders.filter((r) => !readIds.has(r.id));
-        if (unread.length === 0) return;
-        const unreadIds = unread.map((r) => r.id);
-        setReadIds((prev) => new Set([...prev, ...unreadIds]));
-        financeService
-            .markNotificationsRead(
-                activeMemberId,
-                unread.map((r) => ({ key: r.id, type: r.type })),
-            )
-            .catch((err: unknown) => {
-                setReadIds((prev) => {
-                    const next = new Set(prev);
-                    for (const id of unreadIds) next.delete(id);
-                    return next;
-                });
-                emitAppEvent("app:error", {
-                    title: "Update failed",
-                    subtitle:
-                        err instanceof Error && err.message
-                            ? err.message
-                            : "Could not mark reminders read.",
-                });
-            });
+    const handleAct = ({ action }: AppNotification) => {
+        setIsOpen(false);
+        openNotification(action, onNavigateTab);
     };
 
-    const handleDismiss = (reminder: AppReminder) => {
-        setDismissedIds((prev) => new Set([...prev, reminder.id]));
-        financeService
-            .dismissNotification(activeMemberId, {
-                key: reminder.id,
-                type: reminder.type,
-            })
-            .catch((err: unknown) => {
-                setDismissedIds((prev) => {
-                    const next = new Set(prev);
-                    next.delete(reminder.id);
-                    return next;
-                });
-                emitAppEvent("app:error", {
-                    title: "Dismiss failed",
-                    subtitle:
-                        err instanceof Error && err.message
-                            ? err.message
-                            : "Could not dismiss reminder.",
-                });
-            });
-    };
-
-    // Explicit "No Spend" check-in from the daily check-in reminder
-    const handleNoSpend = async (reminder: AppReminder) => {
+    // An honest "nothing today", from Bubby's nudge
+    const handleNoSpend = async (notification: AppNotification) => {
         setIsProcessing(true);
         try {
             await financeService.recordDailyCheckin(
-                activeMemberId,
+                memberId,
                 getTodayDateString(),
                 "no_spend",
             );
             playChaChingSound();
-            handleDismiss(reminder);
+            dismiss(notification);
             await refreshData();
-            await loadReminders();
         } catch (err) {
             emitAppEvent("app:error", {
                 title: "Check-in failed",
@@ -342,164 +231,35 @@ export function NotificationCenterPopover({
         }
     };
 
-    const handleRequestPermission = async () => {
-        await requestPermission();
-    };
-
-    // Execute reminder action with deep navigation
-    const handleAction = async (reminder: AppReminder) => {
-        setIsProcessing(true);
-        try {
-            if (reminder.actionType === "check_in") {
-                setIsOpen(false);
-                if (reminder.type === "daily_checkin") {
-                    // Open the add-expense flow; never record a check-in silently
-                    window.dispatchEvent(new Event("openQuickAdd"));
-                } else if (onNavigateTab) {
-                    onNavigateTab("dashboard");
-                }
-            } else if (reminder.actionType === "update_balances") {
-                setIsOpen(false);
-                if (onOpenUpdateBalances) {
-                    onOpenUpdateBalances();
-                } else if (onNavigateTab) {
-                    onNavigateTab(sectionPagePath("accounts", "accounts"));
-                }
-            } else if (reminder.actionType === "view_cc") {
-                setIsOpen(false);
-                if (onNavigateTab) {
-                    onNavigateTab(sectionPagePath("accounts", "credit_cards"));
-                }
-            } else if (reminder.actionType === "view_expenses") {
-                setIsOpen(false);
-                if (onNavigateTab) {
-                    onNavigateTab("expenses");
-                }
-            } else if (reminder.actionType === "view_inbox") {
-                setIsOpen(false);
-                if (onNavigateTab) {
-                    onNavigateTab("inbox");
-                }
-            } else if (reminder.actionType === "view_settlement") {
-                setIsOpen(false);
-                if (onNavigateTab) {
-                    onNavigateTab("dashboard");
-                }
-            } else if (reminder.actionType === "view_budget") {
-                setIsOpen(false);
-                if (onNavigateTab) {
-                    onNavigateTab("budget");
-                }
-            } else if (reminder.actionType === "view_set_aside") {
-                setIsOpen(false);
-                if (onNavigateTab) {
-                    onNavigateTab(setAsidePath());
-                }
-            } else if (reminder.actionType === "view_recurring") {
-                setIsOpen(false);
-                if (onNavigateTab) {
-                    onNavigateTab(sectionPagePath("plan", "recurring"));
-                }
-            } else if (reminder.actionType === "view_goals") {
-                setIsOpen(false);
-                const goalId =
-                    typeof reminder.data?.goalId === "string"
-                        ? reminder.data.goalId
-                        : undefined;
-                const path = goalPath(goalId);
-                navigate(path);
-                if (onNavigateTab) {
-                    onNavigateTab(path);
-                }
-            }
-        } catch (err) {
-            emitAppEvent("app:error", {
-                title: "Action failed",
-                subtitle:
-                    err instanceof Error && err.message
-                        ? err.message
-                        : "Could not open reminder.",
-            });
-        } finally {
-            setIsProcessing(false);
-        }
-    };
-
-    const getReminderIcon = (type: AppReminder["type"]) => {
-        switch (type) {
-            case "daily_checkin":
-                return <Fish className="h-4 w-4 text-sky-500 shrink-0" />;
-            case "balance_update":
-                return <Landmark className="h-4 w-4 text-blue-500 shrink-0" />;
-            case "credit_card_due":
-                return (
-                    <CreditCard className="h-4 w-4 text-rose-500 shrink-0" />
-                );
-            case "credit_card_missing_stmt":
-                return (
-                    <CreditCard className="h-4 w-4 text-amber-500 shrink-0" />
-                );
-            case "partner_shared_spend":
-            case "settlement_due":
-                return <Users className="h-4 w-4 text-purple-500 shrink-0" />;
-            case "budget_limit":
-                return (
-                    <AlertTriangle className="h-4 w-4 text-rose-500 shrink-0" />
-                );
-            case "recurring_bill_due":
-                return (
-                    <CalendarClock className="h-4 w-4 text-emerald-500 shrink-0" />
-                );
-            case "goal_pacing":
-                return <Target className="h-4 w-4 text-emerald-500 shrink-0" />;
-            case "monthly_budget_review":
-                return (
-                    <BookOpen className="h-4 w-4 text-indigo-500 shrink-0" />
-                );
-            case "allocation_funding":
-                return (
-                    <PiggyBank className="h-4 w-4 text-emerald-500 shrink-0" />
-                );
-            default:
-                return <Bell className="h-4 w-4 text-emerald-500 shrink-0" />;
-        }
-    };
-
-    // Shared list of reminder items
-    const renderRemindersList = () => (
+    const renderList = () => (
         <>
-            {loadError && (
-                <Alert
-                    variant="danger"
-                    className="mb-3"
-                    onClose={() => setLoadError(null)}
-                >
-                    {loadError}
+            {syncError && (
+                <Alert variant="danger" onClose={() => setSyncError(null)}>
+                    {syncError}
                 </Alert>
             )}
 
-            {/* Browser Permission Prompt Banner */}
             {permission === "default" && (
                 <div
                     data-testid="push-permission-banner"
-                    className="mb-3 flex items-center justify-between gap-2 p-2.5 rounded-xl bg-(--tone-ok-bg)"
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-(--tone-ok-bg)"
                 >
                     <div
                         data-testid="push-permission-banner-text"
                         className="min-w-0 flex-1 text-[11px] text-(--tone-ok-text) font-semibold"
                     >
                         {needsSystemSettings
-                            ? "Allow alerts in browser or system settings, then reopen."
-                            : "Get alerts on this device?"}
+                            ? "Allow notifications in browser or system settings, then reopen."
+                            : "Get notifications on this device?"}
                     </div>
                     {!needsSystemSettings && (
                         <Button
-                            variant="primary"
+                            variant="secondary"
                             size="sm"
                             className="shrink-0"
                             data-testid="enable-push-notifications-btn"
                             disabled={isRequesting}
-                            onClick={handleRequestPermission}
+                            onClick={() => void requestPermission()}
                         >
                             {isRequesting ? "Enabling..." : "Enable"}
                         </Button>
@@ -507,90 +267,79 @@ export function NotificationCenterPopover({
                 </div>
             )}
 
-            {/* Empty State */}
-            {visibleReminders.length === 0 ? (
+            {Boolean(error) && (
+                <QueryErrorAlert
+                    title="Notifications didn't load"
+                    error={error}
+                    onRetry={retry}
+                />
+            )}
+
+            {!isReady && (
+                <div aria-hidden="true" className="space-y-2.5">
+                    <Skeleton className="h-16 w-full rounded-[22px]" />
+                    <Skeleton className="h-16 w-full rounded-[22px]" />
+                </div>
+            )}
+
+            {isReady && !error && count === 0 && (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--tone-ok-bg) text-(--tone-ok-text) mb-2.5">
                         <CheckCircle2 className="h-6 w-6" strokeWidth={2.5} />
                     </div>
                     <p className="text-sm font-semibold text-(--text-ink)">
-                        No Reminders
+                        No Notifications
                     </p>
                     <p className="text-xs text-(--text-muted) font-medium mt-0.5">
                         You're all caught up.
                     </p>
                 </div>
-            ) : (
-                <div className="space-y-2.5">
-                    {visibleReminders.map((reminder) => (
-                        <div
-                            key={reminder.id}
-                            data-testid={`reminder-card-${reminder.id}`}
-                            className="rounded-[22px] border border-(--border-slab) bg-(--bg-card) p-3.5 shadow-slab"
-                        >
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="flex min-w-0 flex-1 items-center gap-2">
-                                    {getReminderIcon(reminder.type)}
-                                    <TruncatedText
-                                        text={reminder.title}
-                                        className="text-xs font-semibold text-(--text-ink)"
-                                    />
-                                    {!readIds.has(reminder.id) && (
-                                        <span
-                                            data-testid={`reminder-unread-${reminder.id}`}
-                                            aria-label="Unread"
-                                            className="h-2 w-2 shrink-0 rounded-full bg-(--accent-coral)"
-                                        />
-                                    )}
-                                </div>
-
-                                <button
-                                    type="button"
-                                    data-testid={`reminder-dismiss-${reminder.id}`}
-                                    aria-label="Dismiss reminder"
-                                    onClick={() => handleDismiss(reminder)}
-                                    className="shrink-0 text-(--text-muted) hover:text-(--text-ink) p-0.5 cursor-pointer"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            </div>
-
-                            <p className="mt-1 text-xs text-(--text-muted) font-medium leading-snug">
-                                {reminder.message}
-                            </p>
-
-                            <div className="mt-3 flex items-center justify-end gap-2">
-                                {reminder.type === "daily_checkin" && (
-                                    <Button
-                                        variant="secondary"
-                                        size="sm"
-                                        data-testid="reminder-action-no-spend"
-                                        disabled={isProcessing}
-                                        onClick={() => handleNoSpend(reminder)}
-                                    >
-                                        No Spend
-                                    </Button>
-                                )}
-                                <Button
-                                    variant="primary"
-                                    size="sm"
-                                    data-testid={`reminder-action-${reminder.actionType}`}
-                                    disabled={isProcessing}
-                                    onClick={() => handleAction(reminder)}
-                                    rightIcon={
-                                        <ChevronRight
-                                            className="h-3.5 w-3.5"
-                                            strokeWidth={2.5}
-                                        />
-                                    }
-                                >
-                                    {reminder.actionLabel}
-                                </Button>
-                            </div>
-                        </div>
-                    ))}
-                </div>
             )}
+
+            {GROUPS.map((group) => {
+                const rows = notifications.filter((n) => n.group === group.id);
+                if (rows.length === 0) return null;
+                return (
+                    <section key={group.id} aria-label={group.title}>
+                        <h3 className="section-title px-1 pb-2">
+                            {group.title}
+                        </h3>
+                        <Card
+                            padding="none"
+                            className="divide-y divide-(--border-subtle)"
+                        >
+                            {rows.map((notification) => (
+                                <NotificationRow
+                                    key={notification.id}
+                                    notification={notification}
+                                    onAct={handleAct}
+                                    onDismiss={dismiss}
+                                    isUnread={newIds.has(notification.id)}
+                                    showCta={group.id === "needs"}
+                                    extra={
+                                        notification.type ===
+                                            "daily_checkin" && (
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                className="mt-2"
+                                                disabled={isProcessing}
+                                                onClick={() =>
+                                                    void handleNoSpend(
+                                                        notification,
+                                                    )
+                                                }
+                                            >
+                                                No Spend
+                                            </Button>
+                                        )
+                                    }
+                                />
+                            ))}
+                        </Card>
+                    </section>
+                );
+            })}
         </>
     );
 
@@ -601,9 +350,9 @@ export function NotificationCenterPopover({
                 ref={bellButtonRef}
                 type="button"
                 data-testid="notification-bell-btn"
-                aria-label={`Notifications (${unreadCount} unread)`}
+                aria-label={`Notifications (${unreadCount} new)`}
                 aria-expanded={isOpen}
-                onClick={handleToggleOpen}
+                onClick={() => (isOpen ? setIsOpen(false) : open())}
                 className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(--control) text-(--text-ink) md:h-10 md:w-10 transition-press hover:bg-(--pill-home) active:scale-[0.94] cursor-pointer"
             >
                 <Bell className="h-4 w-4" strokeWidth={2.5} />
@@ -624,11 +373,7 @@ export function NotificationCenterPopover({
                 variant={isMobile ? "side-sheet" : "popover"}
                 maxWidth=""
                 anchorRef={bellButtonRef}
-                ariaLabel={
-                    isMobile
-                        ? "Notifications and reminders"
-                        : "Notification center"
-                }
+                ariaLabel="Notifications"
                 data-testid={
                     isMobile
                         ? "notification-center-mobile-overlay"
@@ -649,7 +394,7 @@ export function NotificationCenterPopover({
                         ) : undefined
                     }
                     onClose={() => setIsOpen(false)}
-                    closeAriaLabel="Close notification center"
+                    closeAriaLabel="Close notifications"
                     closeTestId={
                         isMobile
                             ? "close-notification-overlay-btn"
@@ -660,11 +405,11 @@ export function NotificationCenterPopover({
                 <div className="relative min-h-0 flex-1 bg-(--bg-canvas)">
                     <div
                         ref={scrollContainerRef}
-                        className={`overlay-scroll overflow-y-auto overscroll-contain space-y-3 ${
+                        className={`overlay-scroll overflow-y-auto overscroll-contain space-y-4 ${
                             isMobile ? "h-full px-4 py-4 pb-12" : "max-h-88 p-4"
                         }`}
                     >
-                        {renderRemindersList()}
+                        {renderList()}
                     </div>
                     <OverlayScrollbar targetRef={scrollContainerRef} />
                 </div>

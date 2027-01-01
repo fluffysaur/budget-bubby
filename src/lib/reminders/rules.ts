@@ -22,6 +22,7 @@ import {
     formatShortMonth,
     clampDueDay,
     getDaysInMonth,
+    formatShortDate,
 } from "../dateUtils";
 import {
     ceilToDollar,
@@ -87,7 +88,18 @@ export interface AppReminder {
     actionLabel: string;
     actionType: ReminderActionType;
     data?: Record<string, unknown>;
+    /**
+     * Shorter copy for a one-line row in the app, where the name must come
+     * first. Pushes use `title` and `message`, which stand on their own.
+     */
+    row?: ReminderRow;
     createdAt?: string;
+}
+
+export interface ReminderRow {
+    title: string;
+    meta: string;
+    cta?: string;
 }
 
 /** Annual items: remind from this many days before the due date. */
@@ -335,9 +347,35 @@ function ccDueTitle(cardName: string, days: number): string {
     return `${cardName} Due in ${days} Days`;
 }
 
+/** "S$842.50 overdue", "Due 10 Jan" before its amount is known. */
+function ccDueRow(
+    cardName: string,
+    days: number,
+    dueDate: string,
+    amount: number | null,
+): ReminderRow {
+    const date = formatShortDate(dueDate);
+    const when =
+        days < 0
+            ? "overdue"
+            : days === 0
+              ? "due today"
+              : days === 1
+                ? "due tomorrow"
+                : `due ${date}`;
+    return {
+        title: cardName,
+        meta:
+            amount === null
+                ? `${days < 0 ? "Was due" : "Due"} ${date}`
+                : `${formatSGD(amount)} ${when}`,
+        cta: "Pay",
+    };
+}
+
 /**
  * 3. Unpaid credit card statements. One reminder per stage: each configured
- * offset (days before due) reached, plus one day overdue.
+ * offset (days before due) reached, then overdue until it is paid.
  */
 export function checkCreditCardDueReminders(
     statements: CreditCardStatement[],
@@ -353,12 +391,13 @@ export function checkCreditCardDueReminders(
 
     for (const stmt of statements) {
         if (stmt.is_paid || !stmt.due_date) continue;
+        // A closed card's old bill would otherwise stay overdue for good
+        if (stmt.card?.is_active === false) continue;
         // Card owner only
         if (memberId && stmt.card?.owner_id && stmt.card.owner_id !== memberId)
             continue;
 
         const days = daysBetween(today, stmt.due_date);
-        if (days < -1) continue;
         const stage = getDueStage(days, offsets);
         if (!stage) continue;
 
@@ -375,9 +414,16 @@ export function checkCreditCardDueReminders(
             data: {
                 statementId: stmt.id,
                 cardId: stmt.card_id,
+                month: stmt.month,
                 dueDate: stmt.due_date,
                 daysUntilDue: days,
             },
+            row: ccDueRow(
+                cardName,
+                days,
+                stmt.due_date,
+                stmt.statement_amount ?? 0,
+            ),
             createdAt: new Date().toISOString(),
         });
     }
@@ -411,7 +457,6 @@ export function checkPendingCreditCardDueReminders(
     )) {
         if (cycle.status !== "pending") continue;
         const days = cycle.daysUntilDue;
-        if (days < -1) continue;
         const stage = getDueStage(days, offsets);
         if (!stage) continue;
 
@@ -429,6 +474,7 @@ export function checkPendingCreditCardDueReminders(
                 dueDate: cycle.dueDate,
                 daysUntilDue: days,
             },
+            row: ccDueRow(cycle.card.name, days, cycle.dueDate, null),
             createdAt: new Date().toISOString(),
         });
     }
@@ -475,6 +521,7 @@ export function checkMissingCreditCardStatements(
             actionLabel: "View Bill",
             actionType: "view_cc",
             data: { cardId: card.id, month: currentMonth },
+            row: { title: card.name, meta: "Statement ready", cta: "View" },
             createdAt: new Date().toISOString(),
         });
     }
@@ -607,11 +654,12 @@ export function checkBudgetLimitReminders(
         const spent = c.actualSpent || 0;
         const percentage = (spent / allocated) * 100;
         const catName = c.category?.name || "Category";
+        const over = spent - allocated;
         const base = {
             type: "budget_limit" as const,
             actionLabel: "View Budget",
             actionType: "view_budget" as const,
-            data: { categoryId: c.category_id },
+            data: { categoryId: c.category_id, over },
             createdAt: new Date().toISOString(),
         };
 
@@ -620,8 +668,16 @@ export function checkBudgetLimitReminders(
                 ...base,
                 id: `reminder-budget-exceeded-${memberPrefix(memberId)}${c.category_id}-${month}`,
                 title: `${catName} Over Budget`,
-                message: `${formatSGD(spent - allocated)} over (${Math.round(percentage)}%)`,
+                message: `${formatSGD(over)} over (${Math.round(percentage)}%)`,
                 severity: "alert",
+                row: {
+                    title: catName,
+                    meta:
+                        over > 0
+                            ? `${formatSGD(over)} over budget`
+                            : "Nothing left to spend",
+                    cta: "Review",
+                },
             });
         } else if (percentage >= warningPct) {
             reminders.push({
@@ -630,6 +686,11 @@ export function checkBudgetLimitReminders(
                 title: `${catName} at ${Math.round(percentage)}%`,
                 message: `${formatSGD(allocated - spent)} left`,
                 severity: "warning",
+                row: {
+                    title: catName,
+                    meta: `${formatSGD(allocated - spent)} left to spend`,
+                    cta: "Review",
+                },
             });
         }
     }
@@ -684,6 +745,16 @@ export function checkRecurringBillsReminders(
             actionLabel: "View Recurring",
             actionType: "view_recurring",
             data: { itemId: p.id, dueDate: formatISODate(dueDate) },
+            row: {
+                title: p.name,
+                meta: `${formatSGD(Number(p.amount))} ${
+                    days <= 0
+                        ? "today"
+                        : days === 1
+                          ? "tomorrow"
+                          : `in ${days} days`
+                }`,
+            },
             createdAt: new Date().toISOString(),
         });
     }
@@ -840,6 +911,16 @@ export function checkAllocationFundingReminder(
                 remaining,
             })),
         },
+        row:
+            rest.length > 0
+                ? {
+                      title: `${open.length} to set aside`,
+                      meta: `${formatSGD(open.reduce((sum, i) => sum + i.remaining, 0))} left`,
+                  }
+                : {
+                      title: first.name,
+                      meta: `${formatSGD(first.remaining)} to set aside`,
+                  },
         createdAt: new Date().toISOString(),
     };
 }

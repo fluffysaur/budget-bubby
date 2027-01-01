@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
-import { LeftToSpendPulse } from "../src/components/dashboard/LeftToSpendHero";
+import { CategoryTiles } from "../src/components/dashboard/CategoryTiles";
 
 const meterRenders = vi.fn();
 
@@ -11,44 +11,33 @@ vi.mock("../src/components/dashboard/CategoryMeterCard", () => ({
     },
 }));
 
-const summary = {
-    totalAllocated: 100,
-    totalSpent: 40,
-    totalRemaining: 60,
-    totalPct: 40,
-    categories: [
-        {
-            id: "c1",
-            name: "Groceries",
-            color: "#10b981",
-            spent: 40,
-            allocated: 100,
-            remaining: 60,
-            pct: 40,
-        },
-    ],
-};
+const categories = [
+    {
+        id: "c1",
+        name: "Groceries",
+        color: "#10b981",
+        spent: 40,
+        used: 40,
+        allocated: 100,
+        remaining: 60,
+        pct: 40,
+    },
+];
 
-describe("LeftToSpendPulse memoization", () => {
+describe("CategoryTiles memoization", () => {
     it("skips re-rendering when the parent re-renders with the same props", () => {
         const onBudget = vi.fn();
         meterRenders.mockClear();
-        const { rerender } = render(
-            <LeftToSpendPulse summary={summary} onNavigateBudget={onBudget} />,
+        const ui = (items: typeof categories) => (
+            <CategoryTiles categories={items} onNavigateBudget={onBudget} />
         );
+        const { rerender } = render(ui(categories));
         expect(meterRenders).toHaveBeenCalledTimes(1);
 
-        rerender(
-            <LeftToSpendPulse summary={summary} onNavigateBudget={onBudget} />,
-        );
+        rerender(ui(categories));
         expect(meterRenders).toHaveBeenCalledTimes(1);
 
-        rerender(
-            <LeftToSpendPulse
-                summary={{ ...summary, totalRemaining: 50 }}
-                onNavigateBudget={onBudget}
-            />,
-        );
+        rerender(ui([{ ...categories[0], remaining: 50 }]));
         expect(meterRenders).toHaveBeenCalledTimes(2);
     });
 });

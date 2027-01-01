@@ -34,6 +34,7 @@ import { CurrencyText } from "../ui/CurrencyText";
 import { MeterBar } from "../ui/MeterBar";
 import { PageHeader } from "../ui/PageHeader";
 import { Skeleton } from "../ui/Skeleton";
+import { SpentOfBudget } from "../ui/SpentOfBudget";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
 
 /** Same tints as the bottom dock. */
@@ -183,14 +184,23 @@ function SpendLeftCard({ left }: { left: SpendLeft }) {
                 </span>
             </p>
             {left.allocated > 0 && (
-                <MeterBar
-                    value={left.spent}
-                    max={left.allocated}
-                    marker={pace ? pace.elapsed * left.allocated : undefined}
-                    size="sm"
-                    className="mt-3"
-                    aria-label="Spend budget progress"
-                />
+                <>
+                    <MeterBar
+                        value={left.spent}
+                        max={left.allocated}
+                        marker={
+                            pace ? pace.elapsed * left.allocated : undefined
+                        }
+                        size="sm"
+                        className="mt-3"
+                        aria-label="Spend budget progress"
+                    />
+                    <SpentOfBudget
+                        spent={left.spent}
+                        budget={left.allocated}
+                        className="mt-1.5"
+                    />
+                </>
             )}
         </Card>
     );

@@ -60,7 +60,7 @@ Budget Bubby uses soft white slabs on "Blush Warm Oat" (light) and "Cozy Plum Es
 - **Tones**: `--tone-ok` / `near` / `over` fills, each with `-bg`, `-text` and `-rim`. Tone and wash tokens carry their own dark values: never add `dark:bg-emerald-950/40`-style overrides on top.
 - **Washes and pills**: `--wash-food|groceries|transport|fun|bills` for soft callout backgrounds, `--pill-home|spend|accounts|plan` for the active section. Both take `text-(--text-ink)`. Meters (`MeterBar`, `StackedBar`, Bubby bars) use flat 2D pastel gradients (`--bar-grad-*`) with no inset 3D track shadows; cards and miles in a `StackedBar` use `--bar-grad-lilac`.
 - **Section sky**: Every Spend, Accounts and Plan page on phones opens on a fade of its section colour (butter, peach, mint) with two still clouds, running up behind the header. `App` renders `SectionSky` once as the page backdrop and sets `data-section`, which picks `--band-tint`; pages add no wash of their own. A pill or badge that sits on it uses `bg-(--bg-card)`, not the section's own pill colour. Home keeps its hero band.
-- **Open hero**: on Home the one-line greeting, Left to Spend and the swipeable category row sit straight on the band, with no slab around them. By day the band carries a few `animate-hero-sparkle` sparkles. Other pages lead with their main figure, label and meter straight on the page too, with no slab (Piggy keeps its centred slab).
+- **Open hero**: on Home the one-line greeting and Left to Spend sit straight on the band, with no slab around them, then the one-notification slot. Categories follow below the band as a grid of tiles. By day the band carries a few `animate-hero-sparkle` sparkles. Other pages lead with their main figure, label and meter straight on the page too, with no slab (Piggy keeps its centred slab).
 - **Home band**: `--band-*` are gradients over the theme's `--sky-*` stops, so use `bg-(image:--band-bg)` inside an element with `data-band`. `--band-tint` is the matching solid colour (status bar, veil).
 - **White on white**: `--border-slab` is transparent in light, so a card inside a white sheet or modal uses `border-(--border-subtle)` and no shadow.
 - **Chips**: `<FilterChip />`, or `CHIP_CLASS` with `CHIP_ON` / `CHIP_OFF` from `src/components/ui/chipStyles` when a chip needs its own content. Selected is `--selected` with no outline.
@@ -88,7 +88,9 @@ Never roll custom raw containers, ad-hoc dialogs, or handwritten alert boxes whe
 - **Detail sheets**: Keep pages to the figures people check daily and put the rest behind a tap in `<DetailSheet title subtitle icon footer>` (it wraps the drawer above, and mounts its content only when open). Use `<DetailRows rows={[{ label, value }]} />` inside for label and value pairs. Examples: the category detail on Home, Filter, Trends and Settle on Expenses, and the `<BudgetInsights />` rows on Budget. Don't use it for forms: it never asks to discard changes.
 - **Meters**: `<MeterBar />` for progress against a limit. For a budget in the current month pass `marker` from `getMonthPace()` (`src/lib/spendPace.ts`), a tick showing how far into the month it is; leave it out for other months. `<StackedBar size="md" />` shows how a total is split. Every bar and jar fills up, never drains. The figure beside a spend limit says what remains in whole dollars and a word, `S$180 left` or `S$15 over`, from `formatLeft()` (`src/lib/currency`), never a minus sign. A set-aside category keeps its jar and says `S$400 of S$646`, then `set aside` once full.
 - **Set-aside tiles**: Tapping one, on Home or Budget, opens the set-aside sheet through `openSetAside()` (`src/lib/openSetAside`): log what is left in one tap with Undo, another amount, or change the monthly amount. `<SetAsideHost />` in `App` owns the sheet, because Home's card leaves once its last item is done.
-- **Captures to sort**: `<SortAlertCard />` is the one bar for waiting captures, on Home and Expenses only. Don't add a second alert for them.
+- **Notifications**: one list per logged-in member, from `useNotifications()` (rules in `src/lib/notifications.ts`). Home shows the first, the bell shows all, both as `<NotificationRow />`. Add a new kind there instead of a banner or card on a page, and call them notifications, not alerts, in copy.
+- **Captures to sort**: a notification, always first, plus the `<SortAlertCard />` bar on Expenses. Don't add another.
+- **Spent and budget**: `<SpentOfBudget />` ("**S$188** / S$800") under a spending meter, with what's left as the bigger figure.
 - **Badges & Indicators**: Always `<Badge variant="..." />`. Static badges/chips are not live regions; never use `role="status"`. Use `<span aria-label={...}>` or `<Badge />`. Short labels must remain clear (e.g. `Insur.`, not cryptic `Ins`).
 - **Inputs & Selects**: Always `<Input />` and `<Select />`.
 - **Sliders**: Always `<RangeSlider />`. It draws its own peony track and doesn't hijack scrolling; never set `accent-*` on it. A share of the budget uses `<ShareSlider />` instead: a chunky bar in the category's colour between − and +, where everything snaps to 5% (`src/lib/shareSteps`). Pair it with an S$ box for the exact amount, and show both % and S$. On a card's own sheet use `<ShareEditor />` with `usePlanEditors()`, which also shows what is left in Buffer.
@@ -200,7 +202,8 @@ Always maintain a direct, functional, and concise editorial style across all UI 
 - **One Figure, One Representation**:
     - Show each figure once.
     - When a bar or ring is shown, pair it with **one** amount, usually what's left.
-    - Don't also print the %, the spent and the cap next to it. Colour and the visual carry the status.
-    - Put secondary figures (%, spent, cap, pace) behind a tap `<TooltipPopover>`.
+    - Spending meters are the exception: what's left is the main figure, with `<SpentOfBudget />` small under the bar.
+    - Don't also print the %. Colour and the visual carry the status.
+    - Put other figures (%, pace) behind a tap `<TooltipPopover>`.
     - Prefer the shared visuals (`MeterBar`, `ProgressRing`, `Sparkline`, `DeltaBadge`, `Badge` status variants) over extra numbers or labels.
 

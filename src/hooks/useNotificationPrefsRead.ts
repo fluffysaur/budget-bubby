@@ -1,7 +1,6 @@
 /**
  * useNotificationPrefsRead - read-only notification preferences for one
- * member, shared by the category-limit toast and the Home alerts carousel
- * (one cached query). The Settings page keeps its own editable hook; saving
+ * member, for the category-limit toast (cached). The Settings page keeps its own editable hook; saving
  * there dispatches 'notificationPreferencesUpdated', which refetches this.
  */
 

@@ -24,7 +24,7 @@ const DEVICE_PUSH_LABELS: Record<DevicePushStatus, string> = {
     subscribed: "Subscribed",
     not_subscribed: "Not subscribed",
     unsupported: "Push unsupported",
-    app_only: "App alerts only",
+    app_only: "In the app only",
 };
 
 const PERMISSION_VARIANTS: Record<string, BadgeVariant> = {
@@ -128,7 +128,7 @@ export function PushNotificationRow({
                             >
                                 {devicePushStatus
                                     ? `This device: ${DEVICE_PUSH_LABELS[devicePushStatus]}`
-                                    : "System alerts on this device"}
+                                    : "Notifications on this device"}
                             </p>
                         </div>
 
@@ -191,7 +191,7 @@ export function PushNotificationRow({
                 >
                     <Alert variant="warning">
                         {permission === "denied"
-                            ? "Alerts are blocked on this device. Allow notifications in browser or system settings, then reopen."
+                            ? "Notifications are blocked on this device. Allow them in browser or system settings, then reopen."
                             : "No prompt appeared? Allow notifications in your browser's site settings (or open in a browser tab), then reopen."}
                     </Alert>
                 </div>

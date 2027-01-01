@@ -42,13 +42,15 @@ const renderList = () =>
     );
 
 describe("CategoryProgressList spend rows", () => {
-    it("shows what's left without the cap", () => {
+    it("shows what's left, and spent out of the budget", () => {
         renderList();
         const row = screen.getByTestId("budget-row-food");
         expect(within(row).getByTestId("budget-figure")).toHaveTextContent(
             "S$500 left",
         );
-        expect(row).not.toHaveTextContent("of S$");
+        expect(within(row).getByTestId("spent-of-budget")).toHaveTextContent(
+            "S$300 / spent of S$800",
+        );
         expect(within(row).getByRole("progressbar")).toBeInTheDocument();
     });
 

@@ -11,6 +11,7 @@ import { useMoneyMask } from "../../hooks/useMoneyMask";
 import { Badge } from "../ui/Badge";
 import { CurrencyText } from "../ui/CurrencyText";
 import { Skeleton } from "../ui/Skeleton";
+import { SpentOfBudget } from "../ui/SpentOfBudget";
 import { StackedBar, type StackedBarTone } from "../ui/StackedBar";
 import { TooltipPopover } from "../ui/TooltipPopover";
 
@@ -132,6 +133,11 @@ export function BudgetHero({
                         <div className="ml-auto shrink-0 pl-2">{action}</div>
                     )}
                 </div>
+                <SpentOfBudget
+                    spent={spent}
+                    budget={allocated}
+                    className="mt-0.5"
+                />
             </div>
 
             {shown.length > 0 && (

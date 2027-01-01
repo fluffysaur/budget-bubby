@@ -239,6 +239,16 @@ export function formatShortMonth(monthStr: string): string {
     });
 }
 
+/** Formats 'YYYY-MM-DD' without the year, e.g. '15 Sep'. */
+export function formatShortDate(dateStr: string): string {
+    const [year, month, day] = dateStr.slice(0, 10).split("-").map(Number);
+    if (!year || !month || !day) return dateStr;
+    return new Date(year, month - 1, day).toLocaleDateString("en-SG", {
+        day: "numeric",
+        month: "short",
+    });
+}
+
 /**
  * Formats 'YYYY-MM-DD' into human readable string e.g. '15 Sep 2026'.
  */

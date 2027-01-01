@@ -90,7 +90,7 @@ describe("Goal Notification Navigation and Scroll", () => {
     });
 
     describe("NotificationCenterPopover - View Goal action", () => {
-        it("triggers navigation to /plan/goals?goalId=... and calls onNavigateTab when View Goal is tapped", async () => {
+        it("triggers navigation to /plan/goals?goalId=... and calls onNavigateTab when the goal is tapped", async () => {
             // An achieved goal generates a "Goal Reached" reminder
             vi.spyOn(financeService, "getGoals").mockResolvedValue([
                 mockGoals[0],
@@ -111,15 +111,12 @@ describe("Goal Notification Navigation and Scroll", () => {
             const popover = screen.getByTestId("notification-center-popover");
             expect(popover).toBeInTheDocument();
 
-            // Find View Goal button
-            const viewGoalBtns = await screen.findAllByTestId(
-                "reminder-action-view_goals",
-            );
-            expect(viewGoalBtns.length).toBeGreaterThanOrEqual(1);
+            const goalRow = await screen.findByRole("button", {
+                name: "Goal Reached: Wedding Fund",
+            });
 
-            // Tap "View Goal"
             await act(async () => {
-                fireEvent.click(viewGoalBtns[0]);
+                fireEvent.click(goalRow);
             });
 
             expect(onNavigateTab).toHaveBeenCalledWith(

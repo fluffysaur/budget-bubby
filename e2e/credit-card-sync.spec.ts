@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Credit Card Paid Cycle Sync", () => {
-    test("syncs paid status between Credit Cards tab and Home alerts", async ({
+    test("syncs paid status between Credit Cards tab and notifications", async ({
         page,
     }) => {
         // Seed statements are for Oct 2026. Pin "today" before OCBC's next
@@ -57,15 +57,23 @@ test.describe("Credit Card Paid Cycle Sync", () => {
         await expect(sheet).toBeHidden();
         await expect(page).toHaveURL(/\/accounts\/cards$/);
 
-        // Navigate Home and verify OCBC 365 is no longer a bill alert
-        await page.goto("/");
-        const alerts = page.getByRole("region", { name: "Alerts" });
-        await expect(alerts).toBeVisible();
-        await expect(
-            alerts.getByText(/OCBC 365 Dining & Groceries/),
-        ).not.toBeVisible();
+        // Its bill is no longer a notification
+        const list = page.getByRole("dialog", { name: "Notifications" });
+        const openList = async () => {
+            await page.goto("/");
+            await expect(page.getByTestId("home-notification")).toBeVisible();
+            await page.getByTestId("notification-bell-btn").click();
+            await expect(
+                list.getByRole("heading", { name: "Needs you" }),
+            ).toBeVisible();
+        };
+        const pay = list.getByRole("button", {
+            name: "Pay: OCBC 365 Dining & Groceries",
+        });
+        await openList();
+        await expect(pay).toHaveCount(0);
 
-        // Unmark OCBC 365 back in Credit Cards tab -> reappears on Home
+        // Unmark OCBC 365 back in Credit Cards tab -> it comes back
         await page.goto("/accounts/cards");
         await page
             .getByRole("button", {
@@ -73,12 +81,8 @@ test.describe("Credit Card Paid Cycle Sync", () => {
             })
             .click();
 
-        await page.goto("/");
-        await expect(
-            page
-                .getByRole("region", { name: "Alerts" })
-                .getByText(/OCBC 365 Dining & Groceries/),
-        ).toBeVisible();
+        await openList();
+        await expect(pay).toBeVisible();
     });
 
     test("shows older unpaid statements in Active view and Accounts menu and lets them be marked paid there", async ({

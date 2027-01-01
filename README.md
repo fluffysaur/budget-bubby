@@ -77,7 +77,7 @@
 
 - **Visual Budget Waterfall**: Flow from `Gross Salary` $\rightarrow$ `20% CPF Employee Deduction` $\rightarrow$ `Net Take-Home Pay` $\rightarrow$ `Tithing (10%)` $\rightarrow$ `Spendable Allocations` $\rightarrow$ `Unallocated Buffer`.
 - **Interactive % Allocation Sliders**: Dynamic percentage sliders in `BudgetEditorModal` with live dollar conversions, lock toggles, and auto-balancing to 100%.
-- **Calm Cap Signals**: Home lists nearing and over-cap categories in its alerts carousel; Budget flags them on the category cards and lists uncovered overspends first.
+- **Calm Cap Signals**: Notifications list nearing and over-cap categories; Budget flags them on the category cards and lists uncovered overspends first.
 - **Multi-Tier Audio/Visual Alerts**: Visual amber toast + warning chime at $\ge 80\%$, red alert toast + exceeded chime at $\ge 100\%$.
 
 ### 5. Cumulative Surplus / Deficit Rollover

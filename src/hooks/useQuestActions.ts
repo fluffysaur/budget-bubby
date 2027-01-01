@@ -10,7 +10,7 @@ import type { Quest } from "../lib/bubby/quests";
 import { recapWeekFor } from "../lib/bubby/recap";
 import { readBubbyStore } from "../lib/bubby/storage";
 import { toSgtDateString } from "../lib/bubby/dates";
-import { emitAppEvent, requestHomeRecap } from "../lib/appEvents";
+import { emitAppEvent } from "../lib/appEvents";
 import { sectionPagePath } from "../lib/sectionPaths";
 
 /**
@@ -51,11 +51,8 @@ export function useQuestActions(onDone?: () => void) {
                     navigate?.(sectionPagePath("spend", "expenses"));
                     break;
                 case "recap":
-                    // The recap lives in a sheet on Home: go there, then ask
-                    // the alerts carousel to open it (even if the slide was
-                    // dismissed). A no-op navigation when already on Home.
-                    navigate?.("/");
-                    requestHomeRecap();
+                    // Opens even if its notification was dismissed
+                    emitAppEvent("recap:open", {});
                     break;
             }
             onDone?.();
