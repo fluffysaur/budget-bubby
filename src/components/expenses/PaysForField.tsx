@@ -116,7 +116,7 @@ export function PaysForField({
             {note && (
                 <p
                     data-testid="pays-for-note"
-                    className="mt-1.5 px-1 text-xs font-medium text-(--text-muted)"
+                    className="mt-2 px-1 text-xs font-medium text-(--text-muted)"
                 >
                     {note}
                 </p>

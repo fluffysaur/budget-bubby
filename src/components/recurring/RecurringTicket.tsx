@@ -40,7 +40,7 @@ export function RecurringTicket({
                 aria-hidden="true"
                 className={`${NOTCH} bottom-0 rounded-t-full`}
             />
-            <div className="min-w-0 flex-1 py-2 pl-3.5">
+            <div className="min-w-0 flex-1 space-y-1 py-3 pl-3.5">
                 <p className="text-xs font-medium text-(--text-muted)">
                     Pays for
                 </p>
