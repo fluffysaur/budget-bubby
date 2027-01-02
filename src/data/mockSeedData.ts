@@ -24,6 +24,7 @@ import type {
     NotificationPreferences,
     BonusEvent,
     SettleUp,
+    SharedCategoryRule,
     BonusSplitShare,
     MilesPool,
     MilesTransfer,
@@ -1612,6 +1613,8 @@ export interface MockSeedDataset {
     /** Bonus log entries; goal contributions are embedded per event. */
     bonusEvents?: BonusEvent[];
     settleUps?: SettleUp[];
+    /** Members' remembered choices for their half of shared spends. */
+    sharedCategoryRules?: SharedCategoryRule[];
     /** Per-member default bonus split, keyed by member id. */
     bonusSplitDefaults?: Record<string, BonusSplitShare[]>;
     milesPools?: MilesPool[];

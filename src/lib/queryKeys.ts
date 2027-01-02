@@ -124,6 +124,20 @@ export const keys = {
         tokens: (memberId?: string) =>
             ["finance", "inbox", "tokens", memberId ?? "me"] as const,
     },
+    sharedHalves: {
+        all: ["finance", "shared-halves"] as const,
+        unsorted: (memberId: string, since: string, categoryIds: string[]) =>
+            [
+                "finance",
+                "shared-halves",
+                "unsorted",
+                memberId,
+                since,
+                categoryIds.join(","),
+            ] as const,
+        rules: (memberId: string) =>
+            ["finance", "shared-halves", "rules", memberId] as const,
+    },
     miles: {
         all: ["finance", "miles"] as const,
         pools: ["finance", "miles", "pools"] as const,
@@ -161,6 +175,7 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
             keys.expenses.all,
             keys.settleUps.all,
             keys.expenses.every,
+            keys.sharedHalves.all,
             // Recurring items carry the spends linked to them
             keys.recurring.all,
             keys.overview.all,
@@ -192,6 +207,7 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
             keys.categories.unused,
             keys.expenses.all,
             keys.expenses.every,
+            keys.sharedHalves.all,
             keys.recurring.all,
             keys.budget.monthlyAll,
             keys.budget.detailAll,

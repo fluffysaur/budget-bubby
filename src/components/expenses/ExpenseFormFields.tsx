@@ -78,6 +78,10 @@ export interface ExpenseFormFieldsProps {
     hideSharedSplit?: boolean;
     /** Sits right under Amount, as what it picks fills in the fields below. */
     paysFor?: ReactNode;
+    /** Sits under My Category. */
+    myCategoryExtra?: ReactNode;
+    /** Why Partner's Category can't be changed, when it can't. */
+    partnerCategoryLock?: string;
     /** Inline messages keyed by draft field ("item", "date"). */
     errors?: Record<string, string>;
 }
@@ -98,6 +102,8 @@ export function ExpenseFormFields({
     hideGoalFunding = false,
     hideSharedSplit = false,
     paysFor,
+    myCategoryExtra,
+    partnerCategoryLock,
     errors,
 }: ExpenseFormFieldsProps) {
     const reduceMotion = useReducedMotion();
@@ -558,6 +564,7 @@ export function ExpenseFormFields({
                         })`}
                         clearable
                     />
+                    {myCategoryExtra}
                 </div>
             )}
 
@@ -887,8 +894,16 @@ export function ExpenseFormFields({
                                             }
                                             options={partnerCategoryOptions}
                                             placeholder="Same as payer"
-                                            clearable
+                                            clearable={!partnerCategoryLock}
+                                            disabled={Boolean(
+                                                partnerCategoryLock,
+                                            )}
                                         />
+                                        {partnerCategoryLock && (
+                                            <p className="mt-1 text-xs text-(--text-muted)">
+                                                {partnerCategoryLock}
+                                            </p>
+                                        )}
                                     </div>
                                 )}
                         </div>

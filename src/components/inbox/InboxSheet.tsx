@@ -20,6 +20,7 @@ import {
     useSpendLinkSupportQuery,
 } from "../../hooks/finance/budget";
 import { useGoalsQuery } from "../../hooks/finance/goals";
+import { useHalvesToSort } from "../../hooks/finance/sharedHalves";
 import {
     useCreditCardsQuery,
     useCreditCardStatementsQuery,
@@ -116,9 +117,11 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
     const { data: goalsData } = useGoalsQuery();
     const { data: tokensData } = useCaptureTokensQuery(me?.id);
     const { data: confirmedData } = useConfirmedInboxQuery({ enabled: isOpen });
+    const halvesToSort = useHalvesToSort({ enabled: isOpen });
 
     const sources: SortSources = {
         items,
+        halves: halvesToSort.halves,
         today,
         members,
         categories: categoriesQuery.data ?? EMPTY_CATEGORIES,
@@ -136,6 +139,7 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
     // The order is settled once, so wait for what it depends on
     const arriving =
         isArriving(inboxQuery) ||
+        halvesToSort.isLoading ||
         isArriving(categoriesQuery) ||
         isArriving(rulesQuery) ||
         isArriving(expensesQuery) ||
@@ -203,8 +207,15 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                     sources={sources}
                     edits={edits}
                     onEdits={setEdits}
-                    loadError={inboxQuery.isError ? inboxQuery.error : null}
-                    onReload={() => void inboxQuery.refetch()}
+                    loadError={
+                        inboxQuery.isError
+                            ? inboxQuery.error
+                            : halvesToSort.error
+                    }
+                    onReload={() => {
+                        if (inboxQuery.isError) void inboxQuery.refetch();
+                        halvesToSort.retry();
+                    }}
                     onClose={onClose}
                     onSetUp={() => openSettings("auto-capture")}
                     onAddCard={() =>

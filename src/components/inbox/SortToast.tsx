@@ -14,6 +14,8 @@ export interface SortToastMessage {
     amount?: string;
     /** The item's price before and after this charge. */
     price?: { was: number; now: number; onUpdate: () => void };
+    /** One more thing to do about it; the text then wraps to stay whole. */
+    action?: { label: string; onAction: () => void };
     canUndo: boolean;
 }
 
@@ -40,7 +42,9 @@ export function SortToast({
                         className="pointer-events-auto absolute inset-x-0 top-0 flex min-h-12 items-center gap-1 rounded-2xl bg-(--text-ink) pr-1 pl-3 text-sm font-semibold text-(--bg-card) shadow-dock"
                     >
                         <span className="min-w-0 flex-1 py-1.5">
-                            <span className="block truncate">
+                            <span
+                                className={`block ${message.action ? "leading-tight wrap-break-word" : "truncate"}`}
+                            >
                                 {message.text}
                                 {message.amount && (
                                     <>
@@ -76,6 +80,15 @@ export function SortToast({
                                 className={ACTION}
                             >
                                 Update
+                            </button>
+                        )}
+                        {message.action && (
+                            <button
+                                type="button"
+                                onClick={message.action.onAction}
+                                className={ACTION}
+                            >
+                                {message.action.label}
                             </button>
                         )}
                         {message.canUndo && (

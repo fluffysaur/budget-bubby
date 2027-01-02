@@ -17,6 +17,7 @@ import { AccountsStore } from "./mock/accounts";
 import { CategoriesStore } from "./mock/categories";
 import { BudgetStore } from "./mock/budget";
 import { ExpensesStore } from "./mock/expenses";
+import { SharedHalvesStore } from "./mock/sharedHalves";
 import { SettleUpsStore } from "./mock/settleUps";
 import { GoalsStore } from "./mock/goals";
 import { RecurringStore } from "./mock/recurring";
@@ -40,6 +41,7 @@ class MockFinanceServiceImpl implements FinanceService {
     private readonly categories = new CategoriesStore(this.ctx);
     private readonly budget = new BudgetStore(this.ctx);
     private readonly expenses = new ExpensesStore(this.ctx, () => this);
+    private readonly sharedHalves = new SharedHalvesStore(this.ctx);
     private readonly settleUps = new SettleUpsStore(this.ctx);
     private readonly goals = new GoalsStore(this.ctx);
     private readonly recurring = new RecurringStore(this.ctx);
@@ -206,6 +208,20 @@ class MockFinanceServiceImpl implements FinanceService {
         this.expenses.bulkAddExpenses(...args);
     deleteExpense: FinanceService["deleteExpense"] = (...args) =>
         this.expenses.deleteExpense(...args);
+    // sharedHalves
+    getUnsortedHalves: FinanceService["getUnsortedHalves"] = (...args) =>
+        this.sharedHalves.getUnsortedHalves(...args);
+    sortSharedHalf: FinanceService["sortSharedHalf"] = (...args) =>
+        this.sharedHalves.sortSharedHalf(...args);
+    getSharedCategoryRules: FinanceService["getSharedCategoryRules"] = (
+        ...args
+    ) => this.sharedHalves.getSharedCategoryRules(...args);
+    setSharedCategoryRule: FinanceService["setSharedCategoryRule"] = (
+        ...args
+    ) => this.sharedHalves.setSharedCategoryRule(...args);
+    deleteSharedCategoryRule: FinanceService["deleteSharedCategoryRule"] = (
+        ...args
+    ) => this.sharedHalves.deleteSharedCategoryRule(...args);
     // settleUps
     settleSharedExpenses: FinanceService["settleSharedExpenses"] = (...args) =>
         this.settleUps.settleSharedExpenses(...args);

@@ -10,12 +10,13 @@ import {
 } from "../queryKeys";
 import { useInvalidateFinance } from "../../hooks/finance/shared";
 
-/** Snapshot of what each domain refreshed before the registry existed. */
+/** What each domain refreshes, in order. */
 const EXPECTED: Record<InvalidationDomain, string[]> = {
     expenses: [
         "expenses",
         "settle-ups",
         "all-expenses",
+        "shared-halves",
         "recurringItems",
         "household-overview",
         "monthly-budget",
@@ -41,6 +42,7 @@ const EXPECTED: Record<InvalidationDomain, string[]> = {
         "unused-categories",
         "expenses",
         "all-expenses",
+        "shared-halves",
         "recurringItems",
         "monthly-budget",
         "budget-detail",

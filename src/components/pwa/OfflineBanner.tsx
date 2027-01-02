@@ -69,6 +69,11 @@ function formatMutationLabel(mutation: QueuedMutation): string {
             return payload?.expense?.item || "Confirm auto-logged item";
         case "resolveInboxItem":
             return "Resolve auto-logged item";
+        case "sortSharedHalf":
+            return "Sort your half";
+        case "setSharedCategoryRule":
+        case "deleteSharedCategoryRule":
+            return "Remembered category";
         default:
             return "Offline change";
     }

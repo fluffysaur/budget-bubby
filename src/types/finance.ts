@@ -36,6 +36,11 @@ export interface HouseholdMember {
     bubby_hatched_at?: string | null;
     /** My Bubby colour: a palette id, "none", or null until they pick. */
     profile_colour?: string | null;
+    /**
+     * Sort asks about their half of shared spends logged from then on (#514).
+     * Missing while the live DB lacks the column.
+     */
+    shared_sort_since?: string;
     created_at?: string;
 }
 
@@ -161,6 +166,41 @@ export type RestoreCategoryInput = Pick<
     "category_id" | "member_id"
 >;
 
+/** "Always use Fun for Hobbies": where a member's half goes without asking. */
+export interface SharedCategoryRule {
+    member_id: string;
+    /** The category they don't have. */
+    source_category_id: string;
+    /** Theirs, used instead. */
+    category_id: string;
+    updated_at?: string;
+}
+
+export type SetSharedCategoryRuleInput = Pick<
+    SharedCategoryRule,
+    "member_id" | "source_category_id" | "category_id"
+>;
+
+export type DeleteSharedCategoryRuleInput = Pick<
+    SharedCategoryRule,
+    "member_id" | "source_category_id"
+>;
+
+export interface SortSharedHalfInput {
+    expense_id: string;
+    /** The signed-in member, who didn't pay. */
+    member_id: string;
+    /** One of their categories, or null to leave it unsorted again. */
+    category_id: string | null;
+}
+
+export interface UnsortedHalvesFilter {
+    member_id: string;
+    /** Only spends logged from then on. */
+    since: string;
+    category_ids: string[];
+}
+
 export interface CreateCategoryInput {
     household_id?: string;
     member_id?: string | null;
@@ -256,6 +296,11 @@ export interface Expense {
     payer_id: string;
     category_id?: string | null;
     partner_category_id?: string | null;
+    /**
+     * Who set partner_category_id: the member it belongs to, or their
+     * remembered choice. Empty when the payer did. Read-only.
+     */
+    partner_category_origin?: "member" | "rule" | null;
     date: string; // 'YYYY-MM-DD'
     time?: string | null; // 'HH:mm' or 'HH:mm:ss'
     item: string;

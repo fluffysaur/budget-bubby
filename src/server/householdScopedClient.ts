@@ -42,6 +42,7 @@ export const HOUSEHOLD_ID_TABLES: ReadonlySet<string> = new Set([
     "recurring_past_categories",
     "savings_goals",
     "settle_ups",
+    "shared_category_rules",
 ]);
 
 /**

@@ -17,6 +17,9 @@ import type {
     DailyCheckin,
     CheckinType,
     InboxResolveStatus,
+    DeleteSharedCategoryRuleInput,
+    SetSharedCategoryRuleInput,
+    SortSharedHalfInput,
 } from "../types/finance";
 import { isSupabaseConfigured } from "./supabaseClient";
 import { supabaseFinanceService } from "./supabaseFinanceService";
@@ -25,6 +28,7 @@ import { PartialBulkAddError } from "./bulkAddError";
 import { queryClient } from "../lib/queryClient";
 import { normalizeExpenseTags } from "../lib/expenseFormDraft";
 import { recurringLinkFields } from "../lib/recurringLinks";
+import { isHalfGone } from "../lib/inbox/yourHalf";
 import { cachePayment, uncachePayment } from "../lib/recurringPaymentCache";
 import { getCurrentSingaporeTime, getTodayDateString } from "../lib/dateUtils";
 import { z } from "zod";
@@ -39,6 +43,9 @@ const MUTATION_TYPES = [
     "recordDailyCheckin",
     "confirmInboxItem",
     "resolveInboxItem",
+    "sortSharedHalf",
+    "setSharedCategoryRule",
+    "deleteSharedCategoryRule",
 ] as const;
 
 export type MutationType = (typeof MUTATION_TYPES)[number];
@@ -774,6 +781,102 @@ export async function resolveInboxItem(
     enqueueMutation("resolveInboxItem", { itemId, status });
 }
 
+/**
+ * Sends a write that replaces any earlier one for the same thing, or queues
+ * it. Replaced ones still waiting are dropped, so a replay can't bring an old
+ * choice back. Returns null when queued.
+ */
+async function sendLatest<T, R>(
+    type: MutationType,
+    input: T,
+    replaces: (queued: QueuedMutation) => boolean,
+    send: (backend: FinanceService) => Promise<R>,
+): Promise<{ result: R } | null> {
+    // A replay sends what it loaded at its start, so let it finish first
+    while (isReplayingFlag) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const queue = loadOutbox();
+    if (queue.some(replaces)) {
+        saveOutbox(queue.filter((m) => !replaces(m)));
+        notifySyncStatusChanged(false);
+    }
+    if (isOnline()) {
+        try {
+            return { result: await send(await getBackendService()) };
+        } catch (err) {
+            if (!isNetworkError(err)) throw err;
+            console.warn(`Network error on ${type}, queueing offline:`, err);
+        }
+    }
+    const applied = isMockBackendActive()
+        ? { result: await send(await getBackendService()) }
+        : null;
+    enqueueMutation(type, input);
+    return applied;
+}
+
+/** Your half of a shared spend (#514). Sends only the category, not the spend. */
+export async function sortSharedHalf(
+    input: SortSharedHalfInput,
+): Promise<Expense> {
+    const sent = await sendLatest(
+        "sortSharedHalf",
+        input,
+        (m) =>
+            m.type === "sortSharedHalf" &&
+            m.payload?.expense_id === input.expense_id,
+        (backend) => backend.sortSharedHalf(input),
+    );
+    if (sent) return sent.result;
+    const updates = { partner_category_id: input.category_id };
+    return (
+        patchExpenseCacheOnUpdate(input.expense_id, updates) ?? {
+            id: input.expense_id,
+            household_id: "hh-offline",
+            payer_id: "",
+            date: getTodayDateString(),
+            item: "",
+            amount: 0,
+            is_shared: true,
+            split_ratio: 0.5,
+            settled: false,
+            ...updates,
+        }
+    );
+}
+
+const isRuleFor =
+    (input: DeleteSharedCategoryRuleInput) => (m: QueuedMutation) =>
+        (m.type === "setSharedCategoryRule" ||
+            m.type === "deleteSharedCategoryRule") &&
+        m.payload?.member_id === input.member_id &&
+        m.payload?.source_category_id === input.source_category_id;
+
+/** Ids of the waiting spends it sorted; none yet when queued. */
+export async function setSharedCategoryRule(
+    input: SetSharedCategoryRuleInput,
+): Promise<string[]> {
+    const sent = await sendLatest(
+        "setSharedCategoryRule",
+        input,
+        isRuleFor(input),
+        (backend) => backend.setSharedCategoryRule(input),
+    );
+    return sent?.result ?? [];
+}
+
+export async function deleteSharedCategoryRule(
+    input: DeleteSharedCategoryRuleInput,
+): Promise<void> {
+    await sendLatest(
+        "deleteSharedCategoryRule",
+        input,
+        isRuleFor(input),
+        (backend) => backend.deleteSharedCategoryRule(input),
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Replay & Flush Engine
 // ---------------------------------------------------------------------------
@@ -893,6 +996,34 @@ export async function flushOutbox(
                     case "resolveInboxItem": {
                         const { itemId, status } = payload;
                         await target.resolveInboxItem(itemId, status);
+                        break;
+                    }
+                    case "sortSharedHalf": {
+                        if (customTargetService || !isMockBackend) {
+                            try {
+                                await target.sortSharedHalf({
+                                    ...payload,
+                                    expense_id:
+                                        resolvedIdMap.get(payload.expense_id) ||
+                                        payload.expense_id,
+                                });
+                            } catch (err) {
+                                // Deleted or unshared since: nothing to sort
+                                if (!isHalfGone(err)) throw err;
+                            }
+                        }
+                        break;
+                    }
+                    case "setSharedCategoryRule": {
+                        if (customTargetService || !isMockBackend) {
+                            await target.setSharedCategoryRule(payload);
+                        }
+                        break;
+                    }
+                    case "deleteSharedCategoryRule": {
+                        if (customTargetService || !isMockBackend) {
+                            await target.deleteSharedCategoryRule(payload);
+                        }
                         break;
                     }
                 }
@@ -1093,6 +1224,9 @@ export const offlineSyncQueue = {
     confirmInboxItem,
     undoInboxItem,
     resolveInboxItem,
+    sortSharedHalf,
+    setSharedCategoryRule,
+    deleteSharedCategoryRule,
 };
 
 export default offlineSyncQueue;

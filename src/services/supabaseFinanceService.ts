@@ -16,6 +16,7 @@ import { AccountsStore } from "./supabase/accounts";
 import { CategoriesStore } from "./supabase/categories";
 import { BudgetStore } from "./supabase/budget";
 import { ExpensesStore } from "./supabase/expenses";
+import { SharedHalvesStore } from "./supabase/sharedHalves";
 import { SettleUpsStore } from "./supabase/settleUps";
 import { GoalsStore } from "./supabase/goals";
 import { RecurringStore } from "./supabase/recurring";
@@ -42,6 +43,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
     private readonly categories: CategoriesStore;
     private readonly budget: BudgetStore;
     private readonly expenses: ExpensesStore;
+    private readonly sharedHalves: SharedHalvesStore;
     private readonly settleUps: SettleUpsStore;
     private readonly goals: GoalsStore;
     private readonly recurring: RecurringStore;
@@ -80,6 +82,7 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.categories = new CategoriesStore(this.ctx);
         this.budget = new BudgetStore(this.ctx, peers);
         this.expenses = new ExpensesStore(this.ctx, peers);
+        this.sharedHalves = new SharedHalvesStore(this.ctx);
         this.settleUps = new SettleUpsStore(this.ctx);
         this.goals = new GoalsStore(this.ctx);
         this.recurring = new RecurringStore(this.ctx, peers);
@@ -226,6 +229,20 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.expenses.bulkAddExpenses(...args);
     deleteExpense: FinanceService["deleteExpense"] = (...args) =>
         this.expenses.deleteExpense(...args);
+    // sharedHalves
+    getUnsortedHalves: FinanceService["getUnsortedHalves"] = (...args) =>
+        this.sharedHalves.getUnsortedHalves(...args);
+    sortSharedHalf: FinanceService["sortSharedHalf"] = (...args) =>
+        this.sharedHalves.sortSharedHalf(...args);
+    getSharedCategoryRules: FinanceService["getSharedCategoryRules"] = (
+        ...args
+    ) => this.sharedHalves.getSharedCategoryRules(...args);
+    setSharedCategoryRule: FinanceService["setSharedCategoryRule"] = (
+        ...args
+    ) => this.sharedHalves.setSharedCategoryRule(...args);
+    deleteSharedCategoryRule: FinanceService["deleteSharedCategoryRule"] = (
+        ...args
+    ) => this.sharedHalves.deleteSharedCategoryRule(...args);
     // settleUps
     settleSharedExpenses: FinanceService["settleSharedExpenses"] = (...args) =>
         this.settleUps.settleSharedExpenses(...args);
