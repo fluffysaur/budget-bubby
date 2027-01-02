@@ -28,9 +28,9 @@ insert into public.credit_card_statements (id, card_id, household_id, month, sta
 insert into public.expenses (id, household_id, payer_id, date, item, amount, remarks, is_shared, split_ratio, settled, tags) values
   ('50000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', '2026-11-02', 'Typed lunch', 20, 'My note', true, 0.5, true, '{food}');
 
-insert into public.recurring_items (id, household_id, owner_id, name, type, amount, frequency) values
-  ('70000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Demo Plan', 'subscription', 12, 'monthly'),
-  ('70000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 'Other Plan', 'subscription', 9, 'monthly');
+insert into public.recurring_items (id, household_id, owner_id, name, type, amount, frequency, monthly_amortized_amount) values
+  ('70000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Demo Plan', 'subscription', 12, 'monthly', 12),
+  ('70000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 'Other Plan', 'subscription', 9, 'monthly', 9);
 
 insert into public.savings_goals (id, household_id, title, target_amount, target_date) values
   ('80000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'Demo Goal', 1000, '2027-12-31');
