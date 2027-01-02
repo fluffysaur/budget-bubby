@@ -1,7 +1,6 @@
 /**
- * OlderUnpaidStatements: logged bills from before each card's latest
- * statement that are still unpaid, and every unpaid bill on a closed card, so
- * none is missed in the Current view.
+ * OlderUnpaidStatements: logged bills from before the one on each card's tile
+ * that are still unpaid, so none is missed in the Current view.
  */
 
 import { AnimatePresence, m } from "motion/react";

@@ -1,6 +1,14 @@
 /** Closed accounts and cards leave everyday lists; what they owe stays (#512). */
 
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    render,
+    renderHook,
+    screen,
+    waitFor,
+    within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreditCardTrackerSection } from "../src/components/accounts/CreditCardTrackerSection";
@@ -11,6 +19,7 @@ import {
     useClosingSupportQuery,
     useReopenAccountMutation,
 } from "../src/hooks/finance/accounts";
+import { formatSGD } from "../src/lib/currency";
 import { queryClient } from "../src/lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { AccountsPage } from "../src/pages/AccountsPage";
@@ -101,26 +110,176 @@ describe("closed accounts", () => {
     });
 });
 
-describe("closed cards", () => {
-    it("leave the list but keep their unpaid bill payable", async () => {
-        const statements = await financeService.getCreditCardStatements();
-        const unpaid = statements.find((s) => !s.is_paid)!;
-        await financeService.closeCreditCard(unpaid.card_id);
+const renderAccountsPage = () =>
+    render(
+        <HouseholdProvider initialPerspective="household">
+            <MemoryRouter>
+                <AccountsPage />
+            </MemoryRouter>
+        </HouseholdProvider>,
+    );
 
+const openCloseSheet = async (name: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit$/ }));
+    fireEvent.click(screen.getByRole("button", { name: `Edit ${name}` }));
+    fireEvent.click(
+        await screen.findByRole("button", { name: "Close Account" }),
+    );
+    return screen.findByRole("dialog", { name: "Close Account?" });
+};
+
+describe("closing an account", () => {
+    it("moves the money to the chosen account, then reopens at zero", async () => {
+        const cash = await cashAccounts();
+        const old = cash[0];
+        const target = cash[cash.length - 1];
+        renderAccountsPage();
+        const sheet = await openCloseSheet(old.name);
+        fireEvent.click(
+            await within(sheet).findByRole("radio", {
+                name: new RegExp(target.name),
+            }),
+        );
+        expect(sheet).toHaveTextContent(
+            `${formatSGD(target.balance)} ➜ ${formatSGD(target.balance + old.balance)}`,
+        );
+        fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+
+        fireEvent.click(
+            await screen.findByRole("button", { name: /^Closed\s*1$/ }),
+        );
+        const row = within(screen.getByTestId("closed-section"));
+        fireEvent.click(
+            await row.findByRole("button", { name: new RegExp(old.name) }),
+        );
+        fireEvent.click(await screen.findByRole("button", { name: "Reopen" }));
+        await waitFor(() =>
+            expect(screen.queryByTestId("closed-section")).toBeNull(),
+        );
+        const after = await financeService.getAccounts("household");
+        expect(after.find((a) => a.id === old.id)?.balance).toBe(0);
+    });
+
+    it("keeps the choice when the save fails", async () => {
+        const [old] = await cashAccounts();
+        const spy = vi
+            .spyOn(financeService, "closeAccount")
+            .mockRejectedValueOnce(new Error("offline"));
+        renderAccountsPage();
+        const sheet = await openCloseSheet(old.name);
+        const spent = await within(sheet).findByRole("radio", {
+            name: "Spent or already updated",
+        });
+        fireEvent.click(spent);
+        fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+        expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+            "Nothing changed. Try again.",
+        );
+        expect(spent).toBeChecked();
+        fireEvent.click(
+            within(sheet).getByRole("button", { name: "Try Again" }),
+        );
+        await waitFor(() =>
+            expect(spy).toHaveBeenLastCalledWith(old.id, { moveTo: null }),
+        );
+        spy.mockRestore();
+    });
+
+    it("skips the list when nothing is left", async () => {
+        const [old] = await cashAccounts();
+        await financeService.updateAccountBalance(old.id, 0);
+        renderAccountsPage();
+        const sheet = await openCloseSheet(old.name);
+        expect(within(sheet).queryByRole("radio")).toBeNull();
+    });
+
+    it("is offered instead of deleting", async () => {
+        const [old] = await cashAccounts();
+        renderAccountsPage();
+        fireEvent.click(await screen.findByRole("button", { name: /^Edit$/ }));
+        fireEvent.click(
+            screen.getByRole("button", { name: `Edit ${old.name}` }),
+        );
+        fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Close Instead" }),
+        );
+        expect(
+            await screen.findByRole("dialog", { name: "Close Account?" }),
+        ).toBeInTheDocument();
+    });
+
+    it("is hidden until the database supports it", async () => {
+        const [old] = await cashAccounts();
+        const spy = vi
+            .spyOn(financeService, "supportsClosing")
+            .mockResolvedValue(false);
+        renderAccountsPage();
+        fireEvent.click(await screen.findByRole("button", { name: /^Edit$/ }));
+        fireEvent.click(
+            screen.getByRole("button", { name: `Edit ${old.name}` }),
+        );
+        await screen.findByRole("button", { name: "Delete" });
+        expect(
+            screen.queryByRole("button", { name: "Close Account" }),
+        ).toBeNull();
+        spy.mockRestore();
+    });
+});
+
+describe("closed cards", () => {
+    const renderCards = () =>
         render(
             <CreditCardTrackerSection members={[]} perspective="household" />,
         );
-        const bill = await screen.findByTestId(
-            `credit-card-unpaid-${unpaid.card_id}-${unpaid.month}`,
+
+    it("keeps its tile until the last bill is paid, then folds away", async () => {
+        const statements = await financeService.getCreditCardStatements();
+        const unpaid = statements.find((s) => !s.is_paid)!;
+        const name = unpaid.card!.name;
+        renderCards();
+
+        fireEvent.click(
+            await screen.findByRole("button", { name: new RegExp(`^${name}`) }),
         );
-        expect(bill).toHaveTextContent(unpaid.card!.name);
+        fireEvent.click(
+            await screen.findByRole("button", { name: `Edit ${name}` }),
+        );
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Close Card" }),
+        );
+        const sheet = await screen.findByRole("dialog", {
+            name: "Close Card?",
+        });
+        expect(sheet).toHaveTextContent("still to pay");
+        fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+
+        const tile = await screen.findByTestId(
+            `credit-card-card-${unpaid.card_id}`,
+        );
+        await waitFor(() =>
+            expect(tile).toHaveTextContent("Closed, last bill due"),
+        );
+        // The bill is on the tile only
         expect(
-            screen.getByRole("button", {
-                name: new RegExp(`Mark ${unpaid.card!.name} .* as Paid`),
+            screen.queryByTestId(
+                `credit-card-unpaid-${unpaid.card_id}-${unpaid.month}`,
+            ),
+        ).toBeNull();
+
+        fireEvent.click(
+            within(tile).getByRole("button", {
+                name: `Mark ${name} statement as Paid`,
             }),
-        ).toBeEnabled();
-        expect(screen.getByTestId("credit-card-list")).not.toHaveTextContent(
-            unpaid.card!.name,
         );
+        fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+        await waitFor(() =>
+            expect(
+                screen.queryByTestId(`credit-card-card-${unpaid.card_id}`),
+            ).toBeNull(),
+        );
+        expect(
+            screen.getByRole("button", { name: /^Closed\s*1$/ }),
+        ).toBeInTheDocument();
     });
 });

@@ -7,6 +7,8 @@ import { CheckCircle2, ChevronRight } from "lucide-react";
 import { m } from "motion/react";
 import { isPartialPayment } from "../../lib/creditCardPayments";
 import { listItem } from "../../lib/motion";
+import { isCardClosed } from "../../lib/closing";
+import { formatShortDate } from "../../lib/dateUtils";
 import type { HouseholdMember } from "../../types/finance";
 import { AvatarDot } from "../ui/AvatarDot";
 import { Card } from "../ui/Card";
@@ -58,6 +60,13 @@ export function CreditCardTile({
                                 clickThrough
                                 className="font-display text-sm font-semibold text-(--text-ink)"
                             />
+                            {isCardClosed(card) && (
+                                <span className="block text-xs font-semibold text-(--text-muted)">
+                                    {stmt && !isPaid
+                                        ? `Closed, last bill due ${formatShortDate(stmt.due_date)}`
+                                        : "Closed"}
+                                </span>
+                            )}
                             {owner && (
                                 <span className="flex min-w-0 items-center gap-1 text-xs text-(--text-muted)">
                                     <AvatarDot

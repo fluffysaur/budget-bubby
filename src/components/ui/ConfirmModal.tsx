@@ -18,6 +18,8 @@ export interface ConfirmModalProps {
     children?: React.ReactNode;
     confirmLabel?: string;
     cancelLabel?: string;
+    /** What the cancel button does, if not just closing. */
+    onCancel?: () => void;
     variant?: "danger" | "primary" | "warning";
     icon?: React.ReactNode;
     isLoading?: boolean;
@@ -34,6 +36,7 @@ export function ConfirmModal({
     children,
     confirmLabel = "Delete",
     cancelLabel = "Cancel",
+    onCancel = onClose,
     variant = "danger",
     icon,
     isLoading: externalLoading,
@@ -117,7 +120,7 @@ export function ConfirmModal({
                 <ModalFooter>
                     <Button
                         variant="secondary"
-                        onClick={onClose}
+                        onClick={onCancel}
                         disabled={isSubmitting}
                     >
                         {cancelLabel}

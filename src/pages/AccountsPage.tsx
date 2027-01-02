@@ -25,6 +25,7 @@ import {
 import {
     useAccountsQuery,
     useAccountSnapshotsQuery,
+    useClosingSupportQuery,
     useReorderAccountsMutation,
 } from "../hooks/finance/accounts";
 import { useCreditCardStatementsQuery } from "../hooks/finance/cards";
@@ -43,7 +44,9 @@ import { DeleteAccountModal } from "../components/accounts/DeleteAccountModal";
 import { Alert } from "../components/ui/Alert";
 import { TruncatedText } from "../components/ui/TruncatedText";
 import { useEnsureCpfAccounts } from "../hooks/useEnsureCpfAccounts";
-import { openAccounts } from "../lib/closing";
+import { isAccountClosed, openAccounts } from "../lib/closing";
+import { CloseAccountModal } from "../components/accounts/CloseAccountModal";
+import { ClosedAccounts } from "../components/accounts/ClosedAccounts";
 import { unmatchedCpfAccounts } from "../lib/cpfAccounts";
 import { NetWorthHeader } from "../components/accounts/NetWorthHeader";
 import { NetWorthSheet } from "../components/accounts/NetWorthSheet";
@@ -88,6 +91,7 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
         refetch: refetchStatements,
     } = useCreditCardStatementsQuery();
     const netWorthSummary = useNetWorthSummary();
+    const canClose = useClosingSupportQuery().data === true;
     const { mutateAsync: reorderAccounts } = useReorderAccountsMutation();
 
     // Net worth needs closed accounts for its history; lists and pickers don't
@@ -121,6 +125,8 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
     const [accountToDelete, setAccountToDelete] = useState<Account | null>(
         null,
     );
+
+    const [accountToClose, setAccountToClose] = useState<Account | null>(null);
 
     // Handlers for individual balance update modal
     const handleOpenUpdateModal = (account: Account) => {
@@ -279,6 +285,12 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                                     onReorderAccounts={reorderAccounts}
                                 />
                             ))}
+                        {canClose && (
+                            <ClosedAccounts
+                                accounts={accounts}
+                                snapshots={snapshots}
+                            />
+                        )}
                     </div>
                 )}
             </m.div>
@@ -339,6 +351,17 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                     setAccountToDelete(acc);
                     setIsDeleteModalOpen(true);
                 }}
+                onCloseAccount={
+                    canClose &&
+                    accountToEdit &&
+                    !isAccountClosed(accountToEdit)
+                        ? (acc) => {
+                              setIsEditModalOpen(false);
+                              setAccountToEdit(null);
+                              setAccountToClose(acc);
+                          }
+                        : undefined
+                }
             />
 
             {/* Delete Account Confirmation Modal */}
@@ -352,6 +375,20 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                 onAccountDeleted={async () => {
                     invalidateAccounts();
                 }}
+                onCloseInstead={
+                    canClose
+                        ? (acc) => {
+                              setIsDeleteModalOpen(false);
+                              setAccountToDelete(null);
+                              setAccountToClose(acc);
+                          }
+                        : undefined
+                }
+            />
+
+            <CloseAccountModal
+                account={accountToClose}
+                onClose={() => setAccountToClose(null)}
             />
         </div>
     );
