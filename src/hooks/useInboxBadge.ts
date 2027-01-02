@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useInboxSummary } from "./finance/inbox";
+import { useSortSummary } from "./finance/sharedHalves";
 import { noteInboxCount } from "../lib/inbox/inboxEvents";
 
 type BadgeNavigator = Navigator & {
@@ -8,12 +8,12 @@ type BadgeNavigator = Navigator & {
 };
 
 /**
- * Household inbox count for the nav badges. Also keeps the app icon badge
+ * What is waiting in Sort, for the nav badges. Also keeps the app icon badge
  * in sync (iOS 16.4+ Home Screen apps, Android Chrome) and emits
  * inbox:items-arrived when the count rises. 0 before the migration.
  */
 export function useInboxBadge(): number {
-    const { data } = useInboxSummary();
+    const { data } = useSortSummary();
     const available = data?.available ?? false;
     const count = available ? (data?.pendingCount ?? 0) : 0;
 

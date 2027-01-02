@@ -6,7 +6,11 @@ import { z } from "zod";
 import { buildExpenseFxFields } from "./currencyConverter";
 import { readJson } from "./schemas/storage";
 import { getCurrentSingaporeTime, getTodayDateString } from "./dateUtils";
-import type { CreateExpenseInput } from "../types/finance";
+import type {
+    CreateExpenseInput,
+    Expense,
+    UpdateExpenseInput,
+} from "../types/finance";
 
 export type FundingSource = "budget" | "goal";
 
@@ -87,6 +91,22 @@ export function storeRecentTags(newTags: string[]): void {
     } catch {
         // Ignore localStorage failures
     }
+}
+
+/**
+ * An edit without My Category, unless it was changed here. The other member
+ * may have sorted their half since this screen loaded, and sending what it
+ * showed would undo that.
+ */
+export function withoutUntouchedPartnerCategory(
+    updates: UpdateExpenseInput,
+    opened: Pick<Expense, "partner_category_id">,
+): UpdateExpenseInput {
+    const { partner_category_id, ...rest } = updates;
+    const isTouched =
+        partner_category_id !== undefined &&
+        (partner_category_id || null) !== (opened.partner_category_id || null);
+    return isTouched ? updates : rest;
 }
 
 export function buildExpenseInputFromDraft(

@@ -18,6 +18,8 @@ import {
 import { recurringLinkFields } from "../../lib/recurringLinks";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
+import { resolvePartnerCategory } from "../../lib/inbox/yourHalf";
+import { MOCK_CURRENT_MEMBER_ID } from "../inbox/mockInboxStore";
 import type { FinanceService } from "../financeService";
 import {
     normalizeExpenseTag,
@@ -128,6 +130,24 @@ export class ExpensesStore {
         return cloneDeep(result);
     }
 
+    /** What the database trigger does with My Category on every write. */
+    private settlePartnerCategory(
+        expense: Expense,
+        previous: Expense | null,
+    ): void {
+        const { members, sharedCategoryRules, categories } = this.ctx.state;
+        const actor = members.find((m) => m.id === MOCK_CURRENT_MEMBER_ID);
+        const resolved = resolvePartnerCategory(
+            expense,
+            previous,
+            actor?.id ?? null,
+            sharedCategoryRules ?? [],
+            categories,
+        );
+        delete expense.partner_category_origin;
+        Object.assign(expense, resolved);
+    }
+
     async addExpense(input: CreateExpenseInput): Promise<Expense> {
         const newExpense: Expense = {
             id:
@@ -163,6 +183,8 @@ export class ExpensesStore {
             created_at: new Date().toISOString(),
         };
 
+        this.settlePartnerCategory(newExpense, null);
+
         // Auto-record daily check-in
         await this.peers().recordDailyCheckin(
             newExpense.payer_id,
@@ -184,15 +206,14 @@ export class ExpensesStore {
             throw new Error(`Expense with id "${id}" not found`);
         }
 
+        const previous = { ...expense };
         Object.assign(expense, {
             ...updates,
             ...(updates.tags !== undefined
                 ? { tags: normalizeExpenseTags(updates.tags) }
                 : {}),
         });
-        if (!expense.is_shared) {
-            expense.partner_category_id = null;
-        }
+        this.settlePartnerCategory(expense, previous);
         if (updates.amount !== undefined && this.ctx.state.piggyCoins) {
             for (const coin of this.ctx.state.piggyCoins) {
                 if (coin.expense_id === id) {

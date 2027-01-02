@@ -124,6 +124,10 @@ export function loadInitialData(): MockSeedDataset {
     if (!dataset.piggyCoins) {
         dataset.piggyCoins = cloneDeep(mockPiggyCoins);
     }
+    // Like the migration: only spends logged from now on are asked about
+    for (const member of dataset.members ?? []) {
+        member.shared_sort_since ??= new Date().toISOString();
+    }
 
     return dataset;
 }

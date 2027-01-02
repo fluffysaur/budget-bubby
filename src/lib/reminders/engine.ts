@@ -18,6 +18,12 @@ import {
     goalStatusChanges,
     type GoalStatusChange,
 } from "../roadmap";
+import {
+    addHalvesToSummary,
+    findHalvesToSort,
+    HALVES_IN_SORT,
+    supportsYourHalf,
+} from "../inbox/yourHalf";
 import { goalPath, sectionPagePath, setAsidePath } from "../sectionPaths";
 import {
     checkBubbyReminder,
@@ -41,6 +47,7 @@ import type {
     CreditCardStatement,
     Expense,
     Household,
+    HouseholdMember,
     InboxSummary,
     NotificationPreferences,
     RecurringItem,
@@ -90,6 +97,28 @@ async function safeInboxSummary(
         return await source.getInboxSummary(memberId);
     } catch {
         return NO_INBOX;
+    }
+}
+
+/** The same count as the app's: captures, plus halves once Sort shows them. */
+async function withHalvesToSort(
+    source: ReminderDataSource,
+    summary: InboxSummary,
+    expenses: Expense[],
+    member: HouseholdMember | undefined,
+): Promise<InboxSummary> {
+    if (!HALVES_IN_SORT || !source.getCategories || !supportsYourHalf(member)) {
+        return summary;
+    }
+    try {
+        const halves = findHalvesToSort(
+            expenses,
+            await source.getCategories(),
+            member,
+        );
+        return addHalvesToSummary(summary, halves, member.id);
+    } catch {
+        return summary;
     }
 }
 
@@ -231,7 +260,7 @@ export async function computeRemindersFrom(
         goals,
         allCheckins,
         monthlyBudget,
-        inboxSummary,
+        captures,
     ] = await Promise.all([
         source.getNotificationPreferences(memberId),
         source.getNotificationLog(memberId),
@@ -248,6 +277,12 @@ export async function computeRemindersFrom(
     ]);
 
     const members = overview.members || [];
+    const inboxSummary = await withHalvesToSort(
+        source,
+        captures,
+        expenses,
+        members.find((m) => m.id === memberId),
+    );
     const candidates: (AppReminder | null)[] = [];
     const ccDueDays = getCcDueReminderDays(prefs);
 

@@ -93,6 +93,7 @@ import {
 } from "../../hooks/finance/inbox";
 import {
     buildExpenseInputFromDraft,
+    withoutUntouchedPartnerCategory,
     normalizeExpenseTags,
     storeRecentTags,
     type ExpenseFormDraft,
@@ -679,7 +680,7 @@ export function ExpenseFormModal({
                 };
                 const updated = await financeService.updateExpense(
                     expense.id,
-                    updates,
+                    withoutUntouchedPartnerCategory(updates, expense),
                 );
                 if (draft.tags.length > 0) {
                     storeRecentTags(draft.tags);

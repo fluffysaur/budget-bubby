@@ -7,7 +7,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeQueryClient } from "./finance/shared";
-import { useInboxSummary } from "./finance/inbox";
+import { useSortSummary } from "./finance/sharedHalves";
 import { usePiggyBanksQuery } from "./finance/piggy";
 import { cachedReminderSource } from "./finance/reminderSource";
 import { useLoggedInMember } from "./useLoggedInMember";
@@ -70,7 +70,7 @@ export function useNotifications(): NotificationsState {
         queryClient,
     );
     const { query: log, markRead, dismiss } = useNotificationLog(memberId);
-    const inbox = useInboxSummary();
+    const inbox = useSortSummary();
     const piggy = usePiggyBanksQuery();
     const surplus = useMonthEndSurplus(currentMonth, {
         perspective: memberId,

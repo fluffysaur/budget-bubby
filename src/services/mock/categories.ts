@@ -362,6 +362,10 @@ export class CategoriesStore {
         this.ctx.state.baseAllocations = this.ctx.state.baseAllocations.filter(
             (a) => a.category_id !== id,
         );
+        this.ctx.state.sharedCategoryRules =
+            this.ctx.state.sharedCategoryRules?.filter(
+                (r) => r.category_id !== id && r.source_category_id !== id,
+            );
         this.ctx.persist();
     }
 

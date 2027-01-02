@@ -60,8 +60,8 @@ vi.mock("../../../hooks/finance/expenses", () => ({
 vi.mock("../../../hooks/finance/goals", () => ({
     useGoalsQuery: query("goals"),
 }));
-vi.mock("../../../hooks/finance/inbox", () => ({
-    useInboxSummary: query("inbox"),
+vi.mock("../../../hooks/finance/sharedHalves", () => ({
+    useSortSummary: query("inbox"),
 }));
 vi.mock("../../../hooks/finance/miles", () => ({
     useMilesPoolsQuery: query("pools"),

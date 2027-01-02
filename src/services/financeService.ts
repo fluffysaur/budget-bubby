@@ -21,6 +21,7 @@ import type {
     UpdateCategoryInput,
     CreateExpenseInput,
     UpdateExpenseInput,
+    DeleteSharedCategoryRuleInput,
     CreateGoalInput,
     CreateRecurringItemInput,
     Expense,
@@ -48,8 +49,12 @@ import type {
     NotificationLogRef,
     PushSubscriptionInput,
     BonusEvent,
+    SetSharedCategoryRuleInput,
     SettleUpRecordInput,
     SettleUpsResult,
+    SharedCategoryRule,
+    SortSharedHalfInput,
+    UnsortedHalvesFilter,
     BonusEventsResult,
     BonusSplitShare,
     SaveBonusEventInput,
@@ -168,6 +173,25 @@ export interface FinanceService extends InboxService {
     updateExpense(id: string, updates: UpdateExpenseInput): Promise<Expense>;
     bulkAddExpenses(expenses: CreateExpenseInput[]): Promise<Expense[]>;
     deleteExpense(id: string): Promise<void>;
+    // Your half of shared spends (#514)
+    /**
+     * Shared spends the other member paid, without My Category, from any month.
+     * `findHalvesToSort` decides which of them to ask about.
+     */
+    getUnsortedHalves(filter: UnsortedHalvesFilter): Promise<Expense[]>;
+    /** Sets where the member's half counts; changes nothing else on the spend. */
+    sortSharedHalf(input: SortSharedHalfInput): Promise<Expense>;
+    /** The member's remembered choices. Empty before the migration. */
+    getSharedCategoryRules(memberId: string): Promise<SharedCategoryRule[]>;
+    /**
+     * Remembers a choice for later spends and sorts the ones still waiting in
+     * that category. Returns their ids (none yet when it is queued offline).
+     */
+    setSharedCategoryRule(input: SetSharedCategoryRuleInput): Promise<string[]>;
+    /** Spends it already sorted stay as they are. */
+    deleteSharedCategoryRule(
+        input: DeleteSharedCategoryRuleInput,
+    ): Promise<void>;
     settleSharedExpenses(
         member1Id: string,
         member2Id: string,
@@ -581,6 +605,24 @@ export const financeService: FinanceService = {
         if (!queuedOffline) {
             invalidateFinanceCache();
         }
+    },
+    getUnsortedHalves: async (filter) =>
+        (await getActiveService()).getUnsortedHalves(filter),
+    sortSharedHalf: async (input) => {
+        const res = await offlineSyncQueue.sortSharedHalf(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    getSharedCategoryRules: async (memberId) =>
+        (await getActiveService()).getSharedCategoryRules(memberId),
+    setSharedCategoryRule: async (input) => {
+        const res = await offlineSyncQueue.setSharedCategoryRule(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    deleteSharedCategoryRule: async (input) => {
+        await offlineSyncQueue.deleteSharedCategoryRule(input);
+        invalidateFinanceCache();
     },
     settleSharedExpenses: async (m1, m2, expenseIds, record) => {
         await (

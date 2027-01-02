@@ -5,7 +5,7 @@
 
 import { AnimatePresence, m } from "motion/react";
 import { formatBadgeCount } from "../../hooks/useInboxBadge";
-import { useInboxSummary } from "../../hooks/finance/inbox";
+import { useSortSummary } from "../../hooks/finance/sharedHalves";
 import { emitAppEvent } from "../../lib/appEvents";
 import { collapse } from "../../lib/motion";
 import { Button } from "../ui/Button";
@@ -15,7 +15,7 @@ export function SortAlertCard({
 }: {
     className?: string;
 }) {
-    const { data } = useInboxSummary();
+    const { data } = useSortSummary();
     const count = data?.available ? data.pendingCount : 0;
 
     return (

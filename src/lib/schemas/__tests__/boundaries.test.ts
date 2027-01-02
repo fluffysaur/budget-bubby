@@ -122,6 +122,9 @@ describe("offline queue round trip", () => {
         recordDailyCheckin: { memberId: "m1", type: "no_spend" },
         confirmInboxItem: { id: "i1", input: {} },
         resolveInboxItem: { id: "i2", status: "ignored" },
+        sortSharedHalf: { expense_id: "e4", category_id: "c1" },
+        setSharedCategoryRule: { source_category_id: "c2", category_id: "c1" },
+        deleteSharedCategoryRule: { source_category_id: "c2" },
     };
 
     it("keeps every queued mutation type after a reload", () => {

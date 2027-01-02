@@ -63,7 +63,7 @@ import {
 import { useCategoriesQuery } from "./finance/categories";
 import { useExpensesQuery } from "./finance/expenses";
 import { useGoalsQuery } from "./finance/goals";
-import { useInboxSummary } from "./finance/inbox";
+import { useSortSummary } from "./finance/sharedHalves";
 import { useMilesPoolsQuery } from "./finance/miles";
 import { usePiggyBanksQuery } from "./finance/piggy";
 import { useBonusEventsQuery } from "./finance/settleUps";
@@ -149,7 +149,7 @@ export function useSpendFigures(): {
     const expenses = useExpensesQuery(expensesFilter);
     const categories = useCategoriesQuery();
     const recurring = useRecurringItemsQuery();
-    const inbox = useInboxSummary();
+    const inbox = useSortSummary();
     const hasMembers = memberIds.length > 0;
     const budget = useBudgetDetailQuery(
         month,
