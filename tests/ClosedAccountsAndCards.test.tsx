@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CloseAccountModal } from "../src/components/accounts/CloseAccountModal";
 import { CreditCardTrackerSection } from "../src/components/accounts/CreditCardTrackerSection";
 import { HouseholdProvider } from "../src/context/HouseholdContext";
 import {
@@ -21,7 +22,7 @@ import {
 } from "../src/hooks/finance/accounts";
 import { formatSGD } from "../src/lib/currency";
 import { queryClient } from "../src/lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AccountsPage } from "../src/pages/AccountsPage";
 import { financeService } from "../src/services/financeService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
@@ -38,6 +39,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
 });
 
@@ -167,6 +169,50 @@ describe("closing an account", () => {
         expect(after.find((a) => a.id === old.id)?.balance).toBe(0);
     });
 
+    it("waits for a choice, with the no-move one first", async () => {
+        const [old] = await cashAccounts();
+        const spy = vi.spyOn(financeService, "closeAccount");
+        renderAccountsPage();
+        const sheet = await openCloseSheet(old.name);
+        const radios = await within(sheet).findAllByRole("radio");
+        expect(radios[0]).toHaveAccessibleName("Spent or already updated");
+        radios.forEach((radio) => expect(radio).not.toBeChecked());
+        const close = within(sheet).getByRole("button", { name: "Close" });
+        expect(close).toBeDisabled();
+        fireEvent.click(radios[0]);
+        expect(close).toBeEnabled();
+        expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("can't close while the other accounts fail to load", async () => {
+        const [old] = await cashAccounts();
+        vi.spyOn(financeService, "getAccounts").mockRejectedValue(
+            new Error("offline"),
+        );
+        render(
+            <QueryClientProvider
+                client={
+                    new QueryClient({
+                        defaultOptions: { queries: { retry: false } },
+                    })
+                }
+            >
+                <HouseholdProvider initialPerspective="household">
+                    <CloseAccountModal account={old} onClose={() => {}} />
+                </HouseholdProvider>
+            </QueryClientProvider>,
+        );
+        expect(
+            await screen.findByRole(
+                "button",
+                { name: "Retry" },
+                { timeout: 5000 },
+            ),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("radio")).toBeNull();
+        expect(screen.getByRole("button", { name: "Close" })).toBeDisabled();
+    });
+
     it("keeps the choice when the save fails", async () => {
         const [old] = await cashAccounts();
         const spy = vi
@@ -189,7 +235,6 @@ describe("closing an account", () => {
         await waitFor(() =>
             expect(spy).toHaveBeenLastCalledWith(old.id, { moveTo: null }),
         );
-        spy.mockRestore();
     });
 
     it("skips the list when nothing is left", async () => {
@@ -218,9 +263,7 @@ describe("closing an account", () => {
 
     it("is hidden until the database supports it", async () => {
         const [old] = await cashAccounts();
-        const spy = vi
-            .spyOn(financeService, "supportsClosing")
-            .mockResolvedValue(false);
+        vi.spyOn(financeService, "supportsClosing").mockResolvedValue(false);
         renderAccountsPage();
         fireEvent.click(await screen.findByRole("button", { name: /^Edit$/ }));
         fireEvent.click(
@@ -230,7 +273,6 @@ describe("closing an account", () => {
         expect(
             screen.queryByRole("button", { name: "Close Account" }),
         ).toBeNull();
-        spy.mockRestore();
     });
 });
 

@@ -36,9 +36,15 @@ test.describe("Closing accounts and cards", () => {
         await openEditAccount(page, name);
         await page.getByRole("button", { name: "Close Account" }).click();
         const sheet = page.getByRole("dialog", { name: "Close Account?" });
-        await expect(sheet.getByRole("radio").first()).toBeChecked();
+        // Nothing is picked until the user says where the money went
+        const close = sheet.getByRole("button", { name: "Close", exact: true });
+        await expect(close).toBeDisabled();
+        await expect(sheet.getByRole("radio").first()).toHaveAccessibleName(
+            "Spent or already updated",
+        );
+        await sheet.locator("label", { hasText: "S$" }).first().click();
         await expect(sheet).toContainText("➜");
-        await sheet.getByRole("button", { name: "Close", exact: true }).click();
+        await close.click();
         await expect(sheet).toBeHidden();
         await page.getByRole("button", { name: "Done", exact: true }).click();
 

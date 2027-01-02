@@ -24,6 +24,7 @@ import {
 } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
 import { CurrencyText } from "../ui/CurrencyText";
+import { QueryErrorAlert } from "../ui/QueryErrorAlert";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
 import { TruncatedText } from "../ui/TruncatedText";
 import { AccountAvatar } from "./AccountAvatar";
@@ -62,13 +63,13 @@ function CloseAccountSheet({
     onClose: () => void;
 }) {
     // Money can move to any of the household's accounts, whoever is viewing
-    const { data, isPending } = useAccountsQuery("household");
+    const { data, isPending, error, refetch } = useAccountsQuery("household");
     const accounts = data ?? EMPTY_ACCOUNTS;
     const closeAccount = useCloseAccountMutation();
     const [choice, setChoice] = useState<string | null>(null);
 
     const { members } = useHousehold();
-    // Cash first and CPF last, so the ready-picked one is an everyday account
+    // Cash first and CPF last: money mostly moves to an everyday account
     const targets = moveTargets(accounts, account).sort(
         (a, b) =>
             ACCOUNT_TYPE_ORDER.indexOf(a.type) -
@@ -86,9 +87,13 @@ function CloseAccountSheet({
     };
     const hasMoney = account.balance !== 0;
     const isOwing = account.balance < 0;
-    // The first account until one is picked
-    const selected = choice ?? targets[0]?.id ?? NOWHERE;
+    // Nothing is picked at first: a guess could count the money twice
+    const selected =
+        choice === NOWHERE || targets.some((t) => t.id === choice)
+            ? choice
+            : null;
     const moveTo = hasMoney && selected !== NOWHERE ? selected : null;
+    const needsChoice = hasMoney && (!data || selected === null);
 
     const message = closeAccount.error?.message;
     const knownError = Object.values<string>(CLOSE_ACCOUNT_ERRORS).find(
@@ -96,6 +101,7 @@ function CloseAccountSheet({
     );
 
     const handleClose = async () => {
+        if (needsChoice) return;
         try {
             await closeAccount.mutateAsync({ id: account.id, moveTo });
             feedback.routine("save");
@@ -126,7 +132,13 @@ function CloseAccountSheet({
                     name={account.name}
                     detail={<CurrencyText amount={account.balance} />}
                 />
-                {hasMoney && !isPending && (
+                {hasMoney && !data && !isPending && (
+                    <QueryErrorAlert
+                        error={error}
+                        onRetry={() => void refetch()}
+                    />
+                )}
+                {hasMoney && data && (
                     <fieldset
                         className="min-w-0"
                         disabled={closeAccount.isPending}
@@ -137,6 +149,21 @@ function CloseAccountSheet({
                                 : "Where did the money go?"}
                         </legend>
                         <div className="divide-y divide-(--border-subtle) overflow-hidden rounded-2xl border border-(--border-subtle)">
+                            <Choice
+                                checked={selected === NOWHERE}
+                                onSelect={() => setChoice(NOWHERE)}
+                                icon={
+                                    <StickerIcon
+                                        icon={Wallet}
+                                        className="h-7 w-7"
+                                    />
+                                }
+                                name={
+                                    isOwing
+                                        ? "Paid or already updated"
+                                        : "Spent or already updated"
+                                }
+                            />
                             {targets.map((target) => (
                                 <Choice
                                     key={target.id}
@@ -172,21 +199,6 @@ function CloseAccountSheet({
                                     }
                                 />
                             ))}
-                            <Choice
-                                checked={selected === NOWHERE}
-                                onSelect={() => setChoice(NOWHERE)}
-                                icon={
-                                    <StickerIcon
-                                        icon={Wallet}
-                                        className="h-7 w-7"
-                                    />
-                                }
-                                name={
-                                    isOwing
-                                        ? "Paid or already updated"
-                                        : "Spent or already updated"
-                                }
-                            />
                         </div>
                     </fieldset>
                 )}
@@ -203,7 +215,7 @@ function CloseAccountSheet({
                     data-feel="press"
                     onClick={() => void handleClose()}
                     isLoading={closeAccount.isPending}
-                    disabled={hasMoney && isPending}
+                    disabled={needsChoice}
                 >
                     {closeAccount.isError ? "Try Again" : "Close"}
                 </Button>
