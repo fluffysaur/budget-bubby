@@ -14,6 +14,7 @@
 
 import { addMonths, getPastMonthsList } from "../dateUtils";
 import { isSpendableCategory } from "../financialFormulas";
+import { getActiveArchive } from "../categoryArchives";
 import { calculateRecurringCategorySpend } from "../recurringItems";
 import { withoutPlannedPayments } from "../recurringLinks";
 import type {
@@ -129,7 +130,9 @@ function spendableSpendFor(
         if (spendable(e.category_id)) spent += Number(e.amount) || 0;
     }
     // The helper skips OA-paid items (a mortgage): they come out of CPF, not cash.
-    const recurring = calculateRecurringCategorySpend(recurringItems, month);
+    const recurring = calculateRecurringCategorySpend(recurringItems, month, {
+        categories: [...categoryById.values()],
+    });
     for (const [categoryId, bucket] of Object.entries(recurring.byCategory)) {
         if (spendable(categoryId)) spent += bucket.total;
     }
@@ -169,7 +172,9 @@ function spendableSpendByCategoryFor(
             (map.get(e.category_id) ?? 0) + (Number(e.amount) || 0),
         );
     }
-    const recurring = calculateRecurringCategorySpend(recurringItems, month);
+    const recurring = calculateRecurringCategorySpend(recurringItems, month, {
+        categories: [...categoryById.values()],
+    });
     for (const [categoryId, bucket] of Object.entries(recurring.byCategory)) {
         const cat = categoryById.get(categoryId);
         if (!cat || !isSpendableCategory(cat)) continue;
@@ -226,9 +231,17 @@ export function computeTrimCandidates({
         }
     }
 
+    const ownerIds = [...new Set(rows.map((r) => r.budget.owner_id))];
     const candidates: TrimCandidate[] = [];
     for (const cat of categories) {
         if (!isSpendableCategory(cat)) continue;
+        // Nobody budgets for it any more, so there is nothing to trim
+        if (
+            ownerIds.length > 0 &&
+            ownerIds.every((id) => getActiveArchive(cat, id))
+        ) {
+            continue;
+        }
         const monthlyBudget = round2(
             (budgetTotals.get(cat.id) ?? 0) / targetMonths.length,
         );

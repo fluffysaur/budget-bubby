@@ -206,6 +206,15 @@ describe("Category Management & Auto-Seeding", () => {
                             delete: deleteSpy,
                         };
                     }
+                    if (table === "category_archives") {
+                        // A DB without archives still deletes directly (#513)
+                        return {
+                            select: vi.fn().mockResolvedValue({
+                                data: null,
+                                error: { code: "PGRST205", message: "" },
+                            }),
+                        };
+                    }
                     return {};
                 }),
             };

@@ -14,6 +14,7 @@ import type {
     Account,
     AccountSnapshot,
     BonusEvent,
+    Category,
     CreditCardStatement,
     Expense,
     MonthlyBudgetHistoryRow,
@@ -72,11 +73,12 @@ export function scopeGoalsToMember(
 
 /**
  * Each expense at the member's effective share (payer + split_ratio) and in
- * the category the member filed it under; expenses with no share are dropped.
+ * the category it counts in for them; expenses with no share are dropped.
  */
 export function scopeExpensesToMember(
     expenses: Expense[],
     memberId: string,
+    categories: Category[] = [],
 ): Expense[] {
     const out: Expense[] = [];
     for (const e of expenses) {
@@ -85,7 +87,8 @@ export function scopeExpensesToMember(
         out.push({
             ...e,
             amount,
-            category_id: getExpenseCategoryForMember(e, memberId) ?? null,
+            category_id:
+                getExpenseCategoryForMember(e, memberId, categories) ?? null,
         });
     }
     return out;
@@ -95,6 +98,7 @@ export function scopeRoadmapToMember(
     data: RoadmapSourceData,
     memberId: string,
     memberIds: string[],
+    categories: Category[] = [],
 ): RoadmapSourceData {
     const accounts = data.accounts.filter((a) =>
         isPersonalAccount(a, memberId),
@@ -111,6 +115,7 @@ export function scopeRoadmapToMember(
         expenses: scopeExpensesToMember(
             withoutPlannedPayments(data.expenses, data.recurringItems),
             memberId,
+            categories,
         ),
         recurringItems: data.recurringItems.filter(
             (r) => r.owner_id === memberId,

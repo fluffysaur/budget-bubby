@@ -9,6 +9,7 @@ import { getCurrentMonth } from "../dateUtils";
 import {
     calculateCPFAndNetPay,
     calculateMemberRecurringDeductions,
+    filterCategoriesForMember,
 } from "../financialFormulas";
 import { isSavingAllocation } from "./baseline";
 import type {
@@ -63,13 +64,9 @@ export async function applyTrimTradeOff({
 }: ApplyTrimDependencies): Promise<void> {
     if (monthlyAmount <= 0 || baseProfiles.length === 0) return;
 
-    const savingsCategory = findSavingsAllocationCategory(categories);
-    if (!savingsCategory) {
-        throw new Error("No savings allocation category found.");
-    }
-
     interface EligibleMember {
         profile: BaseBudgetProfile;
+        savingsCategory: Category;
         allocations: BaseProfileAllocation[];
         afterDeductions: number;
         memberCategoryAmount: number;
@@ -114,8 +111,15 @@ export async function applyTrimTradeOff({
         const memberCategoryAmount =
             afterDeductions * trimmed.target_percentage;
         if (memberCategoryAmount > 0) {
+            const savingsCategory = findSavingsAllocationCategory(
+                filterCategoriesForMember(categories, profile.owner_id),
+            );
+            if (!savingsCategory) {
+                throw new Error("No savings allocation category found.");
+            }
             eligible.push({
                 profile,
+                savingsCategory,
                 allocations,
                 afterDeductions,
                 memberCategoryAmount,
@@ -134,6 +138,7 @@ export async function applyTrimTradeOff({
 
     for (let i = 0; i < eligible.length; i++) {
         const entry = eligible[i];
+        const { savingsCategory } = entry;
         const isLast = i === eligible.length - 1;
         const memberTrim = isLast
             ? round2(remainingTrim)

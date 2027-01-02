@@ -12,6 +12,7 @@ import {
     setHouseholdLocale,
     type HouseholdLocaleSettings,
 } from "../../lib/householdLocale";
+import { isMissingRelationError } from "../../lib/supabaseErrors";
 import { isMissingColumnError } from "./shared";
 import type { BonusStore } from "./bonus";
 import type { BudgetStore } from "./budget";
@@ -35,6 +36,8 @@ export class SupabaseContext {
     milesTablesAvailable: boolean | null = null;
     piggyTablesAvailable: boolean | null = null;
     householdTimezoneColumnAvailable: boolean | null = null;
+    /** Archives and recurring items' past categories come in one migration. */
+    categoryArchivesAvailable: boolean | null = null;
 
     constructor(
         private readonly clientOverride?: SupabaseClient,
@@ -52,6 +55,27 @@ export class SupabaseContext {
             throw new Error("Supabase client is not configured");
         }
         return client;
+    }
+
+    /**
+     * Every row of a table added by the category archives migration, or none
+     * while the live DB lacks it.
+     */
+    async readArchiveTable<T>(
+        table: "category_archives" | "recurring_past_categories",
+        columns: string,
+    ): Promise<T[]> {
+        if (this.categoryArchivesAvailable === false) return [];
+        const { data, error } = await this.getClient()
+            .from(table)
+            .select(columns);
+        if (error) {
+            if (!isMissingRelationError(error)) throw error;
+            this.categoryArchivesAvailable = false;
+            return [];
+        }
+        this.categoryArchivesAvailable = true;
+        return (data ?? []) as T[];
     }
 
     async getHouseholdId(): Promise<string> {

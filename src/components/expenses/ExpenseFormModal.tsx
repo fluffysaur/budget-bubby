@@ -222,11 +222,17 @@ export function ExpenseFormModal({
     );
 
     // Preselected category: never Savings, which only a person may pick.
+    const startingPayerId = defaultPayerId || activeMember?.id || me?.id;
+    /** What the app may pick by itself: not archived by whoever pays. */
+    const ownCategories = useMemo(
+        () => filterCategoriesForMember(categories, startingPayerId),
+        [categories, startingPayerId],
+    );
     const defaultCategoryId = useMemo(() => {
-        const guessable = categories.filter((c) => isGuessableCategory(c));
+        const guessable = ownCategories.filter((c) => isGuessableCategory(c));
         const first = guessable.find((c) => isSpendableCategory(c));
         return (first ?? guessable[0])?.id ?? "";
-    }, [categories]);
+    }, [ownCategories]);
     // Split default: explicit prop, else the last split used, else Shared in Combined / Personal otherwise
     const resolvedDefaultShared =
         defaultShared ?? getStoredLastSplit() ?? perspective === "household";
@@ -344,7 +350,7 @@ export function ExpenseFormModal({
             }
             if (values.item) {
                 next.item = values.item;
-                const guessed = guessCategoryId(values.item, categories);
+                const guessed = guessCategoryId(values.item, ownCategories);
                 if (guessed) next.categoryId = guessed;
             }
             if (values.category_id) {
@@ -359,7 +365,7 @@ export function ExpenseFormModal({
             if (values.remarks) next.remarks = values.remarks;
             return next;
         },
-        [categories],
+        [ownCategories],
     );
 
     const applyPrefill = useCallback(
@@ -529,7 +535,7 @@ export function ExpenseFormModal({
                 defaultCategoryId
             ) {
                 patch.categoryId =
-                    (prev.item && guessCategoryId(prev.item, categories)) ||
+                    (prev.item && guessCategoryId(prev.item, ownCategories)) ||
                     defaultCategoryId;
             }
             if (!prev.payerId && fallbackPayerId) {
@@ -541,6 +547,7 @@ export function ExpenseFormModal({
         isOpen,
         expense,
         categories,
+        ownCategories,
         defaultCategoryId,
         defaultPayerId,
         activeMember,

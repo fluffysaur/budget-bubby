@@ -167,6 +167,27 @@ describe("SetAsideHost", () => {
         expect(row?.target_percentage).toBeCloseTo((before - 5) / 100, 8);
     });
 
+    it("says when its category leaves the budget", async () => {
+        savings.archives = [
+            {
+                category_id: savings.id,
+                member_id: owner.id,
+                from_month: "2099-02",
+                restored_month: null,
+                percentage: 0.2,
+            },
+        ];
+        try {
+            const sheet = await openSheet(itemOf(400));
+            expect(sheet).toHaveTextContent(/Archived from Feb/);
+            expect(
+                screen.getByRole("button", { name: /^Monthly amount/ }),
+            ).toBeDisabled();
+        } finally {
+            delete savings.archives;
+        }
+    });
+
     it("can't change a past month's amount", async () => {
         await openSheet(itemOf(0), true);
         expect(

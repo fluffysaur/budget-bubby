@@ -272,6 +272,10 @@ describe("BudgetEditorModal allocations", () => {
         vi.spyOn(financeService, "getCategories").mockResolvedValue(
             mockCategories.filter((c) => c.id !== foodCat.id),
         );
+        // Only a category nobody used offers Delete
+        vi.spyOn(financeService, "getUnusedCategoryIds").mockResolvedValue([
+            foodCat.id,
+        ]);
         renderModal();
 
         openRow(foodCat.id);
@@ -279,7 +283,9 @@ describe("BudgetEditorModal allocations", () => {
         fireEvent.click(
             within(row).getByRole("button", { name: "Category actions" }),
         );
-        fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+        fireEvent.click(
+            await screen.findByRole("menuitem", { name: "Delete" }),
+        );
 
         expect(deleteSpy).not.toHaveBeenCalled();
         const confirm = within(row).getByRole("button", { name: "Delete" });

@@ -73,6 +73,10 @@ export const keys = {
     },
     categories: {
         all: ["finance", "categories"] as const,
+        /** Whether the database can archive categories yet. */
+        archiveSupport: ["finance", "category-archive-support"] as const,
+        /** Ids nobody ever used, which can be deleted. */
+        unused: ["finance", "unused-categories"] as const,
     },
     cards: {
         all: ["finance", "credit-cards"] as const,
@@ -182,10 +186,18 @@ export const INVALIDATION_MAP: Record<InvalidationDomain, readonly QueryKey[]> =
             keys.budget.monthlyAll,
             keys.budget.detailAll,
         ],
+        // Archiving also moves budget shares and recurring items
         categories: [
             keys.categories.all,
+            keys.categories.unused,
+            keys.expenses.all,
+            keys.expenses.every,
+            keys.recurring.all,
             keys.budget.monthlyAll,
             keys.budget.detailAll,
+            keys.budget.baseProfiles,
+            keys.budget.baseAllocationsAll,
+            keys.overview.all,
         ],
         cards: [keys.cards.all, keys.cards.statementsAll],
         bonus: [

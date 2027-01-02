@@ -2,7 +2,8 @@
  * BudgetEditorModal Component
  * Two-tab modal for editing a household member's budget & household categories:
  * - Categories (default): tap a row to open it (5% slider, exact S$ amount,
- *   lock), inline Category Add/Edit/Delete & Preset Restore, 100% validation
+ *   lock), inline Category Add/Edit & Preset Restore, Archive/Restore (Delete only
+ *   for unused ones), 100% validation
  * - Income: Gross Salary, CPF Employee Rate and the read-only income waterfall
  * - Member chips (Combined perspective only) with a discard-changes guard
  */
@@ -26,7 +27,17 @@ import {
     useAddCategoryMutation,
     useUpdateCategoryMutation,
     useDeleteCategoryMutation,
+    useCategoryArchiveSupportQuery,
+    useUnusedCategoryIdsQuery,
+    useRestoreCategoryMutation,
 } from "../../hooks/finance/categories";
+import { ArchiveCategorySheet } from "./ArchiveCategorySheet";
+import { ArchivedCategories } from "./ArchivedCategories";
+import {
+    archiveShares,
+    type ArchiveShare,
+} from "../../lib/categoryArchivePlan";
+import { getArchivedCategories } from "../../lib/categoryArchives";
 import {
     AnimatedModal,
     ModalHeader,
@@ -86,6 +97,8 @@ export interface BudgetEditorModalProps {
     allocations: BaseProfileAllocation[];
     categories?: Category[];
     members?: HouseholdMember[];
+    /** The signed-in member: only their own plan can archive or restore. */
+    currentMemberId?: string;
     recurringItems?: RecurringItem[];
     initialTaxes?: number;
     initialInsurance?: number;
@@ -123,6 +136,7 @@ export function BudgetEditorModal({
     allocations,
     categories: propCategories,
     members = [],
+    currentMemberId,
     recurringItems,
     initialTaxes = 0,
     initialInsurance = 0,
@@ -138,7 +152,14 @@ export function BudgetEditorModal({
     const addCategoryMutation = useAddCategoryMutation();
     const updateCategoryMutation = useUpdateCategoryMutation();
     const deleteCategoryMutation = useDeleteCategoryMutation();
+    const restoreCategoryMutation = useRestoreCategoryMutation();
     const saveBudgetPlan = useSaveBudgetPlan();
+    const { data: canArchive } = useCategoryArchiveSupportQuery({
+        enabled: isOpen,
+    });
+    const { data: unusedIds } = useUnusedCategoryIdsQuery({
+        enabled: isOpen && canArchive === true,
+    });
 
     const isMock = isMockModeActive();
     const { categories: mockCategories } = useLazyMockDefaults(
@@ -157,6 +178,19 @@ export function BudgetEditorModal({
     // Local categories list synced with prop
     const [localCategories, setLocalCategories] =
         useState<Category[]>(scopedCategories);
+    // Every category, archived ones included
+    const [allCategories, setAllCategories] = useState<Category[]>(categories);
+    // Stays set while the sheet animates out; n remounts it fresh
+    const [archiving, setArchiving] = useState<{
+        category: Category;
+        before: ArchiveShare[];
+        after: ArchiveShare[];
+        hasUnsavedEdits: boolean;
+        isOpen: boolean;
+        n: number;
+    } | null>(null);
+    /** The archived category a new one would have the same name as. */
+    const [archivedMatch, setArchivedMatch] = useState<Category | null>(null);
 
     // Form State (stored as strings to allow typing decimals and erasing to empty "")
     const [grossSalary, setGrossSalary] = useState<string>(
@@ -265,6 +299,9 @@ export function BudgetEditorModal({
 
         if (isJustOpening || isProfileChanged) {
             setLocalCategories(scopedCategories);
+            setAllCategories(categories);
+            setArchiving(null);
+            setArchivedMatch(null);
             if (profile) {
                 setGrossSalary(String(profile.gross_salary));
                 setCpfRate(
@@ -305,7 +342,14 @@ export function BudgetEditorModal({
         }
 
         prevIsOpenRef.current = isOpen;
-    }, [isOpen, profile, allocations, scopedCategories, resetErrors]);
+    }, [
+        isOpen,
+        profile,
+        allocations,
+        categories,
+        scopedCategories,
+        resetErrors,
+    ]);
 
     // Live disposable pool calculation based on current form inputs and recurring item deductions
     const currentDisposablePool = useMemo(() => {
@@ -391,8 +435,8 @@ export function BudgetEditorModal({
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape" && isOpen) {
-                if (pendingMemberId) {
-                    // ConfirmModal owns Escape while it is open
+                if (pendingMemberId || archiving?.isOpen) {
+                    // The dialog on top owns Escape while it is open
                     return;
                 }
                 if (catFormMode) {
@@ -406,7 +450,14 @@ export function BudgetEditorModal({
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, catFormMode, deletingCatId, pendingMemberId, onClose]);
+    }, [
+        isOpen,
+        catFormMode,
+        deletingCatId,
+        pendingMemberId,
+        archiving?.isOpen,
+        onClose,
+    ]);
 
     // Calculate sum of percentages across active localCategories
     const totalPercentage = useMemo(() => {
@@ -492,6 +543,7 @@ export function BudgetEditorModal({
     // Inline category CRUD handlers
     const refreshCategoriesFromService = async () => {
         const refreshed = await financeService.getCategories();
+        setAllCategories(refreshed || []);
         const scoped = filterCategoriesForMember(
             refreshed || [],
             profile?.owner_id,
@@ -520,6 +572,7 @@ export function BudgetEditorModal({
         setCatIcon("tag");
         setErrorMessage(null);
         setCatNameError(null);
+        setArchivedMatch(null);
         setCatFormMode("create");
     };
 
@@ -549,6 +602,16 @@ export function BudgetEditorModal({
         if (!nameCheck.success) {
             setCatNameError(firstIssue(nameCheck.error));
             return;
+        }
+        if (catFormMode === "create") {
+            const name = catName.trim().toLowerCase();
+            const match = archivedCategories.find(
+                (c) => c.name.trim().toLowerCase() === name,
+            );
+            if (match) {
+                setArchivedMatch(match);
+                return;
+            }
         }
         try {
             setIsCatSaving(true);
@@ -608,6 +671,60 @@ export function BudgetEditorModal({
             );
         } finally {
             setIsCatSaving(false);
+        }
+    };
+
+    const handleRestoreCategory = async (category: Category) => {
+        try {
+            setIsCatSaving(true);
+            setErrorMessage(null);
+            await restoreCategoryMutation.mutateAsync({
+                category_id: category.id,
+                member_id: profile.owner_id,
+            });
+            if (archivedMatch) {
+                setArchivedMatch(null);
+                setCatFormMode(null);
+            }
+            await refreshCategoriesFromService();
+            feedback.routine("save");
+        } catch (err: unknown) {
+            console.error("Failed to restore category:", err);
+            setErrorMessage(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to restore category.",
+            );
+        } finally {
+            setIsCatSaving(false);
+        }
+    };
+
+    const handleRequestArchive = (categoryId: string) => {
+        const category = localCategories.find((c) => c.id === categoryId);
+        if (!category) return;
+        setArchiving((prev) => ({
+            category,
+            // Taken now: the saved plan changes as soon as it is archived
+            ...archiveShares(localCategories, allocations, categoryId),
+            hasUnsavedEdits: isFormDirty(),
+            isOpen: true,
+            n: (prev?.n ?? 0) + 1,
+        }));
+    };
+
+    const closeArchiveSheet = () =>
+        setArchiving((prev) => prev && { ...prev, isOpen: false });
+
+    // Archiving has saved; other unsaved shares stay and Buffer follows
+    const handleArchived = async () => {
+        closeArchiveSheet();
+        setOpenRowId(null);
+        try {
+            await refreshCategoriesFromService();
+        } catch (err: unknown) {
+            console.error("Failed to reload categories:", err);
+            setErrorMessage("Archived. Reopen to see the latest categories.");
         }
     };
 
@@ -744,6 +861,24 @@ export function BudgetEditorModal({
 
     if (!isOpen) return null;
 
+    const isOwnPlan = profile.owner_id === currentMemberId;
+    const archivedCategories =
+        canArchive === true
+            ? getArchivedCategories(
+                  allCategories.filter(
+                      (c) => !c.member_id || c.member_id === profile.owner_id,
+                  ),
+                  profile.owner_id,
+              )
+            : [];
+    const removalFor = (cat: Category) => {
+        // Before the database can archive, Delete works as it always has
+        if (canArchive === false) return "delete";
+        if (!canArchive || !unusedIds) return null;
+        if (unusedIds.includes(cat.id)) return "delete";
+        return isOwnPlan ? "archive" : null;
+    };
+
     const profileMember = members?.find((m) => m.id === profile.owner_id);
     const showChips = showMemberSwitcher && members.length > 1;
     const parsedGrossNow = parseFloat(grossSalary);
@@ -807,6 +942,8 @@ export function BudgetEditorModal({
                 onPercentChange={handleShareChange}
                 onDollarChange={handleDollarChange}
                 onEdit={handleOpenEditCategory}
+                removal={removalFor(cat)}
+                onRequestArchive={handleRequestArchive}
                 onRequestDelete={setDeletingCatId}
                 onConfirmDelete={handleDeleteCategoryInline}
                 onCancelDelete={() => setDeletingCatId(null)}
@@ -1000,6 +1137,7 @@ export function BudgetEditorModal({
                                             onChange={(e) => {
                                                 setCatName(e.target.value);
                                                 setCatNameError(null);
+                                                setArchivedMatch(null);
                                             }}
                                             error={catNameError ?? undefined}
                                             placeholder="e.g. Groceries, Pet, Gym"
@@ -1013,6 +1151,35 @@ export function BudgetEditorModal({
                                             }}
                                         />
                                     </div>
+
+                                    {archivedMatch && (
+                                        <Alert
+                                            variant="info"
+                                            title="Already archived"
+                                            action={
+                                                isOwnPlan && (
+                                                    <Button
+                                                        variant="secondary"
+                                                        size="sm"
+                                                        disabled={isCatSaving}
+                                                        onClick={() =>
+                                                            handleRestoreCategory(
+                                                                archivedMatch,
+                                                            )
+                                                        }
+                                                    >
+                                                        Restore
+                                                    </Button>
+                                                )
+                                            }
+                                        >
+                                            {isOwnPlan
+                                                ? "You"
+                                                : (profileMember?.display_name ??
+                                                  "They")}{" "}
+                                            archived {archivedMatch.name}.
+                                        </Alert>
+                                    )}
 
                                     {/* Color & Icon Compact Row */}
                                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1171,6 +1338,17 @@ export function BudgetEditorModal({
                                     )}
                                 </div>
                             )}
+
+                            <ArchivedCategories
+                                categories={archivedCategories}
+                                memberId={profile.owner_id}
+                                onRestore={
+                                    isOwnPlan
+                                        ? handleRestoreCategory
+                                        : undefined
+                                }
+                                isBusy={isCatSaving}
+                            />
                         </div>
                     </ModalBody>
 
@@ -1253,6 +1431,21 @@ export function BudgetEditorModal({
             >
                 Unsaved edits will be lost when you switch member.
             </ConfirmModal>
+
+            {archiving && (
+                <ArchiveCategorySheet
+                    key={archiving.n}
+                    isOpen={archiving.isOpen}
+                    category={archiving.category}
+                    memberId={profile.owner_id}
+                    members={members}
+                    before={archiving.before}
+                    after={archiving.after}
+                    hasUnsavedEdits={archiving.hasUnsavedEdits}
+                    onClose={closeArchiveSheet}
+                    onArchived={handleArchived}
+                />
+            )}
         </AnimatedModal>
     );
 }

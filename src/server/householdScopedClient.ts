@@ -20,6 +20,7 @@ export const HOUSEHOLD_ID_TABLES: ReadonlySet<string> = new Set([
     "bubby_snacks",
     "capture_tokens",
     "categories",
+    "category_archives",
     "credit_card_statements",
     "credit_cards",
     "daily_checkins",
@@ -38,6 +39,7 @@ export const HOUSEHOLD_ID_TABLES: ReadonlySet<string> = new Set([
     "piggy_coins",
     "push_subscriptions",
     "recurring_items",
+    "recurring_past_categories",
     "savings_goals",
     "settle_ups",
 ]);

@@ -193,6 +193,14 @@ export class SupabaseFinanceServiceImpl implements FinanceService {
         this.categories.updateCategory(...args);
     deleteCategory: FinanceService["deleteCategory"] = (...args) =>
         this.categories.deleteCategory(...args);
+    getUnusedCategoryIds: FinanceService["getUnusedCategoryIds"] = () =>
+        this.categories.getUnusedCategoryIds();
+    supportsCategoryArchives: FinanceService["supportsCategoryArchives"] = () =>
+        this.categories.supportsCategoryArchives();
+    archiveCategory: FinanceService["archiveCategory"] = (...args) =>
+        this.categories.archiveCategory(...args);
+    restoreCategory: FinanceService["restoreCategory"] = (...args) =>
+        this.categories.restoreCategory(...args);
     // budget
     getBaseProfiles: FinanceService["getBaseProfiles"] = (...args) =>
         this.budget.getBaseProfiles(...args);

@@ -159,7 +159,7 @@ export function useRoadmap(): RoadmapState {
         };
         if (!memberId) return all;
         const memberIds = memberIdsKey ? memberIdsKey.split(",") : [memberId];
-        return scopeRoadmapToMember(all, memberId, memberIds);
+        return scopeRoadmapToMember(all, memberId, memberIds, categories);
     }, [
         memberId,
         memberIdsKey,
@@ -171,6 +171,7 @@ export function useRoadmap(): RoadmapState {
         allRecurring,
         allBonuses,
         allRows,
+        categories,
     ]);
     const {
         accounts,

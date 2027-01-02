@@ -491,6 +491,8 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                     .mockResolvedValueOnce([hobbiesCategory]);
                 vi.spyOn(financeService, "addCategory").mockResolvedValue(hobbiesCategory);
                 vi.spyOn(financeService, "deleteCategory").mockResolvedValue(undefined);
+                // Only a category nobody used offers Delete
+                vi.spyOn(financeService, "getUnusedCategoryIds").mockResolvedValue(["cat-1"]);
 
                 renderWithProviders(
                     <BudgetEditorModal
@@ -526,7 +528,7 @@ describe("Haptics on Key Actions (Issue #49)", () => {
                 fireEvent.click(
                     within(row).getByRole("button", { name: "Category actions" }),
                 );
-                fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+                fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
 
                 const confirmDeleteBtn = within(row).getByRole("button", { name: /^delete$/i });
                 await act(async () => {

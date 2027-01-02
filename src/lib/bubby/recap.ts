@@ -7,6 +7,7 @@
  */
 
 import type {
+    Category,
     DailyCheckin,
     Expense,
     RecurringItem,
@@ -100,13 +101,15 @@ export function recapExpensesFor(
     allExpenses: Expense[],
     memberId?: string,
     recurringItems: RecurringItem[] = [],
+    categories: Category[] = [],
 ): Expense[] {
     const expenses = withoutPlannedPayments(allExpenses, recurringItems);
     if (!memberId) return expenses;
     return expenses.map((e) => ({
         ...e,
         amount: getMemberExpenseShare(e, memberId, memberId),
-        category_id: getExpenseCategoryForMember(e, memberId) ?? null,
+        category_id:
+            getExpenseCategoryForMember(e, memberId, categories) ?? null,
     }));
 }
 

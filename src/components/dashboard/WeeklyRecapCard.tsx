@@ -89,7 +89,12 @@ export function WeeklyRecapCard({
         });
         return buildWeeklyRecap({
             week,
-            expenses: recapExpensesFor(expenses, memberId, recurringItems),
+            expenses: recapExpensesFor(
+                expenses,
+                memberId,
+                recurringItems,
+                categories,
+            ),
             checkins,
             events,
             weeklyBudget,
@@ -105,6 +110,7 @@ export function WeeklyRecapCard({
         weeklyBudget,
         memberId,
         recurringItems,
+        categories,
     ]);
 
     const topCategory = recap.topCategory

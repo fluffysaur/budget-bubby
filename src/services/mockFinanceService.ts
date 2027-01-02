@@ -170,6 +170,14 @@ class MockFinanceServiceImpl implements FinanceService {
         this.categories.updateCategory(...args);
     deleteCategory: FinanceService["deleteCategory"] = (...args) =>
         this.categories.deleteCategory(...args);
+    getUnusedCategoryIds: FinanceService["getUnusedCategoryIds"] = () =>
+        this.categories.getUnusedCategoryIds();
+    supportsCategoryArchives: FinanceService["supportsCategoryArchives"] =
+        async () => true;
+    archiveCategory: FinanceService["archiveCategory"] = (...args) =>
+        this.categories.archiveCategory(...args);
+    restoreCategory: FinanceService["restoreCategory"] = (...args) =>
+        this.categories.restoreCategory(...args);
     seedDefaultCategories: FinanceService["seedDefaultCategories"] = (
         ...args
     ) => this.categories.seedDefaultCategories(...args);

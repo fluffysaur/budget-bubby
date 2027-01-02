@@ -208,6 +208,9 @@ export function BudgetPage({
         return member ? [member] : [];
     }, [perspective, members, activeMember, currentMember]);
 
+    // One id per member without a saved profile, so a refetch can't reset the editor
+    const [newProfileIds] = useState(() => new Map<string, string>());
+
     // Find profile to edit
     const activeProfile = useMemo((): BaseBudgetProfile => {
         const targetMember =
@@ -229,11 +232,16 @@ export function BudgetPage({
         }
 
         // Default clean profile for this real member and household (no mock IDs in live mode)
-        return {
-            id:
+        let newId = newProfileIds.get(targetId);
+        if (!newId) {
+            newId =
                 typeof crypto !== "undefined" && crypto.randomUUID
                     ? crypto.randomUUID()
-                    : "",
+                    : "";
+            newProfileIds.set(targetId, newId);
+        }
+        return {
+            id: newId,
             household_id: targetHouseholdId,
             owner_id: targetId,
             gross_salary: 5000,
@@ -250,6 +258,7 @@ export function BudgetPage({
         overview,
         isMockMode,
         mockBaseProfiles,
+        newProfileIds,
     ]);
 
     const activeAllocations = useMemo(() => {
@@ -684,6 +693,7 @@ export function BudgetPage({
                     allocations={activeAllocations}
                     categories={categories}
                     members={members}
+                    currentMemberId={currentMember?.id}
                     recurringItems={recurringItemsData || []}
                     onManageRecurring={() =>
                         openPath(sectionPagePath("plan", "recurring"))

@@ -17,7 +17,14 @@ import {
     getExpenseCategoryForMember,
     getMemberExpenseShare,
     isSpendableCategory,
+    sumSpendWithoutBuffer,
 } from "../../lib/financialFormulas";
+import {
+    allocationsForMonth,
+    findMemberBuffer,
+    getActiveArchive,
+    withoutArchivedAllocations,
+} from "../../lib/categoryArchives";
 import { calculateRecurringCategorySpend } from "../../lib/recurringItems";
 import { withoutPlannedPayments } from "../../lib/recurringLinks";
 import { addMonths, getCurrentMonth } from "../../lib/dateUtils";
@@ -57,7 +64,7 @@ export class BudgetStore {
 
     async updateBaseProfile(
         profile: BaseBudgetProfile,
-        allocations: BaseProfileAllocation[],
+        requestedAllocations: BaseProfileAllocation[],
     ): Promise<void> {
         const client = this.ctx.getClient();
 
@@ -74,13 +81,20 @@ export class BudgetStore {
         }
 
         // Validate all allocation category IDs upfront before mutating anything
-        for (const alloc of allocations) {
+        for (const alloc of requestedAllocations) {
             if (!isValidUuid(alloc.category_id)) {
                 throw new Error(
                     `Invalid category ID in base profile allocation: "${alloc.category_id}"`,
                 );
             }
         }
+
+        const householdCategories = await this.peers().service.getCategories();
+        const allocations = withoutArchivedAllocations(
+            requestedAllocations,
+            householdCategories,
+            ownerId,
+        );
 
         // 3. Resolve profile.id: reuse existing row ID for (household_id, owner_id) if one exists
         const { data: existingProf } = await client
@@ -235,6 +249,23 @@ export class BudgetStore {
                     .eq("id", mb.id);
                 if (updateBudgetError) throw updateBudgetError;
 
+                // An archive that starts after this month keeps what it has here
+                let savedRows: MonthlyBudgetCategory[] = [];
+                if (
+                    householdCategories.some(
+                        (c) =>
+                            (getActiveArchive(c, ownerId)?.from_month ?? "") >
+                            mb.month,
+                    )
+                ) {
+                    const { data: rows, error: rowsError } = await client
+                        .from("monthly_budget_categories")
+                        .select("*")
+                        .eq("monthly_budget_id", mb.id);
+                    if (rowsError) throw rowsError;
+                    savedRows = (rows || []) as MonthlyBudgetCategory[];
+                }
+
                 // Re-sync monthly_budget_categories for this unlocked budget
                 const { error: delCatError } = await client
                     .from("monthly_budget_categories")
@@ -243,7 +274,13 @@ export class BudgetStore {
                 if (delCatError) throw delCatError;
 
                 if (allocations.length > 0) {
-                    const catAllocInserts = allocations.map((alloc) => {
+                    const catAllocInserts = allocationsForMonth(
+                        allocations,
+                        householdCategories,
+                        ownerId,
+                        mb.month,
+                        savedRows,
+                    ).map((alloc) => {
                         const allocId =
                             typeof crypto !== "undefined" && crypto.randomUUID
                                 ? crypto.randomUUID()
@@ -332,7 +369,7 @@ export class BudgetStore {
             if (catAllocError) throw catAllocError;
             catAllocData = (allocRows as unknown as CategoryAllocRow[]) || [];
         } else {
-            const [profs, _allCats, recurringItems, householdId] =
+            const [profs, allCats, recurringItems, householdId] =
                 await Promise.all([
                     this.getBaseProfiles(),
                     this.peers().service.getCategories(),
@@ -431,7 +468,12 @@ export class BudgetStore {
                     baseProfile.id,
                 );
                 if (baseAllocs.length > 0) {
-                    const catAllocInserts = baseAllocs.map((alloc) => {
+                    const catAllocInserts = allocationsForMonth(
+                        baseAllocs,
+                        allCats,
+                        ownerId,
+                        month,
+                    ).map((alloc) => {
                         const allocId =
                             typeof crypto !== "undefined" && crypto.randomUUID
                                 ? crypto.randomUUID()
@@ -470,7 +512,12 @@ export class BudgetStore {
         }
 
         const nextMonth = addMonths(month, 1);
-        const [expenses, recurringItems, monthBonusEvents] = await Promise.all([
+        const [
+            expenses,
+            recurringItems,
+            monthBonusEvents,
+            householdCategories,
+        ] = await Promise.all([
             options?.expenses
                 ? Promise.resolve(
                       options.expenses.filter((e) =>
@@ -502,6 +549,7 @@ export class BudgetStore {
                   }),
             this.peers().service.getRecurringItems(),
             this.peers().bonus.getMonthBonusEvents(month, budget.owner_id),
+            this.peers().service.getCategories(),
         ]);
 
         // Bonus is income, not budget: it never feeds after_deductions or category caps.
@@ -584,6 +632,35 @@ export class BudgetStore {
             expenses,
             recurringItems || [],
         );
+        // Archived categories fall to Buffer, so it needs a row even at 0
+        const buffer = findMemberBuffer(householdCategories, budget.owner_id);
+        const addedBufferId =
+            buffer &&
+            catAllocData.length > 0 &&
+            !catAllocData.some((row) => row.category_id === buffer.id)
+                ? `mbc-${budget.id}-buffer`
+                : null;
+        if (buffer && addedBufferId) {
+            catAllocData = [
+                ...catAllocData,
+                {
+                    id: addedBufferId,
+                    monthly_budget_id: budget.id,
+                    category_id: buffer.id,
+                    percentage: 0,
+                    allocated_amount: 0,
+                    categories: buffer,
+                },
+            ];
+        }
+        const spentWithoutBuffer =
+            catAllocData.length > 0
+                ? sumSpendWithoutBuffer(
+                      countedExpenses,
+                      budget.owner_id,
+                      householdCategories,
+                  )
+                : 0;
         // Recurring subscription/bill/other spend for this member and month, by category
         const recurringSpend = calculateRecurringCategorySpend(
             recurringItems || [],
@@ -593,10 +670,11 @@ export class BudgetStore {
                 knownCategoryIds: (catAllocData || []).map(
                     (row) => row.category_id,
                 ),
+                categories: householdCategories,
             },
         );
 
-        const categories: MonthlyBudgetCategoryDetail[] = (
+        const rowDetails: MonthlyBudgetCategoryDetail[] = (
             catAllocData || []
         ).map((row) => {
             const catObj: Category | undefined = row.categories;
@@ -605,9 +683,11 @@ export class BudgetStore {
             const expenseShareSum = countedExpenses
                 .filter(
                     (e) =>
-                        getExpenseCategoryForMember(e, budget.owner_id) ===
-                            row.category_id &&
-                        !e.goal_id,
+                        getExpenseCategoryForMember(
+                            e,
+                            budget.owner_id,
+                            householdCategories,
+                        ) === row.category_id && !e.goal_id,
                 )
                 .reduce(
                     (sum, e) =>
@@ -638,13 +718,17 @@ export class BudgetStore {
                 recurringItems: recurring?.items,
             };
         });
+        const categories = rowDetails.filter(
+            (c) => c.id !== addedBufferId || (c.actualSpent || 0) > 0,
+        );
 
         const uncategorizedRecurringSpent = recurringSpend.uncategorized.total;
 
         const totalSpent =
             Math.round(
                 (categories.reduce((sum, c) => sum + (c.actualSpent || 0), 0) +
-                    uncategorizedRecurringSpent) *
+                    uncategorizedRecurringSpent +
+                    spentWithoutBuffer) *
                     100,
             ) / 100;
         const disposablePool = Number(budget.after_deductions);
@@ -670,7 +754,8 @@ export class BudgetStore {
                     (sum, c) => sum + (c.actualSpent || 0),
                     0,
                 ) +
-                    uncategorizedRecurringSpent) *
+                    uncategorizedRecurringSpent +
+                    spentWithoutBuffer) *
                     100,
             ) / 100;
         const spendableRemaining =
@@ -693,6 +778,7 @@ export class BudgetStore {
             allocationTotal,
             uncategorizedRecurringSpent,
             uncategorizedRecurringItems: recurringSpend.uncategorized.items,
+            spentWithoutBuffer,
             bonusSummary,
         };
     }

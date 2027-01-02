@@ -15,7 +15,13 @@ import {
     getExpenseCategoryForMember,
     getMemberExpenseShare,
     isSpendableCategory,
+    sumSpendWithoutBuffer,
 } from "../../lib/financialFormulas";
+import {
+    allocationsForMonth,
+    findMemberBuffer,
+    withoutArchivedAllocations,
+} from "../../lib/categoryArchives";
 import { calculateRecurringCategorySpend } from "../../lib/recurringItems";
 import {
     attachPayments,
@@ -69,7 +75,15 @@ export class BudgetStore {
         this.ctx.state.baseAllocations = this.ctx.state.baseAllocations.filter(
             (a) => a.profile_id !== profile.id,
         );
-        this.ctx.state.baseAllocations.push(...cloneDeep(allocations));
+        this.ctx.state.baseAllocations.push(
+            ...cloneDeep(
+                withoutArchivedAllocations(
+                    allocations,
+                    this.ctx.state.categories,
+                    profile.owner_id,
+                ),
+            ),
+        );
 
         // Sync unlocked monthly budgets & category allocations for this member
         this.ctx.syncUnlockedBudgetsForOwner(profile.owner_id);
@@ -191,7 +205,12 @@ export class BudgetStore {
             const profAllocs = this.ctx.state.baseAllocations.filter(
                 (a) => a.profile_id === baseProfile.id,
             );
-            const generated = profAllocs.map((alloc, idx) => ({
+            const generated = allocationsForMonth(
+                profAllocs,
+                this.ctx.state.categories,
+                baseProfile.owner_id,
+                month,
+            ).map((alloc, idx) => ({
                 id: `mbc-${budget!.id}-${idx}`,
                 monthly_budget_id: budget!.id,
                 category_id: alloc.category_id,
@@ -234,6 +253,30 @@ export class BudgetStore {
             }));
         }
 
+        // Archived categories fall to Buffer, so it needs a row even at 0
+        const categories = this.ctx.state.categories;
+        const ownerId = budget.owner_id;
+        const bufferId = findMemberBuffer(categories, ownerId)?.id;
+        const hasBufferRow = budgetCategories.some(
+            (bc) => bc.category_id === bufferId,
+        );
+        const addedBufferId =
+            bufferId && !hasBufferRow && budgetCategories.length > 0
+                ? `mbc-${budget.id}-buffer`
+                : null;
+        if (addedBufferId) {
+            budgetCategories = [
+                ...budgetCategories,
+                {
+                    id: addedBufferId,
+                    monthly_budget_id: budget.id,
+                    category_id: bufferId!,
+                    percentage: 0,
+                    allocated_amount: 0,
+                },
+            ];
+        }
+
         // Recurring subscription/bill/other spend for this member and month, by category
         const recurringItems = attachPayments(
             this.ctx.state.recurringItems,
@@ -245,6 +288,7 @@ export class BudgetStore {
             {
                 ownerId: budget!.owner_id,
                 knownCategoryIds: budgetCategories.map((bc) => bc.category_id),
+                categories,
             },
         );
 
@@ -252,9 +296,13 @@ export class BudgetStore {
         const sourceExpenses = withoutPlannedPayments(
             options?.expenses ?? this.ctx.state.expenses,
             recurringItems,
-        );
-        const categoryDetails: MonthlyBudgetCategoryDetail[] =
-            budgetCategories.map((bc) => {
+        ).filter((e) => e.date.startsWith(month));
+        const spentWithoutBuffer =
+            budgetCategories.length > 0
+                ? sumSpendWithoutBuffer(sourceExpenses, ownerId, categories)
+                : 0;
+        const categoryDetails: MonthlyBudgetCategoryDetail[] = budgetCategories
+            .map((bc) => {
                 const category = this.ctx.state.categories.find(
                     (cat) => cat.id === bc.category_id,
                 );
@@ -263,10 +311,11 @@ export class BudgetStore {
                 const expenseShareSum = sourceExpenses
                     .filter(
                         (e) =>
-                            getExpenseCategoryForMember(e, budget!.owner_id) ===
-                                bc.category_id &&
-                            e.date.startsWith(month) &&
-                            !e.goal_id,
+                            getExpenseCategoryForMember(
+                                e,
+                                budget!.owner_id,
+                                categories,
+                            ) === bc.category_id && !e.goal_id,
                     )
                     .reduce(
                         (sum, e) =>
@@ -296,7 +345,8 @@ export class BudgetStore {
                         ? cloneDeep(recurring.items)
                         : undefined,
                 };
-            });
+            })
+            .filter((c) => c.id !== addedBufferId || c.actualSpent > 0);
 
         const uncategorizedRecurringSpent = recurringSpend.uncategorized.total;
 
@@ -306,7 +356,8 @@ export class BudgetStore {
                     (sum, c) => sum + (c.actualSpent || 0),
                     0,
                 ) +
-                    uncategorizedRecurringSpent) *
+                    uncategorizedRecurringSpent +
+                    spentWithoutBuffer) *
                     100,
             ) / 100;
 
@@ -334,7 +385,8 @@ export class BudgetStore {
                     (sum, c) => sum + (c.actualSpent || 0),
                     0,
                 ) +
-                    uncategorizedRecurringSpent) *
+                    uncategorizedRecurringSpent +
+                    spentWithoutBuffer) *
                     100,
             ) / 100;
         const spendableRemaining =
@@ -363,6 +415,7 @@ export class BudgetStore {
             uncategorizedRecurringItems: cloneDeep(
                 recurringSpend.uncategorized.items,
             ),
+            spentWithoutBuffer,
             bonusSummary,
         };
     }

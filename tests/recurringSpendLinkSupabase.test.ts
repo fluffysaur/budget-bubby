@@ -34,7 +34,10 @@ function storeWith(results: { items: Result; probe: Result; linked?: Result }) {
         return query;
     });
     const store = new RecurringStore(
-        { getClient: () => ({ from }) } as unknown as SupabaseContext,
+        {
+            getClient: () => ({ from }),
+            readArchiveTable: async () => [],
+        } as unknown as SupabaseContext,
         () => ({}) as never,
     );
     return { store, selects };

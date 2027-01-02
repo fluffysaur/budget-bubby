@@ -13,8 +13,11 @@ import type {
     BaseBudgetProfile,
     BaseProfileAllocation,
     BulkBalanceUpdateItem,
+    ArchiveCategoryInput,
     Category,
+    CategoryArchive,
     CreateCategoryInput,
+    RestoreCategoryInput,
     UpdateCategoryInput,
     CreateExpenseInput,
     UpdateExpenseInput,
@@ -133,7 +136,16 @@ export interface FinanceService extends InboxService {
     getCategories(): Promise<Category[]>;
     addCategory(input: CreateCategoryInput): Promise<Category>;
     updateCategory(id: string, updates: UpdateCategoryInput): Promise<Category>;
+    /** Only a category nobody ever used: the database refuses others. */
     deleteCategory(id: string): Promise<void>;
+    /** Categories `deleteCategory` accepts. Empty before the archive migration. */
+    getUnusedCategoryIds(): Promise<string[]>;
+    /** False while the live DB lacks the archive tables. */
+    supportsCategoryArchives(): Promise<boolean>;
+    /** Takes a category out of one member's budget; past months keep it. */
+    archiveCategory(input: ArchiveCategoryInput): Promise<CategoryArchive>;
+    /** Puts it back from this month on, at 0%. */
+    restoreCategory(input: RestoreCategoryInput): Promise<void>;
     seedDefaultCategories(): Promise<Category[]>;
     updateBaseProfile(
         profile: BaseBudgetProfile,
@@ -472,6 +484,19 @@ export const financeService: FinanceService = {
     },
     deleteCategory: async (id) => {
         await (await getActiveService()).deleteCategory(id);
+        invalidateFinanceCache();
+    },
+    getUnusedCategoryIds: async () =>
+        (await getActiveService()).getUnusedCategoryIds(),
+    supportsCategoryArchives: async () =>
+        (await getActiveService()).supportsCategoryArchives(),
+    archiveCategory: async (input) => {
+        const res = await (await getActiveService()).archiveCategory(input);
+        invalidateFinanceCache();
+        return res;
+    },
+    restoreCategory: async (input) => {
+        await (await getActiveService()).restoreCategory(input);
         invalidateFinanceCache();
     },
     seedDefaultCategories: async () => {

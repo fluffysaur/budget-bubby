@@ -38,6 +38,10 @@ insert into fixture_overrides (tbl, col, val, side) values
   -- A spend can't have both, so start with neither; the attacks below set one.
   ('expenses', 'goal_id', 'null', null),
   ('expenses', 'recurring_item_id', 'null', null),
+  -- Months are text with a format check.
+  ('category_archives', 'from_month', to_jsonb('2026-10'::text), null),
+  ('category_archives', 'restored_month', 'null', null),
+  ('recurring_past_categories', 'before_month', to_jsonb('2026-10'::text), null),
   -- A closed account must be empty and a closed card inactive: start open.
   ('accounts', 'closed_at', 'null', null),
   ('credit_cards', 'closed_at', 'null', null);
