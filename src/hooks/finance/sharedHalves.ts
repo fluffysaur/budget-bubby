@@ -35,6 +35,8 @@ export interface HalvesToSort {
     halves: Expense[];
     isLoading: boolean;
     error: Error | null;
+    /** Loads again whatever failed. */
+    retry: () => void;
 }
 
 /** The cards: shared spends in a category the signed-in member doesn't have. */
@@ -85,6 +87,10 @@ export function useHalvesToSort(
             (Boolean(household?.loading) ||
                 (supported && (categories.isLoading || spends.isLoading))),
         error: categories.error ?? spends.error,
+        retry: () => {
+            if (categories.isError) void categories.refetch();
+            if (spends.isError) void spends.refetch();
+        },
     };
 }
 

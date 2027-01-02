@@ -196,6 +196,22 @@ describe("Sort's card for your half", () => {
         );
     });
 
+    it("loads the cards again with Retry", async () => {
+        await spend();
+        const load = vi
+            .spyOn(financeService, "getUnsortedHalves")
+            .mockRejectedValue(new Error("offline"));
+        renderSort();
+        const retry = await screen.findByRole(
+            "button",
+            { name: "Retry" },
+            { timeout: 10000 },
+        );
+        load.mockRestore();
+        fireEvent.click(retry);
+        expect(await halfCard()).toBeInTheDocument();
+    });
+
     it("drops a card quietly when the spend is gone", async () => {
         const first = await spend();
         renderSort();

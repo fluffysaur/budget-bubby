@@ -212,7 +212,10 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
                             ? inboxQuery.error
                             : halvesToSort.error
                     }
-                    onReload={() => void inboxQuery.refetch()}
+                    onReload={() => {
+                        if (inboxQuery.isError) void inboxQuery.refetch();
+                        halvesToSort.retry();
+                    }}
                     onClose={onClose}
                     onSetUp={() => openSettings("auto-capture")}
                     onAddCard={() =>
