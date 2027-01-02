@@ -37,7 +37,11 @@ insert into fixture_overrides (tbl, col, val, side) values
   ('capture_tokens', 'token_hint', to_jsonb('abcd'::text), null),
   -- A spend can't have both, so start with neither; the attacks below set one.
   ('expenses', 'goal_id', 'null', null),
-  ('expenses', 'recurring_item_id', 'null', null);
+  ('expenses', 'recurring_item_id', 'null', null),
+  -- Months are text with a format check.
+  ('category_archives', 'from_month', to_jsonb('2026-10'::text), null),
+  ('category_archives', 'restored_month', 'null', null),
+  ('recurring_past_categories', 'before_month', to_jsonb('2026-10'::text), null);
 
 -- Identities ----------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
