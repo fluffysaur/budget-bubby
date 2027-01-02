@@ -53,6 +53,7 @@ import {
     isRecurringItemActiveInMonth,
     isRecurringItemOwnedBy,
 } from "./recurringItems";
+import { plannedPaymentCheck, withoutPlannedPayments } from "./recurringLinks";
 
 /**
  * 1. Calculates Singapore CPF deduction (default 20% employee rate) and net take-home pay.
@@ -1040,6 +1041,7 @@ export function calculateExpenseTrends(
         perspective === "household" || !memberId ? undefined : memberId;
 
     const bufferEffectiveByMonth: Record<string, number> = {};
+    const countedExpenses = withoutPlannedPayments(expenses, recurringItems);
 
     const monthlySeries: MonthlyExpenseTrendPoint[] = months.map((m) => {
         const byCategory: Record<string, number> = {};
@@ -1048,7 +1050,7 @@ export function calculateExpenseTrends(
         }
 
         // Exclude goal-funded expenses from regular monthly trends
-        const monthExpenses = expenses.filter(
+        const monthExpenses = countedExpenses.filter(
             (e) => e.date.startsWith(m) && !e.goal_id,
         );
         const addToTrendCategory = (
@@ -1427,6 +1429,7 @@ export function calculateSpendableMonth(
         recurringSpent += recurring.uncategorized.total;
     }
 
+    const isPlanned = plannedPaymentCheck(recurringItems);
     let spent = 0;
     let goalSpent = 0;
     let hasExpense = false;
@@ -1435,6 +1438,7 @@ export function calculateSpendableMonth(
         if (!scoped || getMemberExpenseShare(exp, memberId, perspective) > 0) {
             hasExpense = true;
         }
+        if (isPlanned(exp)) continue;
         const share = spendableExpenseShare(
             exp,
             categoryMap,
@@ -1512,6 +1516,8 @@ export interface CalculateSpendablePacingOptions {
     perspective?: Perspective;
     expenses: Expense[];
     categories?: Category[];
+    /** To leave out payments already counted by their recurring item. */
+    recurringItems?: RecurringItem[];
     monthlyCap?: number;
     baseProfiles?: BaseBudgetProfile[];
     baseAllocations?: BaseProfileAllocation[];
@@ -1543,6 +1549,7 @@ export function calculateSpendablePacing({
     perspective = "household",
     expenses,
     categories = [],
+    recurringItems = [],
     monthlyCap,
     baseProfiles = [],
     baseAllocations = [],
@@ -1590,9 +1597,10 @@ export function calculateSpendablePacing({
         categoryMap.set(cat.id, cat);
     }
 
-    const monthExpenses = expenses.filter(
-        (e) => e.date && e.date.startsWith(month),
-    );
+    const monthExpenses = withoutPlannedPayments(
+        expenses,
+        recurringItems,
+    ).filter((e) => e.date && e.date.startsWith(month));
     let spent = 0;
     for (const exp of monthExpenses) {
         // Skip goal-funded expenses (they come out of accumulated savings, not monthly budget)

@@ -5,7 +5,7 @@
  * partner split slider, currency/FX rate, notes, and #tags).
  */
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, type ReactNode } from "react";
 import { Plus, Hash, Target, ChevronDown, ChevronUp } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { useSgtClock } from "../../hooks/useBubby";
@@ -76,6 +76,8 @@ export interface ExpenseFormFieldsProps {
     activeMemberId?: string | null;
     hideGoalFunding?: boolean;
     hideSharedSplit?: boolean;
+    /** Sits right under Amount, as what it picks fills in the fields below. */
+    paysFor?: ReactNode;
     /** Inline messages keyed by draft field ("item", "date"). */
     errors?: Record<string, string>;
 }
@@ -95,6 +97,7 @@ export function ExpenseFormFields({
     activeMemberId = null,
     hideGoalFunding = false,
     hideSharedSplit = false,
+    paysFor,
     errors,
 }: ExpenseFormFieldsProps) {
     const reduceMotion = useReducedMotion();
@@ -358,6 +361,8 @@ export function ExpenseFormFields({
                     error={errors?.amount}
                 />
             </div>
+
+            {paysFor}
 
             {/* Funding source (Budget | Goal) with its picker right below */}
             <div>

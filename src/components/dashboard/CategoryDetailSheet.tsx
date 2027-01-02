@@ -5,6 +5,7 @@
 
 import { useMemo } from "react";
 import { useHousehold } from "../../context/HouseholdContext";
+import { useRecurringItemsQuery } from "../../hooks/finance/budget";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
 import { useToday } from "../../hooks/useCurrentMonth";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../../lib/financialFormulas";
 import { formatSGDEstimate } from "../../lib/currency";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
+import { withoutPlannedPayments } from "../../lib/recurringLinks";
 import { cumulativeByDay, getMonthPace } from "../../lib/spendPace";
 import { getSpendTone } from "../../lib/spendTone";
 import { Button, DetailRows, DetailSheet, MeterBar, Sparkline } from "../ui";
@@ -45,10 +47,11 @@ function CategoryDetail({
     const pace = getMonthPace(month, today);
     const filter = useMemo(() => ({ month }), [month]);
     const { data: expenses } = useExpensesQuery(filter);
+    const { data: recurringItems } = useRecurringItemsQuery();
 
     const trend = useMemo(() => {
         const memberId = activeMember?.id;
-        const entries = (expenses ?? [])
+        const entries = withoutPlannedPayments(expenses ?? [], recurringItems)
             .filter(
                 (e) =>
                     !e.goal_id &&
@@ -63,7 +66,15 @@ function CategoryDetail({
                 amount: getMemberExpenseShare(e, memberId, perspective),
             }));
         return entries.length > 0 ? cumulativeByDay(entries, month, today) : [];
-    }, [expenses, perspective, activeMember?.id, category.id, month, today]);
+    }, [
+        expenses,
+        recurringItems,
+        perspective,
+        activeMember?.id,
+        category.id,
+        month,
+        today,
+    ]);
 
     const isOver = category.remaining < 0;
     const perDay =

@@ -15,6 +15,7 @@ import {
     getFilterMonthRange,
     getFilterTags,
 } from "../../lib/expenseFilter";
+import { recurringLinkFields } from "../../lib/recurringLinks";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
 import type { FinanceService } from "../financeService";
@@ -151,6 +152,7 @@ export class ExpensesStore {
             settled: false,
             tags: normalizeExpenseTags(input.tags),
             goal_id: input.goal_id || null,
+            ...recurringLinkFields(input),
             original_amount:
                 input.original_amount !== undefined
                     ? input.original_amount

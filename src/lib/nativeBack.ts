@@ -14,6 +14,8 @@ let programmaticBackCount = 0;
 let programmaticBackClearScheduled = false;
 let programmaticBackFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 const openDialogs = new Set<string>();
+/** Told to close, but still playing their exit. */
+const closingDialogs = new Set<string>();
 const pendingModalPops = new Map<string, ReturnType<typeof setTimeout>>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -42,7 +44,14 @@ export function pushModalHistoryState(modalKey: string): void {
     }
     if (isModalHistoryState(modalKey)) return;
     const base = getCurrentState();
-    window.history.pushState(
+    const currentId = base[MODAL_ID_KEY];
+    // One dialog closing as another opens: take over its entry, as it can no
+    // longer pop it from underneath.
+    const replacesClosed =
+        typeof currentId === "string" &&
+        (closingDialogs.has(currentId) || !openDialogs.has(currentId)) &&
+        programmaticBackCount === 0;
+    window.history[replacesClosed ? "replaceState" : "pushState"](
         { ...base, [MODAL_ID_KEY]: modalKey },
         "",
         window.location.href,
@@ -100,7 +109,14 @@ export function registerOpenDialog(modalKey: string): () => void {
     openDialogs.add(modalKey);
     return () => {
         openDialogs.delete(modalKey);
+        closingDialogs.delete(modalKey);
     };
+}
+
+/** Lets a dialog opening now take over this one's history entry. */
+export function markDialogClosing(modalKey: string, isClosing: boolean): void {
+    if (isClosing && openDialogs.has(modalKey)) closingDialogs.add(modalKey);
+    else closingDialogs.delete(modalKey);
 }
 
 /**
@@ -165,6 +181,7 @@ export function resetNativeBackState(): void {
         modalHandledTimer = null;
     }
     openDialogs.clear();
+    closingDialogs.clear();
     programmaticBackCount = 0;
     programmaticBackClearScheduled = false;
     if (programmaticBackFallbackTimer) {

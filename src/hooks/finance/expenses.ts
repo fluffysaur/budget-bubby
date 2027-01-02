@@ -16,6 +16,8 @@ import {
     getFilterTags,
 } from "../../lib/expenseFilter";
 import { normalizeExpenseTag } from "../../lib/expenseFormDraft";
+import { recurringLinkFields } from "../../lib/recurringLinks";
+import { cachePayment, uncachePayment } from "../../lib/recurringPaymentCache";
 import type {
     ExpenseFilter,
     Expense,
@@ -138,6 +140,7 @@ export async function optimisticallyInsertExpense(
         time: input.time ?? null,
         tags: input.tags ?? undefined,
         goal_id: input.goal_id ?? null,
+        ...recurringLinkFields(input),
     };
 
     if (previousAllExpenses !== undefined) {
@@ -154,6 +157,7 @@ export async function optimisticallyInsertExpense(
             );
         }
     }
+    cachePayment(queryClient, optimisticExpense);
 
     return {
         previousExpensesQueries,
@@ -167,7 +171,7 @@ export function rollbackOptimisticExpense(
     queryClient: QueryClient,
     snapshot?: Pick<
         OptimisticExpenseSnapshot,
-        "previousExpensesQueries" | "previousAllExpenses"
+        "previousExpensesQueries" | "previousAllExpenses" | "optimisticExpense"
     >,
 ): void {
     if (!snapshot) return;
@@ -180,6 +184,7 @@ export function rollbackOptimisticExpense(
             snapshot.previousAllExpenses,
         );
     }
+    uncachePayment(queryClient, snapshot.optimisticExpense.id);
 }
 
 /**
@@ -287,6 +292,7 @@ export function useDeleteExpenseMutation() {
                         old ? old.filter((e) => e.id !== id) : [],
                     );
                 }
+                uncachePayment(queryClient, id);
 
                 return {
                     previousExpensesQueries,
@@ -308,6 +314,9 @@ export function useDeleteExpenseMutation() {
                         keys.expenses.every,
                         context.previousAllExpenses,
                     );
+                }
+                if (context?.deletedExpense) {
+                    cachePayment(queryClient, context.deletedExpense);
                 }
             },
             onSettled: (_data, _error, _id, context) => {

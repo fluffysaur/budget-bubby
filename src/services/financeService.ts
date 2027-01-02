@@ -157,7 +157,10 @@ export interface FinanceService extends InboxService {
     getGoal(id: string): Promise<SavingsGoal | null>;
     addGoal(goal: CreateGoalInput): Promise<SavingsGoal>;
     updateGoal(id: string, updates: Partial<SavingsGoal>): Promise<SavingsGoal>;
+    /** Items with the spends linked to them (`payments`). */
     getRecurringItems(): Promise<RecurringItem[]>;
+    /** False while the live DB lacks the columns linking spends to items. */
+    supportsSpendLinks(): Promise<boolean>;
     addRecurringItem(
         recurringItem: CreateRecurringItemInput,
     ): Promise<RecurringItem>;
@@ -551,6 +554,8 @@ export const financeService: FinanceService = {
     },
     getRecurringItems: async () =>
         (await getActiveService()).getRecurringItems(),
+    supportsSpendLinks: async () =>
+        (await getActiveService()).supportsSpendLinks(),
     addRecurringItem: async (recurringItem) => {
         const res = await (
             await getActiveService()

@@ -6,6 +6,7 @@ import {
 } from "../currencyConverter";
 import { toSgtDateTime } from "./sgTime";
 import { normalizeExpenseTags } from "../expenseFormDraft";
+import { recurringLinkFields } from "../recurringLinks";
 import type {
     CreateExpenseInput,
     Expense,
@@ -82,6 +83,7 @@ export function inboxExpenseEventDetail(
         settled: false,
         tags: normalizeExpenseTags(input.tags),
         goal_id: input.goal_id ?? null,
+        ...recurringLinkFields(input),
         original_amount: input.original_amount ?? null,
         original_currency: input.original_currency ?? "SGD",
         exchange_rate: input.exchange_rate ?? null,

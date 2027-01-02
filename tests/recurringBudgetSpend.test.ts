@@ -168,7 +168,16 @@ describe("supabaseFinanceService recurring spend by category", () => {
 
     function chain(result: unknown) {
         const obj: Record<string, unknown> = {};
-        for (const m of ["select", "eq", "gte", "lt", "limit", "order"]) {
+        for (const m of [
+            "select",
+            "eq",
+            "gte",
+            "lt",
+            "limit",
+            "order",
+            "not",
+            "range",
+        ]) {
             obj[m] = vi.fn(() => obj);
         }
         obj.maybeSingle = vi.fn().mockResolvedValue(result);

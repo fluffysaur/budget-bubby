@@ -2,6 +2,7 @@
 
 import type {
     CreateRecurringItemInput,
+    Expense,
     RecurringItem,
 } from "../../types/finance";
 import {
@@ -10,7 +11,13 @@ import {
     resolveGoalLinkedStartDate,
 } from "../../lib/recurringItems";
 import { isValidUuid } from "../../lib/uuid";
-import { isMissingColumnError } from "./shared";
+import { attachPayments } from "../../lib/recurringLinks";
+import {
+    columnSupport,
+    fetchAllPages,
+    isMissingColumnError,
+    type PaginatableQuery,
+} from "./shared";
 
 import type { SupabaseContext, StorePeers } from "./context";
 
@@ -58,7 +65,38 @@ export class RecurringStore {
             .from("recurring_items")
             .select("*");
         if (error) throw error;
-        return (data || []) as RecurringItem[];
+        const items = (data || []) as RecurringItem[];
+        if (items.length === 0) return items;
+        return attachPayments(items, await this.getLinkedExpenses());
+    }
+
+    /** False until the live DB has the recurring link columns. */
+    async supportsSpendLinks(): Promise<boolean> {
+        if (columnSupport.expenseRecurringLink === undefined) {
+            const { error } = await this.ctx
+                .getClient()
+                .from("expenses")
+                .select("recurring_item_id")
+                .limit(1);
+            if (error && !isMissingColumnError(error)) throw error;
+            columnSupport.expenseRecurringLink = !error;
+        }
+        return columnSupport.expenseRecurringLink;
+    }
+
+    private async getLinkedExpenses(): Promise<Expense[]> {
+        if (!(await this.supportsSpendLinks())) return [];
+        return fetchAllPages<Expense>(
+            () =>
+                this.ctx
+                    .getClient()
+                    .from("expenses")
+                    .select(
+                        "id, date, amount, goal_id, recurring_item_id, recurring_due_on",
+                    )
+                    .not("recurring_item_id", "is", null)
+                    .order("id") as unknown as PaginatableQuery<Expense>,
+        );
     }
 
     async addRecurringItem(
@@ -125,6 +163,7 @@ export class RecurringStore {
 
         const finalUpdates: Partial<RecurringItem> = { ...updates };
         delete finalUpdates.id;
+        delete finalUpdates.payments; // read-only, built from the spends
         // Insurance/tax reduce take-home pay and never count toward a spend category
         if (updates.type && !isSpendType(updates.type)) {
             finalUpdates.category_id = null;

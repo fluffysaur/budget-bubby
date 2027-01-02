@@ -4,7 +4,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(38);
 
 -- Fixtures: two households with one member each.
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
@@ -27,6 +27,13 @@ insert into public.credit_card_statements (id, card_id, household_id, month, sta
 
 insert into public.expenses (id, household_id, payer_id, date, item, amount, remarks, is_shared, split_ratio, settled, tags) values
   ('50000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', '2026-11-02', 'Typed lunch', 20, 'My note', true, 0.5, true, '{food}');
+
+insert into public.recurring_items (id, household_id, owner_id, name, type, amount, frequency) values
+  ('70000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Demo Plan', 'subscription', 12, 'monthly'),
+  ('70000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 'Other Plan', 'subscription', 9, 'monthly');
+
+insert into public.savings_goals (id, household_id, title, target_amount, target_date) values
+  ('80000000-0000-0000-0000-00000000000a', '10000000-0000-0000-0000-00000000000a', 'Demo Goal', 1000, '2027-12-31');
 
 insert into public.inbox_items (id, household_id, member_id, merchant, merchant_key, amount, captured_at, idempotency_key, kind) values
   ('60000000-0000-0000-0000-0000000000a1', '10000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Cafe', 'cafe', 12, '2026-11-03T04:00:00Z', 'k1', 'expense'),
@@ -158,6 +165,60 @@ select throws_ok(
   $$ select public.replace_logged_expense('60000000-0000-0000-0000-0000000000b1',
        '50000000-0000-0000-0000-00000000000a', '{}') $$,
   'P0002', 'inbox_item_not_found', 'cannot replace with another household''s item');
+
+-- 8. Links to recurring items.
+select isnt(
+  public.confirm_inbox_item('60000000-0000-0000-0000-0000000000a1',
+    '{"item":"Plan","amount":12,"recurring_item_id":"70000000-0000-0000-0000-00000000000a","recurring_due_on":"2026-11-05"}'),
+  null, 'confirm with a link');
+select results_eq(
+  $$ select recurring_item_id, recurring_due_on from public.expenses where item = 'Plan' $$,
+  $$ values ('70000000-0000-0000-0000-00000000000a'::uuid, '2026-11-05'::date) $$,
+  'the link is saved');
+-- As confirmed before the link columns existed
+update public.expenses set recurring_item_id = null, recurring_due_on = null where item = 'Plan';
+update public.inbox_items
+   set previous_state = previous_state #- '{after,recurring_item_id}' #- '{after,recurring_due_on}'
+ where id = '60000000-0000-0000-0000-0000000000a1';
+select lives_ok(
+  $$ select public.undo_inbox_item('60000000-0000-0000-0000-0000000000a1') $$,
+  'a confirm from before links can still be undone');
+
+update public.expenses set amount = 20 where id = '50000000-0000-0000-0000-00000000000a';
+update public.inbox_items set status = 'pending', expense_id = null, previous_state = null
+ where id = '60000000-0000-0000-0000-0000000000a2';
+select isnt(
+  public.replace_logged_expense('60000000-0000-0000-0000-0000000000a2',
+    '50000000-0000-0000-0000-00000000000a',
+    '{"item":"Plan","amount":12,"recurring_item_id":"70000000-0000-0000-0000-00000000000a","recurring_due_on":"2026-11-05"}'),
+  null, 'replace with a link');
+select is((select recurring_item_id from public.expenses where id = '50000000-0000-0000-0000-00000000000a'),
+  '70000000-0000-0000-0000-00000000000a'::uuid, 'the logged expense is linked');
+select lives_ok(
+  $$ select public.undo_inbox_item('60000000-0000-0000-0000-0000000000a2') $$,
+  'undo the linked replace');
+select is((select recurring_item_id from public.expenses where id = '50000000-0000-0000-0000-00000000000a'),
+  null::uuid, 'undo takes the link away');
+
+select throws_ok(
+  $$ update public.expenses set recurring_item_id = '70000000-0000-0000-0000-00000000000b'
+      where id = '50000000-0000-0000-0000-00000000000a' $$,
+  null, null, 'cannot link another household''s item');
+select throws_ok(
+  $$ update public.expenses
+        set goal_id = '80000000-0000-0000-0000-00000000000a',
+            recurring_item_id = '70000000-0000-0000-0000-00000000000a'
+      where id = '50000000-0000-0000-0000-00000000000a' $$,
+  '23514', null, 'goal spending cannot also pay a recurring item');
+
+update public.expenses
+   set recurring_item_id = '70000000-0000-0000-0000-00000000000a', recurring_due_on = '2026-11-05'
+ where id = '50000000-0000-0000-0000-00000000000a';
+select lives_ok(
+  $$ delete from public.recurring_items where id = '70000000-0000-0000-0000-00000000000a' $$,
+  'an item with payments can be deleted');
+select is((select recurring_item_id from public.expenses where id = '50000000-0000-0000-0000-00000000000a'),
+  null::uuid, 'its spend stays, without the link');
 
 select * from finish();
 rollback;

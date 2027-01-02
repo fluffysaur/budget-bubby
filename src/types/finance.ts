@@ -231,6 +231,10 @@ export interface Expense {
     settled: boolean;
     tags?: string[];
     goal_id?: string | null;
+    /** The recurring item this spend pays for. Never set with goal_id. */
+    recurring_item_id?: string | null;
+    /** The due date it pays, 'YYYY-MM-DD'. */
+    recurring_due_on?: string | null;
     original_amount?: number | null;
     original_currency?: string | null;
     exchange_rate?: number | null;
@@ -277,6 +281,10 @@ export interface CreateExpenseInput {
     split_ratio?: number;
     tags?: string[];
     goal_id?: string | null;
+    /** The recurring item this spend pays for. Never set with goal_id. */
+    recurring_item_id?: string | null;
+    /** The due date it pays, 'YYYY-MM-DD'. */
+    recurring_due_on?: string | null;
     original_amount?: number | null;
     original_currency?: string | null;
     exchange_rate?: number | null;
@@ -296,6 +304,10 @@ export interface UpdateExpenseInput {
     settled?: boolean;
     tags?: string[];
     goal_id?: string | null;
+    /** The recurring item this spend pays for. Never set with goal_id. */
+    recurring_item_id?: string | null;
+    /** The due date it pays, 'YYYY-MM-DD'. */
+    recurring_due_on?: string | null;
     original_amount?: number | null;
     original_currency?: string | null;
     exchange_rate?: number | null;
@@ -495,6 +507,14 @@ export type RecurringItemType =
     "insurance" | "tax" | "subscription" | "bill" | "other";
 export type RecurringFrequency = "annually" | "monthly";
 
+/** A spend linked to a recurring item. */
+export interface RecurringPayment {
+    expense_id: string;
+    due_on: string | null; // 'YYYY-MM-DD'
+    date: string; // 'YYYY-MM-DD'
+    amount: number;
+}
+
 export interface RecurringItem {
     id: string;
     household_id: string;
@@ -516,6 +536,8 @@ export interface RecurringItem {
     goal_id?: string | null;
     /** Months after the linked goal's target_date (0 = at goal date). */
     goal_offset_months?: number | null;
+    /** Spends linked to this item. Read with the item, never saved on it. */
+    payments?: RecurringPayment[];
 }
 
 export interface CreateRecurringItemInput {

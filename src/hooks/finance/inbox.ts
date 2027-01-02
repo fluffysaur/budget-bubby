@@ -9,6 +9,7 @@ import { financeService } from "../../services/financeService";
 import { isOnline } from "../../services/offlineSyncQueue";
 import { afterInboxConfirmed } from "../../lib/inbox/inboxConfirm";
 import { invalidateDomain, keys } from "../../lib/queryKeys";
+import { uncachePayment } from "../../lib/recurringPaymentCache";
 import { optimisticallyInsertExpense } from "./expenses";
 import { useSafeQueryClient } from "./shared";
 import type { InboxEventMap } from "../../lib/inbox/inboxEvents";
@@ -174,6 +175,7 @@ function dropCachedExpense(queryClient: QueryClient, id: string | undefined) {
         without,
     );
     queryClient.setQueryData<Expense[]>(keys.expenses.every, without);
+    uncachePayment(queryClient, id);
 }
 
 function refreshInbox(queryClient: QueryClient) {

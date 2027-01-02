@@ -16,7 +16,6 @@ import {
     PageHeader,
     Button,
     Badge,
-    ConfirmModal,
     CurrencyText,
     DetailSheet,
     MetaList,
@@ -52,7 +51,9 @@ import { RenewalCalendar } from "../components/recurring/RenewalCalendar";
 import { RenewalStrip } from "../components/recurring/RenewalStrip";
 import { UpcomingChanges } from "../components/recurring/UpcomingChanges";
 import { upcomingRecurringChanges } from "../lib/recurringUpcoming";
+import { endItemOn } from "../lib/recurringLinks";
 import { AddRecurringModal } from "../components/recurring/AddRecurringModal";
+import { DeleteRecurringModal } from "../components/recurring/DeleteRecurringModal";
 import type { RecurringItem, CreateRecurringItemInput } from "../types/finance";
 import { feedback } from "../lib/delight/feedback";
 
@@ -176,6 +177,16 @@ export function RecurringPage({
         if (!deletingItem) return;
         await deleteRecurringMutation.mutateAsync(deletingItem.id);
         feedback.routine("delete");
+        setDeletingItem(null);
+    };
+
+    const handleEndItem = async () => {
+        if (!deletingItem) return;
+        await updateRecurringMutation.mutateAsync({
+            id: deletingItem.id,
+            end_date: endItemOn(deletingItem),
+        });
+        feedback.routine("edit");
         setDeletingItem(null);
     };
 
@@ -363,25 +374,12 @@ export function RecurringPage({
                     </>
                 ))}
 
-            <ConfirmModal
-                isOpen={Boolean(deletingItem)}
+            <DeleteRecurringModal
+                item={deletingItem}
                 onClose={() => setDeletingItem(null)}
-                onConfirm={handleConfirmDelete}
-                title="Delete Recurring?"
-                variant="danger"
-                confirmLabel="Delete"
-            >
-                {deletingItem && (
-                    <p className="wrap-break-word text-sm text-(--text-ink)">
-                        {deletingItem.name},{" "}
-                        <CurrencyText amount={deletingItem.amount} />{" "}
-                        {deletingItem.frequency === "monthly"
-                            ? "a month"
-                            : "a year"}
-                        .
-                    </p>
-                )}
-            </ConfirmModal>
+                onEnd={handleEndItem}
+                onDelete={handleConfirmDelete}
+            />
 
             {/* Add / Edit Recurring Modal */}
             <AddRecurringModal

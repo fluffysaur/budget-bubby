@@ -14,6 +14,7 @@ import {
     getFilterTags,
 } from "../../lib/expenseFilter";
 import { normalizeExpenseTags } from "../../lib/expenseFormDraft";
+import { recurringLinkFields } from "../../lib/recurringLinks";
 import { PartialBulkAddError } from "../bulkAddError";
 import {
     isMissingColumnError,
@@ -146,6 +147,8 @@ export class ExpensesStore {
             settled: false,
             tags: normalizeExpenseTags(input.tags),
             goal_id: input.goal_id || null,
+            // Only when linked, so an unmigrated DB never sees these columns
+            ...recurringLinkFields(input),
             original_amount:
                 input.original_amount !== undefined
                     ? input.original_amount
@@ -216,6 +219,7 @@ export class ExpensesStore {
                 settled: false,
                 tags: normalizeExpenseTags(input.tags),
                 goal_id: input.goal_id || null,
+                ...recurringLinkFields(input),
                 original_amount:
                     input.original_amount !== undefined
                         ? input.original_amount
