@@ -5,6 +5,7 @@
  */
 
 import type { CreditCard, CreditCardStatement } from "../types/finance";
+import { isCardClosed } from "./closing";
 import {
     addMonths,
     clampDueDay,
@@ -47,6 +48,27 @@ export function getLatestClosedMonth(card: CreditCard, today: string): string {
         : addMonths(month, -1);
 }
 
+/**
+ * The month whose statement can still be logged for a closed card, or null.
+ * Spends made before closing can still be billed on the next statement date,
+ * so that is the last one; an unlogged statement from before closing is first.
+ */
+export function lastStatementMonth(
+    card: CreditCard,
+    statements: readonly CreditCardStatement[],
+): string | null {
+    if (!card.closed_at) return null;
+    const isLogged = (month: string) =>
+        statements.some((s) => s.card_id === card.id && s.month === month);
+    const latest = getLatestClosedMonth(card, card.closed_at);
+    const last =
+        getStatementDate(latest, card.billing_day) === card.closed_at
+            ? latest
+            : addMonths(latest, 1);
+    if (isLogged(last)) return null;
+    return isLogged(latest) ? last : latest;
+}
+
 /** Cycle for a specific card + month; `statement` overrides computed values. */
 export function getCardCycle(
     card: CreditCard,
@@ -72,7 +94,8 @@ export function getCardCycle(
 
 /**
  * Every unpaid cycle, sorted by due date: the latest closed cycle of each
- * active card (computed when unlogged) plus any older logged unpaid statements.
+ * open card (computed when unlogged) plus any older logged unpaid statements.
+ * A closed card has only its logged unpaid statements: nothing new is billed.
  *
  * Policy: every logged unpaid statement counts until marked paid, even when a
  * newer statement is logged on the same card. Statements are tracked as
@@ -89,10 +112,17 @@ export function getUnpaidCardCycles(
     const cycles: CardCycle[] = [];
 
     for (const card of cards) {
-        if (!card.is_active) continue;
         if (memberId && card.owner_id && card.owner_id !== memberId) continue;
 
         const own = statements.filter((s) => s.card_id === card.id);
+        if (isCardClosed(card)) {
+            for (const s of own) {
+                if (!s.is_paid) {
+                    cycles.push(getCardCycle(card, s.month, s, today));
+                }
+            }
+            continue;
+        }
         const latestMonth = getLatestClosedMonth(card, today);
         const latest = own.find((s) => s.month === latestMonth) ?? null;
 
@@ -112,7 +142,7 @@ export function getUnpaidCardCycles(
 }
 
 /**
- * Total amount owed across every logged unpaid statement on active cards.
+ * Total amount owed across every logged unpaid statement, closed cards too.
  * Built on `getUnpaidCardCycles` so Home, Accounts menu and Credit Cards
  * always agree on which logged statements are unpaid.
  */

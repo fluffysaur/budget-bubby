@@ -181,6 +181,8 @@ function billView(item: InboxItem, input: SortViewInput): SortView {
     const match = matchPaymentCard(
         { card_name: payee, merchant: item.merchant },
         input.cards,
+        input.statements,
+        input.today,
     );
     const pickedId = input.pickedCards[item.id];
     const picked = input.cards.find((c) => c.id === pickedId);

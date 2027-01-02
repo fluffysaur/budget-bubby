@@ -122,6 +122,22 @@ beforeEach(() => {
 });
 
 describe("SectionMenu", () => {
+    it("still counts the unpaid bill of a closed card", () => {
+        const closed = {
+            ...card("c1"),
+            is_active: false,
+            closed_at: "2026-11-02",
+        };
+        data.queries.cards = [closed];
+        data.queries.statements = [
+            { ...statement("c1", "2026-11", "2026-11-18"), card: closed },
+        ];
+        renderMenu("accounts");
+        const cards = row(/credit cards/i);
+        expect(cards).toHaveTextContent("S$100");
+        expect(cards).toHaveTextContent("1 overdue");
+    });
+
     it("shows only rows on the Accounts menu, with Balances first", () => {
         renderMenu("accounts");
         expect(screen.queryByTestId("net-worth-header")).toBeNull();

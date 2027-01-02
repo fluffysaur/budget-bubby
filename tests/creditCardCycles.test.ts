@@ -3,9 +3,13 @@ import {
     getStatementDate,
     getLatestClosedMonth,
     getUnpaidCardCycles,
+    lastStatementMonth,
     sumUnpaidCardBills,
 } from "../src/lib/creditCardCycles";
-import { checkPendingCreditCardDueReminders } from "../src/lib/reminders/rules";
+import {
+    checkMissingCreditCardStatements,
+    checkPendingCreditCardDueReminders,
+} from "../src/lib/reminders/rules";
 import type { CreditCard, CreditCardStatement } from "../src/types/finance";
 
 const card = (over: Partial<CreditCard> = {}): CreditCard => ({
@@ -113,10 +117,24 @@ describe("getUnpaidCardCycles", () => {
         expect(cycles[0].daysUntilDue).toBeLessThan(0);
     });
 
-    it("ignores inactive cards", () => {
+    it("expects no new statement from a closed card", () => {
         expect(
             getUnpaidCardCycles([card({ is_active: false })], [], "2026-11-12"),
         ).toEqual([]);
+    });
+
+    it("keeps a closed card's logged bills until they are paid", () => {
+        const closed = card({ is_active: false, closed_at: "2026-11-12" });
+        const older = stmt({ id: "older", month: "2026-09" });
+        const latest = stmt({ id: "latest", month: "2026-11" });
+        const on = (...list: CreditCardStatement[]) =>
+            getUnpaidCardCycles([closed], list, "2026-11-12").map(
+                (c) => c.month,
+            );
+        expect(on(older, latest)).toEqual(["2026-09", "2026-11"]);
+        // Never an unlogged cycle in its place
+        expect(on(older)).toEqual(["2026-09"]);
+        expect(on({ ...older, is_paid: true })).toEqual([]);
     });
 
     it("sorts by due date across cards", () => {
@@ -177,6 +195,42 @@ describe("checkPendingCreditCardDueReminders", () => {
                 [5, 1, 0],
             ),
         ).toEqual([]);
+    });
+});
+
+describe("closed card statements", () => {
+    // Billing day 10
+    const closed = card({ is_active: false, closed_at: "2026-11-12" });
+
+    it("never asks for a statement", () => {
+        const list = [closed, card({ id: "c2", is_active: false })];
+        expect(
+            checkPendingCreditCardDueReminders(list, [], "2026-11-29"),
+        ).toEqual([]);
+        expect(checkMissingCreditCardStatements(list, [], "2026-12-15")).toEqual(
+            [],
+        );
+    });
+
+    it("allows one last statement, after any missed before closing", () => {
+        const nov = stmt({ month: "2026-11" });
+        const dec = stmt({ month: "2026-12" });
+        expect(lastStatementMonth(closed, [])).toBe("2026-11");
+        expect(lastStatementMonth(closed, [nov])).toBe("2026-12");
+        expect(lastStatementMonth(closed, [nov, dec])).toBeNull();
+        expect(lastStatementMonth(closed, [dec])).toBeNull();
+    });
+
+    it("ends with that day's statement when closed on the billing day", () => {
+        const onBillingDay = { ...closed, closed_at: "2026-11-10" };
+        expect(lastStatementMonth(onBillingDay, [])).toBe("2026-11");
+        expect(
+            lastStatementMonth(onBillingDay, [stmt({ month: "2026-11" })]),
+        ).toBeNull();
+    });
+
+    it("has none for an open card", () => {
+        expect(lastStatementMonth(card(), [])).toBeNull();
     });
 });
 
@@ -274,7 +328,7 @@ describe("sumUnpaidCardBills", () => {
         ).toBe(0);
     });
 
-    it("agrees with getUnpaidCardCycles in Combined and personal views and ignores inactive cards", () => {
+    it("agrees with getUnpaidCardCycles in Combined and personal views and counts a closed card's bill", () => {
         const allCards = [mine, partner, joint, inactive];
         const allStmts = [
             stmt({
@@ -307,16 +361,16 @@ describe("sumUnpaidCardBills", () => {
             }),
         ];
 
-        // Combined: mine (120) + partner (250) + joint (80) = 450 (inactive ignored)
+        // Combined: mine (120) + partner (250) + joint (80) + closed (999) = 1449
         const combinedHome = getUnpaidCardCycles(
             allCards,
             allStmts,
             "2026-11-12",
         ).reduce((acc, c) => acc + (c.amount ?? 0), 0);
-        expect(sumUnpaidCardBills(allCards, allStmts, "2026-11-12")).toBe(450);
-        expect(combinedHome).toBe(450);
+        expect(sumUnpaidCardBills(allCards, allStmts, "2026-11-12")).toBe(1449);
+        expect(combinedHome).toBe(1449);
 
-        // Personal m1: mine (120) + joint (80) = 200
+        // Personal m1: mine (120) + joint (80) + closed (999) = 1199
         const m1Home = getUnpaidCardCycles(
             allCards,
             allStmts,
@@ -324,8 +378,8 @@ describe("sumUnpaidCardBills", () => {
             "m1",
         ).reduce((acc, c) => acc + (c.amount ?? 0), 0);
         expect(sumUnpaidCardBills(allCards, allStmts, "2026-11-12", "m1")).toBe(
-            200,
+            1199,
         );
-        expect(m1Home).toBe(200);
+        expect(m1Home).toBe(1199);
     });
 });

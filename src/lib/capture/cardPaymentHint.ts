@@ -12,7 +12,7 @@ import type {
     MerchantRule,
 } from "../../types/finance";
 import { detectBank } from "./bankParsers";
-import { bankKey, planStatementPayment } from "./cardPaymentMatch";
+import { bankKey, payableCards, planStatementPayment } from "./cardPaymentMatch";
 
 /** Why it looks like a card payment, strongest first. */
 export type CardPaymentHint =
@@ -99,17 +99,17 @@ export function findCardPaymentHint({
     if (item.source?.split("_").includes("wallet")) return null;
 
     const name = item.merchant.trim();
-    const active = cards.filter((c) => c.is_active);
+    const payable = payableCards(cards, statements, today);
     const isUnnamed = UNNAMED.test(name);
     const isBank = !isUnnamed && isOnlyBankWords(name);
     const payeeBank = isBank ? bankKey(detectBank(name)) : null;
     const ofBank = payeeBank
-        ? active.filter((c) => bankKey(c.bank) === payeeBank)
+        ? payable.filter((c) => bankKey(c.bank) === payeeBank)
         : [];
 
     if (isBank || !isKnownShop) {
         const owed = findCardOwing(
-            ofBank.length > 0 ? ofBank : active,
+            ofBank.length > 0 ? ofBank : payable,
             statements,
             amount,
             today,

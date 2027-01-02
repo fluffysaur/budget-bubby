@@ -36,6 +36,7 @@ import {
 } from "../financialFormulas";
 import { DEFAULT_PAYDAY_DAY, getSetAsideItems } from "../setAside";
 import type { GoalStatusChange } from "../roadmap/alerts";
+import { isCardClosed } from "../closing";
 import { getUnpaidCardCycles } from "../creditCardCycles";
 import { collectFeedEvents } from "../bubby/sources";
 import { deriveCondition, type BubbyMood } from "../bubby/body";
@@ -375,7 +376,8 @@ function ccDueRow(
 
 /**
  * 3. Unpaid credit card statements. One reminder per stage: each configured
- * offset (days before due) reached, then overdue until it is paid.
+ * offset (days before due) reached, then overdue until it is paid. A closed
+ * card's bill is still owed, so it reminds too.
  */
 export function checkCreditCardDueReminders(
     statements: CreditCardStatement[],
@@ -391,8 +393,6 @@ export function checkCreditCardDueReminders(
 
     for (const stmt of statements) {
         if (stmt.is_paid || !stmt.due_date) continue;
-        // A closed card's old bill would otherwise stay overdue for good
-        if (stmt.card?.is_active === false) continue;
         // Card owner only
         if (memberId && stmt.card?.owner_id && stmt.card.owner_id !== memberId)
             continue;
@@ -498,7 +498,7 @@ export function checkMissingCreditCardStatements(
     const reminders: AppReminder[] = [];
 
     for (const card of cards) {
-        if (!card.is_active) continue;
+        if (isCardClosed(card)) continue;
         if (memberId && card.owner_id && card.owner_id !== memberId) continue;
         const effectiveBillingDay = clampDueDay(
             card.billing_day,

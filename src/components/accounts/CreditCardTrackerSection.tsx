@@ -60,6 +60,7 @@ import { CreditCardHero } from "./CreditCardHero";
 import { CreditCardTile } from "./CreditCardTile";
 import { CreditCardDetailSheet } from "./CreditCardDetailSheet";
 import { getRelativeDueLabel, type CreditCardEntry } from "./creditCardEntry";
+import { isCardClosed } from "../../lib/closing";
 import {
     getCardCycle,
     getLatestClosedMonth,
@@ -169,7 +170,14 @@ export function CreditCardTrackerSection({
     const todayStr = getTodayDateString();
 
     const cardEntries = useMemo<CreditCardEntry[]>(() => {
-        return filteredCards.map((card) => {
+        // A closed card stays only in the past months it has a statement for
+        const shown = filteredCards.filter(
+            (card) =>
+                !isCardClosed(card) ||
+                (viewMode === "month" &&
+                    statementByKey.has(`${card.id}:${selectedMonth}`)),
+        );
+        return shown.map((card) => {
             const cardMonth =
                 viewMode === "active"
                     ? getLatestClosedMonth(card, todayStr)
@@ -204,8 +212,7 @@ export function CreditCardTrackerSection({
             dueSum += statement.statement_amount;
             unpaidSum += statement.statement_amount;
         }
-        for (const { card, stmt } of cardEntries) {
-            if (isActiveView && !card.is_active) continue;
+        for (const { stmt } of cardEntries) {
             if (stmt) {
                 dueSum += stmt.statement_amount;
                 if (stmt.is_paid) {
@@ -381,7 +388,9 @@ export function CreditCardTrackerSection({
                 statements failed to load: S$0.00 unpaid would be wrong. */}
             {(!cardsError || Boolean(cardsData)) &&
                 (!statementsError || Boolean(statementsData)) &&
-                (isLoading || filteredCards.length > 0) && (
+                (isLoading ||
+                    cardEntries.length > 0 ||
+                    (isActiveView && allOlderUnpaid.length > 0)) && (
                     <div
                         className={
                             statementsPlaceholder
@@ -394,7 +403,7 @@ export function CreditCardTrackerSection({
                             billed={totalBillDue}
                             paid={totalPaid}
                             unpaid={totalUnpaid}
-                            cardCount={filteredCards.length}
+                            cardCount={cardEntries.length}
                             label={
                                 viewMode === "active"
                                     ? "Unpaid"
@@ -478,7 +487,7 @@ export function CreditCardTrackerSection({
                 >
                     {isLoading ? (
                         <CreditCardListSkeleton />
-                    ) : filteredCards.length === 0 ? (
+                    ) : cardEntries.length === 0 ? (
                         <Card className="flex flex-col items-center text-center">
                             <CreditCardIcon className="h-10 w-10 text-(--text-faint) mb-3" />
                             <h3 className="text-sm font-bold text-(--text-ink)">

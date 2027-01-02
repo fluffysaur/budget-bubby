@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { findCardPaymentHint } from "../capture/cardPaymentHint";
 import {
     matchPaymentCard,
     paidStatementFields,
@@ -76,6 +77,47 @@ describe("matchPaymentCard", () => {
                 [rewards, dbs, closed],
             ),
         ).toEqual({ status: "none", options: [rewards, dbs] });
+    });
+});
+
+describe("a closed card that still owes", () => {
+    const today = "2026-12-10";
+    const owed = statement({ card_id: "old" });
+    const alert = { card_name: "UOB ••9999", merchant: "UOB card" };
+
+    it("matches the payment of its unpaid bill", () => {
+        expect(
+            matchPaymentCard(alert, [rewards, closed], [owed], today),
+        ).toEqual({ status: "matched", card: closed });
+    });
+
+    it("stops matching once the bill is paid", () => {
+        expect(
+            matchPaymentCard(
+                alert,
+                [rewards, closed],
+                [{ ...owed, is_paid: true }],
+                today,
+            ),
+        ).toEqual({ status: "none", options: [rewards] });
+    });
+
+    it("is offered when a spend is for the amount it owes", () => {
+        const hint = (statements: CreditCardStatement[]) =>
+            findCardPaymentHint({
+                item: {
+                    merchant: "Transfer",
+                    amount: 1500,
+                    currency: "SGD",
+                    source: null,
+                } as never,
+                cards: [rewards, closed],
+                statements,
+                isKnownShop: false,
+                today,
+            });
+        expect(hint([owed])).toEqual({ kind: "amount", card: closed });
+        expect(hint([{ ...owed, is_paid: true }])).toBeNull();
     });
 });
 
