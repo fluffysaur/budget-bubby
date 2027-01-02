@@ -23,6 +23,8 @@ import {
     isBufferCategory,
     isSpendableCategory,
 } from "../../lib/financialFormulas";
+import { getActiveArchive } from "../../lib/categoryArchives";
+import { formatShortMonth } from "../../lib/dateUtils";
 import { getRecurringMonthlyShare } from "../../lib/recurringItems";
 import type {
     BaseBudgetProfile,
@@ -120,6 +122,15 @@ export function AllocationSheet({
     const canEdit = !readOnly && !isBuffer;
     const showSteppers = canEdit && editors.length > 0;
     const isDirty = showSteppers && hasEdits;
+
+    // Archived from next month: this month keeps it, but there is no plan to edit
+    const archivedFrom =
+        category && people.length === 0
+            ? members.map((m) => getActiveArchive(category, m.id)?.from_month)
+            : [];
+    const isArchived =
+        archivedFrom.length > 0 &&
+        archivedFrom.every((month) => Boolean(month));
 
     const openEditor = (memberId?: string) => {
         onClose();
@@ -220,7 +231,13 @@ export function AllocationSheet({
                             );
                         })}
 
-                    {canEdit && editors.length === 0 && (
+                    {canEdit && isArchived && (
+                        <p className="text-sm text-(--text-muted)">
+                            Archived since {formatShortMonth(archivedFrom[0]!)}.
+                        </p>
+                    )}
+
+                    {canEdit && !isArchived && editors.length === 0 && (
                         <div className="flex items-center justify-between gap-3">
                             <p className="min-w-0 flex-1 text-sm text-(--text-muted)">
                                 {people.length > 0

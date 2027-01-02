@@ -87,8 +87,10 @@ export function planCategoryArchive({
     else if (category.member_id && category.member_id !== memberId)
         problem = "category_not_yours";
     else if (isBufferName(category.name)) problem = "buffer_category";
-    else if (getActiveArchive(category, memberId)) problem = "category_archived";
-    else if (!findMemberBuffer(categories, memberId)) problem = "buffer_missing";
+    else if (getActiveArchive(category, memberId))
+        problem = "category_archived";
+    else if (!findMemberBuffer(categories, memberId))
+        problem = "buffer_missing";
 
     return {
         problem,
@@ -106,4 +108,48 @@ export function planCategoryArchive({
             (c) => c.id !== categoryId,
         ),
     };
+}
+
+export interface ArchiveShare {
+    category: Category;
+    /** Share of the saved plan, 0-100. */
+    percent: number;
+}
+
+/**
+ * The saved plan now and once the category is gone, in list order with Buffer
+ * last. Archiving writes the saved plan, so edits not saved yet don't count.
+ */
+export function archiveShares(
+    categories: readonly Category[],
+    allocations: readonly {
+        category_id: string;
+        target_percentage: number;
+    }[],
+    categoryId: string,
+): { before: ArchiveShare[]; after: ArchiveShare[] } {
+    const saved = new Map(
+        allocations.map((a) => [
+            a.category_id,
+            Number(a.target_percentage) * 100 || 0,
+        ]),
+    );
+    const before = [...categories]
+        .sort(
+            (a, b) =>
+                Number(isBufferName(a.name)) - Number(isBufferName(b.name)),
+        )
+        .map((category) => ({
+            category,
+            percent: saved.get(category.id) ?? 0,
+        }));
+    const freed = saved.get(categoryId) ?? 0;
+    const after = before
+        .filter((s) => s.category.id !== categoryId)
+        .map((s) =>
+            isBufferName(s.category.name)
+                ? { ...s, percent: s.percent + freed }
+                : s,
+        );
+    return { before, after };
 }

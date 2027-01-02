@@ -5,7 +5,7 @@
  * steps, and the ⋯ menu.
  */
 
-import { Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
+import { Archive, Lock, LockOpen, Pencil, Trash2 } from "lucide-react";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatShare } from "../../lib/shareSteps";
 import type { Category } from "../../types/finance";
@@ -34,6 +34,9 @@ export interface AllocationRowProps {
     onPercentChange: (id: string, percent: number) => void;
     onDollarChange: (id: string, raw: string) => void;
     onEdit: (category: Category) => void;
+    /** What the menu offers to take the category away, if anything. */
+    removal: "archive" | "delete" | null;
+    onRequestArchive: (id: string) => void;
     onRequestDelete: (id: string) => void;
     onConfirmDelete: (id: string) => void;
     onCancelDelete: () => void;
@@ -53,6 +56,8 @@ export function AllocationRow({
     onPercentChange,
     onDollarChange,
     onEdit,
+    removal,
+    onRequestArchive,
     onRequestDelete,
     onConfirmDelete,
     onCancelDelete,
@@ -145,13 +150,33 @@ export function AllocationRow({
                                     icon: <Pencil className="h-4 w-4" />,
                                     onSelect: () => onEdit(cat),
                                 },
-                                {
-                                    id: "delete",
-                                    label: "Delete",
-                                    icon: <Trash2 className="h-4 w-4" />,
-                                    destructive: true,
-                                    onSelect: () => onRequestDelete(cat.id),
-                                },
+                                ...(removal === "archive"
+                                    ? [
+                                          {
+                                              id: "archive",
+                                              label: "Archive",
+                                              icon: (
+                                                  <Archive className="h-4 w-4" />
+                                              ),
+                                              onSelect: () =>
+                                                  onRequestArchive(cat.id),
+                                          },
+                                      ]
+                                    : []),
+                                ...(removal === "delete"
+                                    ? [
+                                          {
+                                              id: "delete",
+                                              label: "Delete",
+                                              icon: (
+                                                  <Trash2 className="h-4 w-4" />
+                                              ),
+                                              destructive: true,
+                                              onSelect: () =>
+                                                  onRequestDelete(cat.id),
+                                          },
+                                      ]
+                                    : []),
                             ]}
                         />
                     </>
