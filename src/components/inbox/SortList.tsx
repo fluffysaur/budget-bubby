@@ -5,7 +5,7 @@
  * "Paying a card?" is answered under its row.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Repeat, Tag, X } from "lucide-react";
 import { feedback } from "../../lib/delight/feedback";
 import { haptics } from "../../lib/haptics";
@@ -33,6 +33,8 @@ export interface SortListProps {
     members: readonly HouseholdMember[];
     /** What went wrong, by item id. */
     errors: Readonly<Record<string, string>>;
+    /** Your halves of shared spends, listed before what is ready. */
+    halves?: ReactNode;
     /** The card that was open, scrolled into view when the list opens. */
     startAt?: string;
     onOpen: (id: string) => void;
@@ -61,6 +63,7 @@ export function SortList({
     categories,
     members,
     errors,
+    halves,
     startAt,
     onOpen,
     onPickCategory,
@@ -86,86 +89,93 @@ export function SortList({
             className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 pt-2 pb-6"
         >
             {groups.map((group) => (
-                <section key={group.id} aria-label={groupTitle(group)}>
-                    <div className="flex min-h-11 items-center justify-between gap-2">
-                        <h3 className="section-title">
-                            {groupTitle(group)}{" "}
-                            <span className="text-(--text-muted)">
-                                {group.views.length}
-                            </span>
-                        </h3>
-                        {group.id === "duplicates" && (
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                className="shrink-0"
-                                onClick={onDiscardAllNew}
-                            >
-                                {`Discard ${group.views.length} new`}
-                            </Button>
-                        )}
-                    </div>
-                    <ul className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-subtle) bg-(--bg-card) shadow-slab">
-                        {group.views.map((view) => (
-                            <li key={view.item.id} data-item-id={view.item.id}>
-                                {view.duplicate ? (
-                                    <div className="space-y-2 bg-(--pastel-butter-light) p-2.5">
-                                        <DuplicateTickets
+                <Fragment key={group.id}>
+                    {group.id === "ready" && halves}
+                    <section aria-label={groupTitle(group)}>
+                        <div className="flex min-h-11 items-center justify-between gap-2">
+                            <h3 className="section-title">
+                                {groupTitle(group)}{" "}
+                                <span className="text-(--text-muted)">
+                                    {group.views.length}
+                                </span>
+                            </h3>
+                            {group.id === "duplicates" && (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    className="shrink-0"
+                                    onClick={onDiscardAllNew}
+                                >
+                                    {`Discard ${group.views.length} new`}
+                                </Button>
+                            )}
+                        </div>
+                        <ul className="divide-y divide-(--border-subtle) overflow-hidden rounded-[22px] border border-(--border-subtle) bg-(--bg-card) shadow-slab">
+                            {group.views.map((view) => (
+                                <li
+                                    key={view.item.id}
+                                    data-item-id={view.item.id}
+                                >
+                                    {view.duplicate ? (
+                                        <div className="space-y-2 bg-(--pastel-butter-light) p-2.5">
+                                            <DuplicateTickets
+                                                view={view}
+                                                today={today}
+                                                categories={categories}
+                                                members={members}
+                                                onKeep={(side) =>
+                                                    onKeep(view.item.id, side)
+                                                }
+                                            />
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="min-w-0 text-xs font-semibold text-(--tone-near-text)">
+                                                    Tap the one to keep
+                                                </span>
+                                                <Button
+                                                    variant="secondary"
+                                                    className="shrink-0 bg-(--bg-card)"
+                                                    onClick={() =>
+                                                        onKeepBoth(view.item.id)
+                                                    }
+                                                >
+                                                    Keep both
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <SortRow
                                             view={view}
                                             today={today}
-                                            categories={categories}
-                                            members={members}
-                                            onKeep={(side) =>
-                                                onKeep(view.item.id, side)
-                                            }
+                                            category={categories.get(
+                                                view.draft.categoryId,
+                                            )}
+                                            error={errors[view.item.id]}
+                                            onOpen={onOpen}
+                                            onPickCategory={onPickCategory}
+                                            onBlocked={onBlocked}
+                                            onCommit={onCommit}
                                         />
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="min-w-0 text-xs font-semibold text-(--tone-near-text)">
-                                                Tap the one to keep
-                                            </span>
-                                            <Button
-                                                variant="secondary"
-                                                className="shrink-0 bg-(--bg-card)"
-                                                onClick={() =>
-                                                    onKeepBoth(view.item.id)
+                                    )}
+                                    {!view.duplicate && view.hint && (
+                                        <div className="bg-(--bg-card) px-2.5 pb-2.5">
+                                            <KindAnswers
+                                                name={
+                                                    view.draft.item ||
+                                                    view.item.merchant
                                                 }
-                                            >
-                                                Keep both
-                                            </Button>
+                                                onAnswer={(kind) =>
+                                                    onKind(view.item.id, kind)
+                                                }
+                                            />
                                         </div>
-                                    </div>
-                                ) : (
-                                    <SortRow
-                                        view={view}
-                                        today={today}
-                                        category={categories.get(
-                                            view.draft.categoryId,
-                                        )}
-                                        error={errors[view.item.id]}
-                                        onOpen={onOpen}
-                                        onPickCategory={onPickCategory}
-                                        onBlocked={onBlocked}
-                                        onCommit={onCommit}
-                                    />
-                                )}
-                                {!view.duplicate && view.hint && (
-                                    <div className="bg-(--bg-card) px-2.5 pb-2.5">
-                                        <KindAnswers
-                                            name={
-                                                view.draft.item ||
-                                                view.item.merchant
-                                            }
-                                            onAnswer={(kind) =>
-                                                onKind(view.item.id, kind)
-                                            }
-                                        />
-                                    </div>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </section>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                </Fragment>
             ))}
+            {!groups.some((g) => g.id === "ready") && halves}
         </div>
     );
 }

@@ -9,7 +9,6 @@ import {
     addHalvesToSummary,
     categoriesToAskAbout,
     findHalvesToSort,
-    HALVES_IN_SORT,
     supportsYourHalf,
 } from "../../lib/inbox/yourHalf";
 import { useOptionalHousehold } from "../../context/HouseholdContext";
@@ -91,15 +90,15 @@ export function useHalvesToSort(
 
 /**
  * Everything waiting in the signed-in member's Sort, for badges and counts:
- * captures, plus halves once `HALVES_IN_SORT` is on. Nothing until both are
- * known, so a count never rises just from loading.
+ * captures and halves. Nothing until both are known, so a count never rises
+ * just from loading.
  */
 export function useSortSummary(): {
     data: InboxSummary | undefined;
     isPending: boolean;
 } {
     const inbox = useInboxSummary();
-    const { halves, isLoading } = useHalvesToSort({ enabled: HALVES_IN_SORT });
+    const { halves, isLoading } = useHalvesToSort();
     const { me } = useLoggedInMember();
     const memberId = me?.id ?? "";
     const data = useMemo(
@@ -147,11 +146,13 @@ async function takeHalves(
 
 /** Only these: other cards may have been sorted in the meantime. */
 function putHalvesBack(queryClient: QueryClient, halves: readonly Expense[]) {
-    queryClient.setQueriesData<Expense[]>({ queryKey: unsortedKey }, (old) =>
-        old && [
-            ...old,
-            ...halves.filter((half) => !old.some((e) => e.id === half.id)),
-        ],
+    queryClient.setQueriesData<Expense[]>(
+        { queryKey: unsortedKey },
+        (old) =>
+            old && [
+                ...old,
+                ...halves.filter((half) => !old.some((e) => e.id === half.id)),
+            ],
     );
 }
 

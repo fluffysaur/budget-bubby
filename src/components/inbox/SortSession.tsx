@@ -55,16 +55,21 @@ import {
 } from "../../lib/inbox/inboxEvents";
 import {
     buildSortViews,
-    cardAfter,
     groupSortViews,
     namesUsedBefore,
     orderViews,
     recurringDraftPatch,
-    sortOrder,
     type NewStatementDraft,
     type SortView,
     hasKnownRate,
 } from "../../lib/inbox/sortViews";
+import {
+    buildQueue,
+    entryAfter,
+    settleOrder,
+    type QueueEntry,
+} from "../../lib/inbox/sortQueue";
+import { getHalfChoices, isHalfGone } from "../../lib/inbox/yourHalf";
 import {
     NO_SPLIT,
     applySplit,
@@ -105,6 +110,8 @@ import { EmptyStateCard } from "../ui/EmptyStateCard";
 import { QueryErrorAlert } from "../ui/QueryErrorAlert";
 import { SegmentedTabs } from "../ui/SegmentedTabs";
 import type { KeepSide } from "./DuplicateTickets";
+import { HalfCard, HalfTurn } from "./HalfCard";
+import { HalfList } from "./HalfList";
 import { SortCard } from "./SortCard";
 import {
     SortDeck,
@@ -117,12 +124,15 @@ import { SortFaceOff } from "./SortFaceOff";
 import { SortList } from "./SortList";
 import { formatCaptured } from "./SortParts";
 import { SortToast, type SortToastMessage } from "./SortToast";
+import { useSortHalves, type HalfSort } from "./useSortHalves";
 
 /** A failed save brings its card back, so the general error toast stays away. */
 const SHOWS_OWN_ERRORS = { quiet: true };
 
 export interface SortSources {
     items: InboxItem[];
+    /** Shared spends waiting for your category. */
+    halves: Expense[];
     today: string;
     members: HouseholdMember[];
     categories: Category[];
@@ -161,16 +171,19 @@ export const EMPTY_SORT_EDITS: SortEdits = {
 /** One finished choice, newest last. */
 interface Done {
     key: number;
-    kind: "saved" | "discarded" | "kept";
+    kind: "saved" | "discarded" | "kept" | "half";
     items: InboxItem[];
     /** The way the card left, and comes back. */
     direction: SwipeDirection;
     /** Null when it can't be reversed (before the undo migration). */
-    undo: "discard" | "confirm" | "dismiss" | null;
+    undo: "discard" | "confirm" | "dismiss" | "half" | null;
     /** The card to show again after an undo. */
     focusId: string;
     /** Cached copies of the expense it created. */
     expenseId?: string;
+    half?: HalfSort;
+    /** Other halves "Always" sorted along with it. */
+    alsoSorted?: number;
 }
 
 /** What Retry repeats on a card that came back. */
@@ -396,11 +409,24 @@ export function SortSession({
         ],
     );
     const groups = useMemo(() => groupSortViews(views), [views]);
+    const yours = useSortHalves(sources.halves, categories);
     /** Fixed while on the cards, so an edit never moves the card you are on. */
-    const [order, setOrder] = useState(() => sortOrder(groups));
+    const [order, setOrder] = useState(() =>
+        settleOrder(
+            groups,
+            yours.halves.map((h) => h.id),
+        ),
+    );
     const deck = useMemo(() => orderViews(views, order), [views, order]);
-    const top = deck.find((v) => v.item.id === activeId) ?? deck[0];
-    const next = top && cardAfter(deck, top.item.id);
+    const queue = useMemo(
+        () => buildQueue(deck, yours.halves, order),
+        [deck, yours.halves, order],
+    );
+    const current = queue.find((e) => e.id === activeId) ?? queue[0];
+    /** The capture on top; not set while a half is. */
+    const top = current?.view;
+    const next = current && entryAfter(queue, current.id);
+    const toSort = items.length + yours.halves.length;
     const lastDone = history[history.length - 1];
     const canUndo = Boolean(lastDone?.undo);
 
@@ -418,12 +444,12 @@ export function SortSession({
 
     // Inbox Zero: pending went to 0 while the sheet is open
     useEffect(() => {
-        if (isOpen) tracker.update(items.length, getTodayDateString());
-    }, [isOpen, items.length, tracker]);
+        if (isOpen) tracker.update(toSort, getTodayDateString());
+    }, [isOpen, toSort, tracker]);
 
     const latest = useRef({
         views,
-        deck,
+        queue,
         history,
         topId: top?.item.id,
         itemCount: 0,
@@ -431,7 +457,7 @@ export function SortSession({
     useLayoutEffect(() => {
         latest.current = {
             views,
-            deck,
+            queue,
             history,
             topId: top?.item.id,
             itemCount: items.length,
@@ -442,6 +468,7 @@ export function SortSession({
     }, []);
     const viewOf = (id: string) =>
         latest.current.views.find((v) => v.item.id === id);
+    const idAfter = (id: string) => entryAfter(latest.current.queue, id)?.id;
 
     // ---- Saving, discarding and undoing ----
 
@@ -451,7 +478,7 @@ export function SortSession({
             setToast({ ...message, key });
             toastTimer.current = setTimeout(
                 () => setToast(null),
-                message.price
+                message.price || message.action
                     ? PRICE_TOAST_MS
                     : message.canUndo
                       ? TOAST_MS
@@ -597,7 +624,7 @@ export function SortSession({
 
     const save = (view: SortView, via: "swipe" | "button" | "edit") => {
         const { item, draft, payment } = view;
-        const after = cardAfter(latest.current.deck, item.id)?.item.id;
+        const after = idAfter(item.id);
         const undo = canUndoConfirm(item) ? "confirm" : null;
         const remembers = Boolean(view.answered) && canRememberKind(item);
         const base = {
@@ -798,7 +825,7 @@ export function SortSession({
         const view = viewOf(id);
         const duplicate = view?.duplicate;
         if (!view || !duplicate) return;
-        const after = cardAfter(latest.current.deck, id)?.item.id;
+        const after = idAfter(id);
         if (side === "other") {
             const twin =
                 duplicate.kind === "captured" ? duplicate.view : undefined;
@@ -877,9 +904,92 @@ export function SortSession({
                 [view.item],
                 "discarded",
                 `Discarded ${view.draft.item || view.item.merchant}`,
-                cardAfter(latest.current.deck, id)?.item.id,
+                idAfter(id),
             );
         }
+    };
+
+    // ---- Your half of a shared spend ----
+
+    const sortHalf = (expense: Expense, categoryId: string) => {
+        const sorting = yours.sort(expense, categoryId);
+        const { remember } = sorting;
+        haptics.tick();
+        const entry = finish(
+            {
+                kind: "half",
+                items: [],
+                direction: "right",
+                undo: "half",
+                focusId: expense.id,
+                half: sorting,
+            },
+            remember
+                ? {
+                      text: `Always use ${remember.category} for ${remember.source}?`,
+                      action: {
+                          label: "Always",
+                          onAction: () => rememberHalf(sorting),
+                      },
+                  }
+                : { text: "Kept in Buffer" },
+            idAfter(expense.id),
+        );
+        sorting.saved.catch((err) => {
+            if (undone.current.has(entry.key)) return;
+            setHistory((prev) => prev.filter((d) => d.key !== entry.key));
+            clearTimeout(toastTimer.current);
+            setToast(null);
+            // Deleted or unshared meanwhile: the card just goes
+            if (isHalfGone(err)) return;
+            feedback.routine("error");
+            reportIfClosed(
+                "Couldn't save",
+                err instanceof Error ? err.message : "Try again.",
+            );
+            setActiveId(expense.id);
+        });
+    };
+
+    const rememberHalf = (sorting: HalfSort) => {
+        const { remember } = sorting;
+        if (!remember) return;
+        haptics.tick();
+        showToast(
+            {
+                text: `Always ${remember.category} for ${remember.source}`,
+                canUndo: true,
+            },
+            ++nextKey.current,
+        );
+        remember.run().then(
+            (alsoSorted) =>
+                setHistory((prev) =>
+                    prev.map((d) =>
+                        d.half === sorting ? { ...d, alsoSorted } : d,
+                    ),
+                ),
+            () =>
+                showToast(
+                    {
+                        text: "Couldn't remember that. Try again.",
+                        canUndo: true,
+                    },
+                    ++nextKey.current,
+                ),
+        );
+    };
+
+    const undoHalf = (entry: Done) => {
+        entry.half?.undo().catch(() => {
+            setHistory((prev) => [...prev, entry]);
+            reportIfClosed("Couldn't undo", "Try again in Spend.");
+            feedback.routine("error");
+            showToast(
+                { text: "Couldn't undo. Try again.", canUndo: false },
+                ++nextKey.current,
+            );
+        });
     };
 
     const undoLast = () => {
@@ -893,6 +1003,10 @@ export function SortSession({
         setAskingId(null);
         setHistory((prev) => prev.filter((d) => d.key !== entry.key));
         setActiveId(entry.focusId);
+        if (entry.undo === "half") {
+            undoHalf(entry);
+            return;
+        }
         setEnter({
             id: entry.focusId,
             from: entry.direction,
@@ -1170,7 +1284,12 @@ export function SortSession({
     };
 
     const showCards = () => {
-        setOrder(sortOrder(groups));
+        setOrder(
+            settleOrder(
+                groups,
+                yours.halves.map((h) => h.id),
+            ),
+        );
         setMode("cards");
     };
     const openCard = (id: string) => {
@@ -1216,19 +1335,21 @@ export function SortSession({
             undoLast();
             return;
         }
-        if (!top || mode !== "cards") return;
+        if (!current || mode !== "cards") return;
         const move = (by: 1 | -1) => {
-            const at = deck.indexOf(top) + by;
-            if (deck[at]) setActiveId(deck[at].item.id);
+            const to = queue[queue.indexOf(current) + by];
+            if (to) setActiveId(to.id);
         };
-        if (e.key === "ArrowLeft") attemptTop("left");
+        if (e.key === "ArrowUp" || e.key === "[") move(-1);
+        else if (e.key === "ArrowDown" || e.key === "]") move(1);
+        // A half is only sorted by picking on its card
+        else if (!top) return;
+        else if (e.key === "ArrowLeft") attemptTop("left");
         else if (
             e.key === "ArrowRight" ||
             (e.key === "Enter" && tag !== "button")
         )
             attemptTop("right");
-        else if (e.key === "ArrowUp" || e.key === "[") move(-1);
-        else if (e.key === "ArrowDown" || e.key === "]") move(1);
         else if (/^[12]$/.test(e.key) && top.hint && !top.duplicate)
             answerKind(top.item.id, e.key === "1" ? "card_payment" : "expense");
         else if (
@@ -1365,6 +1486,28 @@ export function SortSession({
         };
     };
 
+    const halfProps = (half: Expense) => ({
+        expense: half,
+        today,
+        memberId: yours.memberId,
+        members,
+        categories,
+        error: yours.failures[half.id],
+    });
+    /** What peeks from behind the top card. */
+    const behind = (entry: QueueEntry): DeckCard =>
+        entry.view
+            ? deckCard(entry.view)
+            : {
+                  key: entry.id,
+                  itemId: entry.id,
+                  label: entry.half.item,
+                  // Only peeks from behind, and can't be tapped
+                  content: (
+                      <HalfCard {...halfProps(entry.half)} onPick={() => {}} />
+                  ),
+              };
+
     const saveStamp = !top
         ? ""
         : top.duplicate
@@ -1383,11 +1526,21 @@ export function SortSession({
           : "Confirm";
 
     const segments = history.flatMap((d) =>
-        d.kind === "kept" ? [] : d.items.map(() => d.kind),
+        d.kind === "kept"
+            ? []
+            : d.kind === "half"
+              ? Array.from(
+                    { length: 1 + (d.alsoSorted ?? 0) },
+                    () => "saved" as const,
+                )
+              : d.items.map(() => d.kind as "saved" | "discarded"),
     );
-    const total = segments.length + views.length;
+    const total = segments.length + views.length + yours.halves.length;
     const celebrating = segments.length > 0;
     const pickerView = views.find((v) => v.item.id === picker?.id);
+    const pickerHalf = yours.halves.find((h) => h.id === picker?.id);
+    const halfChoices =
+        pickerHalf && getHalfChoices(pickerHalf, yours.memberId, categories);
     const splitView = views.find((v) => v.item.id === splitId);
     const formView = views.find((v) => v.item.id === form?.id);
     const linkingView = views.find((v) => v.item.id === linking?.id);
@@ -1396,15 +1549,15 @@ export function SortSession({
     return (
         <div
             className={`flex min-h-0 flex-col ${
-                top || celebrating ? "h-[92dvh] sm:h-184" : ""
+                current || celebrating ? "h-[92dvh] sm:h-184" : ""
             }`}
         >
             <ModalHeader
-                title={items.length > 0 ? `${items.length} to sort` : "To Sort"}
+                title={toSort > 0 ? `${toSort} to sort` : "To Sort"}
                 onClose={onClose}
-                className={top ? "border-b-0 py-1.5! sm:pt-4!" : ""}
+                className={current ? "border-b-0 py-1.5! sm:pt-4!" : ""}
                 actions={
-                    top && (
+                    current && (
                         <SegmentedTabs
                             ariaLabel="View"
                             className="w-auto! rounded-xl! p-0.5!"
@@ -1451,45 +1604,64 @@ export function SortSession({
                 </div>
             )}
 
-            {top && mode === "cards" && (
-                <>
-                    <Progress done={segments} total={total} />
-                    <m.div
-                        className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2.5 pb-3"
-                        onPointerDownCapture={() => setNudge(false)}
-                        animate={nudge ? { x: [0, 14, -10, 4, 0] } : { x: 0 }}
-                        transition={{ duration: nudge ? 0.75 : 0 }}
-                        onAnimationComplete={() => setNudge(false)}
-                    >
-                        <SortDeck
-                            ref={deckRef}
-                            top={deckCard(top)}
-                            next={next && deckCard(next)}
-                            blocked={!top.duplicate && Boolean(top.blocker)}
-                            saveStamp={saveStamp}
-                            discardStamp={
-                                top.duplicate ? "DROP NEW" : "DISCARD"
-                            }
-                            saveLabel={saveLabel}
-                            discardLabel={
-                                top.duplicate ? "Discard new" : "Discard"
-                            }
-                            enter={enter}
-                            canUndo={canUndo}
-                            canEdit={!top.duplicate && !top.payment}
-                            onUndo={undoLast}
-                            onEdit={() =>
-                                setForm({ id: top.item.id, saves: false })
-                            }
-                            onBlocked={askFor}
-                            onCommit={commit}
-                        />
-                    </m.div>
-                </>
+            {current && mode === "cards" && (
+                <Progress done={segments} total={total} />
             )}
 
-            {top && mode === "list" && (
+            {current?.half && mode === "cards" && (
+                <HalfTurn
+                    {...halfProps(current.half)}
+                    onPick={(categoryId) => sortHalf(current.half, categoryId)}
+                    canUndo={canUndo}
+                    onUndo={undoLast}
+                />
+            )}
+
+            {top && mode === "cards" && (
+                <m.div
+                    className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2.5 pb-3"
+                    onPointerDownCapture={() => setNudge(false)}
+                    animate={nudge ? { x: [0, 14, -10, 4, 0] } : { x: 0 }}
+                    transition={{ duration: nudge ? 0.75 : 0 }}
+                    onAnimationComplete={() => setNudge(false)}
+                >
+                    <SortDeck
+                        ref={deckRef}
+                        top={deckCard(top)}
+                        next={next && behind(next)}
+                        blocked={!top.duplicate && Boolean(top.blocker)}
+                        saveStamp={saveStamp}
+                        discardStamp={top.duplicate ? "DROP NEW" : "DISCARD"}
+                        saveLabel={saveLabel}
+                        discardLabel={top.duplicate ? "Discard new" : "Discard"}
+                        enter={enter}
+                        canUndo={canUndo}
+                        canEdit={!top.duplicate && !top.payment}
+                        onUndo={undoLast}
+                        onEdit={() =>
+                            setForm({ id: top.item.id, saves: false })
+                        }
+                        onBlocked={askFor}
+                        onCommit={commit}
+                    />
+                </m.div>
+            )}
+
+            {current && mode === "list" && (
                 <SortList
+                    halves={
+                        <HalfList
+                            halves={queue.flatMap((e) => e.half ?? [])}
+                            today={today}
+                            memberId={yours.memberId}
+                            members={members}
+                            errors={yours.failures}
+                            onOpen={openCard}
+                            onPickCategory={(id) =>
+                                setPicker({ id, saves: true })
+                            }
+                        />
+                    }
                     groups={groups}
                     today={today}
                     categories={categoryById}
@@ -1515,7 +1687,7 @@ export function SortSession({
                 />
             )}
 
-            {!top && (
+            {!current && (
                 <ModalBody className="flex flex-col justify-center">
                     {celebrating || hasToken ? (
                         <EmptyStateCard
@@ -1581,12 +1753,21 @@ export function SortSession({
             )}
 
             <CategoryPicker
-                isOpen={Boolean(picker && pickerView)}
+                isOpen={Boolean(picker && (pickerView || pickerHalf))}
                 saves={picker?.saves ?? false}
-                categories={filterCategoriesForMember(
-                    categories,
-                    pickerView?.draft.payerId,
-                )}
+                categories={
+                    halfChoices
+                        ? [
+                              ...halfChoices.categories,
+                              ...(halfChoices.buffer
+                                  ? [halfChoices.buffer]
+                                  : []),
+                          ]
+                        : filterCategoriesForMember(
+                              categories,
+                              pickerView?.draft.payerId,
+                          )
+                }
                 selectedId={
                     pickerView?.draft.isGoalSpend
                         ? undefined
@@ -1595,7 +1776,8 @@ export function SortSession({
                 onPick={(categoryId) => {
                     if (!picker) return;
                     setPicker(null);
-                    pickCategory(picker.id, categoryId, picker.saves);
+                    if (pickerHalf) sortHalf(pickerHalf, categoryId);
+                    else pickCategory(picker.id, categoryId, picker.saves);
                 }}
                 onCardPayment={
                     pickerView &&

@@ -15,12 +15,6 @@ import type {
 import { findMemberBuffer, resolveMemberCategory } from "../categoryArchives";
 import { getMemberExpenseShare } from "../financialFormulas";
 
-/**
- * Whether Sort counts include these halves. Off until Sort has their card:
- * a count must never include something that can't be sorted.
- */
-export const HALVES_IN_SORT: boolean = false;
-
 /** Why a half can't be sorted or remembered, as the database reports it. */
 export const HALF_ACTION_MESSAGES = {
     not_own_member: "You can only sort your own half.",

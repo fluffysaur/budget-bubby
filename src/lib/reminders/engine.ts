@@ -21,7 +21,6 @@ import {
 import {
     addHalvesToSummary,
     findHalvesToSort,
-    HALVES_IN_SORT,
     supportsYourHalf,
 } from "../inbox/yourHalf";
 import { goalPath, sectionPagePath, setAsidePath } from "../sectionPaths";
@@ -100,14 +99,14 @@ async function safeInboxSummary(
     }
 }
 
-/** The same count as the app's: captures, plus halves once Sort shows them. */
+/** The same count as the app's: captures and halves. */
 async function withHalvesToSort(
     source: ReminderDataSource,
     summary: InboxSummary,
     expenses: Expense[],
     member: HouseholdMember | undefined,
 ): Promise<InboxSummary> {
-    if (!HALVES_IN_SORT || !source.getCategories || !supportsYourHalf(member)) {
+    if (!source.getCategories || !supportsYourHalf(member)) {
         return summary;
     }
     try {

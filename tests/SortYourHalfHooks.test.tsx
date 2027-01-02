@@ -25,14 +25,6 @@ import { financeService } from "../src/services/financeService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 import type { Expense } from "../src/types/finance";
 
-const flag = vi.hoisted(() => ({ on: true }));
-vi.mock("../src/lib/inbox/yourHalf", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("../src/lib/inbox/yourHalf")>()),
-    get HALVES_IN_SORT() {
-        return flag.on;
-    },
-}));
-
 let hobbies: string;
 let fun: string;
 let me: string;
@@ -61,7 +53,6 @@ let client: QueryClient;
 
 beforeEach(async () => {
     localStorage.clear();
-    flag.on = true;
     mockFinanceService.resetData();
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { members } = await mockFinanceService.getHouseholdOverview();
@@ -72,8 +63,9 @@ beforeEach(async () => {
             member_id: partner,
         })
     ).id;
-    fun = (await mockFinanceService.addCategory({ name: "Treats", member_id: me }))
-        .id;
+    fun = (
+        await mockFinanceService.addCategory({ name: "Treats", member_id: me })
+    ).id;
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -177,11 +169,8 @@ describe("useHalvesToSort", () => {
 });
 
 describe("Sort counts", () => {
-    it.each([
-        [true, 4],
-        [false, 3],
-    ])("with halves in Sort: %s, count %i", async (on, count) => {
-        flag.on = on;
+    it("adds my halves to the captures, for badges and reminders", async () => {
+        const count = 4;
         await addSpend("A");
         const seen = new Set<number>();
         const { result } = renderHook(
@@ -202,9 +191,9 @@ describe("Sort counts", () => {
             memberId: me,
             currentHour: 23,
         });
-        expect(
-            reminders.find((r) => r.type === "inbox_pending")?.title,
-        ).toBe(`${count} Purchases to Sort`);
+        expect(reminders.find((r) => r.type === "inbox_pending")?.title).toBe(
+            `${count} Purchases to Sort`,
+        );
     });
 });
 
