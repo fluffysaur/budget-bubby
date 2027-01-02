@@ -18,6 +18,10 @@ import { m } from "motion/react";
 import { GalleryHorizontal, Inbox, List } from "lucide-react";
 import { useOptionalBubby } from "../../context/BubbyContext";
 import {
+    useAddRecurringItemMutation,
+    useUpdateRecurringItemMutation,
+} from "../../hooks/finance/budget";
+import {
     canUndoConfirm,
     useConfirmCardPaymentMutation,
     useConfirmInboxItemMutation,
@@ -55,6 +59,7 @@ import {
     groupSortViews,
     namesUsedBefore,
     orderViews,
+    recurringDraftPatch,
     sortOrder,
     type NewStatementDraft,
     type SortView,
@@ -69,6 +74,10 @@ import {
 import type { SwipeDirection } from "../../lib/inbox/swipeDecision";
 import { getStoredLastSplit } from "../../lib/lastSplit";
 import { prefersReducedMotion } from "../../lib/motion";
+import { convertToSGD } from "../../lib/currencyConverter";
+import { payableItems } from "../../lib/recurringLinks";
+import { changedPrice } from "../../lib/recurringMatch";
+import { showsLatestPrice } from "../../lib/recurringPaid";
 import { generateUuid } from "../../lib/uuid";
 import { InboxUndoConflictError } from "../../services/inbox/inboxErrors";
 import type {
@@ -80,9 +89,16 @@ import type {
     InboxItem,
     InboxItemKind,
     MerchantRule,
+    RecurringItem,
     SavingsGoal,
 } from "../../types/finance";
 import { Bubby } from "../bubby/Bubby";
+import { PaysForField } from "../expenses/PaysForField";
+import { PaysForSheet } from "../expenses/PaysForSheet";
+import {
+    AddRecurringModal,
+    type AddRecurringModalProps,
+} from "../recurring/AddRecurringModal";
 import { ModalBody, ModalHeader } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
 import { EmptyStateCard } from "../ui/EmptyStateCard";
@@ -115,7 +131,10 @@ export interface SortSources {
     goals: SavingsGoal[];
     cards: CreditCard[];
     statements: CreditCardStatement[];
-    /** Already sorted captures, for the names used before. */
+    /** Empty until spends can be linked to them. */
+    recurringItems: RecurringItem[];
+    canLinkRecurring: boolean;
+    /** Already sorted captures, for names and items used before. */
     confirmed: InboxItem[];
     hasToken: boolean;
 }
@@ -163,6 +182,8 @@ interface Failure {
 
 const TOAST_MS = 5000;
 const SHORT_TOAST_MS = 2500;
+/** Time to read both prices. */
+const PRICE_TOAST_MS = 8000;
 /** Lets the picked category show before the card leaves. */
 const AFTER_PICK_MS = 160;
 const CHIP_COUNT = 3;
@@ -214,7 +235,17 @@ export function SortSession({
     onSetUp,
     onAddCard,
 }: SortSessionProps) {
-    const { today, members, categories, expenses, goals, hasToken } = sources;
+    const {
+        today,
+        members,
+        categories,
+        expenses,
+        goals,
+        hasToken,
+        canLinkRecurring,
+    } = sources;
+    const addRecurring = useAddRecurringItemMutation();
+    const updateRecurring = useUpdateRecurringItemMutation();
     const confirmItem = useConfirmInboxItemMutation(SHOWS_OWN_ERRORS);
     const confirmBill = useConfirmCardPaymentMutation(SHOWS_OWN_ERRORS);
     const resolveItem = useResolveInboxItemMutation(SHOWS_OWN_ERRORS);
@@ -247,6 +278,25 @@ export function SortSession({
     const [form, setForm] = useState<{ id: string; saves: boolean } | null>(
         null,
     );
+    /** The item picker, or the form for a new one. */
+    const [linking, setLinking] = useState<{
+        id: string;
+        view: "pick" | "create";
+        saves: boolean;
+    } | null>(null);
+    const [newItemPrefill, setNewItemPrefill] =
+        useState<AddRecurringModalProps["prefill"]>();
+    /** Made here, until the list is refetched with it. */
+    const [createdItem, setCreatedItem] = useState<RecurringItem | null>(null);
+    const recurringItems = useMemo(
+        () =>
+            createdItem &&
+            !sources.recurringItems.some((i) => i.id === createdItem.id)
+                ? [...sources.recurringItems, createdItem]
+                : sources.recurringItems,
+        [sources.recurringItems, createdItem],
+    );
+    const canShare = members.length !== 1;
     const [nudge, setNudge] = useState(takeNudge);
     const [defaultShared] = useState(
         () => (getStoredLastSplit() ?? false) && members.length !== 1,
@@ -320,6 +370,9 @@ export function SortSession({
                 dismissed,
                 savedHere: ownExpenses,
                 defaultShared,
+                canShare,
+                recurringItems,
+                confirmed: sources.confirmed,
                 today,
             }),
         [
@@ -336,6 +389,9 @@ export function SortSession({
             dismissed,
             ownExpenses,
             defaultShared,
+            canShare,
+            recurringItems,
+            sources.confirmed,
             today,
         ],
     );
@@ -395,7 +451,11 @@ export function SortSession({
             setToast({ ...message, key });
             toastTimer.current = setTimeout(
                 () => setToast(null),
-                message.canUndo ? TOAST_MS : SHORT_TOAST_MS,
+                message.price
+                    ? PRICE_TOAST_MS
+                    : message.canUndo
+                      ? TOAST_MS
+                      : SHORT_TOAST_MS,
             );
         },
         [],
@@ -516,6 +576,25 @@ export function SortSession({
         Boolean(answered) ||
         (item.kind === "card_payment") !== Boolean(payment);
 
+    /** The item costs something else now: save that as its price. */
+    const updatePrice = (item: RecurringItem, amount: number) => {
+        haptics.tick();
+        showToast(
+            { text: `${item.name} updated`, canUndo: false },
+            ++nextKey.current,
+        );
+        updateRecurring.mutate(
+            { id: item.id, amount },
+            {
+                onError: () =>
+                    showToast(
+                        { text: "Couldn't update. Try again.", canUndo: false },
+                        ++nextKey.current,
+                    ),
+            },
+        );
+    };
+
     const save = (view: SortView, via: "swipe" | "button" | "edit") => {
         const { item, draft, payment } = view;
         const after = cardAfter(latest.current.deck, item.id)?.item.id;
@@ -550,17 +629,51 @@ export function SortSession({
             ).catch((err) => bringBack(entry, err, false));
             return;
         }
+        const { paysFor } = view;
         const input = {
             ...buildExpenseInputFromDraft(draft, item.household_id),
             id: generateUuid(),
+            ...(paysFor
+                ? {
+                      recurring_item_id: paysFor.item.id,
+                      recurring_due_on: paysFor.dueOn,
+                  }
+                : {}),
         };
+        const newPrice =
+            paysFor && showsLatestPrice(paysFor.item, paysFor.dueOn)
+                ? changedPrice(
+                      paysFor.item,
+                      input,
+                      (edits.splits[item.id]?.people ?? 1) > 1,
+                  )
+                : null;
+        // An undone card comes back as it was saved, before the payment is gone
+        if (paysFor)
+            onEdits((prev) => ({
+                ...prev,
+                drafts: { ...prev.drafts, [item.id]: draft },
+            }));
         setSavedHere((prev) => new Set([...prev, input.id]));
         const entry = finish(
             { ...base, expenseId: input.id },
-            {
-                text: "Saved",
-                amount: formatCaptured(draft.amount, draft.currencyCode),
-            },
+            paysFor
+                ? {
+                      text: `${paysFor.item.name} paid`,
+                      price:
+                          newPrice === null
+                              ? undefined
+                              : {
+                                    was: paysFor.item.amount,
+                                    now: newPrice,
+                                    onUpdate: () =>
+                                        updatePrice(paysFor.item, newPrice),
+                                },
+                  }
+                : {
+                      text: "Saved",
+                      amount: formatCaptured(draft.amount, draft.currencyCode),
+                  },
             after,
         );
         queued(item.id, () =>
@@ -571,6 +684,7 @@ export function SortSession({
                 guessedCategoryId: view.guessId,
                 switchKind: needsSwitch(view),
                 isSpend: remembers,
+                forgetsItem: Boolean(view.wasSuggested) && !paysFor,
                 onConfirmed: (expenseId) =>
                     setSavedHere((prev) => new Set([...prev, expenseId])),
             }),
@@ -961,7 +1075,67 @@ export function SortSession({
             isGoalSpend: false,
         });
         haptics.tick();
-        if (!saves) return;
+        if (saves) saveSoon(id);
+    };
+
+    const pickRecurring = (id: string, item: RecurringItem, saves: boolean) => {
+        const view = viewOf(id);
+        if (!view) return;
+        patchDraft(
+            id,
+            recurringDraftPatch(item, categories, view.draft.payerId, canShare),
+        );
+        if (saves) saveSoon(id);
+    };
+
+    /** Takes the item off, with what it filled in unless that was changed. */
+    const removeRecurring = (id: string) => {
+        const view = viewOf(id);
+        if (!view?.paysFor || !view.unlinked) return;
+        const { draft, unlinked, paysFor } = view;
+        const filled = recurringDraftPatch(
+            paysFor.item,
+            categories,
+            draft.payerId,
+            canShare,
+        );
+        haptics.tick();
+        patchDraft(id, {
+            recurringItemId: undefined,
+            ...(filled.categoryId === draft.categoryId
+                ? {
+                      categoryId: unlinked.categoryId,
+                      categoryManuallySelected: Boolean(unlinked.categoryId),
+                  }
+                : {}),
+            ...(filled.isShared === draft.isShared
+                ? { isShared: unlinked.isShared }
+                : {}),
+        });
+    };
+
+    const createRecurring = (view: SortView) => {
+        const { draft } = view;
+        setNewItemPrefill({
+            name: draft.item.trim(),
+            type: "subscription",
+            amount: convertToSGD(
+                draft.amount,
+                draft.currencyCode,
+                draft.customExchangeRate,
+            ).amountInSGD,
+            frequency: "monthly",
+            owner_id: draft.isShared ? "joint" : draft.payerId,
+            due_day: Number(draft.date.slice(8, 10)),
+            // From this charge on, so earlier months don't gain a planned cost
+            start_date: draft.date,
+            category_id: draft.categoryId || null,
+        });
+        setLinking((prev) => prev && { ...prev, view: "create" });
+    };
+
+    /** Saves after a moment, so the answer shows before the card leaves. */
+    const saveSoon = (id: string) => {
         clearTimeout(pickTimer.current);
         pickTimer.current = setTimeout(() => {
             setAskingId(null);
@@ -983,7 +1157,11 @@ export function SortSession({
         if (!blocker) return;
         if (blocker === "rate" || blocker === "amount" || blocker === "name") {
             setForm({ id, saves: true });
-        } else if (mode === "list" && blocker === "category") {
+        } else if (
+            mode === "list" &&
+            blocker === "category" &&
+            !viewOf(id)?.payOptions
+        ) {
             setPicker({ id, saves: true });
         } else {
             setAskingId(id);
@@ -1136,6 +1314,21 @@ export function SortSession({
                         pickCategory(id, categoryId, asking)
                     }
                     onMoreCategories={() => setPicker({ id, saves: asking })}
+                    categories={categories}
+                    onLinkRecurring={
+                        canLinkRecurring
+                            ? () =>
+                                  setLinking({
+                                      id,
+                                      view: "pick",
+                                      saves: asking,
+                                  })
+                            : undefined
+                    }
+                    onPickRecurring={(picked) =>
+                        pickRecurring(id, picked, asking)
+                    }
+                    onRemoveRecurring={() => removeRecurring(id)}
                     onRename={(name) => rename(id, name)}
                     onAmount={(amount) => patchDraft(id, { amount })}
                     onToggleShared={() => {
@@ -1197,6 +1390,7 @@ export function SortSession({
     const pickerView = views.find((v) => v.item.id === picker?.id);
     const splitView = views.find((v) => v.item.id === splitId);
     const formView = views.find((v) => v.item.id === form?.id);
+    const linkingView = views.find((v) => v.item.id === linking?.id);
     const myPenguin = bubby?.penguins[0];
 
     return (
@@ -1430,6 +1624,33 @@ export function SortSession({
                 categories={categories}
                 members={members}
                 goals={goals}
+                paysFor={
+                    form &&
+                    formView &&
+                    canLinkRecurring &&
+                    !formView.draft.isGoalSpend && (
+                        <PaysForField
+                            item={formView.paysFor?.item ?? null}
+                            dueOn={formView.paysFor?.dueOn ?? null}
+                            amount={
+                                convertToSGD(
+                                    formView.draft.amount,
+                                    formView.draft.currencyCode,
+                                    formView.draft.customExchangeRate,
+                                ).amountInSGD
+                            }
+                            date={formView.draft.date}
+                            onOpenPicker={() =>
+                                setLinking({
+                                    id: form.id,
+                                    view: "pick",
+                                    saves: false,
+                                })
+                            }
+                            onRemove={() => removeRecurring(form.id)}
+                        />
+                    )
+                }
                 onChange={(patch) => form && patchDraft(form.id, patch)}
                 onSave={() => {
                     if (!form) return;
@@ -1439,6 +1660,50 @@ export function SortSession({
                 }}
                 onClose={() => setForm(null)}
             />
+            {canLinkRecurring && (
+                <>
+                    <PaysForSheet
+                        isOpen={
+                            linking?.view === "pick" && Boolean(linkingView)
+                        }
+                        onClose={() => setLinking(null)}
+                        options={
+                            linkingView
+                                ? payableItems(
+                                      recurringItems,
+                                      linkingView.draft.date,
+                                      linkingView.draft.recurringItemId,
+                                  )
+                                : []
+                        }
+                        categories={categories}
+                        onPick={(picked) => {
+                            if (!linking) return;
+                            setLinking(null);
+                            pickRecurring(linking.id, picked, linking.saves);
+                        }}
+                        onCreate={() =>
+                            linkingView && createRecurring(linkingView)
+                        }
+                    />
+                    <AddRecurringModal
+                        isOpen={
+                            linking?.view === "create" && Boolean(linkingView)
+                        }
+                        onClose={() => setLinking(null)}
+                        prefill={newItemPrefill}
+                        categories={categories}
+                        goals={goals}
+                        onSave={async (input) => {
+                            if (!linking) return;
+                            const created =
+                                await addRecurring.mutateAsync(input);
+                            setCreatedItem(created);
+                            pickRecurring(linking.id, created, false);
+                        }}
+                    />
+                </>
+            )}
         </div>
     );
 }

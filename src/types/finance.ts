@@ -900,6 +900,8 @@ export interface MerchantRule {
     is_shared?: boolean | null;
     /** Answered "A spend" to "Paying a card?", so stop asking. */
     is_spend?: boolean;
+    /** The recurring item this shop's charges pay for (#508). */
+    recurring_item_id?: string | null;
     hit_count: number;
     updated_at?: string;
 }
@@ -911,6 +913,8 @@ export interface UpsertMerchantRuleInput {
     is_shared?: boolean | null;
     /** Left as it was when not set. */
     is_spend?: boolean;
+    /** Left as it was when not set; null forgets it. */
+    recurring_item_id?: string | null;
     /** Adds to the stored count. */
     hit_increment?: number;
 }

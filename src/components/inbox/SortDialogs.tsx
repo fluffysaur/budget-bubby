@@ -1,5 +1,6 @@
 /** Sheets that open over the Sort Spend cards: categories, split, full form. */
 
+import type { ReactNode } from "react";
 import { CreditCard as CreditCardIcon, Minus, Plus } from "lucide-react";
 import { haptics } from "../../lib/haptics";
 import type { ExpenseFormDraft } from "../../lib/expenseFormDraft";
@@ -243,6 +244,8 @@ export interface EditAllDialogProps {
     categories: Category[];
     members: HouseholdMember[];
     goals: SavingsGoal[];
+    /** The recurring item it pays for, when that can be linked. */
+    paysFor?: ReactNode;
     onChange: (patch: Partial<ExpenseFormDraft>) => void;
     onSave: () => void;
     onClose: () => void;
@@ -255,6 +258,7 @@ export function EditAllDialog({
     categories,
     members,
     goals,
+    paysFor,
     onChange,
     onSave,
     onClose,
@@ -287,6 +291,7 @@ export function EditAllDialog({
                         categories={categories}
                         members={members}
                         goals={goals}
+                        paysFor={paysFor}
                         idPrefix="inbox-expense"
                         initialShowMoreCategories={Boolean(
                             picked && !isSpendableCategory(picked),

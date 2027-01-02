@@ -15,6 +15,10 @@ import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { useSettings } from "../../hooks/useSettings";
 import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
+import {
+    useRecurringItemsQuery,
+    useSpendLinkSupportQuery,
+} from "../../hooks/finance/budget";
 import { useGoalsQuery } from "../../hooks/finance/goals";
 import {
     useCreditCardsQuery,
@@ -47,6 +51,7 @@ import type {
     ExpenseFilter,
     InboxItem,
     MerchantRule,
+    RecurringItem,
     SavingsGoal,
 } from "../../types/finance";
 
@@ -57,6 +62,7 @@ const EMPTY_RULES: MerchantRule[] = [];
 const EMPTY_GOALS: SavingsGoal[] = [];
 const EMPTY_CARDS: CreditCard[] = [];
 const EMPTY_STATEMENTS: CreditCardStatement[] = [];
+const EMPTY_RECURRING: RecurringItem[] = [];
 
 /** Still on its way: a failed or offline query must not hold the sheet up. */
 function isArriving(query: {
@@ -102,6 +108,11 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
     const rulesQuery = useMerchantRulesQuery();
     const cardsQuery = useCreditCardsQuery();
     const statementsQuery = useCreditCardStatementsQuery();
+    const linkSupportQuery = useSpendLinkSupportQuery({ enabled: isOpen });
+    const canLinkRecurring = linkSupportQuery.data === true;
+    const recurringQuery = useRecurringItemsQuery({
+        enabled: isOpen && canLinkRecurring,
+    });
     const { data: goalsData } = useGoalsQuery();
     const { data: tokensData } = useCaptureTokensQuery(me?.id);
     const { data: confirmedData } = useConfirmedInboxQuery({ enabled: isOpen });
@@ -116,6 +127,9 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
         goals: goalsData ?? EMPTY_GOALS,
         cards: cardsQuery.data ?? EMPTY_CARDS,
         statements: statementsQuery.data ?? EMPTY_STATEMENTS,
+        recurringItems:
+            (canLinkRecurring && recurringQuery.data) || EMPTY_RECURRING,
+        canLinkRecurring,
         confirmed: confirmedData?.items ?? EMPTY_ITEMS,
         hasToken: (tokensData?.tokens.length ?? 0) > 0,
     };
@@ -126,7 +140,9 @@ export function InboxSheet({ isOpen, onClose }: InboxSheetProps) {
         isArriving(rulesQuery) ||
         isArriving(expensesQuery) ||
         isArriving(cardsQuery) ||
-        isArriving(statementsQuery);
+        isArriving(statementsQuery) ||
+        isArriving(linkSupportQuery) ||
+        isArriving(recurringQuery);
     // Once shown, a refetch must not replace the session and lose its Undo
     const [started, setStarted] = useState(false);
     const isReady = !arriving && Boolean(data);

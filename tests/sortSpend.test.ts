@@ -29,6 +29,7 @@ import type {
     Expense,
     InboxItem,
     MerchantRule,
+    RecurringItem,
 } from "../src/types/finance";
 
 const food = mockCategories.find((c) => c.name === "Food")!;
@@ -77,10 +78,103 @@ function input(over: Partial<SortViewInput>): SortViewInput {
         dismissed: {},
         savedHere: new Set(),
         defaultShared: false,
+        canShare: true,
+        recurringItems: [],
+        confirmed: [],
         today: "2026-11-20",
         ...over,
     };
 }
+
+describe("recurring items", () => {
+    const fun = mockCategories.find((c) => c.name === "Lifestyle")!;
+    const netflix: RecurringItem = {
+        id: "r-netflix",
+        household_id: "hh",
+        owner_id: "joint",
+        type: "subscription",
+        name: "Netflix Premium",
+        amount: 20,
+        frequency: "monthly",
+        due_day: 20,
+        category_id: fun.id,
+        monthly_amortized_amount: 20,
+    };
+    const charge = item({
+        id: "n",
+        merchant: "Netflix.com",
+        merchant_key: "netflix com",
+        amount: 22,
+        captured_at: "2026-11-20T04:00:00Z",
+    });
+    const view = (over: Partial<SortViewInput> = {}) =>
+        buildSortViews(
+            input({ items: [charge], recurringItems: [netflix], ...over }),
+        )[0];
+
+    it("links the likely item, with its category and sharing", () => {
+        const linked = view();
+        expect(linked.paysFor).toEqual({ item: netflix, dueOn: "2026-11-20" });
+        expect(linked.draft).toMatchObject({
+            categoryId: fun.id,
+            isShared: true,
+            recurringItemId: "r-netflix",
+        });
+        expect(linked.blocker).toBeNull();
+        expect(view({ canShare: false }).draft.isShared).toBe(false);
+    });
+
+    it("counts insurance as answered without a category", () => {
+        const shield: RecurringItem = {
+            ...netflix,
+            id: "r-life",
+            type: "insurance",
+            name: "Netflix Insurance",
+            category_id: null,
+        };
+        const linked = view({ recurringItems: [shield] });
+        expect(linked.draft.categoryId).toBe(linked.unlinked?.categoryId);
+        expect(linked.blocker).toBeNull();
+    });
+
+    it("asks when it could be one of several, until one is answered", () => {
+        const twin = { ...netflix, id: "r-two", name: "Netflix Kids" };
+        const both = { recurringItems: [netflix, twin] };
+        const unclear = view(both);
+        expect(unclear.payOptions?.map((o) => o.item.id)).toEqual([
+            "r-two",
+            "r-netflix",
+        ]);
+        expect(unclear.draft.categoryId).toBe("");
+        expect(unclear.blocker).toBe("category");
+
+        const answered = (patch: object) =>
+            view({
+                ...both,
+                drafts: { n: { ...unclear.draft, ...patch } },
+            });
+        const byItem = answered({ recurringItemId: "r-two" });
+        expect(byItem.paysFor?.item.id).toBe("r-two");
+        expect(byItem.blocker).toBeNull();
+        const byCategory = answered({ categoryId: food.id });
+        expect(byCategory.payOptions).toBeUndefined();
+        expect(byCategory.paysFor).toBeUndefined();
+        expect(byCategory.blocker).toBeNull();
+    });
+
+    it("drops the link when its item is gone or a goal pays", () => {
+        const { draft } = view();
+        const drafts = { n: { ...draft, categoryId: "" } };
+        expect(view({ drafts, recurringItems: [] }).blocker).toBe("category");
+        expect(
+            view({
+                drafts: {
+                    n: { ...draft, isGoalSpend: true, selectedGoalId: "g" },
+                },
+            }).paysFor,
+        ).toBeUndefined();
+    });
+});
 
 describe("decideSwipe", () => {
     it("commits a long drag or a quick flick, either way", () => {
@@ -98,7 +192,11 @@ describe("decideSwipe", () => {
     it("measures speed over the last few points only", () => {
         const points: SwipePoint[] = [];
         for (let i = 0; i < 20; i++)
-            trackPoint(points, { t: i * 10, x: i < 14 ? 0 : (i - 13) * 10, y: 0 });
+            trackPoint(points, {
+                t: i * 10,
+                x: i < 14 ? 0 : (i - 13) * 10,
+                y: 0,
+            });
         const end = { t: 200, x: 70, y: 0 };
         expect(releaseVelocity(points, end).vx).toBeCloseTo(1);
         expect(releaseVelocity([], end)).toEqual({ vx: 0, vy: 0 });
@@ -127,12 +225,7 @@ describe("split calculator", () => {
             amount: 43.2,
             remarks: "Split 4 ways from S$172.80\nWith Kim",
         });
-        const back = applySplit(
-            { ...draft, ...patch },
-            split,
-            NO_SPLIT,
-            label,
-        );
+        const back = applySplit({ ...draft, ...patch }, split, NO_SPLIT, label);
         expect(back.split).toEqual(NO_SPLIT);
         expect(back.patch).toMatchObject({
             amount: 172.8,
@@ -165,9 +258,9 @@ describe("split calculator", () => {
             isShared: true,
             splitRatio: 0.5,
         });
-        expect(
-            applySplit(draft, two.split, four, label).patch.isShared,
-        ).toBe(false);
+        expect(applySplit(draft, two.split, four, label).patch.isShared).toBe(
+            false,
+        );
     });
 
     it("leaves a Shared purchase Shared after adding and removing a person", () => {
@@ -199,7 +292,11 @@ describe("sort views", () => {
         amount: 14.7,
         captured_at: "2026-11-20T05:01:00Z",
     });
-    const earlier = { ...later, id: "earlier", captured_at: "2026-11-20T05:00:00Z" };
+    const earlier = {
+        ...later,
+        id: "earlier",
+        captured_at: "2026-11-20T05:00:00Z",
+    };
 
     it("says what stops an item from saving", () => {
         const blockers = buildSortViews(
@@ -252,7 +349,9 @@ describe("sort views", () => {
             duplicate_dismissed: true,
         }));
         const items = [later, earlier];
-        expect(buildSortViews(input({ items, dismissed: kept }))).toHaveLength(2);
+        expect(buildSortViews(input({ items, dismissed: kept }))).toHaveLength(
+            2,
+        );
         expect(buildSortViews(input({ items: saved }))).toHaveLength(2);
         expect(
             buildSortViews(

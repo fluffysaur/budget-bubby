@@ -115,6 +115,9 @@ export function resolveGoalLinkedStartDate(
     return addMonths(goalTargetDate, offsetMonths ?? 0);
 }
 
+/** Goals by id, for items that start with a goal. */
+export type GoalDates = ReadonlyMap<string, Pick<SavingsGoal, "target_date">>;
+
 /**
  * Resolves the effective start_date for a recurring item, dynamically deriving
  * it from the linked goal's target_date when `goal_id` is present in `goalsById`.
