@@ -496,6 +496,8 @@ export class MockInboxStore implements InboxService {
         existing.category_id = rule.category_id ?? null;
         existing.is_shared = rule.is_shared ?? null;
         existing.is_spend = rule.is_spend ?? existing.is_spend;
+        if (rule.recurring_item_id !== undefined)
+            existing.recurring_item_id = rule.recurring_item_id;
         existing.hit_count += rule.hit_increment ?? 1;
         existing.updated_at = new Date().toISOString();
         this.persist();

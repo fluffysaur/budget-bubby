@@ -6,16 +6,26 @@ import { MONTH_NAMES_SHORT } from "../../lib/dateUtils";
 export interface DateStubProps {
     /** 'YYYY-MM-DD', or null for an item without a set due date. */
     date: string | null;
+    /** Only the month is known, e.g. a yearly item without a due day. */
+    hideDay?: boolean;
     className?: string;
 }
 
-export function DateStub({ date, className = "" }: DateStubProps) {
+export function DateStub({
+    date,
+    hideDay = false,
+    className = "",
+}: DateStubProps) {
     const [, month, day] = (date ?? "").split("-").map(Number);
     return (
         <span
             className={`flex w-14 shrink-0 flex-col items-center justify-center py-1.5 leading-none ${className}`}
         >
-            {date ? (
+            {date && hideDay ? (
+                <span className="font-display text-lg font-bold">
+                    {MONTH_NAMES_SHORT[month - 1]}
+                </span>
+            ) : date ? (
                 <>
                     <span className="font-display text-xl font-bold">
                         {day}

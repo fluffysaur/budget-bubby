@@ -78,3 +78,71 @@ test("adds a new subscription from the spend and links it", async ({
     await form.getByRole("button", { name: /^Add$/ }).click();
     await expect(page.getByTestId("expense-recurring-mark")).toBeVisible();
 });
+
+test("sorts a charge onto its subscription, updates the price and shows it paid", async ({
+    page,
+}) => {
+    await page.clock.setFixedTime(new Date("2026-10-12T12:00:00+08:00"));
+    await page.addInitScript(() => {
+        if (sessionStorage.getItem("inbox-seeded")) return;
+        sessionStorage.setItem("inbox-seeded", "1");
+        const at = "2026-10-12T01:14:00Z";
+        localStorage.setItem(
+            "budget_bubby_mock_inbox_v1",
+            JSON.stringify({
+                items: [
+                    {
+                        id: "hbo",
+                        household_id: "hh-00000000-0001",
+                        member_id: "mem-00000000-0011",
+                        source: "wallet",
+                        kind: "expense",
+                        merchant: "Hbo Max",
+                        merchant_key: "hbo max",
+                        amount: 12.9,
+                        currency: "SGD",
+                        captured_at: at,
+                        status: "pending",
+                        duplicate_dismissed: false,
+                        created_at: at,
+                    },
+                ],
+                rules: [],
+                tokens: [],
+            }),
+        );
+    });
+    await page.goto("/inbox");
+    const card = page.getByTestId("inbox-card");
+    await expect(card.getByTestId("recurring-ticket")).toContainText("HBO Max");
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+
+    await expect(page.getByText("HBO Max paid")).toBeVisible();
+    await page.getByRole("button", { name: "Update", exact: true }).click();
+    await expect(page.getByText("HBO Max updated")).toBeVisible();
+
+    await page.goto("/plan/recurring");
+    await expect(page.getByText(/^1 of \d+ paid in Oct$/)).toBeVisible();
+    const row = page.getByRole("button", { name: /HBO Max/ });
+    await expect(row).toContainText("PAID");
+    await row.click();
+
+    const sheet = page.getByRole("dialog", { name: "HBO Max" });
+    await expect(sheet.getByText("Paid this month")).toBeVisible();
+    // The saved price is the new one
+    await expect(
+        sheet.locator("dl > div").filter({ hasText: /^Amount/ }),
+    ).toContainText("12.90");
+    await sheet
+        .getByRole("region", { name: "Payments" })
+        .getByRole("button")
+        .click();
+    await expect(
+        page
+            .getByRole("dialog")
+            .filter({
+                has: page.getByRole("heading", { name: "Edit Expense" }),
+            })
+            .getByTestId("recurring-ticket"),
+    ).toContainText("HBO Max");
+});

@@ -29,9 +29,14 @@ import {
     useAddRecurringItemMutation,
     useUpdateRecurringItemMutation,
     useDeleteRecurringItemMutation,
+    useSpendLinkSupportQuery,
 } from "../hooks/finance/budget";
 import { useCategoriesQuery } from "../hooks/finance/categories";
 import { useGoalsQuery } from "../hooks/finance/goals";
+import { useInvalidateFinance } from "../hooks/finance/shared";
+import { financeService } from "../services/financeService";
+import { emitAppEvent } from "../lib/appEvents";
+import { ExpenseFormModal } from "../components/expenses/ExpenseFormModal";
 import {
     findNextRenewal,
     getRecurringItemStatus,
@@ -54,7 +59,12 @@ import { upcomingRecurringChanges } from "../lib/recurringUpcoming";
 import { endItemOn } from "../lib/recurringLinks";
 import { AddRecurringModal } from "../components/recurring/AddRecurringModal";
 import { DeleteRecurringModal } from "../components/recurring/DeleteRecurringModal";
-import type { RecurringItem, CreateRecurringItemInput } from "../types/finance";
+import type {
+    CreateRecurringItemInput,
+    Expense,
+    RecurringItem,
+    RecurringPayment,
+} from "../types/finance";
 import { feedback } from "../lib/delight/feedback";
 
 export interface RecurringPageProps {
@@ -98,6 +108,11 @@ export function RecurringPage({
     );
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [editingItem, setEditingItem] = useState<RecurringItem | null>(null);
+
+    const canLink = useSpendLinkSupportQuery().data === true;
+    const { invalidateExpenses } = useInvalidateFinance();
+    /** The spend behind a past payment. */
+    const [openSpend, setOpenSpend] = useState<Expense | null>(null);
 
     // Perspective filtering: resolve member ID via activeMember from HouseholdContext
     // rather than hard-coded member names or fallback IDs.
@@ -188,6 +203,24 @@ export function RecurringPage({
         });
         feedback.routine("edit");
         setDeletingItem(null);
+    };
+
+    const handleOpenPayment = async (payment: RecurringPayment) => {
+        try {
+            const month = formatMonth(payment.date);
+            const spends = await financeService.getExpenses({
+                startMonth: month,
+                endMonth: month,
+            });
+            const spend = spends.find((e) => e.id === payment.expense_id);
+            if (!spend) throw new Error("It may have been deleted.");
+            setOpenSpend(spend);
+        } catch (err) {
+            emitAppEvent("app:error", {
+                title: "Couldn't open the spend",
+                subtitle: err instanceof Error ? err.message : "Try again.",
+            });
+        }
     };
 
     const handleSaveItem = async (
@@ -348,6 +381,8 @@ export function RecurringPage({
                             goals={goals}
                             onEdit={handleEditItem}
                             onDelete={setDeletingItem}
+                            canLink={canLink}
+                            onOpenPayment={handleOpenPayment}
                             onAdd={handleOpenAddModal}
                         />
 
@@ -380,6 +415,18 @@ export function RecurringPage({
                 onEnd={handleEndItem}
                 onDelete={handleConfirmDelete}
             />
+
+            {openSpend && (
+                <ExpenseFormModal
+                    isOpen
+                    expense={openSpend}
+                    onClose={() => setOpenSpend(null)}
+                    onExpenseUpdated={() => {
+                        invalidateExpenses();
+                        setOpenSpend(null);
+                    }}
+                />
+            )}
 
             {/* Add / Edit Recurring Modal */}
             <AddRecurringModal

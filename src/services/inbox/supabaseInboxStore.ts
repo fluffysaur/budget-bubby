@@ -276,6 +276,10 @@ export class SupabaseInboxStore implements InboxService {
                     ...(rule.is_spend === undefined
                         ? {}
                         : { is_spend: rule.is_spend }),
+                    // Missing before the recurring link migration
+                    ...(rule.recurring_item_id === undefined
+                        ? {}
+                        : { recurring_item_id: rule.recurring_item_id }),
                     hit_count:
                         (existing?.hit_count ?? 0) + (rule.hit_increment ?? 1),
                     updated_at: new Date().toISOString(),

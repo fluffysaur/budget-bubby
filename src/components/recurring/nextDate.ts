@@ -1,11 +1,12 @@
-import { formatMonth, getNextDueDate } from "../../lib/dateUtils";
+import { formatMonth } from "../../lib/dateUtils";
 import {
     isRecurringItemActiveInMonth,
     resolveRecurringStartDate,
 } from "../../lib/recurringItems";
+import { nextUnpaidDueDate } from "../../lib/recurringPaid";
 import type { RecurringItem, SavingsGoal } from "../../types/finance";
 
-/** The next date an item falls due on or after `today` and its start. */
+/** The next unpaid due date on or after `today` and the item's start. */
 export function getNextRecurringDate(
     item: RecurringItem,
     today: Date,
@@ -18,7 +19,7 @@ export function getNextRecurringDate(
         const startDate = new Date(y, m - 1, d || 1);
         if (startDate > today) from = startDate;
     }
-    const date = getNextDueDate(item, from);
+    const date = nextUnpaidDueDate(item, from);
     if (!date) return null;
     return isRecurringItemActiveInMonth(item, formatMonth(date), goalsById)
         ? date

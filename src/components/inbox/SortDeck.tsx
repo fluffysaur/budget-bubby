@@ -69,6 +69,8 @@ const REST_SCALE = 0.93;
 const TILT_DIVISOR = 19;
 const THROW_PX = 470;
 const RETURN_PX = 420;
+/** Under reduced motion nothing flies, so a PAID stamp gets a moment to show. */
+const STAMP_MS = 200;
 
 const clamp = (v: number, lo: number, hi: number) =>
     Math.max(lo, Math.min(hi, v));
@@ -198,9 +200,18 @@ export function SortDeck({
             s.busy = true;
             haptics.lightTap();
             cancelAnimationFrame(s.frame);
-            if (prefersReducedMotion()) {
+            // Lands the PAID stamp on a recurring item's ticket
+            topRef.current?.setAttribute("data-leaving", direction);
+            const commit = () => {
                 s.busy = false;
                 latest.current.onCommit(id, direction, via);
+            };
+            if (prefersReducedMotion()) {
+                const hasStamp =
+                    direction === "right" &&
+                    topRef.current?.querySelector('[data-testid="paid-stamp"]');
+                if (hasStamp) s.timer = setTimeout(commit, STAMP_MS);
+                else commit();
                 return;
             }
             const ms = Math.abs(vx) > 1 ? 200 : 270;
@@ -218,8 +229,7 @@ export function SortDeck({
             s.frame = requestAnimationFrame(step);
             s.timer = setTimeout(() => {
                 cancelAnimationFrame(s.frame);
-                s.busy = false;
-                latest.current.onCommit(id, direction, via);
+                commit();
             }, ms);
         },
         [paint],
@@ -259,6 +269,7 @@ export function SortDeck({
     useLayoutEffect(() => {
         const s = motion.current;
         cancelAnimationFrame(s.frame);
+        topRef.current?.removeAttribute("data-leaving");
         s.armed = false;
         s.grip = 1;
         if (enterNonce && enterNonce !== seenNonce.current) {
@@ -325,7 +336,7 @@ export function SortDeck({
                             aria-label={card.label}
                             inert={!isTop}
                             {...(isTop ? swipe : {})}
-                            className={`absolute inset-0 origin-[50%_60%] touch-none select-none will-change-transform ${
+                            className={`group/deck absolute inset-0 origin-[50%_60%] touch-none select-none will-change-transform ${
                                 isTop
                                     ? "z-10 cursor-grab active:cursor-grabbing"
                                     : "pointer-events-none"

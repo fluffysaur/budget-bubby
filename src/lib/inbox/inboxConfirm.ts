@@ -14,6 +14,7 @@ import type {
     CreateExpenseInput,
     InboxItem,
     InboxItemsResult,
+    MerchantRule,
 } from "../../types/finance";
 
 /** Pending items left in the cached inbox list. */
@@ -30,6 +31,8 @@ export async function afterInboxConfirmed(params: {
     guessedCategoryId: string | null;
     /** Answered "A spend" to "Paying a card?": remember not to ask. */
     isSpend?: boolean;
+    /** The suggested recurring item was taken off: stop suggesting it. */
+    forgetsItem?: boolean;
     /** Pending items left; defaults to the cached list minus this item. */
     remaining?: number;
 }): Promise<void> {
@@ -56,15 +59,32 @@ export async function afterInboxConfirmed(params: {
         remaining,
     });
 
-    // Remember merchant -> category (and Mine/Shared). Best effort.
-    if (input.category_id) {
+    // Remember merchant -> category (and Mine/Shared, and the recurring item it
+    // pays). Best effort. A rule needs a category, so without one the item is
+    // added to the shop's existing rule, if it has one.
+    const linkedItemId = input.recurring_item_id ?? null;
+    const categoryId =
+        input.category_id ??
+        (linkedItemId
+            ? queryClient
+                  .getQueryData<MerchantRule[]>(keys.inbox.rules)
+                  ?.find(
+                      (r) =>
+                          r.merchant_key === item.merchant_key &&
+                          r.action === "categorise",
+                  )?.category_id
+            : null);
+    if (categoryId) {
         try {
             await financeService.upsertMerchantRule({
                 merchant_key: item.merchant_key,
                 action: "categorise",
-                category_id: input.category_id,
+                category_id: categoryId,
                 is_shared: input.is_shared,
                 ...(params.isSpend ? { is_spend: true } : {}),
+                ...(linkedItemId || params.forgetsItem
+                    ? { recurring_item_id: linkedItemId }
+                    : {}),
                 hit_increment: 1,
             });
         } catch (err) {

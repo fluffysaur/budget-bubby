@@ -3,7 +3,10 @@
  * Slim list of recurring items: insurance, tax, subscriptions, bills and
  * other.
  * Features:
- * - Rows: name, type, amount, next date; the rest is in a detail sheet
+ * - A paid bar for the items due this month, then one list in date order with
+ *   paid rows stamped in place. Yearly items due another month sit in "Later"
+ * - Rows: due date, name, type, amount; the rest is in a detail sheet with
+ *   this month's ticket and past payments
  * - Optional title with a count that follows the filters ("7 of 9 items")
  * - Search by recurring item name or notes
  * - Type and Status dropdowns (Status defaults to Active; Active includes not-yet-started)
@@ -13,14 +16,9 @@
  */
 
 import { useState, useMemo } from "react";
+import { AlertCircle, Pencil, Plus, Search } from "lucide-react";
 import {
-    AlertCircle,
-    ChevronRight,
-    Pencil,
-    Plus,
-    Search,
-    } from "lucide-react";
-import {
+    formatISODate,
     formatMonth,
     formatShortMonth,
     getSingaporeDate,
@@ -32,9 +30,14 @@ import { TruncatedText } from "../ui/TruncatedText";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { Card } from "../ui/Card";
+import { MeterBar } from "../ui/MeterBar";
 import { DetailRows, DetailSheet } from "../ui/DetailSheet";
 import { getNextRecurringDate } from "./nextDate";
-import { RecurringTypeBadge } from "./RecurringTypeBadge";
+import { PaymentHistory } from "./PaymentHistory";
+import { RecurringRow } from "./RecurringRow";
+import { RecurringTicket } from "./RecurringTicket";
+import { dueDateInMonth } from "../../lib/recurringLinks";
+import { dueInMonth, type DueItem } from "../../lib/recurringPaid";
 import {
     getRecurringItemStatus,
     RECURRING_ITEM_TYPES,
@@ -46,6 +49,7 @@ import type {
     HouseholdMember,
     RecurringItem,
     RecurringItemType,
+    RecurringPayment,
     SavingsGoal,
 } from "../../types/finance";
 import { CurrencyText } from "../ui/CurrencyText";
@@ -69,6 +73,52 @@ export interface RecurringTableProps {
     referenceDate?: Date;
     /** Household goals for resolving linked-cost badges and start dates. */
     goals?: SavingsGoal[];
+    /** Shows what is paid. Off until spends can be linked to items. */
+    canLink?: boolean;
+    /** Opens the spend behind a past payment. */
+    onOpenPayment?: (payment: RecurringPayment) => void;
+}
+
+interface TableRow {
+    item: RecurringItem;
+    dueOn: string | null;
+    paid: number | null;
+    isLater: boolean;
+    isEnded: boolean;
+}
+
+/** How much of this month's recurring items is paid. */
+function PaidBar({ due, month }: { due: DueItem[]; month: string }) {
+    const paidCount = due.filter((d) => d.paid !== null).length;
+    const toGo = due.reduce(
+        (sum, d) => sum + (d.paid === null ? Number(d.item.amount) || 0 : 0),
+        0,
+    );
+    const label = `${paidCount} of ${due.length} paid in ${
+        MONTH_NAMES[Number(month.slice(5, 7)) - 1]
+    }`;
+    return (
+        <div className="border-b border-(--border-subtle) py-3">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+                <p className="text-sm font-bold text-(--text-ink)">{label}</p>
+                <p className="shrink-0 text-xs font-semibold text-(--text-muted)">
+                    {paidCount === due.length ? (
+                        <span className="text-(--tone-ok-text)">All paid</span>
+                    ) : (
+                        <>
+                            <CurrencyText amount={toGo} /> to go
+                        </>
+                    )}
+                </p>
+            </div>
+            <MeterBar
+                value={paidCount}
+                max={due.length}
+                tone="ok"
+                aria-label={label}
+            />
+        </div>
+    );
 }
 
 const EMPTY_GOALS: SavingsGoal[] = [];
@@ -118,6 +168,8 @@ export function RecurringTable({
     referenceDate,
     title,
     goals = EMPTY_GOALS,
+    canLink = false,
+    onOpenPayment,
 }: RecurringTableProps) {
     const household = useOptionalHousehold();
     const bubby = useOptionalBubby();
@@ -237,6 +289,52 @@ export function RecurringTable({
         );
     };
 
+    const thisMonth = formatMonth(today);
+    const due = useMemo(
+        () => dueInMonth(filteredItems, thisMonth, goalsById),
+        [filteredItems, thisMonth, goalsById],
+    );
+
+    /** This month and ongoing items in date order, then yearly ones for later. */
+    const { current, later } = useMemo(() => {
+        const dueById = new Map(due.map((d) => [d.item.id, d]));
+        const rows = filteredItems.map((item): TableRow => {
+            const isEnded = statusById.get(item.id) === "ended";
+            const dueNow = dueById.get(item.id);
+            if (isEnded || dueNow) {
+                return {
+                    item,
+                    isEnded,
+                    isLater: false,
+                    dueOn: dueNow?.dueOn ?? null,
+                    paid: dueNow?.paid ?? null,
+                };
+            }
+            // No spend pays a CPF OA item, so it just shows this month's date
+            const isOwnMonth =
+                item.paid_from_cpf_oa &&
+                item.frequency === "monthly" &&
+                statusById.get(item.id) === "active";
+            const next = getNextRecurringDate(item, today, goalsById);
+            return {
+                item,
+                isEnded,
+                isLater: item.frequency === "annually",
+                dueOn: isOwnMonth
+                    ? dueDateInMonth(item, thisMonth)
+                    : next && formatISODate(next),
+                paid: null,
+            };
+        });
+        const byDate = (a: TableRow, b: TableRow) =>
+            (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999") ||
+            a.item.name.localeCompare(b.item.name);
+        return {
+            current: rows.filter((r) => !r.isLater).sort(byDate),
+            later: rows.filter((r) => r.isLater).sort(byDate),
+        };
+    }, [filteredItems, due, statusById, thisMonth, today, goalsById]);
+
     const nextDateText = (item: RecurringItem): string | null => {
         const date = getNextRecurringDate(item, today, goalsById);
         return date ? formatNextDate(item, date, today) : null;
@@ -265,8 +363,21 @@ export function RecurringTable({
         );
     };
 
+    const renderRow = (row: TableRow) => (
+        <m.li key={row.item.id} {...listItem}>
+            <RecurringRow
+                {...row}
+                canLink={canLink}
+                ownerMark={ownerMark(row.item.owner_id)}
+                badges={statusBadges(row.item)}
+                onOpen={() => setOpenId(row.item.id)}
+            />
+        </m.li>
+    );
+
     // Looked up by id so the open sheet follows saves and closes on delete
     const openItem = recurringItems.find((item) => item.id === openId);
+    const openDue = due.find((d) => d.item.id === openId);
 
     const detailRows = (item: RecurringItem) => {
         const isMonthly = item.frequency === "monthly";
@@ -381,110 +492,88 @@ export function RecurringTable({
                 </div>
             </div>
 
-            <Card padding="none" className="px-3.5">
-                {filteredItems.length === 0 ? (
-                    <div className="py-12 text-center text-(--text-muted)">
-                        <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-60" />
-                        <p className="font-semibold text-base text-(--text-ink) font-display">
-                            {hasNoItems ? "Nothing Recurring" : "No Matches"}
-                        </p>
-                        <p className="text-xs text-(--text-muted) mt-1">
+            {(current.length > 0 || later.length === 0) && (
+                <Card padding="none" className="px-3.5">
+                    {filteredItems.length === 0 ? (
+                        <div className="py-12 text-center text-(--text-muted)">
+                            <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-60" />
+                            <p className="font-semibold text-base text-(--text-ink) font-display">
+                                {hasNoItems
+                                    ? "Nothing Recurring"
+                                    : "No Matches"}
+                            </p>
+                            <p className="text-xs text-(--text-muted) mt-1">
+                                {hasNoItems
+                                    ? "Add a bill or subscription to start tracking."
+                                    : "Try another search or filter."}
+                            </p>
                             {hasNoItems
-                                ? "Add a bill or subscription to start tracking."
-                                : "Try another search or filter."}
-                        </p>
-                        {hasNoItems
-                            ? onAdd && (
-                                  <Button
-                                      variant="primary"
-                                      size="md"
-                                      className="mt-3"
-                                      leftIcon={
-                                          <Plus
-                                              className="w-3.5 h-3.5"
-                                              strokeWidth={2.5}
-                                          />
-                                      }
-                                      onClick={onAdd}
-                                  >
-                                      Add Recurring
-                                  </Button>
-                              )
-                            : (searchTerm ||
-                                  selectedType !== "all" ||
-                                  selectedStatus !== "all") && (
-                                  <Button
-                                      variant="secondary"
-                                      size="sm"
-                                      className="mt-3"
-                                      onClick={() => {
-                                          setSearchTerm("");
-                                          setSelectedType("all");
-                                          setSelectedStatus("all");
-                                      }}
-                                  >
-                                      Clear Filters
-                                  </Button>
-                              )}
+                                ? onAdd && (
+                                      <Button
+                                          variant="primary"
+                                          size="md"
+                                          className="mt-3"
+                                          leftIcon={
+                                              <Plus
+                                                  className="w-3.5 h-3.5"
+                                                  strokeWidth={2.5}
+                                              />
+                                          }
+                                          onClick={onAdd}
+                                      >
+                                          Add Recurring
+                                      </Button>
+                                  )
+                                : (searchTerm ||
+                                      selectedType !== "all" ||
+                                      selectedStatus !== "all") && (
+                                      <Button
+                                          variant="secondary"
+                                          size="sm"
+                                          className="mt-3"
+                                          onClick={() => {
+                                              setSearchTerm("");
+                                              setSelectedType("all");
+                                              setSelectedStatus("all");
+                                          }}
+                                      >
+                                          Clear Filters
+                                      </Button>
+                                  )}
+                        </div>
+                    ) : (
+                        <>
+                            {canLink && due.length > 0 && (
+                                <PaidBar due={due} month={thisMonth} />
+                            )}
+                            <ul className="divide-y divide-(--border-subtle)">
+                                <AnimatePresence initial={false}>
+                                    {current.map(renderRow)}
+                                </AnimatePresence>
+                            </ul>
+                        </>
+                    )}
+                </Card>
+            )}
+
+            {later.length > 0 && (
+                <Card
+                    role="region"
+                    aria-label="Later"
+                    padding="none"
+                    className="px-3.5 pt-3"
+                >
+                    <div className="flex items-center justify-between gap-2 text-xs font-medium text-(--text-muted)">
+                        <h3>Later</h3>
+                        <span>Yearly</span>
                     </div>
-                ) : (
                     <ul className="divide-y divide-(--border-subtle)">
                         <AnimatePresence initial={false}>
-                            {filteredItems.map((item) => {
-                                const next = nextDateText(item);
-                                const isEnded =
-                                    statusById.get(item.id) === "ended";
-                                return (
-                                    <m.li key={item.id} {...listItem}>
-                                        <button
-                                            type="button"
-                                            aria-haspopup="dialog"
-                                            onClick={() => setOpenId(item.id)}
-                                            className={`flex min-h-16 w-full cursor-pointer items-center gap-3 py-2 text-left text-(--text-ink) transition-press active:scale-[0.99] ${
-                                                isEnded ? "opacity-60" : ""
-                                            }`}
-                                        >
-                                            <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                                                <span className="flex w-full min-w-0 items-center gap-1.5">
-                                                    {ownerMark(item.owner_id)}
-                                                    <span className="min-w-0 flex-1">
-                                                        <TruncatedText
-                                                            text={item.name}
-                                                            className="text-sm font-semibold"
-                                                            clickThrough
-                                                        />
-                                                    </span>
-                                                </span>
-                                                <span className="flex flex-wrap items-center gap-x-1 gap-y-1.5">
-                                                    <RecurringTypeBadge
-                                                        type={item.type}
-                                                    />
-                                                    {next && (
-                                                        <span className="text-xs tracking-tight text-(--text-muted)">
-                                                            Next {next}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                                {statusBadges(item)}
-                                            </span>
-                                            <span className="shrink-0">
-                                                <CurrencyText
-                                                    amount={item.amount}
-                                                />
-                                            </span>
-                                            <ChevronRight
-                                                aria-hidden="true"
-                                                className="h-4 w-4 shrink-0 text-(--text-muted)"
-                                                strokeWidth={2.5}
-                                            />
-                                        </button>
-                                    </m.li>
-                                );
-                            })}
+                            {later.map(renderRow)}
                         </AnimatePresence>
                     </ul>
-                )}
-            </Card>
+                </Card>
+            )}
 
             <DetailSheet
                 isOpen={Boolean(openItem)}
@@ -520,6 +609,23 @@ export function RecurringTable({
                 {openItem && (
                     <div className="space-y-3">
                         {statusBadges(openItem)}
+                        {canLink && openDue && (
+                            <RecurringTicket
+                                item={openItem}
+                                dueOn={openDue.dueOn}
+                                tone={openDue.paid === null ? "due" : "paid"}
+                                label={
+                                    openDue.paid === null
+                                        ? "Due this month"
+                                        : "Paid this month"
+                                }
+                                detail={
+                                    <CurrencyText
+                                        amount={openDue.paid ?? openItem.amount}
+                                    />
+                                }
+                            />
+                        )}
                         <DetailRows rows={detailRows(openItem)} />
                         {openItem.notes && (
                             <div className="text-sm">
@@ -529,6 +635,10 @@ export function RecurringTable({
                                 </p>
                             </div>
                         )}
+                        <PaymentHistory
+                            item={openItem}
+                            onOpen={onOpenPayment}
+                        />
                     </div>
                 )}
             </DetailSheet>

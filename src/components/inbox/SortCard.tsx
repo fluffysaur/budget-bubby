@@ -23,11 +23,16 @@ import {
 } from "../../lib/inbox/sortViews";
 import type { SplitState } from "../../lib/inbox/splitShare";
 import { prefersReducedMotion } from "../../lib/motion";
+import { isPaymentPlanned } from "../../lib/recurringLinks";
 import type {
     Category,
     HouseholdMember,
     InboxItemKind,
+    RecurringItem,
 } from "../../types/finance";
+import { PaysForRow } from "../expenses/PaysForRow";
+import { RecurringOption } from "../recurring/RecurringOption";
+import { RecurringTicket } from "../recurring/RecurringTicket";
 import { MemberBubby } from "../bubby/MemberBubby";
 import { Alert } from "../ui/Alert";
 import { Badge } from "../ui/Badge";
@@ -108,6 +113,11 @@ export interface SortCardProps {
     /** Names used before at this merchant. */
     names: readonly string[];
     split: SplitState;
+    categories: readonly Category[];
+    /** Opens the recurring picker; not set until spends can be linked. */
+    onLinkRecurring?: () => void;
+    onPickRecurring: (item: RecurringItem) => void;
+    onRemoveRecurring: () => void;
     /** A save was tried without a category (or card): point at it. */
     asking: boolean;
     error?: SortCardError;
@@ -193,11 +203,18 @@ function PurchaseCard({
     onOpenSplit,
     onEditAll,
     onKind,
+    categories,
+    onLinkRecurring,
+    onPickRecurring,
+    onRemoveRecurring,
 }: SortCardProps) {
     const [editing, setEditing] = useState<"name" | "amount" | null>(null);
     /** Finished from the keyboard: focus goes back to what was tapped. */
     const [refocus, setRefocus] = useState<"name" | "amount" | null>(null);
     const { item, draft, hint } = view;
+    // "Paying a card?" comes first
+    const paysFor = hint ? undefined : view.paysFor;
+    const payOptions = hint ? undefined : view.payOptions;
     const total = split.base?.amount ?? Number(item.amount);
     const isCut = Math.abs(draft.amount - total) >= 0.005;
     const isSharedByTwo = draft.isShared && Boolean(partner);
@@ -217,6 +234,7 @@ function PurchaseCard({
             <CategoryScene
                 category={category}
                 isGoal={draft.isGoalSpend}
+                isBill={Boolean(paysFor) && !category}
                 payer={payer}
                 partner={isSharedByTwo ? partner : null}
                 members={members}
@@ -255,7 +273,14 @@ function PurchaseCard({
                 )}
             </CategoryScene>
 
-            <div className="flex shrink-0 flex-col gap-2 border-t border-(--border-subtle) px-3.5 pt-2.5 pb-10">
+            <div
+                className={`flex shrink-0 flex-col gap-2 border-t border-(--border-subtle) px-3.5 pt-2.5 pb-10 ${
+                    // Taller, so it scrolls on a short phone
+                    paysFor || payOptions
+                        ? "max-h-[80%] touch-pan-y overflow-y-auto"
+                        : ""
+                }`}
+            >
                 {editing === "name" ? (
                     <NameEditor
                         value={draft.item}
@@ -371,6 +396,45 @@ function PurchaseCard({
                     </Alert>
                 )}
 
+                {paysFor && (
+                    <div>
+                        <RecurringTicket
+                            item={paysFor.item}
+                            dueOn={paysFor.dueOn}
+                            stampsOnSave
+                            onRemove={onRemoveRecurring}
+                        />
+                        {isPaymentPlanned(paysFor.item) && (
+                            <p className="mt-1.5 px-1 text-xs font-medium text-(--text-muted)">
+                                Already planned, so it adds{" "}
+                                <CurrencyText amount={0} />.
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                {payOptions && (
+                    <div
+                        role="group"
+                        aria-label="Pays for one of these?"
+                        className="space-y-1.5"
+                    >
+                        <p className="text-sm font-semibold text-(--text-ink)">
+                            Pays for one of these?
+                        </p>
+                        {payOptions.map((option) => (
+                            <RecurringOption
+                                key={option.item.id}
+                                option={option}
+                                category={categories.find(
+                                    (c) => c.id === option.item.category_id,
+                                )}
+                                onPick={onPickRecurring}
+                            />
+                        ))}
+                    </div>
+                )}
+
                 {hint ? (
                     <CardPaymentQuestion
                         hint={hint}
@@ -379,7 +443,14 @@ function PurchaseCard({
                         onAnswer={onKind}
                     />
                 ) : (
-                    <AskBox asking={asking} prompt="Pick a category to save">
+                    <AskBox
+                        asking={asking}
+                        prompt={
+                            payOptions
+                                ? "Pick an item or a category to save"
+                                : "Pick a category to save"
+                        }
+                    >
                         <div
                             role="group"
                             aria-label="Category"
@@ -405,6 +476,14 @@ function PurchaseCard({
                         </div>
                     </AskBox>
                 )}
+
+                {onLinkRecurring &&
+                    !hint &&
+                    !paysFor &&
+                    !payOptions &&
+                    !draft.isGoalSpend && (
+                        <PaysForRow onOpen={onLinkRecurring} />
+                    )}
             </div>
         </CardFace>
     );
