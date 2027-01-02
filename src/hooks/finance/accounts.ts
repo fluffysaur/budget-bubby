@@ -8,6 +8,7 @@ import type {
     Account,
     AccountSnapshot,
     AccountSnapshotUpdate,
+    CloseAccountInput,
 } from "../../types/finance";
 import { useSafeQueryClient, useInvalidateFinance } from "./shared";
 import { applySubsetOrder } from "../../lib/accountOrder";
@@ -27,6 +28,7 @@ function cachedSnapshotsFor(
     return [];
 }
 
+/** Includes closed accounts: use `openAccounts()` for lists and pickers. */
 export function useAccountsQuery(perspective?: Perspective) {
     return useQuery<Account[]>({
         queryKey: keys.accounts.list(perspective),
@@ -380,6 +382,52 @@ export function useDeleteAccountMutation() {
                     }
                 }
             },
+            onSettled: () => {
+                invalidateAccounts();
+            },
+        },
+        queryClient,
+    );
+}
+
+/** Closing stays hidden (accounts and cards) until the migration is applied. */
+export function useClosingSupportQuery(options?: { enabled?: boolean }) {
+    const queryClient = useSafeQueryClient();
+    return useQuery<boolean>(
+        {
+            queryKey: keys.accounts.closingSupport,
+            queryFn: () => financeService.supportsClosing(),
+            enabled: options?.enabled ?? true,
+        },
+        queryClient,
+    );
+}
+
+/** Closes an account, moving what's left. Waits for the save: it moves money. */
+export function useCloseAccountMutation() {
+    const queryClient = useSafeQueryClient();
+    const { invalidateAccounts } = useInvalidateFinance();
+    return useMutation<Account, Error, { id: string } & CloseAccountInput>(
+        {
+            networkMode: "always",
+            mutationFn: ({ id, moveTo }) =>
+                financeService.closeAccount(id, { moveTo }),
+            onSettled: () => {
+                invalidateAccounts();
+            },
+        },
+        queryClient,
+    );
+}
+
+/** Brings a closed account back at S$0. */
+export function useReopenAccountMutation() {
+    const queryClient = useSafeQueryClient();
+    const { invalidateAccounts } = useInvalidateFinance();
+    return useMutation<Account, Error, string>(
+        {
+            networkMode: "always",
+            mutationFn: (id) => financeService.reopenAccount(id),
             onSettled: () => {
                 invalidateAccounts();
             },

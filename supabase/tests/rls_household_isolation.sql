@@ -37,7 +37,10 @@ insert into fixture_overrides (tbl, col, val, side) values
   ('capture_tokens', 'token_hint', to_jsonb('abcd'::text), null),
   -- A spend can't have both, so start with neither; the attacks below set one.
   ('expenses', 'goal_id', 'null', null),
-  ('expenses', 'recurring_item_id', 'null', null);
+  ('expenses', 'recurring_item_id', 'null', null),
+  -- A closed account must be empty and a closed card inactive: start open.
+  ('accounts', 'closed_at', 'null', null),
+  ('credit_cards', 'closed_at', 'null', null);
 
 -- Identities ----------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at, aud, role) values

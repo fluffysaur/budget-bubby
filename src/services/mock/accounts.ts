@@ -3,6 +3,7 @@
 import { findMemberById } from "../../lib/members";
 import type {
     Account,
+    CloseAccountInput,
     CreateAccountInput,
     UpdateAccountInput,
     AccountSnapshot,
@@ -10,7 +11,7 @@ import type {
     BulkBalanceUpdateItem,
     Perspective,
 } from "../../types/finance";
-import { getTodayDateString } from "../../lib/dateUtils";
+import { daysBetweenISO, getTodayDateString } from "../../lib/dateUtils";
 import {
     applySubsetOrder,
     nextSortOrder,
@@ -20,9 +21,11 @@ import {
     assertDateFree,
     assertNotOnlySnapshot,
     isBackdated,
+    latestSnapshot,
     liveBalanceAfterChange,
     normaliseSnapshotUpdate,
 } from "../../lib/accountSnapshots";
+import { CLOSE_ACCOUNT_ERRORS, isAccountClosed } from "../../lib/closing";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
 
@@ -148,6 +151,72 @@ export class AccountsStore {
         this.ctx.persist();
     }
 
+    /** Mirrors the `close_account()` SQL function: checks first, then saves. */
+    async closeAccount(
+        id: string,
+        { moveTo }: CloseAccountInput,
+    ): Promise<Account> {
+        const account = this.ctx.state.accounts.find((a) => a.id === id);
+        if (!account) throw new Error(CLOSE_ACCOUNT_ERRORS.account_not_found);
+        this.assertOpen(account);
+
+        const target = moveTo
+            ? this.ctx.state.accounts.find((a) => a.id === moveTo)
+            : undefined;
+        if (moveTo) {
+            if (
+                !target ||
+                target.id === id ||
+                target.household_id !== account.household_id ||
+                isAccountClosed(target)
+            ) {
+                throw new Error(CLOSE_ACCOUNT_ERRORS.move_target_invalid);
+            }
+            if (target.currency !== account.currency) {
+                throw new Error(CLOSE_ACCOUNT_ERRORS.move_target_currency);
+            }
+        }
+
+        const today = getTodayDateString();
+        const newest = latestSnapshot(
+            this.ctx.state.accountSnapshots.filter(
+                (s) => s.account_id === id || s.account_id === target?.id,
+            ),
+        )?.snapshot_date;
+        const closedOn = newest && newest > today ? newest : today;
+        if (daysBetweenISO(today, closedOn) > 1) {
+            throw new Error(CLOSE_ACCOUNT_ERRORS.future_balance);
+        }
+
+        if (target && account.balance !== 0) {
+            this.applyBalance(
+                target,
+                target.balance + account.balance,
+                undefined,
+                closedOn,
+            );
+        }
+        this.applyBalance(account, 0, undefined, closedOn);
+        account.closed_at = closedOn;
+        this.ctx.persist();
+        return cloneDeep(account);
+    }
+
+    async reopenAccount(id: string): Promise<Account> {
+        const account = this.ctx.state.accounts.find((a) => a.id === id);
+        if (!account) throw new Error(CLOSE_ACCOUNT_ERRORS.account_not_found);
+        account.closed_at = null;
+        account.updated_at = new Date().toISOString();
+        this.ctx.persist();
+        return cloneDeep(account);
+    }
+
+    private assertOpen(account: Account | undefined): void {
+        if (account && isAccountClosed(account)) {
+            throw new Error(CLOSE_ACCOUNT_ERRORS.account_closed);
+        }
+    }
+
     async updateAccountBalance(
         accountId: string,
         newBalance: number,
@@ -158,6 +227,7 @@ export class AccountsStore {
         if (!account) {
             throw new Error(`Account with id "${accountId}" not found`);
         }
+        this.assertOpen(account);
         this.applyBalance(account, newBalance, notes, date);
         this.ctx.persist();
         return cloneDeep(account);
@@ -223,6 +293,11 @@ export class AccountsStore {
         updates: BulkBalanceUpdateItem[],
         snapshotDate: string,
     ): Promise<Account[]> {
+        for (const { accountId } of updates) {
+            this.assertOpen(
+                this.ctx.state.accounts.find((a) => a.id === accountId),
+            );
+        }
         const updatedAccounts: Account[] = [];
         for (const item of updates) {
             const account = this.ctx.state.accounts.find(
@@ -247,6 +322,18 @@ export class AccountsStore {
         );
         if (!snap) throw new Error(`Snapshot "${snapshotId}" not found`);
         return snap;
+    }
+
+    /** A closed account's newest snapshot is its S$0, and stays that way. */
+    private assertLiveBalanceCanChange(
+        accountId: string,
+        before: AccountSnapshot[],
+        after: AccountSnapshot[],
+    ): void {
+        if (liveBalanceAfterChange(before, after) === null) return;
+        this.assertOpen(
+            this.ctx.state.accounts.find((a) => a.id === accountId),
+        );
     }
 
     /** Moves the account's live balance when the newest snapshot changed. */
@@ -274,6 +361,11 @@ export class AccountsStore {
         );
         const patch = normaliseSnapshotUpdate(updates);
         assertDateFree(before, snapshotId, patch.snapshot_date);
+        this.assertLiveBalanceCanChange(
+            current.account_id,
+            before,
+            before.map((s) => (s.id === snapshotId ? { ...s, ...patch } : s)),
+        );
 
         const updated = { ...current, ...patch };
         this.ctx.state.accountSnapshots = this.ctx.state.accountSnapshots.map(
@@ -290,6 +382,11 @@ export class AccountsStore {
             (s) => s.account_id === current.account_id,
         );
         assertNotOnlySnapshot(before);
+        this.assertLiveBalanceCanChange(
+            current.account_id,
+            before,
+            before.filter((s) => s.id !== snapshotId),
+        );
 
         this.ctx.state.accountSnapshots =
             this.ctx.state.accountSnapshots.filter((s) => s.id !== snapshotId);

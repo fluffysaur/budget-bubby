@@ -6,6 +6,7 @@ import type {
     CreditCardStatement,
     UpsertCreditCardStatementInput,
 } from "../../types/finance";
+import { getTodayDateString } from "../../lib/dateUtils";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
 
@@ -48,6 +49,17 @@ export class CardsStore {
         Object.assign(card, updates);
         this.ctx.persist();
         return cloneDeep(card);
+    }
+
+    async closeCreditCard(id: string): Promise<CreditCard> {
+        return this.updateCreditCard(id, {
+            is_active: false,
+            closed_at: getTodayDateString(),
+        });
+    }
+
+    async reopenCreditCard(id: string): Promise<CreditCard> {
+        return this.updateCreditCard(id, { is_active: true, closed_at: null });
     }
 
     async deleteCreditCard(id: string): Promise<void> {

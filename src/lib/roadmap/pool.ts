@@ -16,18 +16,40 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const inPool = (acc: Pick<Account, "type">) => acc.type !== "CPF";
 
-/** Distinct balance-update dates ('YYYY-MM-DD') for pool accounts, oldest first. */
+/**
+ * Distinct balance-update dates ('YYYY-MM-DD') for pool accounts, oldest first.
+ * A day an account was closed doesn't count when the pool's total stayed the
+ * same: money only moved, so it must not read as a month without savings.
+ */
 export function balanceUpdateDates(
     accounts: Account[],
     snapshots: AccountSnapshot[],
 ): string[] {
-    const ids = new Set(accounts.filter(inPool).map((a) => a.id));
+    const pool = accounts.filter(inPool);
+    const ids = new Set(pool.map((a) => a.id));
     const dates = new Set(
         snapshots
             .filter((s) => ids.has(s.account_id))
             .map((s) => s.snapshot_date.slice(0, 10)),
     );
-    return [...dates].sort();
+    const sorted = [...dates].sort();
+    const closedOn = new Set(pool.map((a) => a.closed_at?.slice(0, 10)));
+    if (!sorted.some((d) => closedOn.has(d))) return sorted;
+
+    const totalOn = (date: string) => {
+        const { liquid, investments } = poolAtDate(pool, snapshots, [], date);
+        return round2(liquid + investments);
+    };
+    const kept: string[] = [];
+    for (const date of sorted) {
+        const previous = kept.at(-1);
+        const isOnlyAMove =
+            previous !== undefined &&
+            closedOn.has(date) &&
+            totalOn(date) === totalOn(previous);
+        if (!isOnlyAMove) kept.push(date);
+    }
+    return kept;
 }
 
 /** 'YYYY-MM-DD' of the last balance update, or `today` with no history. */

@@ -47,12 +47,16 @@ import {
     getDefaultStatementDueDate,
 } from "../../lib/dateUtils";
 import { useFollowCurrentMonth } from "../../hooks/useCurrentMonth";
-import { useOlderUnpaidBills } from "./useOlderUnpaidBills";
+import { getTileMonth, useOlderUnpaidBills } from "./useOlderUnpaidBills";
+import { CloseCardModal } from "./CloseCardModal";
+import { ClosedCards } from "./ClosedCards";
 import { OlderUnpaidStatements } from "./OlderUnpaidStatements";
 import {
     useCreditCardsQuery,
     useCreditCardStatementsQuery,
+    useReopenCreditCardMutation,
 } from "../../hooks/finance/cards";
+import { useClosingSupportQuery } from "../../hooks/finance/accounts";
 import { useInvalidateFinance } from "../../hooks/finance/shared";
 import { AddEditCreditCardModal } from "./AddEditCreditCardModal";
 import { MarkCardPaidModal } from "./MarkCardPaidModal";
@@ -60,11 +64,8 @@ import { CreditCardHero } from "./CreditCardHero";
 import { CreditCardTile } from "./CreditCardTile";
 import { CreditCardDetailSheet } from "./CreditCardDetailSheet";
 import { getRelativeDueLabel, type CreditCardEntry } from "./creditCardEntry";
-import {
-    getCardCycle,
-    getLatestClosedMonth,
-    type CardCycle,
-} from "../../lib/creditCardCycles";
+import { isCardClosed } from "../../lib/closing";
+import { getCardCycle, type CardCycle } from "../../lib/creditCardCycles";
 import type {
     CreditCard,
     CreditCardStatement,
@@ -148,6 +149,11 @@ export function CreditCardTrackerSection({
         null,
     );
 
+    const canClose = useClosingSupportQuery().data === true;
+    const reopenCard = useReopenCreditCardMutation();
+    const [cardToCloseId, setCardToCloseId] = useState<string | null>(null);
+    const cardToClose = cards.find((c) => c.id === cardToCloseId) ?? null;
+
     // Filter cards by perspective
     const filteredCards = useMemo(() => {
         if (perspective === "household") return cards;
@@ -169,11 +175,24 @@ export function CreditCardTrackerSection({
     const todayStr = getTodayDateString();
 
     const cardEntries = useMemo<CreditCardEntry[]>(() => {
-        return filteredCards.map((card) => {
+        // A closed card stays while it owes money, and in the past months it
+        // has a statement for
+        const shown = filteredCards.flatMap((card) => {
             const cardMonth =
                 viewMode === "active"
-                    ? getLatestClosedMonth(card, todayStr)
-                    : selectedMonth;
+                    ? getTileMonth(card, statements, todayStr)
+                    : !isCardClosed(card) ||
+                        statementByKey.has(`${card.id}:${selectedMonth}`)
+                      ? selectedMonth
+                      : null;
+            return cardMonth ? [{ card, cardMonth }] : [];
+        });
+        // Open cards first
+        shown.sort(
+            (a, b) =>
+                Number(isCardClosed(a.card)) - Number(isCardClosed(b.card)),
+        );
+        return shown.map(({ card, cardMonth }) => {
             const stmt = statementByKey.get(`${card.id}:${cardMonth}`);
             // No logged statement: show dates computed from card config
             const pendingCycle = stmt
@@ -184,7 +203,14 @@ export function CreditCardTrackerSection({
                 : getRelativeDueLabel(pendingCycle!.dueDate, false);
             return { card, cardMonth, stmt, pendingCycle, status };
         });
-    }, [filteredCards, viewMode, todayStr, selectedMonth, statementByKey]);
+    }, [
+        filteredCards,
+        statements,
+        viewMode,
+        todayStr,
+        selectedMonth,
+        statementByKey,
+    ]);
 
     // Unpaid bills from before the latest statement; month view has its own
     const allOlderUnpaid = useOlderUnpaidBills(
@@ -204,8 +230,7 @@ export function CreditCardTrackerSection({
             dueSum += statement.statement_amount;
             unpaidSum += statement.statement_amount;
         }
-        for (const { card, stmt } of cardEntries) {
-            if (isActiveView && !card.is_active) continue;
+        for (const { stmt } of cardEntries) {
             if (stmt) {
                 dueSum += stmt.statement_amount;
                 if (stmt.is_paid) {
@@ -381,7 +406,9 @@ export function CreditCardTrackerSection({
                 statements failed to load: S$0.00 unpaid would be wrong. */}
             {(!cardsError || Boolean(cardsData)) &&
                 (!statementsError || Boolean(statementsData)) &&
-                (isLoading || filteredCards.length > 0) && (
+                (isLoading ||
+                    cardEntries.length > 0 ||
+                    (isActiveView && allOlderUnpaid.length > 0)) && (
                     <div
                         className={
                             statementsPlaceholder
@@ -394,7 +421,7 @@ export function CreditCardTrackerSection({
                             billed={totalBillDue}
                             paid={totalPaid}
                             unpaid={totalUnpaid}
-                            cardCount={filteredCards.length}
+                            cardCount={cardEntries.length}
                             label={
                                 viewMode === "active"
                                     ? "Unpaid"
@@ -478,7 +505,7 @@ export function CreditCardTrackerSection({
                 >
                     {isLoading ? (
                         <CreditCardListSkeleton />
-                    ) : filteredCards.length === 0 ? (
+                    ) : cardEntries.length === 0 ? (
                         <Card className="flex flex-col items-center text-center">
                             <CreditCardIcon className="h-10 w-10 text-(--text-faint) mb-3" />
                             <h3 className="text-sm font-bold text-(--text-ink)">
@@ -530,6 +557,14 @@ export function CreditCardTrackerSection({
                 </div>
             )}
 
+            {canClose && isActiveView && (
+                <ClosedCards
+                    cards={filteredCards}
+                    statements={statements}
+                    onLogStatement={handleOpenLogStatement}
+                />
+            )}
+
             <CreditCardDetailSheet
                 entry={openEntry}
                 members={members}
@@ -539,6 +574,16 @@ export function CreditCardTrackerSection({
                 }
                 onEditCard={({ card }) => openCardModal(card)}
                 onDeleteCard={({ card }) => setCardToDelete(card)}
+                onReopenCard={({ card }) => {
+                    setToggleError(null);
+                    setOpenCardId(null);
+                    reopenCard.mutate(card.id, {
+                        onError: () =>
+                            setToggleError(
+                                "Couldn't reopen it. Nothing changed. Try again.",
+                            ),
+                    });
+                }}
             />
 
             {/* Add / Edit Card Modal */}
@@ -553,6 +598,22 @@ export function CreditCardTrackerSection({
                     setIsAddEditCardOpen(false);
                     setCardToDelete(card);
                 }}
+                onCloseCard={
+                    canClose
+                        ? (card) => {
+                              setIsAddEditCardOpen(false);
+                              setOpenCardId(null);
+                              setCardToCloseId(card.id);
+                          }
+                        : undefined
+                }
+            />
+
+            <CloseCardModal
+                card={cardToClose}
+                statements={statements}
+                onClose={() => setCardToCloseId(null)}
+                onLogStatement={handleOpenLogStatement}
             />
 
             {/* Log / Edit Statement Modal */}
@@ -679,12 +740,27 @@ export function CreditCardTrackerSection({
                     onConfirm={() => handleDeleteCard(cardToDelete.id)}
                     title={`Delete ${cardToDelete.name}?`}
                     confirmLabel="Delete"
+                    cancelLabel={
+                        canClose && !isCardClosed(cardToDelete)
+                            ? "Close Instead"
+                            : "Cancel"
+                    }
+                    onCancel={() => {
+                        if (canClose && !isCardClosed(cardToDelete)) {
+                            setOpenCardId(null);
+                            setCardToCloseId(cardToDelete.id);
+                        }
+                        setCardToDelete(null);
+                    }}
                     variant="danger"
                     maxWidth="max-w-sm"
                 >
-                    <p className="text-xs text-(--text-muted) leading-relaxed">
-                        Removes its statement history.
-                    </p>
+                    <Alert variant="danger" title="Past net worth will change">
+                        This removes its whole statement history.
+                        {canClose &&
+                            !isCardClosed(cardToDelete) &&
+                            " If you closed it at the bank, use Close."}
+                    </Alert>
                 </ConfirmModal>
             )}
         </div>

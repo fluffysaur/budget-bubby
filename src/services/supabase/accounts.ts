@@ -2,6 +2,7 @@
 
 import type {
     Account,
+    CloseAccountInput,
     CreateAccountInput,
     UpdateAccountInput,
     AccountSnapshot,
@@ -23,8 +24,23 @@ import {
     liveBalanceAfterChange,
     normaliseSnapshotUpdate,
 } from "../../lib/accountSnapshots";
-import { fetchAllPages, type PaginatableQuery } from "./shared";
+import { CLOSE_ACCOUNT_ERRORS, isAccountClosed } from "../../lib/closing";
+import {
+    columnSupport,
+    fetchAllPages,
+    isMissingColumnError,
+    type PaginatableQuery,
+} from "./shared";
 import type { SupabaseContext } from "./context";
+
+/** The reason `close_account()` gave, worded for the person closing it. */
+function closeAccountError(error: { message: string }): unknown {
+    const text =
+        CLOSE_ACCOUNT_ERRORS[
+            error.message as keyof typeof CLOSE_ACCOUNT_ERRORS
+        ];
+    return text ? new Error(text) : error;
+}
 
 export class AccountsStore {
     constructor(private readonly ctx: SupabaseContext) {}
@@ -181,6 +197,47 @@ export class AccountsStore {
         if (error) throw error;
     }
 
+    /** False until the live DB has the closing columns and function. */
+    async supportsClosing(): Promise<boolean> {
+        if (columnSupport.closing === undefined) {
+            const { error } = await this.ctx
+                .getClient()
+                .from("accounts")
+                .select("closed_at")
+                .limit(1);
+            if (error && !isMissingColumnError(error)) throw error;
+            columnSupport.closing = !error;
+        }
+        return columnSupport.closing;
+    }
+
+    async closeAccount(
+        id: string,
+        { moveTo }: CloseAccountInput,
+    ): Promise<Account> {
+        const { data, error } = await this.ctx
+            .getClient()
+            .rpc("close_account", {
+                p_account_id: id,
+                p_move_to: moveTo,
+                p_closed_on: getTodayDateString(),
+            });
+        if (error) throw closeAccountError(error);
+        return data as Account;
+    }
+
+    async reopenAccount(id: string): Promise<Account> {
+        const { data, error } = await this.ctx
+            .getClient()
+            .from("accounts")
+            .update({ closed_at: null, updated_at: new Date().toISOString() })
+            .eq("id", id)
+            .select()
+            .single();
+        if (error) throw error;
+        return data as Account;
+    }
+
     async updateAccountBalance(
         accountId: string,
         newBalance: number,
@@ -218,6 +275,13 @@ export class AccountsStore {
                       .select()
                       .eq("id", accountId)
                       .single();
+        // 23514: the DB refuses to put money on a closed account
+        if (
+            error?.code === "23514" ||
+            (data && isAccountClosed(data as Account))
+        ) {
+            throw new Error(CLOSE_ACCOUNT_ERRORS.account_closed);
+        }
         if (error) throw error;
 
         const updatedAccount = data as Account;
@@ -278,6 +342,25 @@ export class AccountsStore {
         return data as AccountSnapshot;
     }
 
+    /** A closed account's newest snapshot is its S$0, and stays that way. */
+    private async assertLiveBalanceCanChange(
+        accountId: string,
+        before: AccountSnapshot[],
+        after: AccountSnapshot[],
+    ): Promise<void> {
+        if (liveBalanceAfterChange(before, after) === null) return;
+        const { data, error } = await this.ctx
+            .getClient()
+            .from("accounts")
+            .select("*")
+            .eq("id", accountId)
+            .single();
+        if (error) throw error;
+        if (isAccountClosed(data as Account)) {
+            throw new Error(CLOSE_ACCOUNT_ERRORS.account_closed);
+        }
+    }
+
     /** Moves `accounts.balance` when the newest snapshot changed. */
     private async syncLiveBalance(
         accountId: string,
@@ -303,6 +386,11 @@ export class AccountsStore {
         const history = await this.getAccountSnapshots(current.account_id);
         const patch = normaliseSnapshotUpdate(updates);
         assertDateFree(history, snapshotId, patch.snapshot_date);
+        await this.assertLiveBalanceCanChange(
+            current.account_id,
+            history,
+            history.map((s) => (s.id === snapshotId ? { ...s, ...patch } : s)),
+        );
 
         const { data, error } = await client
             .from("account_snapshots")
@@ -326,6 +414,11 @@ export class AccountsStore {
         const current = await this.getSnapshot(snapshotId);
         const history = await this.getAccountSnapshots(current.account_id);
         assertNotOnlySnapshot(history);
+        await this.assertLiveBalanceCanChange(
+            current.account_id,
+            history,
+            history.filter((s) => s.id !== snapshotId),
+        );
 
         const { error } = await client
             .from("account_snapshots")
