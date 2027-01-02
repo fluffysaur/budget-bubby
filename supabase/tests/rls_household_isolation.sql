@@ -34,7 +34,10 @@ create temp table fixture_overrides (tbl text, col text, val jsonb, side text);
 insert into fixture_overrides (tbl, col, val, side) values
   ('capture_tokens', 'token_hash', to_jsonb(repeat('a', 64)), 'a'),
   ('capture_tokens', 'token_hash', to_jsonb(repeat('b', 64)), 'b'),
-  ('capture_tokens', 'token_hint', to_jsonb('abcd'::text), null);
+  ('capture_tokens', 'token_hint', to_jsonb('abcd'::text), null),
+  -- A spend can't have both, so start with neither; the attacks below set one.
+  ('expenses', 'goal_id', 'null', null),
+  ('expenses', 'recurring_item_id', 'null', null);
 
 -- Identities ----------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
