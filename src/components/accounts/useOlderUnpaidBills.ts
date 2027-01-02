@@ -3,11 +3,30 @@ import {
     getUnpaidCardCycles,
     getLatestClosedMonth,
 } from "../../lib/creditCardCycles";
+import { isCardClosed } from "../../lib/closing";
 import { formatCountdown } from "../../lib/dateUtils";
 import type { CreditCard, CreditCardStatement } from "../../types/finance";
 import type { OlderUnpaidBill } from "./OlderUnpaidStatements";
 
-/** Logged unpaid bills other than each card's latest, earliest due first. */
+/**
+ * The statement month a card's tile shows in the Current view: the latest one
+ * for an open card, the last unpaid bill for a closed card, or null when a
+ * closed card owes nothing and so has no tile.
+ */
+export function getTileMonth(
+    card: CreditCard,
+    statements: readonly CreditCardStatement[],
+    today: string,
+): string | null {
+    if (!isCardClosed(card)) return getLatestClosedMonth(card, today);
+    const unpaid = statements
+        .filter((s) => s.card_id === card.id && !s.is_paid)
+        .map((s) => s.month)
+        .sort();
+    return unpaid[unpaid.length - 1] ?? null;
+}
+
+/** Logged unpaid bills that no card tile shows, earliest due first. */
 export function useOlderUnpaidBills(
     cards: CreditCard[],
     statements: CreditCardStatement[],
@@ -17,7 +36,7 @@ export function useOlderUnpaidBills(
         () =>
             getUnpaidCardCycles(cards, statements, today).flatMap((cycle) =>
                 cycle.statement &&
-                cycle.month !== getLatestClosedMonth(cycle.card, today)
+                cycle.month !== getTileMonth(cycle.card, statements, today)
                     ? [
                           {
                               card: cycle.card,

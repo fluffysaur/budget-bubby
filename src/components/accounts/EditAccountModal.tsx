@@ -6,12 +6,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Pencil } from "lucide-react";
-import {
-    AnimatedModal,
-    ModalHeader,
-    ModalBody,
-    ModalFooter,
-} from "../ui/AnimatedModal";
+import { AnimatedModal, ModalHeader, ModalBody } from "../ui/AnimatedModal";
 import {
     Select,
     memberToSelectOption,
@@ -20,7 +15,7 @@ import {
 import { Alert } from "../ui/Alert";
 import { Input } from "../ui/Input";
 import { Switch } from "../ui/Switch";
-import { Button } from "../ui/Button";
+import { EditSheetFooter } from "./EditSheetFooter";
 import type {
     Account,
     AccountType,
@@ -53,6 +48,8 @@ export interface EditAccountModalProps {
     onAccountUpdated?: (updatedAccount: Account) => void;
     /** Called when the user chooses Delete; the parent owns the confirmation. */
     onDelete?: (account: Account) => void;
+    /** Called when the user chooses Close Account. */
+    onCloseAccount?: (account: Account) => void;
 }
 
 const INLINE_FIELDS = ["name"] as const;
@@ -64,6 +61,7 @@ export function EditAccountModal({
     members,
     onAccountUpdated,
     onDelete,
+    onCloseAccount,
 }: EditAccountModalProps) {
     const updateAccountMutation = useUpdateAccountMutation();
     const [name, setName] = useState("");
@@ -276,34 +274,20 @@ export function EditAccountModal({
                     />
                 </ModalBody>
 
-                <ModalFooter>
-                    {onDelete && account && !isMatchedCpf && (
-                        <Button
-                            variant="danger"
-                            size="md"
-                            className="mr-auto"
-                            onClick={() => onDelete(account)}
-                            disabled={isSubmitting}
-                        >
-                            Delete
-                        </Button>
-                    )}
-                    <Button
-                        variant="secondary"
-                        onClick={onClose}
-                        disabled={isSubmitting}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        type="submit"
-                        variant="primary"
-                        isLoading={isSubmitting}
-                        disabled={isSubmitting}
-                    >
-                        Save Changes
-                    </Button>
-                </ModalFooter>
+                <EditSheetFooter
+                    saveLabel="Save Changes"
+                    isSubmitting={isSubmitting}
+                    onCancel={onClose}
+                    closeLabel="Close Account"
+                    onCloseItem={
+                        onCloseAccount && (() => onCloseAccount(account))
+                    }
+                    onDelete={
+                        onDelete && !isMatchedCpf
+                            ? () => onDelete(account)
+                            : undefined
+                    }
+                />
             </form>
         </AnimatedModal>
     );

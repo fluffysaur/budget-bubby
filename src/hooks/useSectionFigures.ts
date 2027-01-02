@@ -12,6 +12,7 @@ import type { BadgeVariant } from "../components/ui/Badge";
 import { formatBadgeCount } from "./useInboxBadge";
 import { calculateFilteredNetWorth } from "../lib/accountTypeFilter";
 import { summarizeBonusesYtd } from "../lib/bonusFormulas";
+import { openCards } from "../lib/closing";
 import {
     getUnpaidCardCycles,
     sumUnpaidCardBills,
@@ -115,7 +116,7 @@ function sum(values: number[]): number {
     return Math.round(values.reduce((acc, v) => acc + v, 0) * 100) / 100;
 }
 
-/** Every logged unpaid bill on active cards, as on Credit Cards. */
+/** Every logged unpaid bill, as on Credit Cards. */
 function unpaidOnCards(
     cards: CreditCard[],
     statements: CreditCardStatement[],
@@ -249,12 +250,16 @@ export function useAccountsFigures(): {
         ),
         month,
     );
+    // Closed cards too: their unpaid bills are still owed
     const visibleCards = (cards.data ?? []).filter(
         (c) =>
-            c.is_active &&
-            (perspective === "household" ||
-                (activeMember &&
-                    (!c.owner_id || c.owner_id === activeMember.id))),
+            perspective === "household" ||
+            (activeMember && (!c.owner_id || c.owner_id === activeMember.id)),
+    );
+    const unpaid = unpaidOnCards(
+        visibleCards,
+        statements.data ?? [],
+        getTodayDateString(),
     );
     const visiblePools = filterPoolsForPerspective(
         pools.data?.pools ?? [],
@@ -312,14 +317,10 @@ export function useAccountsFigures(): {
                 : NONE),
         credit_cards:
             pending(cards, statements) ??
-            (visibleCards.length
+            (openCards(visibleCards).length || unpaid > 0
                 ? {
                       status: "ready",
-                      amount: unpaidOnCards(
-                          visibleCards,
-                          statements.data ?? [],
-                          getTodayDateString(),
-                      ),
+                      amount: unpaid,
                       label: "unpaid",
                   }
                 : NONE),

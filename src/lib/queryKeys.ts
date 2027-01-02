@@ -24,6 +24,8 @@ export const keys = {
                 "account-snapshots",
                 perspective ?? "household",
             ] as const,
+        /** Whether the database can close accounts and cards yet. */
+        closingSupport: ["finance", "closing-support"] as const,
     },
     expenses: {
         /** Every filtered expense list. */

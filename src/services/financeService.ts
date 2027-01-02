@@ -5,6 +5,7 @@
 
 import type {
     Account,
+    CloseAccountInput,
     CreateAccountInput,
     UpdateAccountInput,
     AccountSnapshot,
@@ -100,6 +101,15 @@ export interface FinanceService extends InboxService {
     /** Saves the order of one type group. Never changes `updated_at`. */
     reorderAccounts(ids: string[]): Promise<void>;
     deleteAccount(id: string): Promise<void>;
+    /** False until the database can close accounts and cards: hide Close. */
+    supportsClosing(): Promise<boolean>;
+    /**
+     * Closes an account today at S$0, adding what was left to `moveTo` in the
+     * same step: either all of it saves or none of it does.
+     */
+    closeAccount(id: string, input: CloseAccountInput): Promise<Account>;
+    /** Brings a closed account back at S$0. */
+    reopenAccount(id: string): Promise<Account>;
     updateAccountBalance(
         accountId: string,
         newBalance: number,
@@ -189,6 +199,9 @@ export interface FinanceService extends InboxService {
         updates: Partial<CreditCard>,
     ): Promise<CreditCard>;
     deleteCreditCard(id: string): Promise<void>;
+    /** Closes a card today. Its unpaid statements are still owed. */
+    closeCreditCard(id: string): Promise<CreditCard>;
+    reopenCreditCard(id: string): Promise<CreditCard>;
     getCreditCardStatements(month?: string): Promise<CreditCardStatement[]>;
     upsertCreditCardStatement(
         input: UpsertCreditCardStatementInput,
@@ -413,6 +426,17 @@ export const financeService: FinanceService = {
         await (await getActiveService()).deleteAccount(id);
         invalidateFinanceCache();
     },
+    supportsClosing: async () => (await getActiveService()).supportsClosing(),
+    closeAccount: async (id, input) => {
+        const res = await (await getActiveService()).closeAccount(id, input);
+        invalidateFinanceCache();
+        return res;
+    },
+    reopenAccount: async (id) => {
+        const res = await (await getActiveService()).reopenAccount(id);
+        invalidateFinanceCache();
+        return res;
+    },
     updateAccountBalance: async (accountId, newBalance, notes, date) => {
         const res = await (
             await getActiveService()
@@ -616,6 +640,16 @@ export const financeService: FinanceService = {
     deleteCreditCard: async (id) => {
         await (await getActiveService()).deleteCreditCard(id);
         invalidateFinanceCache();
+    },
+    closeCreditCard: async (id) => {
+        const res = await (await getActiveService()).closeCreditCard(id);
+        invalidateFinanceCache();
+        return res;
+    },
+    reopenCreditCard: async (id) => {
+        const res = await (await getActiveService()).reopenCreditCard(id);
+        invalidateFinanceCache();
+        return res;
     },
     getCreditCardStatements: async (month) =>
         (await getActiveService()).getCreditCardStatements(month),

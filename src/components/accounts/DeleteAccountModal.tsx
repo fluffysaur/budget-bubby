@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { Account } from "../../types/finance";
 import { useDeleteAccountMutation } from "../../hooks/finance/accounts";
 import { ConfirmModal } from "../ui/ConfirmModal";
+import { Alert } from "../ui/Alert";
 import { feedback } from "../../lib/delight/feedback";
 
 export interface DeleteAccountModalProps {
@@ -14,6 +15,8 @@ export interface DeleteAccountModalProps {
     onClose: () => void;
     account: Account | null;
     onAccountDeleted?: (accountId: string) => void;
+    /** Offers closing, which keeps the history. Omit if it can't be closed. */
+    onCloseInstead?: (account: Account) => void;
 }
 
 export function DeleteAccountModal({
@@ -21,6 +24,7 @@ export function DeleteAccountModal({
     onClose,
     account,
     onAccountDeleted,
+    onCloseInstead,
 }: DeleteAccountModalProps) {
     const deleteAccountMutation = useDeleteAccountMutation();
     const [isDeleting, setIsDeleting] = useState(false);
@@ -50,15 +54,18 @@ export function DeleteAccountModal({
             onClose={onClose}
             onConfirm={handleDelete}
             title="Delete Account?"
+            subtitle={account.name}
             confirmLabel="Delete"
-            cancelLabel="Keep Account"
+            cancelLabel={onCloseInstead ? "Close Instead" : "Keep Account"}
+            onCancel={onCloseInstead && (() => onCloseInstead(account))}
             variant="danger"
             isLoading={isDeleting}
             errorMessage={error}
         >
-            <p className="text-xs sm:text-sm text-(--text-muted) leading-relaxed">
-                Removes its balance history.
-            </p>
+            <Alert variant="danger" title="Past net worth will change">
+                This removes its whole history.
+                {onCloseInstead && " If you closed it at the bank, use Close."}
+            </Alert>
         </ConfirmModal>
     );
 }

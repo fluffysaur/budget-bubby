@@ -41,7 +41,10 @@ insert into fixture_overrides (tbl, col, val, side) values
   -- Months are text with a format check.
   ('category_archives', 'from_month', to_jsonb('2026-10'::text), null),
   ('category_archives', 'restored_month', 'null', null),
-  ('recurring_past_categories', 'before_month', to_jsonb('2026-10'::text), null);
+  ('recurring_past_categories', 'before_month', to_jsonb('2026-10'::text), null),
+  -- A closed account must be empty and a closed card inactive: start open.
+  ('accounts', 'closed_at', 'null', null),
+  ('credit_cards', 'closed_at', 'null', null);
 
 -- Identities ----------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at, aud, role) values

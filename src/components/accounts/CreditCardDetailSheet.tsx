@@ -13,6 +13,7 @@ import {
     ordinal,
 } from "../../lib/dateUtils";
 import { useMoneyMask } from "../../hooks/useMoneyMask";
+import { isCardClosed } from "../../lib/closing";
 import type { HouseholdMember } from "../../types/finance";
 import { Button } from "../ui/Button";
 import { CalendarStrip } from "../ui/CalendarStrip";
@@ -31,6 +32,8 @@ export interface CreditCardDetailSheetProps {
     onEditStatement: (entry: CreditCardEntry) => void;
     onEditCard: (entry: CreditCardEntry) => void;
     onDeleteCard: (entry: CreditCardEntry) => void;
+    /** Shown on a closed card in place of Edit Card. */
+    onReopenCard?: (entry: CreditCardEntry) => void;
 }
 
 function CardDetail({ entry }: { entry: CreditCardEntry }) {
@@ -159,6 +162,7 @@ export function CreditCardDetailSheet({
     onEditStatement,
     onEditCard,
     onDeleteCard,
+    onReopenCard,
 }: CreditCardDetailSheetProps) {
     // Keep the last card while closing, so the sheet doesn't empty out
     const [shown, setShown] = useState(entry);
@@ -200,14 +204,25 @@ export function CreditCardDetailSheet({
                     >
                         <Trash2 className="h-4 w-4" />
                     </Button>
-                    <Button
-                        variant="secondary"
-                        aria-label={`Edit ${card.name}`}
-                        leftIcon={<Pencil className="h-4 w-4" />}
-                        onClick={() => onEditCard(shown)}
-                    >
-                        Edit Card
-                    </Button>
+                    {isCardClosed(card) ? (
+                        onReopenCard && (
+                            <Button
+                                variant="secondary"
+                                onClick={() => onReopenCard(shown)}
+                            >
+                                Reopen
+                            </Button>
+                        )
+                    ) : (
+                        <Button
+                            variant="secondary"
+                            aria-label={`Edit ${card.name}`}
+                            leftIcon={<Pencil className="h-4 w-4" />}
+                            onClick={() => onEditCard(shown)}
+                        >
+                            Edit Card
+                        </Button>
+                    )}
                     <Button
                         variant="primary"
                         aria-label={

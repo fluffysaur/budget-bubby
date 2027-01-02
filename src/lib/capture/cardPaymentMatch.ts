@@ -9,7 +9,12 @@ import type {
     CreditCardStatement,
     InboxItem,
 } from "../../types/finance";
-import { addMonths, getDefaultStatementDueDate } from "../dateUtils";
+import {
+    addMonths,
+    getDefaultStatementDueDate,
+    getTodayDateString,
+} from "../dateUtils";
+import { isCardClosed } from "../closing";
 import { getLatestClosedMonth } from "../creditCardCycles";
 import { isPartialPayment } from "../creditCardPayments";
 import { detectBank, extractCardLast4 } from "./bankParsers";
@@ -26,11 +31,27 @@ export function bankKey(text: string | null | undefined): string | null {
     return bank === "POSB" ? "DBS" : bank || null;
 }
 
+/** Cards a payment can go to: open ones, and closed ones that still owe. */
+export function payableCards(
+    cards: CreditCard[],
+    statements: CreditCardStatement[],
+    today: string,
+): CreditCard[] {
+    return cards.filter(
+        (card) =>
+            !isCardClosed(card) ||
+            planStatementPayment(card, statements, 0, today).kind ===
+                "existing",
+    );
+}
+
 export function matchPaymentCard(
     item: Pick<InboxItem, "card_name" | "merchant">,
     cards: CreditCard[],
+    statements: CreditCardStatement[] = [],
+    today: string = getTodayDateString(),
 ): CardMatch {
-    const active = cards.filter((c) => c.is_active);
+    const payable = payableCards(cards, statements, today);
     const pick = (fits: CreditCard[]): CardMatch | null =>
         fits.length === 1
             ? { status: "matched", card: fits[0] }
@@ -40,17 +61,17 @@ export function matchPaymentCard(
 
     const last4 = extractCardLast4(item.card_name);
     if (last4) {
-        const byDigits = pick(active.filter((c) => c.last4 === last4));
+        const byDigits = pick(payable.filter((c) => c.last4 === last4));
         if (byDigits) return byDigits;
     }
 
     const bank = bankKey(detectBank(`${item.card_name ?? ""} ${item.merchant}`));
     if (bank) {
-        const byBank = pick(active.filter((c) => bankKey(c.bank) === bank));
+        const byBank = pick(payable.filter((c) => bankKey(c.bank) === bank));
         if (byBank) return byBank;
     }
 
-    return { status: "none", options: active };
+    return { status: "none", options: payable };
 }
 
 export type PaymentOutcome = "partial" | "paid" | "over";

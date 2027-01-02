@@ -247,13 +247,18 @@ describe("when a dismissed notification comes back", () => {
         expect(dueOn("2026-12-08", statement({ is_paid: true }))).toEqual([]);
     });
 
-    it("doesn't chase a closed card's bill", () => {
-        const stmt = statement();
+    it("keeps reminding about a closed card's bill until it is paid", () => {
+        const card = {
+            ...statement().card!,
+            is_active: false,
+            closed_at: "2026-11-01",
+        };
+        expect(dueOn("2026-11-07", statement({ card }))).toHaveLength(1);
+        expect(dueOn("2026-11-11", statement({ card }))[0].row?.meta).toBe(
+            "S$842.50 overdue",
+        );
         expect(
-            dueOn(
-                "2026-11-11",
-                statement({ card: { ...stmt.card!, is_active: false } }),
-            ),
+            dueOn("2026-11-11", statement({ card, is_paid: true })),
         ).toEqual([]);
     });
 

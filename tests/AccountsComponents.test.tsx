@@ -849,7 +849,10 @@ describe("AccountsPage", () => {
 
             expect(screen.getByText(/Delete Account\?/i)).toBeInTheDocument();
             expect(
-                screen.getByText(/Removes its balance history\./i),
+                screen.getByText("Past net worth will change"),
+            ).toBeInTheDocument();
+            expect(
+                screen.getByText(/removes its whole history/i),
             ).toBeInTheDocument();
 
             fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));

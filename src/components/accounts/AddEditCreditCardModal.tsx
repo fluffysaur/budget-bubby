@@ -12,24 +12,20 @@
 
 import { useState, useEffect, type FormEvent } from "react";
 import { CreditCard, Building, Palette } from "lucide-react";
-import {
-    AnimatedModal,
-    ModalHeader,
-    ModalBody,
-    ModalFooter,
-} from "../ui/AnimatedModal";
+import { AnimatedModal, ModalHeader, ModalBody } from "../ui/AnimatedModal";
 import { Input } from "../ui/Input";
 import { DAY_STEPPER } from "../../lib/numberText";
 import { NumberField } from "../ui/NumberField";
 import { Select, memberToSelectOption } from "../ui/dropdown";
 import { CurrencyInput } from "../ui/CurrencyInput";
 import { Alert } from "../ui/Alert";
-import { Button } from "../ui/Button";
+import { EditSheetFooter } from "./EditSheetFooter";
 import { financeService } from "../../services/financeService";
 import { feedback } from "../../lib/delight/feedback";
 import { useLoggedInMember } from "../../hooks/useLoggedInMember";
 import { creditCardFormSchema } from "../../lib/schemas/creditCards";
 import { useFieldErrors } from "../../hooks/useFieldErrors";
+import { isCardClosed } from "../../lib/closing";
 import type {
     CreditCard as CreditCardType,
     HouseholdMember,
@@ -45,6 +41,8 @@ export interface AddEditCreditCardModalProps {
     onCardSaved?: () => void;
     /** Called when the user chooses Delete; the parent owns the confirmation. */
     onDelete?: (card: CreditCardType) => void;
+    /** Called when the user chooses Close Card. */
+    onCloseCard?: (card: CreditCardType) => void;
 }
 
 const PRESET_COLORS = [
@@ -76,6 +74,7 @@ export function AddEditCreditCardModal({
     defaultOwnerId,
     onCardSaved,
     onDelete,
+    onCloseCard,
 }: AddEditCreditCardModalProps) {
     const isEditing = Boolean(card);
     const { me } = useLoggedInMember(members);
@@ -350,34 +349,20 @@ export function AddEditCreditCardModal({
                     </div>
                 </ModalBody>
 
-                <ModalFooter>
-                    {isEditing && card && onDelete && (
-                        <Button
-                            variant="danger"
-                            size="md"
-                            className="mr-auto"
-                            onClick={() => onDelete(card)}
-                            disabled={isSubmitting}
-                        >
-                            Delete
-                        </Button>
-                    )}
-                    <Button
-                        variant="secondary"
-                        onClick={onClose}
-                        disabled={isSubmitting}
-                    >
-                        Cancel
-                    </Button>
-                    <Button
-                        type="submit"
-                        variant="primary"
-                        isLoading={isSubmitting}
-                        disabled={isSubmitting}
-                    >
-                        {isEditing ? "Save" : "Add Card"}
-                    </Button>
-                </ModalFooter>
+                <EditSheetFooter
+                    saveLabel={isEditing ? "Save" : "Add Card"}
+                    isSubmitting={isSubmitting}
+                    onCancel={onClose}
+                    closeLabel="Close Card"
+                    onCloseItem={
+                        card && onCloseCard && !isCardClosed(card)
+                            ? () => onCloseCard(card)
+                            : undefined
+                    }
+                    onDelete={
+                        card && onDelete ? () => onDelete(card) : undefined
+                    }
+                />
             </form>
         </AnimatedModal>
     );

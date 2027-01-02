@@ -140,6 +140,11 @@ class MockFinanceServiceImpl implements FinanceService {
         this.accounts.reorderAccounts(...args);
     deleteAccount: FinanceService["deleteAccount"] = (...args) =>
         this.accounts.deleteAccount(...args);
+    supportsClosing: FinanceService["supportsClosing"] = async () => true;
+    closeAccount: FinanceService["closeAccount"] = (...args) =>
+        this.accounts.closeAccount(...args);
+    reopenAccount: FinanceService["reopenAccount"] = (...args) =>
+        this.accounts.reopenAccount(...args);
     updateAccountBalance: FinanceService["updateAccountBalance"] = (...args) =>
         this.accounts.updateAccountBalance(...args);
     bulkUpdateAccountBalances: FinanceService["bulkUpdateAccountBalances"] = (
@@ -234,6 +239,10 @@ class MockFinanceServiceImpl implements FinanceService {
         this.cards.updateCreditCard(...args);
     deleteCreditCard: FinanceService["deleteCreditCard"] = (...args) =>
         this.cards.deleteCreditCard(...args);
+    closeCreditCard: FinanceService["closeCreditCard"] = (...args) =>
+        this.cards.closeCreditCard(...args);
+    reopenCreditCard: FinanceService["reopenCreditCard"] = (...args) =>
+        this.cards.reopenCreditCard(...args);
     getCreditCardStatements: FinanceService["getCreditCardStatements"] = (
         ...args
     ) => this.cards.getCreditCardStatements(...args);

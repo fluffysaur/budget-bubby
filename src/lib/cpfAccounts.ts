@@ -9,6 +9,7 @@ import type {
     CreateAccountInput,
     HouseholdMember,
 } from "../types/finance";
+import { isAccountClosed } from "./closing";
 
 export const CPF_KINDS: readonly CpfKind[] = ["OA", "SA", "MA"];
 
@@ -33,7 +34,8 @@ export function unmatchedCpfAccounts(accounts: Account[]): Account[] {
 /**
  * The CPF accounts to create so each member has OA, SA and MA. A member
  * with an unmatched CPF account is skipped until it is matched, so a
- * legacy account never ends up with a duplicate beside it.
+ * legacy account never ends up with a duplicate beside it. Give it closed
+ * accounts too: a closed OA isn't missing, so it isn't added again.
  */
 export function missingCpfAccounts(
     members: HouseholdMember[],
@@ -44,7 +46,7 @@ export function missingCpfAccounts(
         const own = accounts.filter(
             (a) => a.owner_id === m.id && a.type === "CPF",
         );
-        if (own.some((a) => !a.cpf_kind)) continue;
+        if (own.some((a) => !a.cpf_kind && !isAccountClosed(a))) continue;
         const have = new Set(own.map((a) => a.cpf_kind));
         for (const kind of CPF_KINDS) {
             if (have.has(kind)) continue;
