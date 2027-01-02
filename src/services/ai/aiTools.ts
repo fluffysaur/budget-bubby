@@ -5,6 +5,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { financeService } from "../financeService";
+import { CLOSE_ACCOUNT_ERRORS, openAccounts } from "../../lib/closing";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import {
     getExpenseCategoryForMember,
@@ -403,7 +404,9 @@ export async function executeReadTool(
                 typeof args.perspective === "string" && args.perspective.trim()
                     ? args.perspective.trim()
                     : context.perspective;
-            const accounts = await financeService.getAccounts(perspective);
+            const accounts = openAccounts(
+                await financeService.getAccounts(perspective),
+            );
             return {
                 perspective,
                 count: accounts.length,
@@ -694,7 +697,8 @@ export async function buildProposedAction(
                 ? args.notes.trim()
                 : undefined;
 
-        const accounts = await financeService.getAccounts("household");
+        const allAccounts = await financeService.getAccounts("household");
+        const accounts = openAccounts(allAccounts);
         let matched =
             typeof args.accountId === "string"
                 ? accounts.find((a) => a.id === args.accountId)
@@ -705,6 +709,15 @@ export async function buildProposedAction(
             matched =
                 accounts.find((a) => a.name.toLowerCase() === query) ??
                 accounts.find((a) => a.name.toLowerCase().includes(query));
+        }
+
+        if (
+            !matched &&
+            allAccounts.some((a) => a.id === args.accountId)
+        ) {
+            throw new ProposalUnavailableError(
+                CLOSE_ACCOUNT_ERRORS.account_closed,
+            );
         }
 
         return {

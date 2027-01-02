@@ -65,6 +65,8 @@ export interface Account {
     is_new_account?: boolean | null;
     /** Position within its type group, shared by the household. */
     sort_order?: number | null;
+    /** 'YYYY-MM-DD' it was closed; null/undefined while open. Balance is 0. */
+    closed_at?: string | null;
     updated_at?: string;
 }
 
@@ -80,6 +82,11 @@ export interface CreateAccountInput {
     notes?: string | null;
     cpf_kind?: CpfKind | null;
     is_new_account?: boolean | null;
+}
+
+export interface CloseAccountInput {
+    /** Where the money left went; null: spent, or already in another balance. */
+    moveTo: string | null;
 }
 
 export interface UpdateAccountInput {
@@ -353,7 +360,10 @@ export interface CreditCard {
     due_day: number;
     credit_limit?: number | null;
     color: string;
+    /** false once closed. */
     is_active: boolean;
+    /** 'YYYY-MM-DD' it was closed; null/undefined while open. */
+    closed_at?: string | null;
     created_at?: string;
 }
 

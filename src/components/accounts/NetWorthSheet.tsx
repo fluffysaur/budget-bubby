@@ -19,6 +19,7 @@ import {
     includesCardDebt,
     toggleAccountType,
 } from "../../lib/accountTypeFilter";
+import { openAccounts } from "../../lib/closing";
 import { CurrencyText } from "../ui/CurrencyText";
 import { DetailSheet } from "../ui/DetailSheet";
 import { AccountTypeFilterBar } from "./AccountTypeFilterBar";
@@ -27,6 +28,7 @@ import { NetWorthChart } from "./NetWorthChart";
 export interface NetWorthSheetProps {
     isOpen: boolean;
     onClose: () => void;
+    /** Closed ones too: they count in the chart's past months. */
     accounts: Account[];
     snapshots?: AccountSnapshot[];
     /** Already limited to the active perspective. */
@@ -73,7 +75,7 @@ export function NetWorthSheet({
 
     const totalAssets = sumBalances(filtered);
     const breakdown = ACCOUNT_TYPE_ORDER.map((type) => {
-        const own = filtered.filter((a) => a.type === type);
+        const own = openAccounts(filtered).filter((a) => a.type === type);
         return { type, count: own.length, total: sumBalances(own) };
     }).filter((row) => row.count > 0);
 
@@ -110,7 +112,7 @@ export function NetWorthSheet({
                             <CurrencyText amount={cardDebt} /> card debt
                         </>
                     ) : (
-                        countLabel(filtered.length)
+                        countLabel(openAccounts(filtered).length)
                     )
                 }
                 onUpdateBalances={onUpdateBalances}

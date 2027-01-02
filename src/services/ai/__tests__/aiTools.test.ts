@@ -33,6 +33,37 @@ describe("aiTools", () => {
         expect(isProposalTool("getAccounts")).toBe(false);
     });
 
+    it("leaves out closed accounts, and won't update one", async () => {
+        const account = {
+            household_id: "hh-1",
+            owner_id: "mem-1",
+            type: "Cash" as const,
+            currency: "SGD",
+            is_joint: false,
+        };
+        vi.spyOn(financeService, "getAccounts").mockResolvedValue([
+            { ...account, id: "acc-1", name: "New Bank", balance: 50 },
+            {
+                ...account,
+                id: "acc-2",
+                name: "Old Bank",
+                balance: 0,
+                closed_at: "2026-11-20",
+            },
+        ]);
+        expect(await executeReadTool("getAccounts", {}, context)).toMatchObject({
+            count: 1,
+            accounts: [{ id: "acc-1" }],
+        });
+        await expect(
+            buildProposedAction(
+                "proposeBalanceUpdate",
+                { accountId: "acc-2", newBalance: 10 },
+                context,
+            ),
+        ).rejects.toThrow(ProposalUnavailableError);
+    });
+
     it("executes all 5 read tools against financeService", async () => {
         vi.spyOn(financeService, "getHouseholdOverview").mockResolvedValue({
             household: { id: "hh-1", name: "Demo Home", currency: "SGD" },

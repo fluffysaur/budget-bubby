@@ -43,6 +43,7 @@ import { DeleteAccountModal } from "../components/accounts/DeleteAccountModal";
 import { Alert } from "../components/ui/Alert";
 import { TruncatedText } from "../components/ui/TruncatedText";
 import { useEnsureCpfAccounts } from "../hooks/useEnsureCpfAccounts";
+import { openAccounts } from "../lib/closing";
 import { unmatchedCpfAccounts } from "../lib/cpfAccounts";
 import { NetWorthHeader } from "../components/accounts/NetWorthHeader";
 import { NetWorthSheet } from "../components/accounts/NetWorthSheet";
@@ -89,7 +90,9 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
     const netWorthSummary = useNetWorthSummary();
     const { mutateAsync: reorderAccounts } = useReorderAccountsMutation();
 
+    // Net worth needs closed accounts for its history; lists and pickers don't
     const accounts = useMemo(() => accountsData || [], [accountsData]);
+    const activeAccounts = useMemo(() => openAccounts(accounts), [accounts]);
     const statements = useMemo(
         () =>
             filterStatementsForPerspective(
@@ -101,8 +104,8 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
     );
     const isLoading = accountsLoading && !accountsData;
     const unmatchedCpf = useMemo(
-        () => unmatchedCpfAccounts(accounts),
-        [accounts],
+        () => unmatchedCpfAccounts(activeAccounts),
+        [activeAccounts],
     );
 
     // Modal States
@@ -265,7 +268,7 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
                                 <AccountsContentSkeleton />
                             ) : (
                                 <AccountGroupList
-                                    accounts={accounts}
+                                    accounts={activeAccounts}
                                     snapshots={snapshots}
                                     onUpdateBalance={handleOpenUpdateModal}
                                     onEditAccount={(acc) => {
@@ -294,7 +297,7 @@ export function AccountsPage({ className = "" }: AccountsPageProps) {
             <UpdateBalanceModal
                 isOpen={isUpdateModalOpen}
                 account={selectedAccount}
-                accounts={accounts}
+                accounts={activeAccounts}
                 onClose={handleCloseModal}
                 onBalanceUpdated={handleBalanceUpdated}
                 onBalancesUpdated={handleBalanceUpdated}

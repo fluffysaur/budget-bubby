@@ -6,6 +6,7 @@ import type {
     CreditCardStatement,
     UpsertCreditCardStatementInput,
 } from "../../types/finance";
+import { getTodayDateString } from "../../lib/dateUtils";
 
 import type { SupabaseContext } from "./context";
 
@@ -60,6 +61,18 @@ export class CardsStore {
             .single();
         if (error) throw error;
         return data as CreditCard;
+    }
+
+    /** Needs `supportsClosing()`. Its statements, unpaid ones too, stay. */
+    async closeCreditCard(id: string): Promise<CreditCard> {
+        return this.updateCreditCard(id, {
+            is_active: false,
+            closed_at: getTodayDateString(),
+        });
+    }
+
+    async reopenCreditCard(id: string): Promise<CreditCard> {
+        return this.updateCreditCard(id, { is_active: true, closed_at: null });
     }
 
     async deleteCreditCard(id: string): Promise<void> {
