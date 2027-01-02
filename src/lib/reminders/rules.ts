@@ -35,6 +35,7 @@ import {
     isSpendableCategory,
 } from "../financialFormulas";
 import { DEFAULT_PAYDAY_DAY, getSetAsideItems } from "../setAside";
+import { isDueDatePaid } from "../recurringPaid";
 import type { GoalStatusChange } from "../roadmap/alerts";
 import { getUnpaidCardCycles } from "../creditCardCycles";
 import { collectFeedEvents } from "../bubby/sources";
@@ -719,6 +720,7 @@ export function checkRecurringBillsReminders(
         const days = getDaysUntilDue(p, d);
         if (!dueDate || days === null) continue;
         if (p.start_date && formatISODate(dueDate) < p.start_date) continue;
+        if (isDueDatePaid(p, formatISODate(dueDate))) continue;
 
         const windowDays =
             p.frequency === "monthly"

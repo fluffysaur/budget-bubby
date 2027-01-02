@@ -180,7 +180,7 @@ describe("Recurring Calculations & Logic", () => {
 });
 
 describe("RecurringTable Component", () => {
-    it("renders slim rows with name, type, amount and next date", () => {
+    it("renders slim rows with the due date, name, type and amount", () => {
         render(
             <RecurringTable
                 recurringItems={sampleItems}
@@ -192,10 +192,11 @@ describe("RecurringTable Component", () => {
         const row = screen.getByRole("button", { name: /Manulife/ });
         expect(row).toHaveTextContent("Insurance");
         expect(row).toHaveTextContent(formatSGD(3200));
-        expect(row).toHaveTextContent("Next Sep '27");
+        // No due day set, so only the month
+        expect(row).toHaveTextContent(/^SepManulife/);
         expect(
             screen.getByRole("button", { name: /Spotify/ }),
-        ).toHaveTextContent("Next 1 Oct");
+        ).toHaveTextContent(/^1SepSpotify/);
         expect(screen.queryByText(formatSGD(266.67))).not.toBeInTheDocument();
     });
 
@@ -264,7 +265,7 @@ describe("RecurringTable Component", () => {
         ).not.toBeInTheDocument();
     });
 
-    it("shows Bill and Other badges and filters by them", async () => {
+    it("shows Bill and Other items and filters by them", async () => {
         const extraItems: RecurringItem[] = [
             ...sampleItems,
             {
@@ -288,11 +289,9 @@ describe("RecurringTable Component", () => {
             />,
         );
 
-        const badges = screen
-            .getAllByLabelText(/^(Insurance|Tax|Subscription|Bill|Other)$/)
-            .map((b) => b.getAttribute("aria-label"));
-        expect(badges).toContain("Bill");
-        expect(badges).toContain("Other");
+        const row = (name: RegExp) => screen.getByRole("button", { name });
+        expect(row(/SP Group/)).toHaveTextContent("Bill");
+        expect(row(/Cloud Storage/)).toHaveTextContent("Other");
 
         await selectOption(/Type filter/i, /Bill/);
         expect(screen.getByText("SP Group Utilities")).toBeInTheDocument();
@@ -389,6 +388,122 @@ describe("RecurringTable Component", () => {
         expect(screen.getByText("2 of 5 items")).toBeInTheDocument();
     });
 
+    describe("what is paid", () => {
+        const today = new Date(2026, 8, 20); // 20 Sep 2026
+        const payment = (id: string, dueOn: string, amount: number) => ({
+            expense_id: id,
+            due_on: dueOn,
+            date: dueOn,
+            amount,
+        });
+        const spotify = {
+            ...sampleItems[4],
+            payments: [
+                payment("e-aug", "2026-08-01", 19.98),
+                payment("e-sep", "2026-09-01", 21.5),
+            ],
+        };
+        const broadband: RecurringItem = {
+            ...sampleItems[4],
+            id: "ri-net",
+            type: "bill",
+            name: "Home Broadband",
+            amount: 39.9,
+            due_day: 14,
+        };
+        const shield = {
+            ...sampleItems[1],
+            payments: [payment("e-oct", "2025-10-01", 1500)],
+        };
+        const mortgage: RecurringItem = {
+            ...broadband,
+            id: "ri-loan",
+            name: "Mortgage",
+            amount: 1900,
+            due_day: 2,
+            paid_from_cpf_oa: true,
+        };
+        const items = [
+            sampleItems[2],
+            broadband,
+            shield,
+            sampleItems[0],
+            spotify,
+            mortgage,
+        ];
+        const show = (props = {}) =>
+            render(
+                <RecurringTable
+                    recurringItems={items}
+                    referenceDate={today}
+                    canLink
+                    {...props}
+                />,
+            );
+        const rowOf = (name: RegExp) => screen.getByRole("button", { name });
+
+        it("counts only what is due this month", () => {
+            show();
+            expect(
+                screen.getByRole("progressbar", { name: "1 of 3 paid in Sep" }),
+            ).toBeInTheDocument();
+            // Manulife and Broadband; not the CPF OA mortgage
+            expect(screen.getByText(formatSGD(3239.9))).toBeInTheDocument();
+        });
+
+        it("stamps paid rows in place, in date order", () => {
+            show();
+            const names = screen
+                .getAllByRole("listitem")
+                .map((li) => li.textContent);
+            expect(names[0]).toMatch(/^SepManulife/);
+            expect(names[1]).toMatch(/^1SepSpotify/);
+            expect(names[2]).toMatch(/^2SepMortgage.*CPF OA/);
+            expect(names[3]).toMatch(/^14SepHome Broadband/);
+            expect(rowOf(/Spotify/)).toHaveTextContent(
+                `${formatSGD(21.5)}PAID`,
+            );
+            expect(screen.getAllByTestId("paid-stamp")).toHaveLength(1);
+        });
+
+        it("keeps yearly items for other months in Later, never unpaid", () => {
+            show();
+            const later = within(screen.getByRole("region", { name: "Later" }));
+            const rows = later.getAllByRole("listitem");
+            expect(rows[0]).toHaveTextContent(/^OctIncome Enhanced/);
+            expect(rows[0]).toHaveTextContent("Paid Oct 2025");
+            expect(rows[1]).toHaveTextContent("No payment linked");
+            expect(screen.queryByText(/unpaid|overdue/i)).toBeNull();
+        });
+
+        it("says All paid once it is", () => {
+            show({ recurringItems: [spotify] });
+            expect(screen.getByText("All paid")).toBeInTheDocument();
+        });
+
+        it("opens a past payment's spend from the sheet", async () => {
+            const onOpenPayment = vi.fn();
+            show({ onOpenPayment });
+            const sheet = within(await openSheet(/Spotify/, spotify.name));
+            expect(sheet.getByTestId("recurring-ticket")).toHaveTextContent(
+                "Paid this month",
+            );
+            expect(sheet.getByText("1 Oct")).toBeInTheDocument(); // Next Date
+            const payments = within(
+                sheet.getByRole("region", { name: "Payments" }),
+            ).getAllByRole("button");
+            expect(payments[0]).toHaveTextContent(/1 Sept? 2026/);
+            fireEvent.click(payments[1]);
+            expect(onOpenPayment).toHaveBeenCalledWith(spotify.payments[0]);
+        });
+
+        it("stays quiet until spends can be linked", () => {
+            show({ canLink: false });
+            expect(screen.queryByRole("progressbar")).toBeNull();
+            expect(screen.queryByText("No payment linked")).toBeNull();
+        });
+    });
+
     it("triggers onEdit and onDelete callbacks from the detail sheet", async () => {
         const onEdit = vi.fn();
         const onDelete = vi.fn();
@@ -402,9 +517,7 @@ describe("RecurringTable Component", () => {
         );
 
         const sheet = await openSheet(/Manulife/, sampleItems[0].name);
-        fireEvent.click(
-            within(sheet).getByRole("button", { name: /^Edit / }),
-        );
+        fireEvent.click(within(sheet).getByRole("button", { name: /^Edit / }));
         expect(onEdit).toHaveBeenCalledWith(sampleItems[0]);
 
         fireEvent.click(
@@ -597,9 +710,7 @@ describe("RenewalStrip", () => {
         ]);
         // Monthly items are not renewals
         expect(columns[0]).toHaveTextContent("November 2026: no renewals");
-        expect(columns[2]).toHaveTextContent(
-            "January 2027: 1 renewal, Plan 1",
-        );
+        expect(columns[2]).toHaveTextContent("January 2027: 1 renewal, Plan 1");
         expect(within(columns[2]).getAllByTestId("renewal-dot")).toHaveLength(
             1,
         );
@@ -767,9 +878,12 @@ describe("AddRecurringModal Component", () => {
         expect(onSave).not.toHaveBeenCalled();
         expect(screen.getByText(/Due day is required/i)).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText(/Due Day/i, { selector: "input" }), {
-            target: { value: "32" },
-        });
+        fireEvent.change(
+            screen.getByLabelText(/Due Day/i, { selector: "input" }),
+            {
+                target: { value: "32" },
+            },
+        );
         await act(async () => {
             // Bypass native min/max validation to exercise the in-form check
             fireEvent.submit(
@@ -781,9 +895,12 @@ describe("AddRecurringModal Component", () => {
         expect(onSave).not.toHaveBeenCalled();
         expect(screen.getByText(/between 1 and 31/i)).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText(/Due Day/i, { selector: "input" }), {
-            target: { value: "31" },
-        });
+        fireEvent.change(
+            screen.getByLabelText(/Due Day/i, { selector: "input" }),
+            {
+                target: { value: "31" },
+            },
+        );
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
         });
@@ -866,9 +983,12 @@ describe("AddRecurringModal Component", () => {
             target: { value: "120" },
         });
         await selectOption(/Frequency/i, "Monthly");
-        fireEvent.change(screen.getByLabelText(/Due Day/i, { selector: "input" }), {
-            target: { value: "5" },
-        });
+        fireEvent.change(
+            screen.getByLabelText(/Due Day/i, { selector: "input" }),
+            {
+                target: { value: "5" },
+            },
+        );
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
         });
@@ -1075,7 +1195,9 @@ describe("RecurringPage Component", () => {
             name: /Delete Recurring/,
         });
         expect(confirm).toHaveTextContent("Renamed Music");
-        fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+        fireEvent.click(
+            within(confirm).getByRole("button", { name: "Delete" }),
+        );
         await waitFor(() =>
             expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
         );
@@ -1117,7 +1239,9 @@ describe("RecurringPage Component", () => {
         const confirm = screen.getByRole("dialog", {
             name: /Delete Recurring/,
         });
-        fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
+        fireEvent.click(
+            within(confirm).getByRole("button", { name: "Delete" }),
+        );
         expect(
             await within(confirm).findByText("Delete blocked"),
         ).toBeInTheDocument();

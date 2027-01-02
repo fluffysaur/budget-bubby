@@ -1,19 +1,21 @@
 /**
  * UpcomingBillsWidget Component
  * Shows the next recurring items due (insurance, tax, subscriptions,
- * bills and other), sorted by due date. Credit card bills show in
- * the notifications.
+ * bills and other), sorted by due date. One that is paid moves to its next
+ * due date. Credit card bills show in the notifications.
  */
 
 import React, { useMemo } from "react";
 import { ChevronRight, Plus } from "lucide-react";
 import {
+    daysBetweenISO,
     formatDueInDays,
     formatISODate,
-    getDaysUntilDue,
+    formatShortDate,
     getSingaporeDate,
     MONTH_NAMES_FULL as MONTH_NAMES,
 } from "../../lib/dateUtils";
+import { upcomingBills } from "../../lib/recurringPaid";
 import { TruncatedText } from "../ui/TruncatedText";
 import { RecurringTypeBadge } from "../recurring/RecurringTypeBadge";
 import type { RecurringItem } from "../../types/finance";
@@ -24,12 +26,21 @@ import { EmptyStateCard } from "../ui/EmptyStateCard";
 
 interface BillRow {
     days: number | null;
+    dueOn: string | null;
     item: RecurringItem;
 }
 
-function getDueStatus(p: RecurringItem, days: number | null) {
+function getDueStatus(
+    p: RecurringItem,
+    days: number | null,
+    dueOn?: string | null,
+) {
     if (days !== null && days <= 31) {
         return { text: formatDueInDays(days), urgent: days <= 7 };
+    }
+    // Paid early, so the next one is over a month away
+    if (p.frequency === "monthly" && dueOn) {
+        return { text: `Due ${formatShortDate(dueOn)}`, urgent: false };
     }
     const monthName = p.payment_month
         ? MONTH_NAMES[p.payment_month - 1]
@@ -40,13 +51,16 @@ function getDueStatus(p: RecurringItem, days: number | null) {
 export interface UpcomingBillRowProps {
     item: RecurringItem;
     days: number | null;
+    /** 'YYYY-MM-DD', for a date further off than the day count. */
+    dueOn?: string | null;
 }
 
 export const UpcomingBillRow = React.memo(function UpcomingBillRow({
     item,
     days,
+    dueOn,
 }: UpcomingBillRowProps) {
-    const due = getDueStatus(item, days);
+    const due = getDueStatus(item, days, dueOn);
 
     return (
         <div className="flex min-h-14 items-center gap-3 py-2.5">
@@ -104,22 +118,38 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
     className = "",
     referenceDate,
 }: UpcomingBillsWidgetProps) {
-    // Sort active items by next due date
-    // (recurring due day clamped to short months)
-    const sortedItems = useMemo<BillRow[]>(() => {
+    const { rows: displayItems, next } = useMemo<{
+        rows: BillRow[];
+        /** Set once everything due this month is paid. */
+        next: string | null;
+    }>(() => {
         const today = referenceDate ?? getSingaporeDate();
         const todayStr = formatISODate(today);
-        return recurringItems
-            .filter((p) => !p.end_date || p.end_date >= todayStr)
-            .map((p) => ({ item: p, days: getDaysUntilDue(p, today) }))
-            .sort(
-                (a, b) =>
-                    (a.days ?? Number.POSITIVE_INFINITY) -
-                    (b.days ?? Number.POSITIVE_INFINITY),
-            );
+        const { bills, allPaid } = upcomingBills(recurringItems, today);
+        if (allPaid) {
+            const first = bills.find((b) => b.dueOn);
+            return {
+                rows: [],
+                next: first?.dueOn
+                    ? `Next up is ${first.item.name} on ${formatShortDate(
+                          formatISODate(first.dueOn),
+                      )}.`
+                    : "Nothing else is due.",
+            };
+        }
+        return {
+            rows: bills.slice(0, 3).map(({ item, dueOn: date }) => {
+                const dueOn = date && formatISODate(date);
+                return {
+                    item,
+                    dueOn,
+                    days:
+                        dueOn === null ? null : daysBetweenISO(todayStr, dueOn),
+                };
+            }),
+            next: null,
+        };
     }, [recurringItems, referenceDate]);
-
-    const displayItems = sortedItems.slice(0, 3);
 
     return (
         <Card
@@ -132,7 +162,7 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
                 <h2 className="section-title min-w-0 truncate">
                     Upcoming Bills
                 </h2>
-                {onViewAll && displayItems.length > 0 && (
+                {onViewAll && (displayItems.length > 0 || next) && (
                     <button
                         type="button"
                         onClick={onViewAll}
@@ -148,7 +178,9 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
                 )}
             </div>
 
-            {displayItems.length === 0 ? (
+            {next ? (
+                <EmptyStateCard compact title="All Paid" description={next} />
+            ) : displayItems.length === 0 ? (
                 <EmptyStateCard
                     compact
                     title="Nothing Due"
@@ -180,6 +212,7 @@ export const UpcomingBillsWidget = React.memo(function UpcomingBillsWidget({
                             key={row.item.id}
                             item={row.item}
                             days={row.days}
+                            dueOn={row.dueOn}
                         />
                     ))}
                 </div>

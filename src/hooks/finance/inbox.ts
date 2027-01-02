@@ -194,6 +194,8 @@ export interface ConfirmInboxItemParams {
     switchKind?: boolean;
     /** Remember that this payee is a spend. */
     isSpend?: boolean;
+    /** Stop suggesting the recurring item this shop paid for. */
+    forgetsItem?: boolean;
     /** The saved expense's id, before any list is refetched with it. */
     onConfirmed?: (expenseId: string) => void;
 }
@@ -235,6 +237,7 @@ export function useConfirmInboxItemMutation(options?: InboxMutationOptions) {
                 guessedCategoryId,
                 switchKind,
                 isSpend,
+                forgetsItem,
                 onConfirmed,
             }) => {
                 await switchKindTo(item.id, "expense", switchKind);
@@ -250,6 +253,7 @@ export function useConfirmInboxItemMutation(options?: InboxMutationOptions) {
                     via,
                     guessedCategoryId,
                     isSpend,
+                    forgetsItem,
                 });
                 return expenseId;
             },
@@ -354,7 +358,9 @@ export interface ReplaceLoggedExpenseParams {
  * "Keep new" on a likely duplicate: the logged expense takes the capture's
  * name, amount, time and category.
  */
-export function useReplaceLoggedExpenseMutation(options?: InboxMutationOptions) {
+export function useReplaceLoggedExpenseMutation(
+    options?: InboxMutationOptions,
+) {
     const queryClient = useSafeQueryClient();
     return useMutation<
         string,
@@ -407,11 +413,7 @@ export function useReplaceLoggedExpenseMutation(options?: InboxMutationOptions) 
 /** "Keep both": stops flagging these items, or flags them again. */
 export function useDismissDuplicateMutation(options?: InboxMutationOptions) {
     const queryClient = useSafeQueryClient();
-    return useMutation<
-        void,
-        Error,
-        { itemIds: string[]; dismissed: boolean }
-    >(
+    return useMutation<void, Error, { itemIds: string[]; dismissed: boolean }>(
         {
             networkMode: "always",
             meta: { skipErrorToast: options?.quiet },

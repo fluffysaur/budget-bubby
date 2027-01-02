@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Tag, X } from "lucide-react";
+import { Check, Repeat, Tag, X } from "lucide-react";
 import { feedback } from "../../lib/delight/feedback";
 import { haptics } from "../../lib/haptics";
 import type { SwipeDirection } from "../../lib/inbox/swipeDecision";
@@ -19,6 +19,7 @@ import type {
 } from "../../types/finance";
 import { Button } from "../ui/Button";
 import { MetaList } from "../ui/MetaList";
+import { TruncatedText } from "../ui/TruncatedText";
 import { KindAnswers } from "./CardPaymentQuestion";
 import { DuplicateTickets, type KeepSide } from "./DuplicateTickets";
 import { capturedLabel } from "./SortCard";
@@ -234,7 +235,7 @@ function SortRow({
     const tile = (
         <CategoryTile
             category={category}
-            isBill={Boolean(payment)}
+            isBill={Boolean(payment || (view.paysFor && !category))}
             isGoal={draft.isGoalSpend}
         />
     );
@@ -313,6 +314,21 @@ function SortRow({
                                     payment ? "Card payment" : item.card_name,
                                 ]}
                             />
+                        )}
+                        {!error && view.paysFor && !view.hint && (
+                            <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-(--text-muted)">
+                                <Repeat
+                                    className="h-3 w-3 shrink-0"
+                                    strokeWidth={2.5}
+                                    aria-hidden="true"
+                                />
+                                <span className="min-w-0 flex-1">
+                                    <TruncatedText
+                                        text={`Pays for ${view.paysFor.item.name}`}
+                                        clickThrough
+                                    />
+                                </span>
+                            </span>
                         )}
                     </span>
                     <CapturedAmount

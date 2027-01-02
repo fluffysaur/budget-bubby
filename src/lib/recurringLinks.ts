@@ -129,7 +129,8 @@ export function applyPayment(
     );
 }
 
-function dueDateInMonth(item: RecurringItem, month: string): string {
+/** An item's due date in `month` ('YYYY-MM'), clamped to short months. */
+export function dueDateInMonth(item: RecurringItem, month: string): string {
     const [year, m] = month.split("-").map(Number);
     const day = clampDueDay(item.due_day ?? 1, year, m);
     return `${month}-${String(day).padStart(2, "0")}`;

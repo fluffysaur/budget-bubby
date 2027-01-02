@@ -25,8 +25,12 @@ import {
     guessInboxCategory,
 } from "../capture/guessCategory";
 import { toSgtDateTime } from "../capture/sgTime";
-import { SUPPORTED_CURRENCIES } from "../currencyConverter";
+import { convertToSGD, SUPPORTED_CURRENCIES } from "../currencyConverter";
 import type { ExpenseFormDraft } from "../expenseFormDraft";
+import { filterCategoriesForMember } from "../financialFormulas";
+import { isJointRecurringItem } from "../recurringItems";
+import { nearestDueDate, type PayableItem } from "../recurringLinks";
+import { rememberedItemId, suggestRecurringItem } from "../recurringMatch";
 import type {
     Category,
     CreditCard,
@@ -35,6 +39,7 @@ import type {
     InboxItem,
     InboxItemKind,
     MerchantRule,
+    RecurringItem,
 } from "../../types/finance";
 
 /** The first thing to fix before an item can be saved. */
@@ -82,6 +87,14 @@ export interface SortView {
     hint?: CardPaymentHint;
     /** "Paying a card?" as answered here, whether asked or changed by hand. */
     answered?: InboxItemKind;
+    /** The recurring item it pays for, suggested or picked (#508). */
+    paysFor?: PayableItem;
+    /** "Pays for one of these?", until an item or a category is picked. */
+    payOptions?: PayableItem[];
+    /** An item was suggested, so saving without one forgets it. */
+    wasSuggested?: boolean;
+    /** What the draft goes back to when its item is removed. */
+    unlinked?: Pick<ExpenseFormDraft, "categoryId" | "isShared">;
 }
 
 export type SortGroupId = "duplicates" | "kind" | "needs" | "ready";
@@ -102,13 +115,39 @@ export function hasKnownRate(draft: ExpenseFormDraft): boolean {
     );
 }
 
-/** Category last: it can be asked for on the card, the rest open the form. */
-export function purchaseBlocker(draft: ExpenseFormDraft): SortBlocker | null {
+/**
+ * Category last: it can be asked for on the card, the rest open the form.
+ * Insurance and tax have no category, so a linked item answers it too.
+ */
+export function purchaseBlocker(
+    draft: ExpenseFormDraft,
+    isLinked = false,
+): SortBlocker | null {
     if (!hasKnownRate(draft)) return "rate";
     if (!(draft.amount > 0)) return "amount";
     if (!draft.item.trim()) return "name";
     const funded = draft.isGoalSpend ? draft.selectedGoalId : draft.categoryId;
-    return funded ? null : "category";
+    return funded || isLinked ? null : "category";
+}
+
+/** What picking a recurring item fills in. Each stays editable. */
+export function recurringDraftPatch(
+    item: RecurringItem,
+    categories: readonly Category[],
+    payerId: string,
+    canShare: boolean,
+): Partial<ExpenseFormDraft> {
+    const category = filterCategoriesForMember([...categories], payerId).find(
+        (c) => c.id === item.category_id,
+    );
+    return {
+        recurringItemId: item.id,
+        isGoalSpend: false,
+        isShared: canShare && isJointRecurringItem(item),
+        ...(category
+            ? { categoryId: category.id, categoryManuallySelected: true }
+            : {}),
+    };
 }
 
 export interface SortViewInput {
@@ -129,6 +168,12 @@ export interface SortViewInput {
     savedHere: ReadonlySet<string>;
     /** Personal or Shared when there is no remembered choice. */
     defaultShared: boolean;
+    /** False in a one-member household. */
+    canShare: boolean;
+    /** Empty until spends can be linked to them. */
+    recurringItems: readonly RecurringItem[];
+    /** Already sorted captures. */
+    confirmed: readonly InboxItem[];
     today: string;
 }
 
@@ -243,9 +288,65 @@ function purchaseView(item: InboxItem, input: SortViewInput): SortView {
         categories: input.categories,
     });
     const guessId = guess.categoryId ?? item.suggested_category_id ?? null;
-    const draft =
-        input.drafts[item.id] ??
-        defaultDraft(item, guessId, guess.isShared ?? input.defaultShared);
+    const plain = defaultDraft(
+        item,
+        guessId,
+        guess.isShared ?? input.defaultShared,
+    );
+    // From the capture, so splitting or editing it doesn't change the answer
+    const { match, options } = suggestRecurringItem({
+        merchantKey: item.merchant_key,
+        amount: convertToSGD(plain.amount, plain.currencyCode).amountInSGD,
+        date: plain.date,
+        memberId: item.member_id,
+        rememberedId: rememberedItemId(
+            item.merchant_key,
+            input.rules,
+            input.confirmed,
+            input.recurringItems,
+        ),
+        items: input.recurringItems,
+    });
+    const isUnclear = options.length > 0;
+    const unlinked = {
+        categoryId: isUnclear ? "" : plain.categoryId,
+        isShared: plain.isShared,
+    };
+    const draft = input.drafts[item.id] ?? {
+        ...plain,
+        ...unlinked,
+        categoryManuallySelected: Boolean(unlinked.categoryId),
+        ...(match
+            ? recurringDraftPatch(
+                  match.item,
+                  input.categories,
+                  plain.payerId,
+                  input.canShare,
+              )
+            : {}),
+    };
+    const linked =
+        draft.recurringItemId && !draft.isGoalSpend
+            ? input.recurringItems.find((i) => i.id === draft.recurringItemId)
+            : undefined;
+    const base: Omit<SortView, "blocker"> = {
+        item,
+        draft,
+        guessId,
+        unlinked,
+        wasSuggested: Boolean(match),
+        ...(linked
+            ? {
+                  paysFor: {
+                      item: linked,
+                      dueOn: nearestDueDate(linked, draft.date),
+                  },
+              }
+            : {}),
+        ...(isUnclear && !linked && !draft.categoryId && !draft.isGoalSpend
+            ? { payOptions: options }
+            : {}),
+    };
     const hint =
         !canSwitchKind(item) ||
         input.kinds[item.id] ||
@@ -255,11 +356,11 @@ function purchaseView(item: InboxItem, input: SortViewInput): SortView {
                   item,
                   cards: input.cards,
                   statements: input.statements,
-                  isKnownShop: guess.confidence !== "none",
+                  isKnownShop: guess.confidence !== "none" || Boolean(match),
                   today: input.today,
               });
-    if (hint) return { item, draft, guessId, blocker: "kind", hint };
-    return { item, draft, guessId, blocker: purchaseBlocker(draft) };
+    if (hint) return { ...base, blocker: "kind", hint };
+    return { ...base, blocker: purchaseBlocker(draft, Boolean(linked)) };
 }
 
 /** Later capture first; ids settle a tie so the order never flips. */

@@ -332,6 +332,48 @@ describe("UpcomingBillsWidget", () => {
         expect(names).toEqual(["SP Utilities", "Dec Renewal", "Far Renewal"]);
     });
 
+    it("moves a paid bill to its next due date, then says All Paid", () => {
+        const pay = (dueOn: string) => [
+            { expense_id: dueOn, due_on: dueOn, date: dueOn, amount: 20 },
+        ];
+        const monthly = (id: string, name: string, due_day: number) => ({
+            ...sampleItems[0],
+            id,
+            name,
+            type: "subscription" as const,
+            frequency: "monthly" as const,
+            payment_month: null,
+            due_day,
+        });
+        const music = monthly("music", "Music Plan", 28);
+        const cloud = monthly("cloud", "Cloud Plan", 30);
+        const show = (items: RecurringItem[]) => (
+            <UpcomingBillsWidget
+                recurringItems={items}
+                onViewAll={vi.fn()}
+                referenceDate={new Date(2026, 10, 25)}
+            />
+        );
+        const names = () =>
+            screen.getAllByText(/Plan$/).map((el) => el.textContent);
+        const { rerender } = render(show([music, cloud]));
+        expect(names()).toEqual(["Music Plan", "Cloud Plan"]);
+
+        const paidMusic = { ...music, payments: pay("2026-11-28") };
+        rerender(show([paidMusic, cloud]));
+        expect(names()).toEqual(["Cloud Plan", "Music Plan"]);
+        expect(screen.getByText("Due 28 Dec")).toBeInTheDocument();
+
+        rerender(show([paidMusic, { ...cloud, payments: pay("2026-11-30") }]));
+        expect(screen.getByText("All Paid")).toBeInTheDocument();
+        expect(
+            screen.getByText("Next up is Music Plan on 28 Dec."),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: /view all/i }),
+        ).toBeInTheDocument();
+    });
+
     it("renders empty state when no upcoming bills", () => {
         render(<UpcomingBillsWidget recurringItems={[]} />);
         expect(screen.getByText(/nothing due/i)).toBeInTheDocument();
