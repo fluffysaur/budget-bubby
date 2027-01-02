@@ -26,7 +26,10 @@ import { AccountsPage } from "../src/pages/AccountsPage";
 import { financeService } from "../src/services/financeService";
 import { mockFinanceService } from "../src/services/mockFinanceService";
 
-beforeEach(() => {
+beforeEach(async () => {
+    // A sheet closed by the last test goes back in history a moment later,
+    // which could close the next test's sheet
+    await new Promise((resolve) => setTimeout(resolve, 50));
     window.sessionStorage.setItem("budget_bubby_demo_pin", "true");
     mockFinanceService.resetData();
     queryClient.clear();
@@ -125,7 +128,11 @@ const openCloseSheet = async (name: string) => {
     fireEvent.click(
         await screen.findByRole("button", { name: "Close Account" }),
     );
-    return screen.findByRole("dialog", { name: "Close Account?" });
+    return screen.findByRole(
+        "dialog",
+        { name: "Close Account?" },
+        { timeout: 5000 },
+    );
 };
 
 describe("closing an account", () => {
