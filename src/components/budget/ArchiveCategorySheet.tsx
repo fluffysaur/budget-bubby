@@ -25,6 +25,7 @@ import {
     ModalHeader,
 } from "../ui/AnimatedModal";
 import { Button } from "../ui/Button";
+import { QueryErrorAlert } from "../ui/QueryErrorAlert";
 import { Select } from "../ui/dropdown/Select";
 import { categoryToSelectOption } from "../ui/dropdown/selectOptionBuilders";
 import { StickerIcon } from "../ui/stickers/StickerIcon";
@@ -60,18 +61,18 @@ function ShareBar({
                         key={category.id}
                         data-testid={`archive-block-${category.id}`}
                         data-marked={category.id === markedId || undefined}
-                        className={`@container flex min-w-0.5 basis-0 items-center justify-center overflow-hidden rounded-lg ${category.id === markedId ? "ring-2 ring-inset ring-(--text-ink)" : ""}`}
+                        className={`@container flex basis-0 items-center justify-center overflow-hidden rounded-lg ${category.id === markedId ? "min-w-6 ring-2 ring-inset ring-(--text-ink)" : "min-w-0.5"}`}
                         style={{
                             flexGrow: percent,
                             backgroundColor: blockColour(category.color),
                         }}
                     >
-                        {/* Too narrow for an icon shows none */}
-                        <span className="hidden @min-[1.5rem]:flex">
+                        {/* Too narrow for an icon shows none; the archived one always fits */}
+                        <span className="hidden @min-[1.25rem]:flex">
                             <StickerIcon
                                 icon={getCategoryIconComponent(category.icon)}
                                 tint={category.color}
-                                className="h-5 w-5"
+                                className="h-4 w-4 @min-[1.5rem]:h-5 @min-[1.5rem]:w-5"
                             />
                         </span>
                     </span>
@@ -119,7 +120,11 @@ export function ArchiveCategorySheet({
     const [error, setError] = useState<string | null>(null);
 
     // Held while archiving, so the sheet doesn't redraw as the data moves on
-    const livePlan = useCategoryArchivePlan(category.id, memberId);
+    const {
+        plan: livePlan,
+        error: loadError,
+        retry,
+    } = useCategoryArchivePlan(category.id, memberId);
     const [plan, setPlan] = useState(livePlan);
     if (!isArchiving && livePlan !== plan) setPlan(livePlan);
 
@@ -206,6 +211,9 @@ export function ArchiveCategorySheet({
                     <Alert variant="danger" title="Couldn't archive">
                         {error}
                     </Alert>
+                )}
+                {!isArchiving && loadError && (
+                    <QueryErrorAlert error={loadError} onRetry={retry} />
                 )}
                 {!isArchiving && plan?.problem && (
                     <Alert variant="warning">

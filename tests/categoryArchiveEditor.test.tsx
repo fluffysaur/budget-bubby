@@ -221,6 +221,29 @@ describe("Archiving from Edit Budget", () => {
         );
     });
 
+    it("says why it can't archive when the spends don't load, with Retry", async () => {
+        const load = vi
+            .spyOn(financeService, "getExpenses")
+            .mockRejectedValue(new Error("offline"));
+        await renderEditor();
+        await openMenu(LIFESTYLE);
+        await pick(LIFESTYLE, "archive");
+
+        const sheet = await screen.findByTestId("archive-category-sheet");
+        const retry = await within(sheet).findByRole(
+            "button",
+            { name: "Retry" },
+            { timeout: 5000 },
+        );
+        expect(archiveButton()).toBeDisabled();
+
+        load.mockRestore();
+        fireEvent.click(retry);
+        await waitFor(() => expect(retry).not.toBeInTheDocument());
+        await confirmArchive();
+        await waitFor(() => expect(sheet).not.toBeInTheDocument());
+    });
+
     it("lists it under Archived and restores it at 0%", async () => {
         await service.archiveCategory({
             category_id: TRANSPORT,
@@ -232,7 +255,7 @@ describe("Archiving from Edit Budget", () => {
         ).not.toBeInTheDocument();
 
         fireEvent.click(
-            await screen.findByRole("button", { name: "Archived (1)" }),
+            await screen.findByRole("button", { name: /^Archived\s*1$/ }),
         );
         expect(
             screen.getByTestId(`archived-row-${TRANSPORT}`),
@@ -257,7 +280,7 @@ describe("Archiving from Edit Budget", () => {
             member_id: ALEX,
         });
         await renderEditor();
-        await screen.findByRole("button", { name: "Archived (1)" });
+        await screen.findByRole("button", { name: /^Archived\s*1$/ });
 
         fireEvent.click(screen.getByRole("button", { name: "Add category" }));
         fireEvent.change(screen.getByLabelText("Category Name"), {
@@ -295,8 +318,8 @@ describe("Archiving from Edit Budget", () => {
             member_id: SAM,
         });
         await renderEditor({ owner: SAM, me: ALEX });
-        await screen.findByRole("button", { name: "Archived (1)" });
-        fireEvent.click(screen.getByRole("button", { name: "Archived (1)" }));
+        await screen.findByRole("button", { name: /^Archived\s*1$/ });
+        fireEvent.click(screen.getByRole("button", { name: /^Archived\s*1$/ }));
         expect(
             screen.queryByRole("button", { name: /Restore/ }),
         ).not.toBeInTheDocument();

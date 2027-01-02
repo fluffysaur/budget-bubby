@@ -10,8 +10,10 @@ import {
     useRecurringItemsQuery,
 } from "../../hooks/finance/budget";
 import { usePlanEditors } from "../../hooks/usePlanEditors";
+import { getActiveArchive } from "../../lib/categoryArchives";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import type { SetAsideTarget } from "../../lib/openSetAside";
+import { formatShortMonth } from "../../lib/dateUtils";
 import { formatShare } from "../../lib/shareSteps";
 import type {
     BaseBudgetProfile,
@@ -91,6 +93,10 @@ export function SetAsideSheet({
         selectedMonth: month,
     });
     const editor = editors[0];
+    // Archived from a later month: this month keeps its amount, but it is fixed
+    const category = categories.find((c) => c.id === item.categoryId);
+    const archivedFrom =
+        category && getActiveArchive(category, ownerId)?.from_month;
     const monthly = editor?.isChanged ? editor.amount : item.target;
 
     const handleLog = async () => {
@@ -139,9 +145,7 @@ export function SetAsideSheet({
                         {item.name}
                     </span>
                 }
-                subtitle={
-                    members.length > 1 ? owner?.display_name : undefined
-                }
+                subtitle={members.length > 1 ? owner?.display_name : undefined}
                 icon={
                     <StickerIcon
                         icon={getCategoryIconComponent(item.icon)}
@@ -263,6 +267,12 @@ export function SetAsideSheet({
                                 {editor && !readOnly && (
                                     <span className="block text-xs font-medium text-(--text-muted)">
                                         Tap to edit
+                                    </span>
+                                )}
+                                {archivedFrom && archivedFrom > month && (
+                                    <span className="block text-xs font-medium text-(--text-muted)">
+                                        Archived from{" "}
+                                        {formatShortMonth(archivedFrom)}
                                     </span>
                                 )}
                             </span>

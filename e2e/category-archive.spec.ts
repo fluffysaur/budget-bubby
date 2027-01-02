@@ -68,7 +68,7 @@ test("archives a category, keeps the past month and restores it at 0%", async ({
 
     await expect(page.getByTestId(`alloc-row-${LIFESTYLE}`)).toHaveCount(0);
     await expect(
-        page.getByRole("button", { name: "Archived (1)" }),
+        page.getByRole("button", { name: /^Archived\s*1$/ }),
     ).toBeVisible();
     await closeEditor(page);
 
@@ -99,7 +99,7 @@ test("archives a category, keeps the past month and restores it at 0%", async ({
     await page.getByRole("button", { name: "Next month" }).first().click();
 
     await openEditor(page);
-    await page.getByRole("button", { name: "Archived (1)" }).click();
+    await page.getByRole("button", { name: /^Archived\s*1$/ }).click();
     await page.getByRole("button", { name: "Restore Lifestyle" }).click();
     await expect(page.getByTestId(`alloc-row-${LIFESTYLE}`)).toContainText(
         "0%",

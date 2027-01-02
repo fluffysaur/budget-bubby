@@ -8,25 +8,37 @@ import {
     planCategoryArchive,
     type CategoryArchivePlan,
 } from "../lib/categoryArchivePlan";
-import { useMonthlyBudgetQuery, useRecurringItemsQuery } from "./finance/budget";
+import {
+    useMonthlyBudgetQuery,
+    useRecurringItemsQuery,
+} from "./finance/budget";
 import { useCategoriesQuery } from "./finance/categories";
 import { useExpensesQuery } from "./finance/expenses";
 import { useCurrentMonth } from "./useCurrentMonth";
 
-/** Null until everything it depends on has loaded, or without a category. */
+export interface CategoryArchivePlanQuery {
+    /** Null until everything it depends on has loaded, or without a category. */
+    plan: CategoryArchivePlan | null;
+    /** Why it can't load, when something it needs failed. */
+    error: Error | null;
+    retry: () => void;
+}
+
 export function useCategoryArchivePlan(
     categoryId: string | null,
     memberId: string | undefined,
-): CategoryArchivePlan | null {
+): CategoryArchivePlanQuery {
     const currentMonth = useCurrentMonth();
     const enabled = Boolean(categoryId && memberId);
     const filter = useMemo(() => ({ month: currentMonth }), [currentMonth]);
-    const { data: categories } = useCategoriesQuery({ enabled });
+    const categoriesQuery = useCategoriesQuery({ enabled });
+    const categories = categoriesQuery.data;
     const expenses = useExpensesQuery(filter, { enabled });
-    const { data: recurringItems } = useRecurringItemsQuery({ enabled });
+    const recurringQuery = useRecurringItemsQuery({ enabled });
+    const recurringItems = recurringQuery.data;
     const budget = useMonthlyBudgetQuery(enabled ? currentMonth : "", memberId);
 
-    return useMemo(() => {
+    const plan = useMemo(() => {
         // The last month's figures stand in while a new month loads
         const isStale = expenses.isPlaceholderData || budget.isPlaceholderData;
         if (
@@ -60,4 +72,13 @@ export function useCategoryArchivePlan(
         budget.isPlaceholderData,
         currentMonth,
     ]);
+
+    const failed = [categoriesQuery, expenses, recurringQuery, budget].filter(
+        (query) => query.isError,
+    );
+    return {
+        plan,
+        error: plan ? null : (failed[0]?.error ?? null),
+        retry: () => failed.forEach((query) => void query.refetch()),
+    };
 }

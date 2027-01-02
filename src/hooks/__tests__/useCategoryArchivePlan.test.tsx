@@ -51,7 +51,7 @@ describe("archiving a category from a screen (#513)", () => {
         );
         const { result } = renderHook(
             () => ({
-                plan: useCategoryArchivePlan(food, me),
+                plan: useCategoryArchivePlan(food, me).plan,
                 supported: useCategoryArchiveSupportQuery().data,
                 category: useCategoriesQuery().data?.find((c) => c.id === food),
                 items: useRecurringItemsQuery().data,

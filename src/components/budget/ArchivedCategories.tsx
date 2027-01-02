@@ -4,13 +4,14 @@
  */
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { getActiveArchive } from "../../lib/categoryArchives";
 import { getCategoryIconComponent } from "../../lib/categoryPresets";
 import { formatShortMonth } from "../../lib/dateUtils";
 import { collapse } from "../../lib/motion";
 import type { Category } from "../../types/finance";
+import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { StickerChip } from "../ui/stickers/StickerChip";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -40,10 +41,14 @@ export function ArchivedCategories({
                 onClick={() => setIsOpen((prev) => !prev)}
                 className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-semibold text-(--text-muted) transition-colors hover:text-(--text-ink)"
             >
-                Archived ({categories.length})
-                <ChevronRight
+                Archived
+                <Badge variant="slate" size="sm">
+                    {categories.length}
+                </Badge>
+                <ChevronDown
                     aria-hidden="true"
-                    className={`ml-auto h-4 w-4 ${isOpen ? "rotate-90" : ""}`}
+                    className={`ml-auto h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                    strokeWidth={2.5}
                 />
             </button>
             <AnimatePresence initial={false}>
