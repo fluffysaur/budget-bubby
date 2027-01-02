@@ -134,8 +134,16 @@ export function ExpenseFormFields({
             filterCategoriesForMember(
                 categories,
                 draft.payerId || activeMemberId,
+                // An old spend keeps showing a category archived since
+                isEditMode ? draft.categoryId : null,
             ),
-        [categories, draft.payerId, activeMemberId],
+        [
+            categories,
+            draft.payerId,
+            draft.categoryId,
+            activeMemberId,
+            isEditMode,
+        ],
     );
     const partnerMember = useMemo(
         () => members.find((m) => m.id !== draft.payerId) ?? null,
@@ -148,8 +156,16 @@ export function ExpenseFormFields({
                 activeMemberId && activeMemberId !== draft.payerId
                     ? activeMemberId
                     : partnerMember?.id,
+                isEditMode ? draft.partnerCategoryId : null,
             ),
-        [categories, activeMemberId, draft.payerId, partnerMember?.id],
+        [
+            categories,
+            activeMemberId,
+            draft.payerId,
+            draft.partnerCategoryId,
+            partnerMember?.id,
+            isEditMode,
+        ],
     );
     const partnerCategoryOptions = useMemo<SelectOption[]>(
         () => partnerCategories.map(categoryToSelectOption),

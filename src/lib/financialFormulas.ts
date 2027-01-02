@@ -54,6 +54,14 @@ import {
     isRecurringItemOwnedBy,
 } from "./recurringItems";
 import { plannedPaymentCheck, withoutPlannedPayments } from "./recurringLinks";
+import {
+    allocationsForMonth,
+    getActiveArchive,
+    isBufferName,
+    isCategoryArchived,
+    otherCategoryMember,
+    resolveMemberCategory,
+} from "./categoryArchives";
 
 /**
  * 1. Calculates Singapore CPF deduction (default 20% employee rate) and net take-home pay.
@@ -276,34 +284,111 @@ export function isSpendableCategory(
 }
 
 /**
- * Returns categories visible to `memberId`: household-shared categories
- * (`!c.member_id`) plus that member's personal categories (`c.member_id === memberId`).
+ * Returns categories `memberId` can use: household-shared categories
+ * (`!c.member_id`) plus that member's personal categories (`c.member_id === memberId`),
+ * without the ones they archived. `keepId` stays listed even if archived, for
+ * editing what already uses it.
  * When `memberId` is omitted/empty, returns all categories (household view).
  */
 export function filterCategoriesForMember(
-    categories: Category[],
+    categories: readonly Category[],
     memberId?: string | null,
+    keepId?: string | null,
 ): Category[] {
-    if (!memberId) return categories;
-    return categories.filter((c) => !c.member_id || c.member_id === memberId);
+    if (!memberId) return [...categories];
+    return categories.filter(
+        (c) =>
+            (!c.member_id || c.member_id === memberId) &&
+            (c.id === keepId || !getActiveArchive(c, memberId)),
+    );
 }
 
 /**
  * Resolves the effective category ID of an expense for `memberId`.
  * For shared expenses where `memberId` is the non-paying partner, returns
  * `partner_category_id ?? category_id`; otherwise returns `category_id`.
+ *
+ * Pass `categories` for where it counts: a category the member doesn't have in
+ * the expense's month gives their Buffer (see `resolveMemberCategory`). Leave
+ * it out to show the category the spend was filed under.
  */
 export function getExpenseCategoryForMember(
     expense: Pick<
         Expense,
         "is_shared" | "payer_id" | "category_id" | "partner_category_id"
-    >,
+    > & { date?: string },
     memberId?: string | null,
+    categories?: readonly Category[],
 ): string | null | undefined {
-    if (expense.is_shared && memberId && memberId !== expense.payer_id) {
-        return expense.partner_category_id ?? expense.category_id;
+    const isPayer = memberId === expense.payer_id;
+    const filedUnder =
+        expense.is_shared && memberId && !isPayer
+            ? (expense.partner_category_id ?? expense.category_id)
+            : expense.category_id;
+    if (!categories || !memberId || !expense.date) return filedUnder;
+    if (!expense.is_shared && !isPayer) return filedUnder;
+    return resolveMemberCategory(
+        filedUnder,
+        memberId,
+        expense.date.slice(0, 7),
+        categories,
+    );
+}
+
+/**
+ * A member's spend that falls to Buffer when they have none. It counts towards
+ * their totals without a category.
+ */
+export function sumSpendWithoutBuffer(
+    expenses: readonly Expense[],
+    memberId: string,
+    categories: readonly Category[],
+): number {
+    const total = expenses
+        .filter(
+            (e) =>
+                !e.goal_id &&
+                getExpenseCategoryForMember(e, memberId) &&
+                !getExpenseCategoryForMember(e, memberId, categories),
+        )
+        .reduce((sum, e) => sum + getMemberExpenseShare(e, memberId, memberId), 0);
+    return Math.round(total * 100) / 100;
+}
+
+/**
+ * What an expense adds to each category, for whoever is in view. The Combined
+ * view splits a shared expense when it counts under different categories for
+ * the two, so it adds up to both personal views.
+ */
+export function getExpenseCategoryShares(
+    expense: Expense,
+    categories: readonly Category[],
+    memberId?: string,
+    perspective: Perspective = "household",
+): { categoryId: string | null | undefined; amount: number }[] {
+    const amount = getMemberExpenseShare(expense, memberId, perspective);
+    const categoryFor = (id: string) =>
+        getExpenseCategoryForMember(expense, id, categories);
+    if (isMemberPerspective(perspective, memberId)) {
+        return [{ categoryId: categoryFor(memberId), amount }];
     }
-    return expense.category_id;
+    const payerCategoryId = categoryFor(expense.payer_id);
+    if (!expense.is_shared) return [{ categoryId: payerCategoryId, amount }];
+    const partnerId = otherCategoryMember(categories, expense.payer_id);
+    // Without a known partner, any id but the payer's reads as one
+    const partnerCategoryId = categoryFor(partnerId || "partner");
+    if (partnerCategoryId === payerCategoryId) {
+        return [{ categoryId: payerCategoryId, amount }];
+    }
+    const partnerAmount =
+        Math.round(amount * (expense.split_ratio ?? 0.5) * 100) / 100;
+    return [
+        {
+            categoryId: payerCategoryId,
+            amount: Math.round((amount - partnerAmount) * 100) / 100,
+        },
+        { categoryId: partnerCategoryId, amount: partnerAmount },
+    ];
 }
 
 /** Name of a category or a bare name string; empty for null/UUID-only input. */
@@ -321,7 +406,7 @@ function categoryNameOf(categoryOrName?: Category | string | null): string {
 export function isBufferCategory(
     categoryOrName?: Category | string | null,
 ): boolean {
-    return categoryNameOf(categoryOrName) === "buffer";
+    return isBufferName(categoryNameOf(categoryOrName));
 }
 
 /** Savings is the budgeted savings target; recognised by name, no migration needed. */
@@ -701,20 +786,12 @@ export function getMemberSpendShare(
         const category = categories.find((c) => c.id === categoryId);
         return Boolean(category) && !isSpendableCategory(category);
     };
-    const share = getMemberExpenseShare(expense, memberId, perspective);
-    if (isMemberPerspective(perspective, memberId)) {
-        return isSetAside(getExpenseCategoryForMember(expense, memberId))
-            ? 0
-            : share;
-    }
-    if (!expense.is_shared || !expense.partner_category_id) {
-        return isSetAside(expense.category_id) ? 0 : share;
-    }
-    const partnerShare =
-        Math.round(share * (expense.split_ratio ?? 0.5) * 100) / 100;
-    const spend =
-        (isSetAside(expense.category_id) ? 0 : share - partnerShare) +
-        (isSetAside(expense.partner_category_id) ? 0 : partnerShare);
+    const spend = getExpenseCategoryShares(
+        expense,
+        categories,
+        memberId,
+        perspective,
+    ).reduce((sum, s) => (isSetAside(s.categoryId) ? sum : sum + s.amount), 0);
     return Math.round(spend * 100) / 100;
 }
 
@@ -937,6 +1014,7 @@ function resolveMonthSpendableAllocations(
     refMonth: string,
     perspective: Perspective,
     memberId: string | undefined,
+    categories: Category[],
     spendableCats: Category[],
     budgetOptions?: ExpenseTrendsBudgetOptions,
 ): Record<string, number> | null {
@@ -988,13 +1066,13 @@ function resolveMonthSpendableAllocations(
                 0,
                 prof.gross_salary * (1 - (prof.cpf_employee_rate ?? 0.2)),
             );
-            for (const alloc of baseAllocations) {
-                if (
-                    alloc.profile_id !== prof.id ||
-                    !spendableIds.has(alloc.category_id)
-                ) {
-                    continue;
-                }
+            for (const alloc of allocationsForMonth(
+                baseAllocations.filter((a) => a.profile_id === prof.id),
+                categories,
+                prof.owner_id,
+                month,
+            )) {
+                if (!spendableIds.has(alloc.category_id)) continue;
                 allocatedByCatId[alloc.category_id] =
                     (allocatedByCatId[alloc.category_id] || 0) +
                     takeHome * (alloc.target_percentage || 0);
@@ -1029,12 +1107,16 @@ export function calculateExpenseTrends(
         months.push(addMonths(refMonth, i));
     }
 
-    // Spendable categories (scoped to member in personal perspective)
-    const visibleCats = filterCategoriesForMember(
-        categories,
-        isMemberPerspective(perspective, memberId) ? memberId : undefined,
+    // Spendable categories (scoped to member in personal perspective),
+    // archived ones included: past months still show them
+    const viewerId = isMemberPerspective(perspective, memberId)
+        ? memberId
+        : undefined;
+    const spendableCats = categories.filter(
+        (c) =>
+            isSpendableCategory(c) &&
+            (!viewerId || !c.member_id || c.member_id === viewerId),
     );
-    const spendableCats = visibleCats.filter((c) => isSpendableCategory(c));
     const spendableIds = new Set(spendableCats.map((c) => c.id));
     const bufferCat = spendableCats.find((c) => isBufferCategory(c));
     const recurringOwnerId =
@@ -1069,29 +1151,14 @@ export function calculateExpenseTrends(
         };
 
         for (const exp of monthExpenses) {
-            if (
-                (perspective === "household" || !memberId) &&
-                exp.is_shared &&
-                exp.partner_category_id &&
-                exp.partner_category_id !== exp.category_id
-            ) {
-                const partnerRatio = exp.split_ratio ?? 0.5;
-                const total = Number(exp.amount) || 0;
-                const partnerShare =
-                    Math.round(total * partnerRatio * 100) / 100;
-                const payerShare =
-                    Math.round((total - partnerShare) * 100) / 100;
-                addToTrendCategory(exp.category_id, payerShare);
-                addToTrendCategory(exp.partner_category_id, partnerShare);
-                continue;
+            for (const share of getExpenseCategoryShares(
+                exp,
+                categories,
+                memberId,
+                perspective,
+            )) {
+                addToTrendCategory(share.categoryId, share.amount);
             }
-
-            const effectiveCatId =
-                isMemberPerspective(perspective, memberId)
-                    ? getExpenseCategoryForMember(exp, memberId)
-                    : exp.category_id;
-            const share = getMemberExpenseShare(exp, memberId, perspective);
-            addToTrendCategory(effectiveCatId, share);
         }
 
         // Add recurring subscription/bill/other spend to its own spendable category
@@ -1099,6 +1166,7 @@ export function calculateExpenseTrends(
         const recurring = calculateRecurringCategorySpend(recurringItems, m, {
             ownerId: recurringOwnerId,
             knownCategoryIds: categories.map((c) => c.id),
+            categories,
         });
         let recurringSpent = 0;
         const addRecurring = (catKey: string, amount: number) => {
@@ -1128,6 +1196,7 @@ export function calculateExpenseTrends(
                 refMonth,
                 perspective,
                 memberId,
+                categories,
                 spendableCats,
                 budgetOptions,
             );
@@ -1195,7 +1264,14 @@ export function calculateExpenseTrends(
     const vsAverageDelta =
         Math.round((currentMonthTotal - rolling3MonthAvg) * 100) / 100;
 
-    const categoryAverages = spendableCats.map((cat) => {
+    // Archived with nothing spent in these months: nothing to show
+    const listedCats = spendableCats.filter(
+        (cat) =>
+            !viewerId ||
+            !isCategoryArchived(cat, viewerId, refMonth) ||
+            monthlySeries.some((pt) => (pt.byCategory[cat.id] || 0) > 0),
+    );
+    const categoryAverages = listedCats.map((cat) => {
         const useBufferEffective =
             Boolean(bufferCat && cat.id === bufferCat.id && budgetOptions);
         const totalForCat = nonZeroSeries.reduce(
@@ -1342,37 +1418,20 @@ const round2c = (n: number) => Math.round(n * 100) / 100;
  */
 function spendableExpenseShare(
     exp: Expense,
+    categories: readonly Category[],
     categoryMap: Map<string, Category>,
     memberId: string | undefined,
     perspective: Perspective,
 ): number {
-    if (
-        (perspective === "household" || !memberId) &&
-        exp.is_shared &&
-        exp.partner_category_id &&
-        exp.partner_category_id !== exp.category_id
-    ) {
-        const partnerRatio = exp.split_ratio ?? 0.5;
-        const total = Number(exp.amount) || 0;
-        const partnerShare = round2c(total * partnerRatio);
-        const payerShare = round2c(total - partnerShare);
-        const payerCat = exp.category_id
-            ? categoryMap.get(exp.category_id)
-            : undefined;
-        const partnerCat = categoryMap.get(exp.partner_category_id);
-        return (
-            (!payerCat || isSpendableCategory(payerCat) ? payerShare : 0) +
-            (!partnerCat || isSpendableCategory(partnerCat) ? partnerShare : 0)
-        );
-    }
-
-    const effectiveCatId =
-        isMemberPerspective(perspective, memberId)
-            ? getExpenseCategoryForMember(exp, memberId)
-            : exp.category_id;
-    const cat = effectiveCatId ? categoryMap.get(effectiveCatId) : undefined;
-    if (cat && !isSpendableCategory(cat)) return 0;
-    return getMemberExpenseShare(exp, memberId, perspective);
+    return getExpenseCategoryShares(
+        exp,
+        categories,
+        memberId,
+        perspective,
+    ).reduce((sum, { categoryId, amount }) => {
+        const cat = categoryId ? categoryMap.get(categoryId) : undefined;
+        return !cat || isSpendableCategory(cat) ? sum + amount : sum;
+    }, 0);
 }
 
 /**
@@ -1417,6 +1476,7 @@ export function calculateSpendableMonth(
             {
                 ownerId: row.budget.owner_id,
                 knownCategoryIds: row.categories.map((c) => c.category_id),
+                categories,
             },
         );
         for (const [categoryId, bucket] of Object.entries(
@@ -1441,6 +1501,7 @@ export function calculateSpendableMonth(
         if (isPlanned(exp)) continue;
         const share = spendableExpenseShare(
             exp,
+            categories,
             categoryMap,
             memberId,
             perspective,
@@ -1576,8 +1637,11 @@ export function calculateSpendablePacing({
                 0,
                 prof.gross_salary * (1 - (prof.cpf_employee_rate ?? 0.2)),
             );
-            const profAllocs = baseAllocations.filter(
-                (a) => a.profile_id === prof.id,
+            const profAllocs = allocationsForMonth(
+                baseAllocations.filter((a) => a.profile_id === prof.id),
+                categories,
+                prof.owner_id,
+                month,
             );
             for (const a of profAllocs) {
                 const cat = categories.find((c) => c.id === a.category_id);
@@ -1605,43 +1669,13 @@ export function calculateSpendablePacing({
     for (const exp of monthExpenses) {
         // Skip goal-funded expenses (they come out of accumulated savings, not monthly budget)
         if (exp.goal_id) continue;
-
-        if (
-            (perspective === "household" || !memberId) &&
-            exp.is_shared &&
-            exp.partner_category_id &&
-            exp.partner_category_id !== exp.category_id
-        ) {
-            const partnerRatio = exp.split_ratio ?? 0.5;
-            const total = Number(exp.amount) || 0;
-            const partnerShare = Math.round(total * partnerRatio * 100) / 100;
-            const payerShare = Math.round((total - partnerShare) * 100) / 100;
-            const payerCat = exp.category_id
-                ? categoryMap.get(exp.category_id)
-                : undefined;
-            const partnerCat = categoryMap.get(exp.partner_category_id);
-            if (!payerCat || isSpendableCategory(payerCat)) {
-                spent += payerShare;
-            }
-            if (!partnerCat || isSpendableCategory(partnerCat)) {
-                spent += partnerShare;
-            }
-            continue;
-        }
-
-        const effectiveCatId =
-            isMemberPerspective(perspective, memberId)
-                ? getExpenseCategoryForMember(exp, memberId)
-                : exp.category_id;
-        const cat = effectiveCatId
-            ? categoryMap.get(effectiveCatId)
-            : undefined;
-        if (cat && !isSpendableCategory(cat)) continue;
-
-        const share = getMemberExpenseShare(exp, memberId, perspective);
-        if (share > 0) {
-            spent += share;
-        }
+        spent += spendableExpenseShare(
+            exp,
+            categories,
+            categoryMap,
+            memberId,
+            perspective,
+        );
     }
 
     // A budget's own spent figure also counts recurring items billed to

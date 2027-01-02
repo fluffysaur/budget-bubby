@@ -6,8 +6,11 @@ import { keys } from "../../lib/queryKeys";
 import { createOptimisticMutation } from "../../lib/optimisticMutation";
 import { generateUuid } from "../../lib/uuid";
 import type {
+    ArchiveCategoryInput,
     Category,
+    CategoryArchive,
     CreateCategoryInput,
+    RestoreCategoryInput,
     UpdateCategoryInput,
 } from "../../types/finance";
 import { useSafeQueryClient, useInvalidateFinance } from "./shared";
@@ -150,6 +153,65 @@ export function useDeleteCategoryMutation() {
             },
             settle: () => invalidateCategories(),
         }),
+        queryClient,
+    );
+}
+
+/** Archiving stays hidden until the migration is applied. */
+export function useCategoryArchiveSupportQuery(options?: {
+    enabled?: boolean;
+}) {
+    const queryClient = useSafeQueryClient();
+    return useQuery<boolean>(
+        {
+            queryKey: keys.categories.archiveSupport,
+            queryFn: () => financeService.supportsCategoryArchives(),
+            enabled: options?.enabled ?? true,
+        },
+        queryClient,
+    );
+}
+
+/** Ids of categories nobody ever used: only these can be deleted. */
+export function useUnusedCategoryIdsQuery(options?: { enabled?: boolean }) {
+    const queryClient = useSafeQueryClient();
+    return useQuery<string[]>(
+        {
+            queryKey: keys.categories.unused,
+            queryFn: () => financeService.getUnusedCategoryIds(),
+            enabled: options?.enabled ?? true,
+            // Anything can use a category, so ask again each time
+            staleTime: 0,
+            gcTime: 0,
+        },
+        queryClient,
+    );
+}
+
+/** Takes a category out of the signed-in member's budget. */
+export function useArchiveCategoryMutation() {
+    const queryClient = useSafeQueryClient();
+    const { invalidateCategories } = useInvalidateFinance();
+    return useMutation<CategoryArchive, Error, ArchiveCategoryInput>(
+        {
+            networkMode: "always",
+            mutationFn: (input) => financeService.archiveCategory(input),
+            onSettled: () => invalidateCategories(),
+        },
+        queryClient,
+    );
+}
+
+/** Puts an archived category back, at 0%. */
+export function useRestoreCategoryMutation() {
+    const queryClient = useSafeQueryClient();
+    const { invalidateCategories } = useInvalidateFinance();
+    return useMutation<void, Error, RestoreCategoryInput>(
+        {
+            networkMode: "always",
+            mutationFn: (input) => financeService.restoreCategory(input),
+            onSettled: () => invalidateCategories(),
+        },
         queryClient,
     );
 }

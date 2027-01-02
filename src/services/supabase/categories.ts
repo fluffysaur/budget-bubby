@@ -1,10 +1,18 @@
 /** Supabase queries for the categories domain. */
 
 import type {
+    ArchiveCategoryInput,
     Category,
+    CategoryArchive,
     CreateCategoryInput,
+    RestoreCategoryInput,
     UpdateCategoryInput,
 } from "../../types/finance";
+import {
+    CATEGORY_ACTION_MESSAGES,
+    categoryActionError,
+    type CategoryActionProblem,
+} from "../../lib/categoryArchivePlan";
 import { isSpendableCategory } from "../../lib/financialFormulas";
 import { isValidUuid } from "../../lib/uuid";
 import {
@@ -13,6 +21,14 @@ import {
     columnSupport,
 } from "./shared";
 import type { SupabaseContext } from "./context";
+
+/** Database refusals, such as `category_in_use`, in words. */
+function toActionError(error: { message?: string }): unknown {
+    const problem = error.message ?? "";
+    return problem in CATEGORY_ACTION_MESSAGES
+        ? categoryActionError(problem as CategoryActionProblem)
+        : error;
+}
 
 export class CategoriesStore {
     constructor(private readonly ctx: SupabaseContext) {}
@@ -23,8 +39,10 @@ export class CategoriesStore {
         if (error) throw error;
         const cats = (data || []) as Category[];
         if (cats.length > 0) {
+            const archives = await this.getArchives();
             return cats.map((row) => ({
                 ...row,
+                archives: archives.filter((a) => a.category_id === row.id),
                 group:
                     row.group ??
                     (isSpendableCategory(row.name)
@@ -41,6 +59,57 @@ export class CategoriesStore {
             console.warn("Auto-seed default categories encountered:", seedErr);
             return [];
         }
+    }
+
+    private getArchives(): Promise<CategoryArchive[]> {
+        return this.ctx
+            .readArchiveTable<CategoryArchive>(
+                "category_archives",
+                "category_id, member_id, from_month, restored_month, percentage",
+            )
+            .then((rows) =>
+                rows.map((a) => ({ ...a, percentage: Number(a.percentage) })),
+            );
+    }
+
+    /** False until the live DB has the archive tables. */
+    async supportsCategoryArchives(): Promise<boolean> {
+        if (this.ctx.categoryArchivesAvailable === null) {
+            await this.getArchives();
+        }
+        return this.ctx.categoryArchivesAvailable === true;
+    }
+
+    async archiveCategory(
+        input: ArchiveCategoryInput,
+    ): Promise<CategoryArchive> {
+        const { data, error } = await this.ctx
+            .getClient()
+            .rpc("archive_category", {
+                p_category_id: input.category_id,
+                p_member_id: input.member_id,
+                p_replacement_id: input.replacement_category_id ?? null,
+            });
+        if (error) throw toActionError(error);
+        const archive = data as CategoryArchive;
+        return { ...archive, percentage: Number(archive.percentage) };
+    }
+
+    async restoreCategory(input: RestoreCategoryInput): Promise<void> {
+        const { error } = await this.ctx.getClient().rpc("restore_category", {
+            p_category_id: input.category_id,
+            p_member_id: input.member_id,
+        });
+        if (error) throw toActionError(error);
+    }
+
+    async getUnusedCategoryIds(): Promise<string[]> {
+        if (!(await this.supportsCategoryArchives())) return [];
+        const { data, error } = await this.ctx
+            .getClient()
+            .rpc("unused_category_ids");
+        if (error) throw error;
+        return (data ?? []) as string[];
     }
 
     async seedDefaultCategories(
@@ -196,6 +265,13 @@ export class CategoriesStore {
 
     async deleteCategory(id: string): Promise<void> {
         const client = this.ctx.getClient();
+        if (await this.supportsCategoryArchives()) {
+            const { error } = await client.rpc("delete_unused_category", {
+                p_category_id: id,
+            });
+            if (error) throw toActionError(error);
+            return;
+        }
         const { error } = await client.from("categories").delete().eq("id", id);
 
         if (error) throw error;

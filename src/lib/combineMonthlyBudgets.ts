@@ -138,9 +138,11 @@ export function combineMonthlyBudgets(
     const uncategorizedRecurringItems = dedupeRecurringItems(
         memberBudgets.flatMap((mb) => mb.uncategorizedRecurringItems || []),
     );
+    const spentWithoutBuffer = round2(sum((b) => b.spentWithoutBuffer));
     const totalSpent = round2(
         categories.reduce((s, c) => s + (c.actualSpent || 0), 0) +
-            uncategorizedRecurringSpent,
+            uncategorizedRecurringSpent +
+            spentWithoutBuffer,
     );
 
     return {
@@ -160,6 +162,7 @@ export function combineMonthlyBudgets(
         ),
         uncategorizedRecurringSpent,
         uncategorizedRecurringItems,
+        spentWithoutBuffer,
         bonusSummary: combineBonusSummaries(memberBudgets),
         memberCategories: memberBudgets.map((b) => ({
             ownerId: b.budget.owner_id,

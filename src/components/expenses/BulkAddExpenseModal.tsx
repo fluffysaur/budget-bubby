@@ -52,6 +52,7 @@ import { BulkAddFooterBar } from "./bulk-add/BulkAddFooterBar";
 import { useBulkAddRows } from "./bulk-add/useBulkAddRows";
 import { useBulkAddSubmit } from "./bulk-add/useBulkAddSubmit";
 import { findCurrentMember } from "../../lib/members";
+import { filterCategoriesForMember } from "../../lib/financialFormulas";
 import { emitAppEvent } from "../../lib/appEvents";
 
 export interface BulkAddExpenseModalProps {
@@ -96,7 +97,7 @@ export function BulkAddExpenseModal({
     const { categories: mockCategories, members: mockMembers } =
         useLazyMockDefaults(needsMockFallback);
 
-    const categories = useMemo(
+    const allCategories = useMemo(
         () =>
             propCategories && propCategories.length > 0
                 ? propCategories
@@ -357,6 +358,16 @@ export function BulkAddExpenseModal({
         );
         return () => window.clearTimeout(t);
     }, [state.removed, dispatch]);
+
+    // Without what the payer archived, but a row keeps what it already has
+    const rowCategoryIds = state.rows.map((row) => row.categoryId).join(",");
+    const categories = useMemo(() => {
+        const used = rowCategoryIds.split(",");
+        const usable = filterCategoriesForMember(allCategories, state.payerId);
+        return allCategories.filter(
+            (c) => usable.includes(c) || used.includes(c.id),
+        );
+    }, [allCategories, state.payerId, rowCategoryIds]);
 
     /* ---------------- save ---------------- */
     const handleSaved = useCallback(

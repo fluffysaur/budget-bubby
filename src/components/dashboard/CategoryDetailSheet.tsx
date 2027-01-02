@@ -6,12 +6,10 @@
 import { useMemo } from "react";
 import { useHousehold } from "../../context/HouseholdContext";
 import { useRecurringItemsQuery } from "../../hooks/finance/budget";
+import { useCategoriesQuery } from "../../hooks/finance/categories";
 import { useExpensesQuery } from "../../hooks/finance/expenses";
 import { useToday } from "../../hooks/useCurrentMonth";
-import {
-    getExpenseCategoryForMember,
-    getMemberExpenseShare,
-} from "../../lib/financialFormulas";
+import { getExpenseCategoryShares } from "../../lib/financialFormulas";
 import { formatSGDEstimate } from "../../lib/currency";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import { withoutPlannedPayments } from "../../lib/recurringLinks";
@@ -48,6 +46,7 @@ function CategoryDetail({
     const filter = useMemo(() => ({ month }), [month]);
     const { data: expenses } = useExpensesQuery(filter);
     const { data: recurringItems } = useRecurringItemsQuery();
+    const { data: categories } = useCategoriesQuery();
 
     const trend = useMemo(() => {
         const memberId = activeMember?.id;
@@ -55,20 +54,23 @@ function CategoryDetail({
             .filter(
                 (e) =>
                     !e.goal_id &&
-                    isExpenseVisibleForPerspective(e, perspective, memberId) &&
-                    (perspective === "household" || !memberId
-                        ? e.category_id
-                        : getExpenseCategoryForMember(e, memberId)) ===
-                        category.id,
+                    isExpenseVisibleForPerspective(e, perspective, memberId),
             )
-            .map((e) => ({
-                date: e.date,
-                amount: getMemberExpenseShare(e, memberId, perspective),
-            }));
+            .flatMap((e) =>
+                getExpenseCategoryShares(
+                    e,
+                    categories ?? [],
+                    memberId,
+                    perspective,
+                )
+                    .filter((share) => share.categoryId === category.id)
+                    .map(({ amount }) => ({ date: e.date, amount })),
+            );
         return entries.length > 0 ? cumulativeByDay(entries, month, today) : [];
     }, [
         expenses,
         recurringItems,
+        categories,
         perspective,
         activeMember?.id,
         category.id,

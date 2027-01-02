@@ -12,6 +12,35 @@ import type {
 } from "../src/types/finance";
 import { isValidUuid } from "../src/lib/uuid";
 
+/** Tables a fake doesn't spell out: one category, and a DB without archives (#513). */
+function otherTable(table: string): any {
+    if (table === "categories") {
+        return {
+            select: vi.fn().mockResolvedValue({
+                data: [
+                    {
+                        id: "00000000-0000-0000-0000-000000000333",
+                        name: "Food",
+                    },
+                ],
+                error: null,
+            }),
+        };
+    }
+    if (
+        table === "category_archives" ||
+        table === "recurring_past_categories"
+    ) {
+        return {
+            select: vi.fn().mockResolvedValue({
+                data: null,
+                error: { code: "PGRST205", message: "table not found" },
+            }),
+        };
+    }
+    return {};
+}
+
 describe("supabaseFinanceService", () => {
     const validHouseholdId = "00000000-0000-0000-0000-000000000001";
     const validMemberId = "00000000-0000-0000-0000-000000000011";
@@ -175,7 +204,7 @@ describe("supabaseFinanceService", () => {
                     };
                     return mbcChain;
                 }
-                return {};
+                return otherTable(table);
             }),
             auth: {
                 getUser: vi.fn().mockResolvedValue({
@@ -582,7 +611,7 @@ describe("supabaseFinanceService", () => {
                     };
                     return { select: vi.fn().mockReturnValue(chain) };
                 }
-                return {};
+                return otherTable(table);
             });
 
             const expenses = await supabaseFinanceService.getExpenses();
@@ -705,7 +734,7 @@ describe("supabaseFinanceService", () => {
                     };
                     return { select: vi.fn().mockReturnValue(chain) };
                 }
-                return {};
+                return otherTable(table);
             });
 
             const detail = await supabaseFinanceService.getMonthlyBudget(
@@ -740,7 +769,7 @@ describe("supabaseFinanceService", () => {
                         update: vi.fn().mockReturnValue(updateChain),
                     };
                 }
-                return {};
+                return otherTable(table);
             });
 
             const partnerId = "00000000-0000-0000-0000-000000000012";
@@ -786,7 +815,7 @@ describe("supabaseFinanceService", () => {
                 if (table === "settle_ups") {
                     return { insert: insertSpy };
                 }
-                return {};
+                return otherTable(table);
             });
             return insertSpy;
         }
@@ -1006,7 +1035,7 @@ describe("supabaseFinanceService", () => {
                         }),
                     };
                 }
-                return {};
+                return otherTable(table);
             });
 
             const result = await supabaseFinanceService.getMonthlyBudget(
@@ -1170,7 +1199,7 @@ describe("supabaseFinanceService", () => {
                         }),
                     };
                 }
-                return {};
+                return otherTable(table);
             });
 
             // 1. Newly generated past month is locked immediately
@@ -1281,7 +1310,7 @@ describe("supabaseFinanceService", () => {
                         }),
                     };
                 }
-                return {};
+                return otherTable(table);
             });
 
             const partnerBudgetDetail =
@@ -1404,7 +1433,7 @@ describe("supabaseFinanceService", () => {
                         insert: vi.fn().mockResolvedValue({ error: null }),
                     };
                 }
-                return {};
+                return otherTable(table);
             });
 
             await supabaseFinanceService.updateBaseProfile(

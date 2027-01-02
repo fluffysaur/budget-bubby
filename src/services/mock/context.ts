@@ -22,6 +22,7 @@ import {
 import { findDefaultRecurringCategoryId } from "../../lib/recurringItems";
 import { getCurrentMonth } from "../../lib/dateUtils";
 import { backfillSortOrder } from "../../lib/accountOrder";
+import { allocationsForMonth } from "../../lib/categoryArchives";
 
 const LEGACY_STORAGE_KEY = "budget_buddy_mock_dataset_v1";
 export const STORAGE_KEY = "budget_buddy_mock_dataset_v2";
@@ -199,11 +200,20 @@ export class MockContext {
                     (a) => a.profile_id === baseProfile.id,
                 );
                 if (profAllocs.length > 0) {
+                    const monthAllocs = allocationsForMonth(
+                        profAllocs,
+                        this.state.categories,
+                        budget.owner_id,
+                        budget.month,
+                        this.state.monthlyBudgetCategories.filter(
+                            (c) => c.monthly_budget_id === budget.id,
+                        ),
+                    );
                     this.state.monthlyBudgetCategories =
                         this.state.monthlyBudgetCategories.filter(
                             (c) => c.monthly_budget_id !== budget.id,
                         );
-                    const regenerated = profAllocs.map((alloc, idx) => ({
+                    const regenerated = monthAllocs.map((alloc, idx) => ({
                         id: `mbc-${budget.id}-${idx}`,
                         monthly_budget_id: budget.id,
                         category_id: alloc.category_id,

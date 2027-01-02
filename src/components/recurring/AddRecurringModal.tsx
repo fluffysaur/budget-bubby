@@ -214,14 +214,21 @@ export function AddRecurringModal({
         }
     }, [isOpen, initialItem, prefill, defaultOwnerId, resetErrors]);
 
-    const scopedCategories = useMemo(
-        () =>
-            filterCategoriesForMember(
-                categories,
-                ownerId === "joint" ? undefined : ownerId,
-            ),
-        [categories, ownerId],
-    );
+    const scopedCategories = useMemo(() => {
+        const keepId = initialItem?.category_id;
+        if (ownerId !== "joint") {
+            return filterCategoriesForMember(categories, ownerId, keepId);
+        }
+        // Joint items can use what either person still has
+        return categories.filter(
+            (c) =>
+                c.id === keepId ||
+                members.length === 0 ||
+                members.some(
+                    (m) => filterCategoriesForMember([c], m.id).length > 0,
+                ),
+        );
+    }, [categories, ownerId, members, initialItem?.category_id]);
 
     const categoryOptions = useMemo<SelectOption[]>(
         () => scopedCategories.map(categoryToSelectOption),

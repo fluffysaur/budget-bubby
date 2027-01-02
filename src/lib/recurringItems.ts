@@ -15,11 +15,14 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import type {
+    Category,
     RecurringFrequency,
     RecurringItem,
     RecurringItemType,
+    RecurringPastCategory,
     SavingsGoal,
 } from "../types/finance";
+import { otherCategoryMember, resolveMemberCategory } from "./categoryArchives";
 import { addMonths, formatMonth, getNextDueDate } from "./dateUtils";
 import type { BadgeVariant } from "../components/ui/Badge";
 
@@ -204,6 +207,39 @@ export function isRecurringItemPaidInMonth(
     );
 }
 
+/** The category the item counts under in `month`, which may be a past one. */
+export function getRecurringItemCategoryId(
+    item: Pick<RecurringItem, "category_id" | "past_categories">,
+    month: string,
+): string | null {
+    let past: RecurringPastCategory | null = null;
+    for (const p of item.past_categories ?? []) {
+        if (p.before_month <= month) continue;
+        if (!past || p.before_month < past.before_month) past = p;
+    }
+    return (past ? past.category_id : item.category_id) ?? null;
+}
+
+/**
+ * The item's past categories once it moves to a new one from `fromMonth`.
+ * Months already covered by an earlier change keep what they have.
+ */
+export function pastCategoriesAfterChange(
+    item: Pick<RecurringItem, "category_id" | "past_categories">,
+    nextCategoryId: string | null,
+    fromMonth: string,
+): RecurringPastCategory[] {
+    const past = item.past_categories ?? [];
+    const current = item.category_id ?? null;
+    if (
+        current === nextCategoryId ||
+        past.some((p) => p.before_month >= fromMonth)
+    ) {
+        return past;
+    }
+    return [...past, { category_id: current, before_month: fromMonth }];
+}
+
 export interface RecurringSpendBucket {
     total: number;
     items: RecurringItem[];
@@ -220,10 +256,45 @@ export interface RecurringCategorySpend {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
+ * The item's amount by category for whoever is in view. Given `categories`, a
+ * member who doesn't have the item's category counts their part in Buffer; in
+ * the Combined view a joint item is then split between both.
+ */
+function recurringCategoryShares(
+    item: RecurringItem,
+    month: string,
+    ownerId: string | null | undefined,
+    categories: readonly Category[] | undefined,
+): { categoryId: string | null; amount: number }[] {
+    const categoryId = getRecurringItemCategoryId(item, month);
+    const amount = getRecurringMonthlyShare(item, ownerId);
+    if (!categories || !categoryId) return [{ categoryId, amount }];
+    const categoryFor = (memberId: string) =>
+        resolveMemberCategory(categoryId, memberId, month, categories) ?? null;
+
+    if (ownerId && ownerId !== "household") {
+        return [{ categoryId: categoryFor(ownerId), amount }];
+    }
+    if (!isJointRecurringItem(item)) {
+        return [{ categoryId: categoryFor(item.owner_id), amount }];
+    }
+    const firstId = otherCategoryMember(categories, "");
+    const first = categoryFor(firstId);
+    const second = categoryFor(otherCategoryMember(categories, firstId));
+    if (first === second) return [{ categoryId: first, amount }];
+    const half = round2(amount / 2);
+    return [
+        { categoryId: first, amount: half },
+        { categoryId: second, amount: round2(amount - half) },
+    ];
+}
+
+/**
  * Groups a member's active subscription/bill/other items by spend category
  * for one month, skipping items paid from CPF OA (not cash spend). Monthly items count in full (or 50% for joint items in a
  * single-member view); annual items count their amortized monthly share.
  * A monthly item paid by a linked spend is skipped, as that spend counts.
+ * Pass `categories` to count archived and other people's ones in Buffer.
  */
 export function calculateRecurringCategorySpend(
     items: RecurringItem[] = [],
@@ -231,6 +302,7 @@ export function calculateRecurringCategorySpend(
     options: {
         ownerId?: string | null;
         knownCategoryIds?: Iterable<string>;
+        categories?: readonly Category[];
     } = {},
 ): RecurringCategorySpend {
     const known = options.knownCategoryIds
@@ -253,16 +325,20 @@ export function calculateRecurringCategorySpend(
             continue;
         }
 
-        const amount = getRecurringMonthlyShare(item, options.ownerId);
-        total += amount;
-
-        const categoryId = item.category_id;
-        const bucket =
-            categoryId && (!known || known.has(categoryId))
-                ? (byCategory[categoryId] ??= { total: 0, items: [] })
-                : uncategorized;
-        bucket.total = round2(bucket.total + amount);
-        bucket.items.push(item);
+        for (const { categoryId, amount } of recurringCategoryShares(
+            item,
+            month,
+            options.ownerId,
+            options.categories,
+        )) {
+            total += amount;
+            const bucket =
+                categoryId && (!known || known.has(categoryId))
+                    ? (byCategory[categoryId] ??= { total: 0, items: [] })
+                    : uncategorized;
+            bucket.total = round2(bucket.total + amount);
+            bucket.items.push(item);
+        }
     }
 
     return { byCategory, uncategorized, total: round2(total) };

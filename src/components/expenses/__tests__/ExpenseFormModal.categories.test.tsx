@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ExpenseFormModal } from "../ExpenseFormModal";
-import type { Category } from "../../../types/finance";
+import type { Category, Expense } from "../../../types/finance";
 
 const CATEGORIES: Category[] = [
     {
@@ -87,5 +87,51 @@ describe("ExpenseFormModal categories", () => {
             within(group).getByRole("button", { name: /Food/ }),
         ).toBeInTheDocument();
         expect(getCategories).not.toHaveBeenCalled();
+    });
+
+    it("leaves out an archived category, except on a spend that uses it (#513)", async () => {
+        const categories = [
+            ...CATEGORIES,
+            {
+                id: "c-fun",
+                name: "Fun",
+                color: "#cccccc",
+                icon: "",
+                group: "spendable",
+                archives: [
+                    {
+                        category_id: "c-fun",
+                        member_id: "m1",
+                        from_month: "2026-11",
+                        percentage: 0,
+                    },
+                ],
+            } as Category,
+        ];
+        const fun = async () =>
+            within(
+                await screen.findByLabelText("Category Selection"),
+            ).queryByRole("button", { name: /Fun/ });
+
+        const { unmount } = renderModal({ categories });
+        expect(await fun()).not.toBeInTheDocument();
+        unmount();
+
+        renderModal({
+            categories,
+            expense: {
+                id: "e1",
+                household_id: "hh",
+                payer_id: "m1",
+                category_id: "c-fun",
+                date: "2026-10-02",
+                item: "Movie",
+                amount: 20,
+                is_shared: false,
+                split_ratio: 0.5,
+                settled: false,
+            } as Expense,
+        });
+        expect(await fun()).toHaveAttribute("aria-pressed", "true");
     });
 });

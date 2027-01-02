@@ -7,6 +7,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { financeService } from "../financeService";
 import { isExpenseVisibleForPerspective } from "../../lib/expenseFilter";
 import {
+    filterCategoriesForMember,
     getExpenseCategoryForMember,
     getMemberExpenseShare,
 } from "../../lib/financialFormulas";
@@ -473,12 +474,19 @@ export async function executeReadTool(
                         ) &&
                         (!isMemberView ||
                             !categoryId ||
-                            getExpenseCategoryForMember(e, memberId) ===
-                                categoryId),
+                            getExpenseCategoryForMember(
+                                e,
+                                memberId,
+                                categories,
+                            ) === categoryId),
                 )
                 .map((e) => ({
                     ...e,
-                    category_id: getExpenseCategoryForMember(e, memberId),
+                    category_id: getExpenseCategoryForMember(
+                        e,
+                        memberId,
+                        categories,
+                    ),
                     amount: getMemberExpenseShare(
                         e,
                         memberId,
@@ -634,7 +642,7 @@ export async function buildProposedAction(
                 ? args.remarks.trim()
                 : undefined;
 
-        const [overview, categories] = await Promise.all([
+        const [overview, allCategories] = await Promise.all([
             financeService.getHouseholdOverview(),
             financeService.getCategories(),
         ]);
@@ -645,6 +653,7 @@ export async function buildProposedAction(
         if (!payer) {
             throw new ProposalUnavailableError(UNKNOWN_PAYER_MESSAGE);
         }
+        const categories = filterCategoriesForMember(allCategories, payer.id);
 
         let matchedCategory =
             typeof args.categoryId === "string"

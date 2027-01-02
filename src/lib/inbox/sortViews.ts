@@ -12,6 +12,7 @@ import {
     type CardPaymentHint,
 } from "../capture/cardPaymentHint";
 import { extractCardLast4 } from "../capture/bankParsers";
+import { filterCategoriesForMember } from "../financialFormulas";
 import {
     matchPaymentCard,
     planStatementPayment,
@@ -235,14 +236,25 @@ function billView(item: InboxItem, input: SortViewInput): SortView {
 }
 
 function purchaseView(item: InboxItem, input: SortViewInput): SortView {
+    // Never suggest what the payer archived, even when a shop is remembered
+    const categories = filterCategoriesForMember(
+        input.categories,
+        item.member_id,
+    );
+    const isArchived = (id: string) =>
+        input.categories.some((c) => c.id === id) &&
+        !categories.some((c) => c.id === id);
     const guess = guessInboxCategory({
         merchant: item.merchant,
         merchantKey: item.merchant_key,
         rules: input.rules,
         recentExpenses: input.expenses,
-        categories: input.categories,
+        categories,
     });
-    const guessId = guess.categoryId ?? item.suggested_category_id ?? null;
+    const suggestedId = item.suggested_category_id ?? null;
+    const guessId =
+        guess.categoryId ??
+        (suggestedId && !isArchived(suggestedId) ? suggestedId : null);
     const draft =
         input.drafts[item.id] ??
         defaultDraft(item, guessId, guess.isShared ?? input.defaultShared);

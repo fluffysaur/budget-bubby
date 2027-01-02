@@ -126,7 +126,33 @@ export interface Category {
     icon: string;
     is_system: boolean;
     group?: CategoryGroup;
+    /** When members stopped using it. Read with the category, never saved on it. */
+    archives?: CategoryArchive[];
 }
+
+/** The months a member doesn't use a category: `from_month` until `restored_month`. */
+export interface CategoryArchive {
+    category_id: string;
+    member_id: string;
+    from_month: string; // 'YYYY-MM'
+    /** First month it is back. Null while archived. */
+    restored_month: string | null;
+    /** Its share of the plan (0-1) before, for earlier months without a saved budget. */
+    percentage: number;
+}
+
+export interface ArchiveCategoryInput {
+    category_id: string;
+    /** The signed-in member: nobody can archive for someone else. */
+    member_id: string;
+    /** Where their own recurring items go. Required when they have some here. */
+    replacement_category_id?: string | null;
+}
+
+export type RestoreCategoryInput = Pick<
+    ArchiveCategoryInput,
+    "category_id" | "member_id"
+>;
 
 export interface CreateCategoryInput {
     household_id?: string;
@@ -204,6 +230,8 @@ export interface MonthlyBudgetDetail {
     /** Recurring subscription/bill/other spend with no budget category (counted in totalSpent) */
     uncategorizedRecurringSpent?: number;
     uncategorizedRecurringItems?: RecurringItem[];
+    /** Spend meant for Buffer, for a member who has none. In the totals only. */
+    spentWithoutBuffer?: number;
     /** Bonuses received this month. Counted as income, kept outside category caps. */
     bonusSummary?: BonusMonthSummary;
     /** Combined budgets only: each member's own categories, before the merge. */
@@ -538,6 +566,14 @@ export interface RecurringItem {
     goal_offset_months?: number | null;
     /** Spends linked to this item. Read with the item, never saved on it. */
     payments?: RecurringPayment[];
+    /** Categories it had before. Read with the item, never saved on it. */
+    past_categories?: RecurringPastCategory[];
+}
+
+/** The category an item had in the months before `before_month` ('YYYY-MM'). */
+export interface RecurringPastCategory {
+    category_id: string | null;
+    before_month: string;
 }
 
 export interface CreateRecurringItemInput {

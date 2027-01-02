@@ -7,8 +7,10 @@ import type {
 import {
     isSpendType,
     resolveDueDay,
+    pastCategoriesAfterChange,
     resolveGoalLinkedStartDate,
 } from "../../lib/recurringItems";
+import { getCurrentMonth } from "../../lib/dateUtils";
 import { attachPayments } from "../../lib/recurringLinks";
 import { cloneDeep } from "./context";
 import type { MockContext } from "./context";
@@ -87,6 +89,10 @@ export class RecurringStore {
             throw new Error(`Recurring item with id "${id}" not found`);
         }
 
+        const before = {
+            category_id: recurringItem.category_id,
+            past_categories: recurringItem.past_categories,
+        };
         Object.assign(recurringItem, updates);
         delete recurringItem.payments; // read-only, built from the spends
         // Insurance/tax reduce take-home pay and never count toward a spend category
@@ -94,6 +100,12 @@ export class RecurringStore {
             recurringItem.category_id = null;
             recurringItem.paid_from_cpf_oa = false;
         }
+        // As the database does: past months keep the category they had
+        recurringItem.past_categories = pastCategoriesAfterChange(
+            before,
+            recurringItem.category_id ?? null,
+            getCurrentMonth(),
+        );
 
         if (!recurringItem.goal_id) {
             recurringItem.goal_id = null;

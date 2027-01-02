@@ -314,6 +314,47 @@ describe("sort views", () => {
         expect(cardAfter([deck[0]], "later")).toBeUndefined();
     });
 
+    it("never suggests a category the payer archived (#513)", () => {
+        const archived = mockCategories.map((c) =>
+            c.id === food.id
+                ? {
+                      ...c,
+                      archives: [
+                          {
+                              category_id: food.id,
+                              member_id: "m1",
+                              from_month: "2026-12",
+                              restored_month: null,
+                              percentage: 0.2,
+                          },
+                      ],
+                  }
+                : c,
+        );
+        const rules = [
+            {
+                id: "rule",
+                merchant_key: "zenith trading",
+                action: "categorise",
+                category_id: food.id,
+            } as MerchantRule,
+        ];
+        const guessFor = (member_id: string, categories = archived) =>
+            buildSortViews(
+                input({
+                    items: [
+                        item({ member_id, suggested_category_id: food.id }),
+                    ],
+                    categories,
+                    rules,
+                }),
+            )[0].draft.categoryId;
+        expect(guessFor("m1", mockCategories)).toBe(food.id);
+        expect(guessFor("m1")).not.toBe(food.id);
+        // Still right for the other person
+        expect(guessFor("m2")).toBe(food.id);
+    });
+
     it("suggests names used before at the merchant, newest first", () => {
         const past = (id: string, at: string, over = {}) =>
             item({ id, captured_at: at, expense_id: id, ...over });

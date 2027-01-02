@@ -4,6 +4,7 @@ import type {
     CreateRecurringItemInput,
     Expense,
     RecurringItem,
+    RecurringPastCategory,
 } from "../../types/finance";
 import {
     isSpendType,
@@ -67,7 +68,24 @@ export class RecurringStore {
         if (error) throw error;
         const items = (data || []) as RecurringItem[];
         if (items.length === 0) return items;
-        return attachPayments(items, await this.getLinkedExpenses());
+        const [linked, past] = await Promise.all([
+            this.getLinkedExpenses(),
+            this.ctx.readArchiveTable<
+                RecurringPastCategory & { recurring_item_id: string }
+            >(
+                "recurring_past_categories",
+                "recurring_item_id, category_id, before_month",
+            ),
+        ]);
+        return attachPayments(items, linked).map((item) => ({
+            ...item,
+            past_categories: past
+                .filter((p) => p.recurring_item_id === item.id)
+                .map(({ category_id, before_month }) => ({
+                    category_id,
+                    before_month,
+                })),
+        }));
     }
 
     /** False until the live DB has the recurring link columns. */
@@ -164,6 +182,7 @@ export class RecurringStore {
         const finalUpdates: Partial<RecurringItem> = { ...updates };
         delete finalUpdates.id;
         delete finalUpdates.payments; // read-only, built from the spends
+        delete finalUpdates.past_categories; // kept by a database trigger
         // Insurance/tax reduce take-home pay and never count toward a spend category
         if (updates.type && !isSpendType(updates.type)) {
             finalUpdates.category_id = null;

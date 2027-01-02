@@ -54,7 +54,7 @@ export function splitSpendByCategory(
     let otherAmount = 0;
 
     for (const exp of expenses) {
-        const id = getExpenseCategoryForMember(exp, memberId);
+        const id = getExpenseCategoryForMember(exp, memberId, categories);
         const amount = amountFor(exp, memberId);
         if (id && categoryMap.has(id)) {
             totals.set(id, (totals.get(id) ?? 0) + amount);
@@ -128,7 +128,11 @@ export function aggregateSpendTags(
     for (const exp of expenses) {
         if (!exp.tags || exp.tags.length === 0) continue;
         const amount = amountFor(exp, memberId);
-        const categoryId = getExpenseCategoryForMember(exp, memberId);
+        const categoryId = getExpenseCategoryForMember(
+            exp,
+            memberId,
+            categories,
+        );
         for (const rawTag of exp.tags) {
             const clean = normalizeExpenseTag(rawTag);
             if (!clean) continue;
