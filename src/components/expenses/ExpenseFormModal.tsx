@@ -79,7 +79,9 @@ import {
 } from "../../lib/capture/inboxExpense";
 import { normalizeMerchant } from "../../lib/capture/merchant";
 import { TruncatedText } from "../ui/TruncatedText";
+import { Switch } from "../ui/Switch";
 import { useAddExpenseMutation } from "../../hooks/finance/expenses";
+import { useAlwaysUse } from "../../hooks/finance/useAlwaysUse";
 import {
     useAddRecurringItemMutation,
     useRecurringItemsQuery,
@@ -555,6 +557,23 @@ export function ExpenseFormModal({
         me,
     ]);
 
+    const alwaysUse = useAlwaysUse({
+        expense,
+        draft,
+        categories,
+        members,
+        // My Category only shows in the signed-in member's own view
+        enabled: isOpen && isEditMode && activeMember?.id === me?.id,
+    });
+    // The database keeps a category the other member chose over the payer's
+    const lockedBy =
+        expense?.partner_category_origin &&
+        me?.id === expense.payer_id &&
+        draft.payerId === expense.payer_id
+            ? (members.find((mb) => mb.id !== expense.payer_id)?.display_name ??
+              "Your partner")
+            : null;
+
     const canLinkRecurring =
         useSpendLinkSupportQuery({ enabled: isOpen }).data === true &&
         !isPiggyMode;
@@ -686,6 +705,7 @@ export function ExpenseFormModal({
                     storeRecentTags(draft.tags);
                 }
                 feedback.routine("edit");
+                alwaysUse?.save();
                 onExpenseUpdated?.(updated);
                 onClose();
                 return;
@@ -910,6 +930,30 @@ export function ExpenseFormModal({
                             activeMemberId={activeMember?.id ?? null}
                             hideGoalFunding={isPiggyMode}
                             hideSharedSplit={isPiggyMode}
+                            partnerCategoryLock={
+                                lockedBy
+                                    ? `${lockedBy} chose this, so only they can change it.`
+                                    : undefined
+                            }
+                            myCategoryExtra={
+                                alwaysUse && (
+                                    <div className="mt-2">
+                                        <Switch
+                                            label={`Always use for ${alwaysUse.source}`}
+                                            hint={
+                                                alwaysUse.forgets
+                                                    ? "Saving stops remembering it."
+                                                    : undefined
+                                            }
+                                            checked={alwaysUse.checked}
+                                            disabled={alwaysUse.disabled}
+                                            onChange={(on) =>
+                                                patchDraft({ alwaysUse: on })
+                                            }
+                                        />
+                                    </div>
+                                )
+                            }
                             paysFor={
                                 canLinkRecurring && !draft.isGoalSpend ? (
                                     <PaysForField

@@ -21,6 +21,8 @@ export interface ExpenseFormDraft {
     item: string;
     categoryId: string;
     partnerCategoryId?: string;
+    /** "Always use for …" under My Category, once switched by hand. */
+    alwaysUse?: boolean;
     categoryManuallySelected: boolean;
     isGoalSpend: boolean;
     selectedGoalId: string;
