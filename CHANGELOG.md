@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.15.0](https://github.com/fluffysaur/budget-bubby/compare/v0.14.1...v0.15.0) (2027-01-02)
+
+
+### Features
+
+* **accounts:** close accounts and cards without losing history ([#515](https://github.com/fluffysaur/budget-bubby/issues/515)) ([dba9fe7](https://github.com/fluffysaur/budget-bubby/commit/dba9fe73ac789df8913210781dab385a82e8774f))
+* **alerts:** return to the first alert and show a bold Sort alert on Spend ([#436](https://github.com/fluffysaur/budget-bubby/issues/436)) ([50894d3](https://github.com/fluffysaur/budget-bubby/commit/50894d38286340ccc1ac18d28c0db84adcbd9d7e)), closes [#431](https://github.com/fluffysaur/budget-bubby/issues/431)
+* **bubby:** draw Bubby and friends like the new app icon ([#495](https://github.com/fluffysaur/budget-bubby/issues/495)) ([263a41e](https://github.com/fluffysaur/budget-bubby/commit/263a41e6318d77fc5623d348470e73f6dcbbb08d)), closes [#491](https://github.com/fluffysaur/budget-bubby/issues/491)
+* **bubby:** show Bubby close up in the header ([#498](https://github.com/fluffysaur/budget-bubby/issues/498)) ([e9e7c55](https://github.com/fluffysaur/budget-bubby/commit/e9e7c55ba00b3fde286e1774a715008fd005b447))
+* **budget:** archive categories and keep past months unchanged ([#516](https://github.com/fluffysaur/budget-bubby/issues/516)) ([5ac7c85](https://github.com/fluffysaur/budget-bubby/commit/5ac7c85bf2165daff0756e94f59b0b5ce98b740f))
+* **budget:** set-aside checklist on Budget ([#452](https://github.com/fluffysaur/budget-bubby/issues/452)) ([ca8470a](https://github.com/fluffysaur/budget-bubby/commit/ca8470a87e24061764a475d4fe2a046c53e56b13))
+* **budget:** show every allocation and edit one by tapping it ([#444](https://github.com/fluffysaur/budget-bubby/issues/444)) ([437bddd](https://github.com/fluffysaur/budget-bubby/commit/437bdddcce48c5e6c5ce93fdbc698a7c32ab52ec))
+* **capture:** log credit card bill payments against statements, not spend ([#451](https://github.com/fluffysaur/budget-bubby/issues/451)) ([187b036](https://github.com/fluffysaur/budget-bubby/commit/187b0364eeccfc5c884d479d4ab125d3cc7294c0))
+* **expenses:** show goal spend apart from everyday spend ([#502](https://github.com/fluffysaur/budget-bubby/issues/502)) ([bf9811d](https://github.com/fluffysaur/budget-bubby/commit/bf9811d6905f59471e022f9c004d77bff5140276))
+* **goals:** compact goal rows that show what's left to spend ([#443](https://github.com/fluffysaur/budget-bubby/issues/443)) ([ab306fc](https://github.com/fluffysaur/budget-bubby/commit/ab306fc03cfeb4a48583ef824e4e668b4ab9eeda)), closes [#433](https://github.com/fluffysaur/budget-bubby/issues/433)
+* **home:** set-aside checklist on Home from payday ([#453](https://github.com/fluffysaur/budget-bubby/issues/453)) ([10a949f](https://github.com/fluffysaur/budget-bubby/commit/10a949fca25e843fd1a905b060be5bb5424dd37f))
+* **home:** show one list of notifications on Home and in the bell ([#503](https://github.com/fluffysaur/budget-bubby/issues/503)) ([5803db2](https://github.com/fluffysaur/budget-bubby/commit/5803db2376a315106a7643cca1cbc2f6a06bc502))
+* **inbox:** rebuild Sort Spend with swipe cards, a list and Undo ([#454](https://github.com/fluffysaur/budget-bubby/issues/454)) ([54aba1d](https://github.com/fluffysaur/budget-bubby/commit/54aba1d05f5dfcc5e8c2c2b5b5fcf3ac73fcb1d5))
+* **inbox:** sort your half of shared spends into your own category ([#517](https://github.com/fluffysaur/budget-bubby/issues/517)) ([f71e240](https://github.com/fluffysaur/budget-bubby/commit/f71e2407ee0d32a4b7b75109630002c52b8ae93d))
+* **inbox:** spot card bill payments in Sort Spend ([#455](https://github.com/fluffysaur/budget-bubby/issues/455)) ([3905e56](https://github.com/fluffysaur/budget-bubby/commit/3905e564e7b4365bbd0bf55f2c6162cca2dab8c2))
+* **nav:** landing menus for Spend, Accounts and Plan on phones ([#439](https://github.com/fluffysaur/budget-bubby/issues/439)) ([f5b9e5a](https://github.com/fluffysaur/budget-bubby/commit/f5b9e5a0843ec5035f827fef55f64cd1d0e93938))
+* **profile:** let each person pick their own colours ([#496](https://github.com/fluffysaur/budget-bubby/issues/496)) ([93fff87](https://github.com/fluffysaur/budget-bubby/commit/93fff8787c8b40778547681c06e77059c74b421b))
+* **recurring:** link a spend to a recurring item so it isn't counted twice ([#509](https://github.com/fluffysaur/budget-bubby/issues/509)) ([d84afc6](https://github.com/fluffysaur/budget-bubby/commit/d84afc638c93ecee4276921b03a7df40274bfada))
+* **recurring:** suggest the item in Sort and show what is paid ([#511](https://github.com/fluffysaur/budget-bubby/issues/511)) ([7006cf4](https://github.com/fluffysaur/budget-bubby/commit/7006cf4caa31a0257df3d535ef284d6ddd733224)), closes [#508](https://github.com/fluffysaur/budget-bubby/issues/508)
+* **theme:** recolour the whole app per App Theme, with a bold look for Slate, Ocean and Pine ([#507](https://github.com/fluffysaur/budget-bubby/issues/507)) ([851078f](https://github.com/fluffysaur/budget-bubby/commit/851078ffe1217e27d48ea78f17bb2ba984d3d2af)), closes [#506](https://github.com/fluffysaur/budget-bubby/issues/506)
+* **ui,audio:** Petit Planet whimsical UX refresh (B3a, E2, S2, H2) ([#486](https://github.com/fluffysaur/budget-bubby/issues/486)) ([776820c](https://github.com/fluffysaur/budget-bubby/commit/776820cb5745770a8760e8eb3a6a35d6ee944306))
+* **ui:** calmer input screens with own keypad, tap-to-open rows and 5% slider ([#489](https://github.com/fluffysaur/budget-bubby/issues/489)) ([e510810](https://github.com/fluffysaur/budget-bubby/commit/e510810eee18d532e152659be9ac3bc9b6bd6481))
+* **ui:** flat, bigger and more consistent buttons across the app ([#490](https://github.com/fluffysaur/budget-bubby/issues/490)) ([a40bed3](https://github.com/fluffysaur/budget-bubby/commit/a40bed301ae29d2c1d23bcc477630dc06fe0e7f3))
+* **ui:** let amounts lead with a calmer text hierarchy ([d616f9f](https://github.com/fluffysaur/budget-bubby/commit/d616f9fcbff5abc5f6d5d189f1c534a6d22201d8))
+* **ui:** put figures on the page and slim the phone headers ([d616f9f](https://github.com/fluffysaur/budget-bubby/commit/d616f9fcbff5abc5f6d5d189f1c534a6d22201d8))
+* **ui:** refresh the whole app with a softer look ([#479](https://github.com/fluffysaur/budget-bubby/issues/479)) ([d616f9f](https://github.com/fluffysaur/budget-bubby/commit/d616f9fcbff5abc5f6d5d189f1c534a6d22201d8))
+* **ui:** rename the app to Budget Bubby and give it a new icon ([#492](https://github.com/fluffysaur/budget-bubby/issues/492)) ([7643ee8](https://github.com/fluffysaur/budget-bubby/commit/7643ee8b7fe637496950e7f1637fd65ab88bd006))
+* **ui:** use one shared number field for every amount and count ([#446](https://github.com/fluffysaur/budget-bubby/issues/446)) ([c6c4c57](https://github.com/fluffysaur/budget-bubby/commit/c6c4c57163073bd55322cdec3ed2616561cbedd9)), closes [#445](https://github.com/fluffysaur/budget-bubby/issues/445)
+* **ui:** use sticker icons for categories, menus and settings ([d616f9f](https://github.com/fluffysaur/budget-bubby/commit/d616f9fcbff5abc5f6d5d189f1c534a6d22201d8))
+* **whats-new:** welcome everyone to the new Bubby and reveal updates more gently ([#497](https://github.com/fluffysaur/budget-bubby/issues/497)) ([d67456f](https://github.com/fluffysaur/budget-bubby/commit/d67456fc1fc77674e68c3f5da5dd8285e0413776))
+
+
+### Bug Fixes
+
+* **budget:** refresh Combined caps with the latest spends on return ([#472](https://github.com/fluffysaur/budget-bubby/issues/472)) ([1862637](https://github.com/fluffysaur/budget-bubby/commit/186263710dd4350467ad8df3e2a48950677423cd))
+* **cards:** count older unpaid statements in Credit Cards and Accounts menu ([#473](https://github.com/fluffysaur/budget-bubby/issues/473)) ([1733bd1](https://github.com/fluffysaur/budget-bubby/commit/1733bd1a2b647d23a1bb00d27412cf76dbeac28f))
+* **expenses:** count your share of shared spends in personal view totals ([#501](https://github.com/fluffysaur/budget-bubby/issues/501)) ([fcaca70](https://github.com/fluffysaur/budget-bubby/commit/fcaca70cd52703cd2fdbfc7010a4a1b44ecf8410))
+* **home:** keep Bubby's quests one tap away when they're done ([#500](https://github.com/fluffysaur/budget-bubby/issues/500)) ([1f98bcd](https://github.com/fluffysaur/budget-bubby/commit/1f98bcdfd264f81912d73dbc3df633993050f64a))
+* **nav:** keep the page when back closes a dialog ([#448](https://github.com/fluffysaur/budget-bubby/issues/448)) ([20b4c35](https://github.com/fluffysaur/budget-bubby/commit/20b4c35f7fbabc0da1ac22f3f72a9479fdfda116)), closes [#438](https://github.com/fluffysaur/budget-bubby/issues/438)
+* **nav:** keep the Spend badge above the selected icon ([#499](https://github.com/fluffysaur/budget-bubby/issues/499)) ([1f65cdc](https://github.com/fluffysaur/budget-bubby/commit/1f65cdcb4418d5f9ad18d1d8f1fdec7b0f389ae6))
+* **ui:** readable selected tab in dark mode and no lost quick taps ([#447](https://github.com/fluffysaur/budget-bubby/issues/447)) ([ab54646](https://github.com/fluffysaur/budget-bubby/commit/ab54646ddcbb71e732554270b5b19af6cdfb370c)), closes [#435](https://github.com/fluffysaur/budget-bubby/issues/435) [#442](https://github.com/fluffysaur/budget-bubby/issues/442)
+
 ## [0.14.1](https://github.com/fluffysaur/budget-bubby/compare/v0.14.0...v0.14.1) (2026-12-17)
 
 
